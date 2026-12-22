@@ -47,12 +47,10 @@ AppDialog {
     width: Math.min(324, (root.Overlay.overlay ? root.Overlay.overlay.width : 324) - 36)
     height: Math.min(680, (root.Overlay.overlay ? root.Overlay.overlay.height : 680) - 64)
 
-    background: GlassSurface {
-        draw: DrawTagWindow {}
-        backdrop: ApplicationWindow.contentItem
-    }
+    draw: DrawTagWindow {}
 
     onAboutToShow: browser.load()
+    onClosed: browser.closed()
 
     TagBrowser {
         id: browser
@@ -228,6 +226,7 @@ AppDialog {
                             objectName: "tagRowMark"
                             Layout.preferredWidth: 12
                             text: row.mark === 1 ? "+" : row.mark === 2 ? "−" : ""
+                            renderType: Text.NativeRendering
                             color: row.mark === 2 ? Config.errorColor : Config.highlightColor
                             font: BodyText.font
                         }
@@ -235,6 +234,7 @@ AppDialog {
                         Label {
                             Layout.fillWidth: true
                             text: row.label
+                            renderType: Text.NativeRendering
                             color: BodyText.color
                             font.family: BodyText.font.family
                             font.pixelSize: BodyText.font.pixelSize
@@ -255,6 +255,7 @@ AppDialog {
 
                                 anchors.centerIn: parent
                                 text: row.ns
+                                renderType: Text.NativeRendering
                                 color: TagText.color
                                 font: TagText.font
                             }
@@ -262,6 +263,7 @@ AppDialog {
 
                         Label {
                             text: row.uses
+                            renderType: Text.NativeRendering
                             color: CaptionText.color
                             font: CaptionText.font
                         }

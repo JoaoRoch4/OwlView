@@ -198,6 +198,8 @@
  * own folder), below the storage's root.
  */
 #define OWL_REDUCED_FOLDER "Movies/Reduzidos"
+/** Where the exported log goes, in the storage (LogModel::exportLog). */
+#define OWL_DOWNLOAD_FOLDER "Download"
 
 /** @} */
 
@@ -210,6 +212,8 @@
 #define OWL_PROC_STATUS "/proc/self/status"
 /** The process's mappings, a block per region (MemoryCare's dump). */
 #define OWL_PROC_SMAPS "/proc/self/smaps"
+/** Android's log reader, which the shell and every app have (Logcat). */
+#define OWL_LOGCAT "/system/bin/logcat"
 /** libcurl's CA certificates on Android: the updatable ones, Conscrypt's. */
 #define OWL_CA_FOLDER_CONSCRYPT "/apex/com.android.conscrypt/cacerts"
 /** libcurl's CA certificates on an Android without Conscrypt's. */

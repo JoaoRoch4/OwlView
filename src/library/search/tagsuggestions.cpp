@@ -2,6 +2,8 @@
 
 #include "tagsuggestions.h"
 
+#include <owl/external/qt/async/thread.h>
+
 #include <QHash>
 #include <QMetaObject>
 #include <algorithm>
@@ -119,33 +121,35 @@ void TagSuggestions::ask() {
     return;
   }
   const QString word = typedWord(text_).word.toLower();
-  pool_.start([this, db, word, scope = scope_, scope_tags = scope_tags_,
-               generation = generation_,
-               scope_generation = scope_generation_]() mutable {
-    QList<TagHint> hints;
-    if (scope.isEmpty()) {
-      for (const owl::library::database::MediaDb::TagUse& tag :
-           db->suggestions(word, kMaxHints)) {
-        hints.append({tag.name, tag.ns, tag.uses});
-      }
-    } else {
-      // Read once per scope; the next words look in what was kept.
-      if (!scope_tags) {
-        scope_tags =
-            std::make_shared<const QList<TagHint>>(tagsAmong(*db, scope));
-      }
-      hints = startingWith(*scope_tags, word);
-    }
-    // Back to the GUI thread; dropped there if this object is gone (the
-    // destructor waits for this function, not for the event posted).
-    QMetaObject::invokeMethod(
-        this,
-        [this, generation, scope_generation, hints = std::move(hints),
-         scope_tags = std::move(scope_tags)] {
-          publish(generation, scope_generation, hints, scope_tags);
-        },
-        Qt::QueuedConnection);
-  });
+  owl::external::qt::async::start(
+      pool_, "tag suggestions",
+      [this, db, word, scope = scope_, scope_tags = scope_tags_,
+       generation = generation_,
+       scope_generation = scope_generation_]() mutable {
+        QList<TagHint> hints;
+        if (scope.isEmpty()) {
+          for (const owl::library::database::MediaDb::TagUse& tag :
+               db->suggestions(word, kMaxHints)) {
+            hints.append({tag.name, tag.ns, tag.uses});
+          }
+        } else {
+          // Read once per scope; the next words look in what was kept.
+          if (!scope_tags) {
+            scope_tags =
+                std::make_shared<const QList<TagHint>>(tagsAmong(*db, scope));
+          }
+          hints = startingWith(*scope_tags, word);
+        }
+        // Back to the GUI thread; dropped there if this object is gone (the
+        // destructor waits for this function, not for the event posted).
+        QMetaObject::invokeMethod(
+            this,
+            [this, generation, scope_generation, hints = std::move(hints),
+             scope_tags = std::move(scope_tags)] {
+              publish(generation, scope_generation, hints, scope_tags);
+            },
+            Qt::QueuedConnection);
+      });
 }
 
 void TagSuggestions::publish(int generation, int scope_generation,

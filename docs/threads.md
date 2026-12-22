@@ -1,0 +1,26 @@
+# As threads do OwlView
+
+Pedidos do usuário de 2026-12-22: "tem que investigar se o ciclo de vida de threads desse app tá certo também", "um watchdog de thread seria interessante, igual tinha no meu player antigo", "você põe a JThread e a QThread na STL, e aí todas são contadas pelo watchdog, mas o tipo muda". A biblioteca é o `owl::async` da owl-stl; o como e o porquê de cada peça está no `CLAUDE.md` de lá.
+
+## As regras
+
+- **Thread nova:** `owl::async::thread<QThread>::create("nome", corpo)` (um `unique_ptr`, a iniciar com `start()`) ou `owl::async::thread<std::jthread>::create("nome", corpo)`. Nunca um `QThread`, `std::thread` ou `std::jthread` cru.
+- **Pool:** `owl::external::qt::async::start(pool, "o quê", tarefa)`, nunca `pool.start(…)`. O pool é membro de quem as tarefas tocam, e o destrutor dele espera. Nunca o `QThreadPool::globalInstance()`: ninguém espera por ele antes de o banco sair.
+- **Trabalho que grava em disco, em ordem:** um `owl::async::Worker{"nome"}`.
+- **RAII:** quem segura a thread é dono dela. O destrutor pede que ela morra (`ask_to_die()`) e espera. Um trabalho longo olha o `owl::async::asked_to_die()` entre os passos.
+- **O que ela faz:** um `const owl::async::Busy busy("o quê", limite)` em volta do trabalho, e um `owl::async::heartbeat()` a cada arquivo, quadro ou pacote. O limite é o de um passo.
+- **Mutex:** `owl::core::Mutex mutex_{"nome"}` com `OWL_GUARDED_BY` (`docs/thread-safety.md`). **Atômico:** `owl::async::atomic<QThread, int>`. Também há `condition_variable`, `shared_mutex`, `timed_mutex`, `recursive_mutex`, `semaphore`, `promise`/`future`, `latch`, `barrier` e `once_flag` com o mesmo `<QThread>`.
+- **Um modal que lê ou grava:** um `owl::core::ModalThread` (`src/core/modalthread.h`). A thread nasce quando ele abre e morre quando ele fecha, sem a tela esperar. A tarefa não toca no modal: a resposta vai para o objeto do aplicativo com um `QPointer`.
+- **Os itens da tela só vivem na thread principal.** O Qt Quick não deixa criar nem mudar um item em outra thread: o que sai dela é a leitura e a conta, nunca a janela.
+
+## O watchdog
+
+`src/core/threadwatch.{h,cpp}`, um no `main()`. Ele escreve um aviso no log quando uma thread passa do limite sem heartbeat, e outro quando ela volta; a da tela tem 1 segundo. Dorme enquanto ninguém trabalha. Só avisa, nunca reinicia: uma thread de C++ travada não pode ser morta sem deixar travas presas. No fim do app, ele nomeia quem ainda estava trabalhando.
+
+O comando `threads`, na caixa da janela de log ou na ponte de debug, lista todas: o nome, o tipo, o que faz, há quanto tempo, o último heartbeat e se já foi avisada para sair. No debugger, no `perf` e no `top`, os nomes terminam em `-owl` (`info-owl`, `thumbs-owl`), cortados em 15 letras pelo Linux.
+
+## O que a revisão achou (2026-12-22)
+
+- As `QThread` feitas à mão recebiam o pedido de parar e eram esperadas; as pools esperavam no destrutor. Nenhuma ficava para trás.
+- **Um erro de verdade:** a janela de info lia no pool global. Fechar o app durante uma leitura deixava a tarefa usar o banco depois de ele ter sido destruído. Agora ela tem a própria thread, e o `main()` espera as dos modais (`ModalThread::finishAll()`) antes de o banco sair.
+- **Uma espera na tela:** o destrutor do `AnimatedPicture` espera o quadro que o GIF está decodificando. É um quadro só, e ficou assim.

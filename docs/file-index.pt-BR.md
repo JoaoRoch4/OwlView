@@ -405,6 +405,7 @@ Especificações de design, planos, handoffs, notas.
 - `docs/superpowers/specs/2026-12-14-janela-de-log-design.md`
 - `docs/thread-safety.en.md`
 - `docs/thread-safety.md`
+- `docs/threads.md`
 - `docs/transcricao-2026-11-14.md`
 - `docs/transcricao-2026-11-17-18.md`
 - `docs/voltar.md`
@@ -737,7 +738,10 @@ Os utilitários próprios do app: todos os endereços (addresses.h), as configur
 - `appversion` {cpp, h}
 - `devoptions` {cpp, h}
 - `enumor` {h}
+- `logexport` {cpp, h}
 - `logfile` {cpp, h}
+- `modalthread` {cpp, h}
+- `threadwatch` {cpp, h}
 - `memorydump` {cpp, h}
 - `owl` {h}
 - `preferences` {cpp, h}
@@ -980,6 +984,7 @@ O app no Android: os acessos dele, o idioma dele, o Abrir com, o fechamento.
 - `appaccess` {cpp, h}
 - `appexit` {cpp, h}
 - `applocale` {cpp, h}
+- `logcat` {cpp, h}
 - `openwith` {cpp, h}
 
 ### src/android/screen/
@@ -1100,8 +1105,15 @@ Projeto CMake separado: um Qt Test por tst_<name>.cpp; os tst_ui_* testam a tela
 - `tests/tst_linkkinds.cpp`
 - `tests/tst_linkname.cpp`
 - `tests/tst_linkprompt.cpp`
+- `tests/tst_logcat.cpp`
+- `tests/tst_logexport.cpp`
 - `tests/tst_logfile.cpp`
 - `tests/tst_logmodel.cpp`
+- `tests/tst_modalthread.cpp`
+- `tests/tst_owlsync.cpp`
+- `tests/tst_owlwatchdog.cpp`
+- `tests/tst_threadwatch.cpp`
+- `tests/tst_ui_modal.cpp`
 - `tests/tst_m3ufile.cpp`
 - `tests/tst_masonrylayout.cpp`
 - `tests/tst_mediadb.cpp`

@@ -3,6 +3,7 @@
 #include "drawwindows.h"
 
 #include <QGuiApplication>
+#include <QJSEngine>
 #include <QStyleHints>
 
 #include "colors.h"
@@ -161,6 +162,46 @@ QColor DrawScreen::opaqueTone() const {
 QColor DrawScreen::lightColor() const { return topLight(0.97); }
 
 QColor DrawBar::tone() const { return Colors::of(Colors::DrawerColor); }
+
+DrawModal::~DrawModal() {
+  // A modal destroyed while open lets go of what is behind.
+  if (open_) Modals::instance()->add(-1);
+}
+
+void DrawModal::letGo() {
+  letting_go_ = true;
+  QMetaObject::invokeMethod(
+      this,
+      [this] {
+        // Unless it was opened again meanwhile.
+        if (letting_go_) setOpen(false);
+      },
+      Qt::QueuedConnection);
+}
+
+void DrawModal::setOpen(bool open) {
+  letting_go_ = false;
+  if (open == open_) return;
+  open_ = open;
+  Modals::instance()->add(open ? 1 : -1);
+  emit openChanged();
+}
+
+Modals* Modals::instance() {
+  static Modals modals;
+  return &modals;
+}
+
+Modals* Modals::create(QQmlEngine* /*qml*/, QJSEngine* /*js*/) {
+  QJSEngine::setObjectOwnership(instance(), QJSEngine::CppOwnership);
+  return instance();
+}
+
+void Modals::add(int by) {
+  const bool was = open();
+  count_ += by;
+  if (open() != was) emit openChanged();
+}
 
 }  // namespace owl::presentation::style
 

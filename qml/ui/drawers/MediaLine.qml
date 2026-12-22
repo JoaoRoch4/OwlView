@@ -77,7 +77,7 @@ Item {
             objectName: "lineHandle"
             visible: root.handle
             enabled: root.handleEnabled
-            opacity: enabled ? 1 : 0.3
+            opacity: root.handleEnabled ? 1 : 0.3
             Layout.preferredWidth: 28
             Layout.fillHeight: true
 

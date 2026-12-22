@@ -25,10 +25,11 @@ classDiagram
     direction TB
     QObject <|-- Draw
     Draw <|-- DrawWindows
-    DrawWindows <|-- DrawDialog
+    DrawWindows <|-- DrawModal
+    DrawModal <|-- DrawDialog
     DrawDialog <|-- DrawTagWindow
-    DrawWindows <|-- DrawMenu
-    DrawWindows <|-- DrawContextMenu
+    DrawModal <|-- DrawMenu
+    DrawModal <|-- DrawContextMenu
     DrawContextMenu <|-- DrawItemMenu
     DrawContextMenu <|-- DrawVideoMenu
     DrawWindows <|-- DrawPanel
@@ -63,10 +64,14 @@ classDiagram
         +sheen() QList~GlassStep~
         +modal() bool
     }
+    class DrawModal {
+        <<abstract>>
+        +modal() bool
+        +open bool
+    }
     class DrawContextMenu {
         <<abstract>>
         +menuWidth, rowHeight, iconColumn
-        +modal() bool
         +shadowStrength() qreal
     }
     class DrawText {

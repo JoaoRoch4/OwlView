@@ -33,6 +33,14 @@ Item {
     // The window's own place: 1 shown, 0 gone.
     property real shown: 1
 
+    // A window that stands still over a still screen (an open dialog or
+    // menu): the blur is drawn once and kept, not made again each frame,
+    // which cost more than the window itself while its list scrolled (the
+    // user, 2026-12-22: "aquela janela é super lenta"). A change of size, a
+    // rotation or the keyboard, runs it again for a moment.
+    property bool still: false
+    readonly property bool running: root.blurred && (!root.still || settle.running)
+
     readonly property real radius: root.draw.radius
     // The lamp on this window (C++: every sum is Render's): its light from
     // above (draw's colour and reach), its sheen, its lit side edge.
@@ -77,7 +85,7 @@ Item {
         objectName: "glassBehind"
         visible: false
         sourceItem: root.blurred ? root.backdrop : null
-        live: root.blurred
+        live: root.running
         hideSource: false
         textureSize: Qt.size(Math.max(1, Math.ceil(blur.width / 4)),
                              Math.max(1, Math.ceil(blur.height / 4)))
@@ -91,6 +99,20 @@ Item {
         behind.sourceRect = HitTest.rectIn(root, root.backdrop, root.reach)
     }
 
+    onWidthChanged: root.settleAgain()
+    onHeightChanged: root.settleAgain()
+
+    function settleAgain(): void {
+        if (root.still)
+            settle.restart()
+    }
+
+    Timer {
+        id: settle
+
+        interval: 300
+    }
+
     onBlurredChanged: {
         if (root.blurred)
             root.place()
@@ -102,7 +124,7 @@ Item {
 
     Connections {
         target: root.Window.window
-        enabled: root.blurred
+        enabled: root.running
 
         function onAfterAnimating(): void {
             root.place()
@@ -137,7 +159,7 @@ Item {
         visible: false
         sourceItem: root.blurred ? across : null
         hideSource: true
-        live: root.blurred
+        live: root.running
         textureSize: behind.textureSize
     }
 

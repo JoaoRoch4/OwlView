@@ -2,6 +2,8 @@
 
 #include "fileactions.h"
 
+#include <owl/external/qt/async/thread.h>
+
 #include <QDateTime>
 #include <QDir>
 #include <QDirListing>
@@ -258,7 +260,7 @@ void FileActions::paste(const QUrl& folder) {
   }
   // Copies can take long (a video): on the worker thread.
   jobStarted();
-  pool_.start([this, sources, target] {
+  owl::external::qt::async::start(pool_, "file copy", [this, sources, target] {
     QStringList failures;
     for (const QUrl& source : sources) {
       const QString from = source.toLocalFile();
@@ -289,53 +291,55 @@ void FileActions::pasteAcross(const QList<QUrl>& sources, const QUrl& folder) {
     emit clipboardChanged();
   }
   jobStarted();
-  pool_.start([this, sources, folder, cut] {
-    const bool into_tree = documents::treeDocumentOf(folder).valid();
-    QStringList failures;
-    QList<QUrl> gone;
-    for (const QUrl& source : sources) {
-      const QString name = owl::library::database::sources::nameOf(source);
-      if (FileBrowser::isFolder(source)) {
-        failures.append(name);  // Folders stay where they are.
-        continue;
-      }
-      const QUrl target =
-          into_tree
-              ? documents::create(folder, name)
-              : QUrl::fromLocalFile(freeTarget(folder.toLocalFile(), name));
-      if (target.isEmpty() || !documents::copyFile(source, target)) {
-        // The target was a free name made for this copy: only ours to drop.
-        if (into_tree && !target.isEmpty()) {
-          documents::remove(target);
-        } else if (!target.isEmpty()) {
-          QFile::remove(target.toLocalFile());
+  owl::external::qt::async::start(
+      pool_, "file paste", [this, sources, folder, cut] {
+        const bool into_tree = documents::treeDocumentOf(folder).valid();
+        QStringList failures;
+        QList<QUrl> gone;
+        for (const QUrl& source : sources) {
+          const QString name = owl::library::database::sources::nameOf(source);
+          if (FileBrowser::isFolder(source)) {
+            failures.append(name);  // Folders stay where they are.
+            continue;
+          }
+          const QUrl target =
+              into_tree
+                  ? documents::create(folder, name)
+                  : QUrl::fromLocalFile(freeTarget(folder.toLocalFile(), name));
+          if (target.isEmpty() || !documents::copyFile(source, target)) {
+            // The target was a free name made for this copy: only ours to drop.
+            if (into_tree && !target.isEmpty()) {
+              documents::remove(target);
+            } else if (!target.isEmpty()) {
+              QFile::remove(target.toLocalFile());
+            }
+            failures.append(name);
+            continue;
+          }
+          if (!cut) continue;
+          const bool removed = source.isLocalFile()
+                                   ? QFile::remove(source.toLocalFile())
+                                   : documents::remove(source);
+          if (removed) gone.append(source);
         }
-        failures.append(name);
-        continue;
-      }
-      if (!cut) continue;
-      const bool removed = source.isLocalFile()
-                               ? QFile::remove(source.toLocalFile())
-                               : documents::remove(source);
-      if (removed) gone.append(source);
-    }
-    QMetaObject::invokeMethod(
-        this,
-        [this, failures, gone, folder, cut] {
-          jobEnded();
-          for (const QUrl& source : gone) {
-            if (session_ && source.isLocalFile()) session_->fileRemoved(source);
-            emit removed(source);
-          }
-          emit pasted(folder);
-          if (!failures.isEmpty()) {
-            emit failed(
-                (cut ? tr("Couldn't move “%1”.") : tr("Couldn't copy “%1”."))
-                    .arg(failures.join(QStringLiteral("”, “"))));
-          }
-        },
-        Qt::QueuedConnection);
-  });
+        QMetaObject::invokeMethod(
+            this,
+            [this, failures, gone, folder, cut] {
+              jobEnded();
+              for (const QUrl& source : gone) {
+                if (session_ && source.isLocalFile())
+                  session_->fileRemoved(source);
+                emit removed(source);
+              }
+              emit pasted(folder);
+              if (!failures.isEmpty()) {
+                emit failed((cut ? tr("Couldn't move “%1”.")
+                                 : tr("Couldn't copy “%1”."))
+                                .arg(failures.join(QStringLiteral("”, “"))));
+              }
+            },
+            Qt::QueuedConnection);
+      });
 }
 
 void FileActions::setSession(owl::media::playback::PlayerSession* session) {
@@ -782,7 +786,7 @@ void FileActions::deleteForGood(const QUrl& url) {
   if (deleting_.contains(path)) return;  // Asked again while under way.
   deleting_.insert(path);
   jobStarted();
-  pool_.start([this, url, path] {
+  owl::external::qt::async::start(pool_, "file info", [this, url, path] {
     const QFileInfo file(path);
     const bool deleted =
         file.isDir() ? QDir(path).removeRecursively() : QFile::remove(path);

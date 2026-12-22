@@ -45,23 +45,27 @@ Desde 2026-11-23 (pedido do usuário: "sem mais cada janela uma classe isolada",
 QObject                  (docs/class-diagram.md)
 └── Draw                 (abstrata: raio, tom, sombra)
     └── DrawWindows      (abstrata: o vidro, igual para todas: transparência do slider, desfoque, alcance, saturação)
-        ├── DrawDialog   raio 16, sombra funda, luz do topo   → AppDialog e filhos (InfoWindow), ErrorPopup
-        │   └── DrawTagWindow  o vidro do diálogo, até 324×680 dp → TagWindow
-        ├── DrawMenu     raio 4, ash-400                      → SmoothMenu (o padrão: os menus de ordenar e de vista), TagSuggestionList
-        ├── DrawContextMenu  (abstrata: o vidro do DrawMenu, modal, sombra mais densa, as linhas do menu de um item segurado)
-        │   ├── DrawItemMenu   280 dp                         → o menu de um item segurado (ItemActions, PlaylistTabs, HomePlaylists, DownloadsView)
-        │   └── DrawVideoMenu  296 dp                         → o menu do vídeo pausado (o ItemActions do UiMain) e o AspectMenu
+        ├── DrawModal    (abstrata: todo modal, enquanto aberto nada atrás recebe toque)
+        │   ├── DrawDialog   raio 16, sombra funda, luz do topo   → AppDialog e filhos (InfoWindow, ErrorPopup…)
+        │   │   ├── DrawTagWindow  o vidro do diálogo, até 324×680 dp → TagWindow
+        │   │   └── DrawLogWindow  o mesmo, mais larga            → LogWindow, BridgeLogWindow
+        │   ├── DrawMenu     raio 4, ash-400                      → SmoothMenu (o padrão: os menus de ordenar e de vista), os popups de velocidade e volume, TagSuggestionList (só o vidro)
+        │   └── DrawContextMenu  (abstrata: o vidro do DrawMenu, sombra mais densa, as linhas do menu de um item segurado)
+        │       ├── DrawItemMenu   280 dp                         → o menu de um item segurado (ItemActions, PlaylistTabs, HomePlaylists, DownloadsView)
+        │       └── DrawVideoMenu  296 dp                         → o menu do vídeo pausado (o ItemActions do UiMain) e o AspectMenu
         ├── DrawPanel    quadrado, luz do topo, brilho        → as gavetas (MediaDrawer)
         ├── DrawScreen   a tela inteira, sem sombra, brilho   → as janelas com abas (TabWindow: SettingsPanel)
         └── DrawBar      quadrado                             → trilho, linha do topo da Home, cabeçalho das gavetas
 ```
 
 - **O renderizador é um só:** `GlassSurface { draw: DrawX {} }`. Um `Popup`/`Menu` o usa como `background:`; um painel o põe por baixo do conteúdo. Nada de `RectangularShadow`, tint ou gradiente próprio numa janela.
+- **Todo modal é um `DrawModal`** (o usuário, 2026-12-22: "cria uma classe filha de draw, chamada modal, que ela vai ser a base para todos os modais do programa"). O `modal: true` do `Popup` não bastava: um arraste que começava numa lista dentro do modal ainda chegava ao `DragHandler` e ao `PinchHandler` de trás, porque o Qt os procura embaixo do dedo sem perguntar ao popup. Agora o popup diz ao seu `draw` que está aberto (`draw.open`), o singleton `Modals` conta, e o `UiMain` inteiro fica com `enabled: !Modals.open`. Um menu solta a tela quando começa a fechar (`DrawModal::letGo()`), não no fim da animação: o toque logo depois de escolher já é para o que está atrás. Um diálogo a segura até sumir, como o Qt faz. Um modal novo é um `AppDialog` ou um `SmoothMenu` com o `draw:` da sua espécie, nunca um `Popup` cru. Quem desenha `opacity: enabled ? …` olha a própria condição, não o `enabled`, que também cai quando um modal abre. O teste é o `tst_ui_modal`.
+- **O vidro de um modal parado não se redesenha** (2026-12-22): aberto, o desfoque fica como está (`GlassSurface.still`), em vez de ser refeito a cada quadro; uma mudança de tamanho o refaz por 300 ms. O texto das listas longas (log, info, tags) usa `Text.NativeRendering`: desenhado como curva (`DrawText`), 20 linhas levavam 25 ms por quadro, contra 1 ms (medido no PC, por software).
 - **"Virtual" é C++:** cada tipo sobrescreve as funções virtuais de `Draw`/`DrawWindows`. No QML não se sobrescreve função (a categoria compiler do qmllint ficaria suja), e um `Popup` não pode herdar de um `Item`. Por isso a árvore é C++. Classes QObject não podem ser templates (o moc não as lê).
 - **A transparência é uma só:** `Preferences::glassTransparency` (de 0 a 0,8, passo 0,05, padrão 0,2), o slider de Configurações → Aparência.
 - **As duas gavetas são filhas do `MediaDrawer.qml`** (pedido do usuário: "faz as duas gavetas serem filhas da mesma classe garantindo consistência"): a moldura, o vidro, o cabeçalho que se esconde e a área da lista estão nele; `PlaylistInfo` e `FileBrowserPanel` só dão `headerItems` e `body` (e a de arquivos, `fromLeft`, `bodyTop`, `headerKept`).
 - **Toda cor que muda com o tema notifica:** uma propriedade `CONSTANT` o QML lê uma vez só. Até 2026-11-24, `baseColor`, `lightColor`, `edgeColor` e `depthColor` eram `CONSTANT` e não acompanhavam uma troca de tema com o app aberto; o `tst_draw` (`whatTheThemeChangesNotifies`) agora reprova qualquer propriedade que muda entre os temas sem `NOTIFY`. O brilho do topo (`glowStart`, `glowEnd`, `glowWidth`; 0 = nenhum) é do `DrawWindows`, e cada janela o desenha por cima das próprias camadas.
-- Os popups de velocidade e de volume (`MediaControls`) ainda desenham o próprio fundo: o `GlassSurface` mora no módulo `Ui`, que importa o `MediaControls`, não o contrário.
+- Os popups de velocidade e de volume (`MediaControls`) são modais como os outros (um `DrawMenu`), mas ainda desenham o próprio fundo: o `GlassSurface` mora no módulo `Ui`, que importa o `MediaControls`, não o contrário.
 
 ## Textos: `DrawText`, filha de `Draw`
 

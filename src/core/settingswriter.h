@@ -38,7 +38,7 @@ class SettingsWriter {
   [[nodiscard]] static bool threadRan();
 
  private:
-  owl::async::Worker worker_;
+  owl::async::Worker worker_{"settings"};
 };
 
 }  // namespace owl::core

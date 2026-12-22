@@ -111,7 +111,7 @@ ColumnLayout {
         objectName: "blurToggle"
         Layout.fillWidth: true
         enabled: Preferences.glass
-        opacity: enabled ? 1 : 0.38
+        opacity: Preferences.glass ? 1 : 0.38
         label: qsTr("Blur behind the glass")
         subtitle: qsTr("What is under a panel shows blurred. Uses more battery.")
         on: Preferences.glass && Preferences.glassBlur
@@ -124,7 +124,7 @@ ColumnLayout {
         objectName: "lightToggle"
         Layout.fillWidth: true
         enabled: Preferences.glass
-        opacity: enabled ? 1 : 0.38
+        opacity: Preferences.glass ? 1 : 0.38
         label: qsTr("Light on the glass")
         subtitle: qsTr("The lamp's light, the sheen and the lit edges on every panel.")
         on: Preferences.glass && Preferences.glassLight
@@ -138,7 +138,7 @@ ColumnLayout {
         Layout.rightMargin: 4
         Layout.topMargin: 6
         enabled: Preferences.glass
-        opacity: enabled ? 1 : 0.38
+        opacity: Preferences.glass ? 1 : 0.38
         spacing: 2
 
         RowLayout {

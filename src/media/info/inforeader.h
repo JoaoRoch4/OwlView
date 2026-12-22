@@ -16,6 +16,7 @@
 
 #include "infopage.h"
 #include "inforows.h"
+#include "modalthread.h"
 
 namespace owl::media::info {
 
@@ -108,6 +109,7 @@ class InfoReader : public QObject {
   void setBusy(bool busy);
 
   QUrl source_;
+  owl::core::ModalThread thread_{"info"}; /**< While there is a source. */
   Read read_;
   QList<owl::presentation::ui::InfoSection> extra_;
   InfoPage page_;

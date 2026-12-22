@@ -4,6 +4,8 @@
 
 The user's request of 2026-12-04: "depois analisa e aplica os atributos". At compile time, clang checks that data shared between threads is only touched with its mutex locked. A locking mistake becomes a build error, and not a rare crash on the phone.
 
+**Since 2026-12-22 the mutex is owl-stl's:** `owl::core::Mutex` is `owl::async::mutex<QThread>` (an annotated `QMutex`), `MutexLocker` is `owl::async::lock`, and every shared mutex has a name. Whoever waits for one shows in the log and in the `threads` command as `waiting for <name>`. The threads: `docs/threads.md`.
+
 ## How it works
 
 - **`src/core/threadsafety.h`**: the `OWL_*` macros (clang's attributes; empty on another compiler and for moc), `owl::core::Mutex` and `owl::core::MutexLocker`.

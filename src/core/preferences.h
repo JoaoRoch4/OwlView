@@ -150,6 +150,13 @@ class Preferences : public QObject {
   Q_PROPERTY(bool scriptLog READ scriptLog WRITE setScriptLog NOTIFY
                  scriptLogChanged FINAL)
   /**
+   * Whether what Android logs of the app joins its log (Logcat; the user,
+   * 2026-12-22: "faz o log capturar, se possível, o logcat do Android");
+   * on by default, while the log itself is.
+   */
+  Q_PROPERTY(bool captureLogcat READ captureLogcat WRITE setCaptureLogcat NOTIFY
+                 captureLogcatChanged FINAL)
+  /**
    * Image Board Helper's server (ScriptBridge, OWL_BRIDGE_ADDRESS): off by
    * default; switched on, it makes the token if there is none yet.
    */
@@ -266,6 +273,8 @@ class Preferences : public QObject {
   void setLogLevel(const QString& level);
   bool appLog() const { return log_level_ != QStringLiteral("off"); }
   void setAppLog(bool on);
+  bool captureLogcat() const { return capture_logcat_; }
+  void setCaptureLogcat(bool on);
   bool scriptLog() const { return script_log_; }
   void setScriptLog(bool on);
   bool scriptBridge() const { return script_bridge_; }
@@ -312,6 +321,7 @@ class Preferences : public QObject {
   void languageChanged();
   void logLevelChanged();
   void scriptLogChanged();
+  void captureLogcatChanged();
   void scriptBridgeChanged();
   void bridgeTokenChanged();
 
@@ -366,13 +376,14 @@ class Preferences : public QObject {
   QString log_level_;
   QString log_level_on_; /**< The last level other than off (appLog). */
   bool script_log_ = false;
+  bool capture_logcat_ = true;
   bool script_bridge_ = false;
   QString bridge_token_;
   /**
    * Writes the changes (store()). Last: destroyed first, it writes what is
    * queued and joins.
    */
-  owl::async::Worker writer_;
+  owl::async::Worker writer_{"preferences"};
 };
 
 // QML's singleton must be main()'s, through create() (the constructor above).

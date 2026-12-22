@@ -17,6 +17,7 @@ owl_find_packages()
 owl_add_source()
 
 set(libraries owl owl-fileinfo owl-serial owl-qt-core owl-qt-image owl-qt-log
+    owl-qt-async
     owl-image owl-texture vkg)
 export(TARGETS ${libraries} owl-gl
     NAMESPACE ownlibs:: FILE ${CMAKE_BINARY_DIR}/ownlibs.cmake)

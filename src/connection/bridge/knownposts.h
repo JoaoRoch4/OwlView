@@ -68,7 +68,8 @@ class KnownPosts {
   std::optional<std::chrono::steady_clock::time_point> read_at_
       OWL_GUARDED_BY(mutex_);
   bool reading_ OWL_GUARDED_BY(mutex_) = false;
-  owl::async::Worker worker_; /**< Last: its reads end before the rest goes. */
+  owl::async::Worker worker_{
+      "known posts"}; /**< Last: its reads end before the rest goes. */
 };
 
 }  // namespace owl::connection::bridge

@@ -5,7 +5,6 @@
 
 #include <QHash>
 #include <QList>
-#include <QMutex>
 #include <QSet>
 #include <QString>
 #include <QStringList>
@@ -20,6 +19,8 @@
 #include "tagentry.h"
 
 struct sqlite3;
+
+#include "threadsafety.h"
 
 namespace owl::library::database {
 
@@ -219,7 +220,7 @@ class MediaDb {
 
   QString path_; /**< The database's file, for reset(). */
   sqlite3* db_ = nullptr;
-  mutable QMutex mutex_;
+  mutable owl::core::Mutex mutex_{"the database"};
   QThreadPool writer_; /**< moveLater()'s one thread. */
   std::function<void()> tags_changed_;
 };

@@ -138,7 +138,7 @@ class AnimatedPicture : public QQuickItem {
   QTimer look_timer_;    // Whether it is inside the window.
   std::shared_ptr<Playback> playback_;  // Touched only on the worker.
   // Last: destroyed first, joining the thread before the rest goes.
-  owl::async::Worker worker_;
+  owl::async::Worker worker_{"gif"};
 };
 
 }  // namespace owl::media::images

@@ -2,6 +2,8 @@
 
 #include "playersession.h"
 
+#include <owl/external/qt/async/thread.h>
+
 #include <QByteArray>
 #include <QDateTime>
 #include <QFileInfo>
@@ -423,15 +425,16 @@ void PlayerSession::playOutside(const QUrl& source, const QString& title) {
   const QUrl folder =
       QUrl::fromLocalFile(QFileInfo(source.toLocalFile()).absolutePath());
   const QPointer<owl::library::playlist::SnapshotQueue> waiting = queue;
-  folder_pool_.start([this, folder, waiting] {
-    const QList<QUrl> sources = owl::storage::mediaInFolder(folder);
-    QMetaObject::invokeMethod(
-        this,
-        [waiting, sources] {
-          if (waiting && !sources.isEmpty()) waiting->fill(sources);
-        },
-        Qt::QueuedConnection);
-  });
+  owl::external::qt::async::start(
+      folder_pool_, "folder list", [this, folder, waiting] {
+        const QList<QUrl> sources = owl::storage::mediaInFolder(folder);
+        QMetaObject::invokeMethod(
+            this,
+            [waiting, sources] {
+              if (waiting && !sources.isEmpty()) waiting->fill(sources);
+            },
+            Qt::QueuedConnection);
+      });
 }
 
 void PlayerSession::resumeQueue(owl::library::playlist::PlayQueue* queue) {
@@ -493,7 +496,7 @@ void PlayerSession::add(const QList<QUrl>& sources) {
 }
 
 void PlayerSession::addFolder(const QUrl& folder) {
-  folder_pool_.start([this, folder] {
+  owl::external::qt::async::start(folder_pool_, "folder list", [this, folder] {
     const QList<QUrl> sources = owl::storage::mediaInFolder(folder);
     QMetaObject::invokeMethod(
         this,
@@ -525,7 +528,7 @@ void PlayerSession::addNext(const QUrl& path) {
     queue_->insertNext({path});
     return;
   }
-  folder_pool_.start([this, path] {
+  owl::external::qt::async::start(folder_pool_, "folder list", [this, path] {
     const QList<QUrl> sources = owl::storage::mediaInFolder(path);
     QMetaObject::invokeMethod(
         this,

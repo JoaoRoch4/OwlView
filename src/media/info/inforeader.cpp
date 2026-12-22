@@ -2,6 +2,7 @@
 
 #include "inforeader.h"
 
+#include <owl/async/registry.h>
 #include <owl/fileinfo/classify.h>
 #include <owl/fileinfo/tags.h>
 #include <owl/fileinfo/video/videoinfowindowmodel.h>
@@ -11,8 +12,8 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QPointer>
-#include <QThreadPool>
 #include <algorithm>
+#include <chrono>
 #include <string>
 #include <utility>
 
@@ -33,6 +34,9 @@ static_assert(OWL_FFMPEG && OWL_TAGLIB && OWL_EXIV2,
 namespace owl::media::info {
 
 namespace {
+
+/** FFmpeg gives a link 10 s: past this the watchdog speaks. */
+constexpr std::chrono::seconds kReadLimit{15};
 
 /**
  * The tags the app keeps for the file at path in its database (a folder's
@@ -131,6 +135,9 @@ void InfoReader::setSource(const QUrl& source) {
  */
 void InfoReader::refresh() {
   const int generation = ++generation_;
+  // The window closed, or shows another file: this one's thread ends, and
+  // a slow link under way there doesn't hold the next read.
+  thread_.close();
   if (source_.isEmpty()) {
     read_ = {};
     word();
@@ -138,8 +145,9 @@ void InfoReader::refresh() {
     return;
   }
   setBusy(true);
-  QThreadPool::globalInstance()->start(
+  thread_.post(
       [self = QPointer<InfoReader>(this), source = source_, generation] {
+        const owl::async::Busy busy("read a file's info", kReadLimit);
         Read answer = read(source);
         QMetaObject::invokeMethod(
             QCoreApplication::instance(),
@@ -183,6 +191,8 @@ InfoReader::Read InfoReader::read(const QUrl& source) {
     answer.file = linkFile(source);
     return answer;
   }
+  // The window closed meanwhile: nobody waits for the slow part.
+  if (owl::async::asked_to_die()) return answer;
   std::optional<fi::video::VideoInfoData> probed = fi::video::probe(location);
   answer.kind = fi::classify(location, probed);
   if (answer.kind == fi::Kind::kVideo || answer.kind == fi::Kind::kAudio) {

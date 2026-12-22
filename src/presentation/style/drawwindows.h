@@ -3,6 +3,7 @@
 #ifndef DRAWWINDOWS_H
 #define DRAWWINDOWS_H
 
+#include <QtQml/qqmlengine.h>
 #include <qqmlregistration.h>
 
 #include <QColor>
@@ -112,16 +113,86 @@ class DrawWindows : public owl::presentation::style::Draw {
 };
 
 /**
+ * The parent of every modal's kind, a child of Draw through DrawWindows (the
+ * user, 2026-12-22: "cria uma classe filha de draw, chamada modal, que ela
+ * vai ser a base para todos os modais do programa. E todos os modais ficam
+ * padronizados"): the dialogs and the menus. A modal takes every touch while
+ * it is open: outside, a tap only closes it, and nothing behind moves.
+ * Popup.modal alone didn't: a drag that began on a list inside the modal
+ * still reached the DragHandlers and PinchHandlers behind it (Qt looks for
+ * them under the finger, whatever the popup took). So each modal says while
+ * it is open (setOpen()), and Modals.open switches what is behind off.
+ */
+class DrawModal : public DrawWindows {
+  Q_OBJECT
+  QML_ELEMENT
+  QML_UNCREATABLE("DrawModal is abstract: use DrawDialog, DrawMenu…")
+  /** The modal takes the touches; its popup sets it: a dialog while it
+   * shows, a menu until letGo(). */
+  Q_PROPERTY(bool open READ open WRITE setOpen NOTIFY openChanged FINAL)
+
+ public:
+  using DrawWindows::DrawWindows;
+  ~DrawModal() override;
+
+  bool modal() const final { return true; }
+  bool open() const { return open_; }
+  void setOpen(bool open);
+  /**
+   * A menu starts to close: open turns false in the next turn of the event
+   * loop, its fade not waited for. Not at once: the press that closed it is
+   * still on its way, and would reach what is behind.
+   */
+  Q_INVOKABLE void letGo();
+
+ signals:
+  void openChanged();
+
+ private:
+  bool open_ = false;
+  bool letting_go_ = false;
+};
+
+/**
+ * Whether a modal is open (a menu may open over a dialog): what lies behind
+ * binds its `enabled` to it. One for the whole app.
+ */
+class Modals : public QObject {
+  Q_OBJECT
+  QML_ELEMENT
+  QML_SINGLETON
+  Q_PROPERTY(bool open READ open NOTIFY openChanged FINAL)
+
+ public:
+  static Modals* instance();
+  /** The same one for every QML engine, and never the engine's to delete. */
+  static Modals* create(QQmlEngine* qml, QJSEngine* js);
+
+  bool open() const { return count_ > 0; }
+
+ signals:
+  void openChanged();
+
+ private:
+  friend class DrawModal;
+
+  Modals() = default;
+  void add(int by);
+
+  int count_ = 0;
+};
+
+/**
  * A dialog (README §5: AppDialog's, the settings' cards), the highest
  * window: corners of 16, a deep shadow, lit from the top by vulkan-navy
  * (gradient-dialog).
  */
-class DrawDialog : public owl::presentation::style::DrawWindows {
+class DrawDialog : public owl::presentation::style::DrawModal {
   Q_OBJECT
   QML_ELEMENT
 
  public:
-  using DrawWindows::DrawWindows;
+  using DrawModal::DrawModal;
   qreal radius() const override { return StaticValues::kDialogRadius; }
   QColor tone() const override;
   qreal depth() const override { return StaticValues::kDialogDepth; }
@@ -159,12 +230,12 @@ class DrawLogWindow : public owl::presentation::style::DrawDialog {
  * A menu (README §11: the item's menu, the sort and view menus): ash-400,
  * corners of 4, a shadow close under it.
  */
-class DrawMenu : public owl::presentation::style::DrawWindows {
+class DrawMenu : public owl::presentation::style::DrawModal {
   Q_OBJECT
   QML_ELEMENT
 
  public:
-  using DrawWindows::DrawWindows;
+  using DrawModal::DrawModal;
   qreal radius() const override { return StaticValues::kMenuRadius; }
   QColor tone() const override;
   qreal depth() const override { return StaticValues::kMenuDepth; }
@@ -184,7 +255,7 @@ class DrawMenu : public owl::presentation::style::DrawWindows {
  * from the lamp (Shadow).
  * The sort and view menus are not context menus: they stay DrawMenu.
  */
-class DrawContextMenu : public owl::presentation::style::DrawWindows {
+class DrawContextMenu : public owl::presentation::style::DrawModal {
   Q_OBJECT
   QML_ELEMENT
   QML_UNCREATABLE(
@@ -199,7 +270,7 @@ class DrawContextMenu : public owl::presentation::style::DrawWindows {
   Q_PROPERTY(qreal sidePadding READ sidePadding CONSTANT FINAL)
 
  public:
-  using DrawWindows::DrawWindows;
+  using DrawModal::DrawModal;
   qreal radius() const override { return StaticValues::kMenuRadius; }
   QColor tone() const override;
   qreal depth() const override { return StaticValues::kContextMenuDepth; }
@@ -209,7 +280,6 @@ class DrawContextMenu : public owl::presentation::style::DrawWindows {
   qreal shadowSpread() const override {
     return StaticValues::kContextMenuShadowSpread;
   }
-  bool modal() const override { return true; }
 
   virtual qreal menuWidth() const { return 280; }
   qreal margins() const { return 8; }

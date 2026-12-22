@@ -45,18 +45,22 @@ Since 2026-11-23 (user's request: "sem mais cada janela uma classe isolada" (no 
 QObject                  (docs/class-diagram.md)
 └── Draw                 (abstract: radius, tone, shadow)
     └── DrawWindows      (abstract: the glass, the same for all: slider transparency, blur, reach, saturation)
-        ├── DrawDialog   radius 16, deep shadow, top light → AppDialog and children (InfoWindow), ErrorPopup
-        │   └── DrawTagWindow  the dialog glass, up to 324×680 dp → TagWindow
-        ├── DrawMenu     radius 4, ash-400                    → SmoothMenu (the default: the sort and view menus), TagSuggestionList
-        ├── DrawContextMenu  (abstract: the DrawMenu glass, modal, denser shadow, the rows of a held item's menu)
-        │   ├── DrawItemMenu   280 dp                         → the menu of a held item (ItemActions, PlaylistTabs, HomePlaylists, DownloadsView)
-        │   └── DrawVideoMenu  296 dp                         → the paused video's menu (UiMain's ItemActions) and the AspectMenu
+        ├── DrawModal    (abstract: every modal; while it is open nothing behind takes a touch)
+        │   ├── DrawDialog   radius 16, deep shadow, top light → AppDialog and children (InfoWindow, ErrorPopup…)
+        │   │   ├── DrawTagWindow  the dialog's glass, up to 324×680 dp → TagWindow
+        │   │   └── DrawLogWindow  the same, wider → LogWindow, BridgeLogWindow
+        │   ├── DrawMenu     radius 4, ash-400 → SmoothMenu (the default: the sort and view menus), the rate and volume popups, TagSuggestionList (its glass only)
+        │   └── DrawContextMenu  (abstract: the DrawMenu glass, denser shadow, the rows of a held item's menu)
+        │       ├── DrawItemMenu   280 dp → a held item's menu (ItemActions, PlaylistTabs, HomePlaylists, DownloadsView)
+        │       └── DrawVideoMenu  296 dp → the paused video's menu (UiMain's ItemActions) and AspectMenu
         ├── DrawPanel    square, top light, glow              → the drawers (MediaDrawer)
         ├── DrawScreen   the whole screen, no shadow, glow    → the tabbed windows (TabWindow: SettingsPanel)
         └── DrawBar      square                               → rail, Home top line, drawer headers
 ```
 
 - **There is a single renderer:** `GlassSurface { draw: DrawX {} }`. A `Popup`/`Menu` uses it as `background:`; a panel puts it underneath the content. No `RectangularShadow`, tint or gradient of its own in a window.
+- **Every modal is a `DrawModal`** (the user, 2026-12-22: "cria uma classe filha de draw, chamada modal, que ela vai ser a base para todos os modais do programa"). `Popup`'s `modal: true` wasn't enough: a drag that began on a list inside the modal still reached the `DragHandler` and `PinchHandler` behind, because Qt looks for them under the finger without asking the popup. Now the popup tells its `draw` that it is open (`draw.open`), the `Modals` singleton counts, and the whole `UiMain` has `enabled: !Modals.open`. A menu lets the screen go when it starts to close (`DrawModal::letGo()`), not when the fade ends: the tap right after a choice is already for what is behind. A dialog holds it until it is gone, as Qt does. A new modal is an `AppDialog` or a `SmoothMenu` with its kind as `draw:`, never a bare `Popup`. Whoever draws `opacity: enabled ? …` reads its own condition, not `enabled`, which also falls when a modal opens. The test is `tst_ui_modal`.
+- **A still modal's glass isn't drawn again** (2026-12-22): once open the blur stays as it is (`GlassSurface.still`) instead of being made each frame; a change of size runs it for 300 ms. The long lists' text (log, info, tags) is `Text.NativeRendering`: drawn as curves (`DrawText`), 20 lines took 25 ms a frame against 1 ms (measured on a PC, in software).
 - **"Virtual" is C++:** each type overrides the virtual functions of `Draw`/`DrawWindows`. In QML you can't override a function (qmllint's compiler category would get dirty), and a `Popup` can't inherit from an `Item`. That's why the tree is C++. QObject classes can't be templates (moc doesn't read them).
 - **There is a single transparency:** `Preferences::glassTransparency` (from 0 to 0.8, step 0.05, default 0.2), the slider in Settings → Appearance.
 - **Both drawers are children of `MediaDrawer.qml`** (user's request: "faz as duas gavetas serem filhas da mesma classe garantindo consistência" (make both drawers children of the same class, ensuring consistency)): the frame, the glass, the hiding header and the list area live in it; `PlaylistInfo` and `FileBrowserPanel` only supply `headerItems` and `body` (and the file one, `fromLeft`, `bodyTop`, `headerKept`).

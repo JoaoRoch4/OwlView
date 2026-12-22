@@ -69,7 +69,7 @@ class MemoryCare : public QObject {
   std::atomic<int> releases_{0};
   std::atomic<bool> off_gui_{false};
   /** The heap's pages and the dump; last, so it joins before the rest goes. */
-  owl::async::Worker heap_;
+  owl::async::Worker heap_{"heap trim"};
 };
 
 }  // namespace owl::presentation::ui

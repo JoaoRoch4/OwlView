@@ -16,7 +16,8 @@ import io.qt.filenameprovider
 // lowest checked (Preferences.logLevel), and none checked switches it off.
 // The field filters by text, and the box runs the app's commands (AppCommands:
 // Enter runs, the arrows walk this run's commands, the chips above it
-// complete a name). Copy puts the shown lines on the clipboard. LogModel
+// complete a name). Copy puts the shown lines on the clipboard, and
+// Export the whole log in a file of the Download folder. LogModel
 // (C++) holds the lines; this shows them and passes the taps on.
 AppDialog {
     id: root
@@ -41,10 +42,7 @@ AppDialog {
     width: Math.min(520, (root.Overlay.overlay ? root.Overlay.overlay.width : 520) - 16)
     height: Math.min(760, (root.Overlay.overlay ? root.Overlay.overlay.height : 760) - 48)
 
-    background: GlassSurface {
-        draw: DrawLogWindow {}
-        backdrop: ApplicationWindow.contentItem
-    }
+    draw: DrawLogWindow {}
 
     onOpened: logView.toEnd()
 
@@ -52,6 +50,9 @@ AppDialog {
         id: logLines
 
         commands: root.commands
+        active: root.visible
+        onExported: path => toast.show(qsTr("Saved in %1").arg(path))
+        onExportFailed: reason => toast.show(qsTr("Couldn't save the log: %1").arg(reason))
         Component.onCompleted: logLines.showFrom(Preferences.logLevel)
     }
 
@@ -220,6 +221,14 @@ AppDialog {
                 Keys.onDownPressed: commandBox.text = logLines.nextCommand()
             }
 
+            // The whole run's log and Android's lines of the app, in a file.
+            DialogButton {
+                objectName: "logExport"
+                kind: "text"
+                text: qsTr("Export")
+                onClicked: logLines.exportLog()
+            }
+
             DialogButton {
                 objectName: "logCopy"
                 kind: "text"
@@ -227,5 +236,11 @@ AppDialog {
                 onClicked: logLines.copyToClipboard()
             }
         }
+    }
+
+    Toast {
+        id: toast
+
+        objectName: "logToast"
     }
 }

@@ -100,3 +100,14 @@ O que já foi concluído do `AutorTodo.md`, recortado de lá ao terminar (marcad
 ## Pedidos de 2026-12-03, feitos no chat (o resto)
 
 - [✓] `buildApk-proot`: deprecado (o usuário, 2026-12-05: "o maestro supostamente faz"). Saiu também do `TODO.md`, com o `upip` no Termux.
+
+## Pedidos de 2026-12-22, feitos no chat
+
+- [✓] Um botão que exporta o log para um arquivo, e o log captura o logcat do Android.
+  *(0.1.83-beta; falta conferir no celular.)* Exportar grava `Download/OwlView-log-<data>.txt`, com a execução inteira e o que o Android guardou do app. O `logcat` do app entra ao vivo no log (Configurações → Log).
+- [✓] A janela de log e a de info lentas; "cria uma thread logo quando você abre um modal e quando você fecha ela é destruída".
+  *(0.1.83-beta; falta conferir no celular.)* Ler, gravar e contar saem para a thread do modal (`ModalThread`). A lentidão maior era o desenho: o texto feito como curvas e o vidro refeito a cada quadro.
+- [✓] "Cria uma classe filha de draw, chamada modal, que ela vai ser a base para todos os modais do programa."
+  *(0.1.83-beta.)* `DrawModal`: enquanto um modal está aberto, nada atrás recebe toque (`docs/design.md`, `tst_ui_modal`).
+- [✓] O ciclo de vida das threads investigado, e um watchdog.
+  *(0.1.83-beta, owl-stl 0.23.0.)* Todas as threads são `owl::async::thread<T>`, com RAII, `ask_to_die()`, `heartbeat()` e o nome terminado em `-owl`. A revisão achou um erro de verdade, na janela de info: `docs/threads.md`.

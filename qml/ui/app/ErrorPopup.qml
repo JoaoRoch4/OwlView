@@ -9,23 +9,14 @@ import io.qt.filenameprovider
 
 // The player's error, for a while (ErrorNoticeAnim). At most the window's width less a margin, the
 // text wrapped: FFmpeg's messages are long, and a phone is 360 dp wide.
-Popup {
+AppDialog {
     id: errorPopup
 
     property alias errorMsg: label.text
 
-    anchors.centerIn: Overlay.overlay
     width: Math.min(implicitWidth, (parent ? parent.width : implicitWidth) - 32)
-    padding: 20
-    // Android's Back closes it, not what lies under it.
-    focus: true
 
     onOpened: closeTimer.restart()
-
-    background: GlassSurface {
-        draw: DrawDialog {}
-        backdrop: ApplicationWindow.contentItem
-    }
 
     ColumnLayout {
         width: parent.width

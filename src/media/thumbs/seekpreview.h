@@ -3,13 +3,16 @@
 #ifndef SEEKPREVIEW_H
 #define SEEKPREVIEW_H
 
+#include <owl/external/qt/async/thread.h>
 #include <qqmlregistration.h>
 
-#include <QMutex>
 #include <QObject>
 #include <QThread>
 #include <QUrl>
 #include <QWaitCondition>
+#include <memory>
+
+#include "threadsafety.h"
 
 namespace owl::media::thumbs {
 
@@ -51,12 +54,13 @@ class SeekPreview : public QObject {
  private:
   void run(); /**< The grabbing thread. */
 
-  QThread* thread_ = nullptr;
+  std::unique_ptr<owl::async::thread<QThread>> thread_;
   QUrl source_;
   QUrl frame_;
   bool active_ = false; /**< Between the first request() and clear(). */
 
-  QMutex mutex_; /**< Guards what follows, shared with the thread. */
+  owl::core::Mutex mutex_{
+      "the seek preview"}; /**< Guards what follows, shared with the thread. */
   QWaitCondition wake_;
   QUrl wanted_source_;
   qint64 wanted_ms_ = -1; /**< -1: nothing to grab. */

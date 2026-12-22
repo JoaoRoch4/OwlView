@@ -2,18 +2,29 @@
 
 #include "logmodel.h"
 
+#include <owl/async/registry.h>
 #include <owl/log/level.h>
 
 #include <QClipboard>
+#include <QCoreApplication>
 #include <QDateTime>
+#include <QDir>
 #include <QGuiApplication>
 #include <QMetaObject>
+#include <QPointer>
 #include <QStringList>
 #include <algorithm>
 #include <array>
 #include <cstddef>
+#include <expected>
+#include <utility>
 
+#include "addresses.h"
 #include "applog.h"
+#include "filebrowser.h"
+#include "logcat.h"
+#include "logexport.h"
+#include "logfile.h"
 #include "ringfeed.h"
 
 namespace owl::presentation::logwindow {
@@ -70,10 +81,7 @@ LogModel::LogModel(owl::core::applog::RingFeed* feed, QObject* parent)
   pull_timer_.setSingleShot(true);
   pull_timer_.setInterval(kPullMs);
   connect(&pull_timer_, &QTimer::timeout, this, &LogModel::pull);
-  feed_->listen(
-      this,
-      owl::core::applog::RingFeed::Notice::bind<&LogModel::linesCame>(*this));
-  pull();  // What the ring holds already.
+  listen();
 }
 
 LogModel::~LogModel() {
@@ -166,6 +174,50 @@ void LogModel::setFollowing(bool following) {
   // Back at the end: what was held while reading back goes now.
   if (following_) trimTo(owl::core::applog::kRingLines);
   emit followingChanged();
+}
+
+void LogModel::setActive(bool active) {
+  if (active == active_) return;
+  active_ = active;
+  if (active_) {
+    listen();
+  } else {
+    feed_->stop(this);
+    pull_timer_.stop();
+    thread_.close();
+  }
+  emit activeChanged();
+}
+
+void LogModel::listen() {
+  feed_->listen(
+      this,
+      owl::core::applog::RingFeed::Notice::bind<&LogModel::linesCame>(*this));
+  pull();  // What the ring holds already.
+}
+
+void LogModel::exportLog() {
+  thread_.post([self = QPointer<LogModel>(this)] {
+    const owl::async::Busy busy("export the log");
+    owl::core::applog::AppLog::instance().flush();
+    std::expected<QString, QString> written = owl::core::logexport::write(
+        QDir(owl::storage::FileBrowser::storagePath())
+            .filePath(QStringLiteral(OWL_DOWNLOAD_FOLDER)),
+        owl::core::logfile::path(), owl::android::app::Logcat::dump(),
+        QDateTime::currentDateTime());
+    // To the application: the window may have closed, and self gone.
+    QMetaObject::invokeMethod(
+        QCoreApplication::instance(),
+        [self, written = std::move(written)] {
+          if (!self) return;
+          if (written) {
+            emit self->exported(*written);
+          } else {
+            emit self->exportFailed(written.error());
+          }
+        },
+        Qt::QueuedConnection);
+  });
 }
 
 void LogModel::setCommands(owl::core::commands::AppCommands* commands) {

@@ -79,6 +79,8 @@ Item {
             width: list.width
             height: Math.max(tag.implicitHeight, text.implicitHeight) + 4
 
+            // Drawn from ready glyphs, not as the app's curves (DrawText):
+            // twenty lines of curves took 25 ms a frame, these 1.
             Label {
                 id: tag
 
@@ -88,6 +90,7 @@ Item {
                 text: root.levelTag(row.level)
                 color: root.levelColor(row.level)
                 font.family: "monospace"
+                renderType: Text.NativeRendering
                 font.pixelSize: CaptionText.font.pixelSize
                 font.weight: Font.DemiBold
             }
@@ -103,6 +106,7 @@ Item {
                 wrapMode: Text.WrapAnywhere
                 color: row.level === LogModel.Info ? BodyText.color : root.levelColor(row.level)
                 font.family: "monospace"
+                renderType: Text.NativeRendering
                 font.pixelSize: CaptionText.font.pixelSize
             }
         }

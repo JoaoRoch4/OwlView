@@ -53,6 +53,20 @@ class TestLogModel : public QObject {
   Q_OBJECT
 
  private slots:
+  // The window closed: no row is made; open again, all of them at once.
+  void aClosedWindowReadsNothing() {
+    Source source;
+    LogModel model(&source.feed);
+    model.setActive(false);
+    source.add(Level::kInfo, QStringLiteral("owl.app"), QStringLiteral("one"));
+    QTest::qWait(200);
+    QCOMPARE(model.rowCount(), 0);
+    model.setActive(true);
+    QCOMPARE(model.rowCount(), 1);
+    source.add(Level::kInfo, QStringLiteral("owl.app"), QStringLiteral("two"));
+    QTRY_COMPARE(model.rowCount(), 2);
+  }
+
   void theRolesAreTyped() {
     Source source;
     source.add(Level::kWarning, QStringLiteral("owl.media"),

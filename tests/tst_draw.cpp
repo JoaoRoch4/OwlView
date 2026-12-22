@@ -75,6 +75,27 @@ class TestDraw : public QObject {
     QVERIFY(menu.tone().lightness() > panel.tone().lightness());
   }
 
+  // Modals.open: true from the first modal open to the last closed, a menu
+  // over a dialog included; one destroyed while open lets go.
+  void theModalsCountWhoIsOpen() {
+    owl::core::Preferences prefs(nullptr);
+    const auto* const modals = owl::presentation::style::Modals::instance();
+    QSignalSpy changed(modals, &owl::presentation::style::Modals::openChanged);
+    owl::presentation::style::DrawDialog dialog;
+    QVERIFY(!modals->open());
+    dialog.setOpen(true);
+    dialog.setOpen(true);
+    QVERIFY(modals->open());
+    {
+      owl::presentation::style::DrawMenu menu;
+      menu.setOpen(true);
+      dialog.setOpen(false);
+      QVERIFY(modals->open());
+    }
+    QVERIFY(!modals->open());
+    QCOMPARE(changed.count(), 2);
+  }
+
   // The context menus (2026-11-28): one parent under DrawWindows, a menu's
   // glass (DrawMenu's, the sort and view menus') and README §11's rows;
   // modal, a shadow that shows; the video's a little wider than an item's.
@@ -104,7 +125,12 @@ class TestDraw : public QObject {
       QCOMPARE(kind->iconColumn(), 56.0);
       QCOMPARE(kind->margins(), 8.0);
     }
-    QVERIFY(!menu.modal());
+    // Every dialog and menu is a DrawModal (the user, 2026-12-22: "a base
+    // para todos os modais do programa"), a panel isn't.
+    QVERIFY(menu.modal());
+    QVERIFY(menu.inherits("owl::presentation::style::DrawModal"));
+    QVERIFY(owl::presentation::style::DrawTagWindow().modal());
+    QVERIFY(!owl::presentation::style::DrawPanel().modal());
     QCOMPARE(item.menuWidth(), 280.0);
     QVERIFY(video.menuWidth() > item.menuWidth());
     // QML reads them as properties.

@@ -29,7 +29,7 @@ constexpr int kHeight = 288;
 }  // namespace
 
 SeekPreview::SeekPreview(QObject* parent) : QObject(parent) {
-  thread_ = QThread::create([this] { run(); });
+  thread_ = owl::async::thread<QThread>::create("seek", [this] { run(); });
   thread_->start();
 }
 
@@ -39,8 +39,7 @@ SeekPreview::~SeekPreview() {
     quit_ = true;
   }
   wake_.wakeOne();
-  thread_->wait();  // Its grab ends first: it posts back to this.
-  delete thread_;
+  thread_.reset();  // Its grab ends first: it posts back to this.
 }
 
 void SeekPreview::setSource(const QUrl& source) {
@@ -110,6 +109,7 @@ void SeekPreview::run() {
       ms = wanted_ms_;
       wanted_ms_ = -1;
     }
+    const owl::async::Busy busy("seek preview");
     const qint64 second = ms / 1000;
     const QString file = Thumbnailer::seekFileFor(source, second);
     if (!QFileInfo::exists(file)) {

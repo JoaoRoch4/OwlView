@@ -318,7 +318,8 @@ AppDialog {
                                 visible: block.open
 
                                 Repeater {
-                                    model: block.modelData.rows
+                                    // Made when the section opens.
+                                    model: block.open ? block.modelData.rows : []
 
                                     // A tap copies the value.
                                     AbstractButton {
@@ -349,6 +350,7 @@ AppDialog {
                                                 Layout.preferredWidth: line.availableWidth * 0.36
                                                 Layout.alignment: Qt.AlignBaseline
                                                 text: line.modelData.label
+                                                renderType: Text.NativeRendering
                                                 color: DetailText.color
                                                 font: DetailText.font
                                                 wrapMode: Text.Wrap
@@ -360,6 +362,7 @@ AppDialog {
                                                 Layout.fillWidth: true
                                                 Layout.alignment: Qt.AlignBaseline
                                                 text: line.modelData.value
+                                                renderType: Text.NativeRendering
                                                 color: BodyText.color
                                                 font: BodyText.font
                                                 // Paths and codecs have long words.
@@ -380,7 +383,7 @@ AppDialog {
                                 spacing: 6
 
                                 Repeater {
-                                    model: block.modelData.chips
+                                    model: block.open ? block.modelData.chips : []
 
                                     AbstractButton {
                                         id: tag
@@ -403,6 +406,7 @@ AppDialog {
 
                                         contentItem: Label {
                                             text: tag.modelData
+                                            renderType: Text.NativeRendering
                                             color: ChipText.color
                                             font: ChipText.font
                                             verticalAlignment: Text.AlignVCenter

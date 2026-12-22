@@ -6,6 +6,7 @@
 #include <QGuiApplication>
 #include <QQmlApplicationEngine>
 #include <QQuickWindow>
+#include <QScopeGuard>
 #include <QtPlugin>
 #include <memory>
 
@@ -21,10 +22,12 @@
 #include "framehint.h"
 #include "gpuformats.h"
 #include "immersive.h"
+#include "logcat.h"
 #include "logfile.h"
 #include "mediadb.h"
 #include "mediaindex.h"
 #include "mediakind.h"
+#include "modalthread.h"
 #include "openwith.h"
 #include "owl.h"
 #include "preferences.h"
@@ -32,6 +35,7 @@
 #include "stripreader.h"
 #include "tagcache.h"
 #include "tagscan.h"
+#include "threadwatch.h"
 #include "thumbservice.h"
 
 /** AVIF pictures (src/media/formats/avifhandler.h), a static image format
@@ -77,6 +81,9 @@ int main(int argc, char* argv[]) {
   const owl::DevOptions options =
       owl::DevOptions::parse(owl::DevOptions::appArguments());
   options.apply();
+  // The threads watched, to the very end: it is destroyed after everything
+  // below, and names a thread still at work then.
+  const owl::core::ThreadWatch thread_watch;
   // This run's log on disk, with each line's severity (logfile.h): on
   // Android in the app's folder of the shared storage
   // (Android/data/<package>/files/logs), which adb and a computer reach.
@@ -99,6 +106,18 @@ int main(int argc, char* argv[]) {
       [&preferences] {
         owl::applog::AppLog::instance().setLevelName(preferences.logLevel());
       });
+  // Android's own log of the app, into this one, at its level.
+  owl::android::app::Logcat logcat;
+  const auto captureLogcat = [&preferences, &logcat] {
+    logcat.setLevel(preferences.captureLogcat()
+                        ? preferences.logLevel()
+                        : QString::fromLatin1(owl::applog::AppLog::kOff));
+  };
+  captureLogcat();
+  QObject::connect(&preferences, &owl::Preferences::logLevelChanged,
+                   &preferences, captureLogcat);
+  QObject::connect(&preferences, &owl::Preferences::captureLogcatChanged,
+                   &preferences, captureLogcat);
   // The whole app on the whole screen, as Settings → Appearance says.
   owl::applyImmersive(preferences.immersive());
   QObject::connect(
@@ -149,6 +168,10 @@ int main(int argc, char* argv[]) {
     }
     return paths;
   });
+  // The windows' threads that were still reading when they closed end here:
+  // after the QML, before the database and the caches they read.
+  const auto modal_threads =
+      qScopeGuard([] { owl::core::ModalThread::finishAll(); });
   // Every text as its TrueType curves, sharp at any size (DrawText): before
   // the QML makes its first one.
   owl::DrawText::drawEveryTextAsCurves();

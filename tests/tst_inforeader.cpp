@@ -14,13 +14,13 @@
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
-#include <QThreadPool>
 #include <QUrl>
 #include <memory>
 
 #include "infopage.h"
 #include "inforeader.h"
 #include "mediadb.h"
+#include "modalthread.h"
 #include "posttags.h"
 #include "tagfile.h"
 
@@ -338,7 +338,7 @@ class TestInfoReader : public QObject {
     QVERIFY(reader->busy());
     reader.reset();
     // The worker's answer comes to the application object and is dropped.
-    QThreadPool::globalInstance()->waitForDone();
+    owl::core::ModalThread::finishAll();
     QCoreApplication::processEvents();
   }
 };

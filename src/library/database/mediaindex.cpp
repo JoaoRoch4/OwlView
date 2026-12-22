@@ -2,6 +2,8 @@
 
 #include "mediaindex.h"
 
+#include <owl/async/registry.h>
+
 #include <QDir>
 #include <QDirListing>
 #include <QFileInfo>
@@ -10,6 +12,7 @@
 #include <QSet>
 #include <QTimeZone>
 #include <algorithm>
+#include <chrono>
 #include <utility>
 
 #include "mediadb.h"
@@ -43,13 +46,12 @@ MediaIndex::MediaIndex(QStringList roots, QObject* parent)
         gui, &QGuiApplication::applicationStateChanged, this,
         [this](Qt::ApplicationState state) { on_screen_ = onScreenIn(state); });
   }
-  thread_ = QThread::create([this] {
+  thread_ = owl::async::thread<QThread>::create("MediaIndex", [this] {
     // Nice 10: QThread::LowPriority is ignored on Linux, and Idle would be
     // SCHED_IDLE, which a busy software decode could starve for good.
     owl::core::lowerThisThread();
     run();
   });
-  thread_->setObjectName(QStringLiteral("MediaIndex"));
   thread_->start();
 }
 
@@ -61,8 +63,7 @@ MediaIndex::~MediaIndex() {
   // Or closing the app would wait for a walk of the whole storage to end.
   stop_ = true;
   wake_.wakeOne();
-  thread_->wait();
-  delete thread_;
+  thread_.reset();
   MediaIndex* self = this;
   instance_.compare_exchange_strong(self, nullptr);
 }
@@ -108,6 +109,9 @@ void MediaIndex::run() {
       pending_ = false;  // One asked from now on runs after this one.
       walking_ = true;
     }
+    // Minutes in all; the limit is one step's (a folder, a file, a batch):
+    // each beats.
+    const owl::async::Busy busy("walk the storage", std::chrono::minutes(1));
     QList<IndexedMedia> found = walk();
     if (stop_) return;  // Unfinished: nobody reads it any more.
     // What the files said, for the drawer's sort (MediaDb), from this
@@ -123,6 +127,7 @@ void MediaIndex::run() {
         kept.append({medium.source.toLocalFile(), facts, medium.name,
                      MediaDb::kindOf(medium.name)});
       }
+      owl::async::heartbeat();
       db->putFiles(kept);
     }
     {
@@ -157,6 +162,7 @@ void MediaIndex::importTags(const QList<IndexedMedia>& found) {
     const QString path = medium.source.toLocalFile();
     const qint64 modified = medium.modified.toMSecsSinceEpoch();
     // Read already, and unchanged since (files.tags_read).
+    owl::async::heartbeat();
     if (db->tagsReadAt(path) == modified) continue;
     batch.append({path, modified, reader(path)});
     if (batch.size() >= kTagBatch) keep();
@@ -178,6 +184,7 @@ QList<IndexedMedia> MediaIndex::walk() const {
   QSet<QString> seen;  // A root given twice, or inside another.
   while (!folders.isEmpty()) {
     const Folder folder = folders.takeLast();
+    owl::async::heartbeat();
     // QDirListing leaves hidden entries out already; the name check below
     // keeps that true wherever a listing doesn't.
     for (const QDirListing::DirEntry& entry :

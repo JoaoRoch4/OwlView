@@ -2,6 +2,8 @@
 
 #include "filebrowser.h"
 
+#include <owl/external/qt/async/thread.h>
+
 #include <QDateTime>
 #include <QDir>
 #include <QDirListing>
@@ -720,27 +722,28 @@ void FileBrowser::list(const QUrl& folder) {
   listing_.insert(folder);
   if (folder == folder_) setBusy(true);
   const quint64 generation = generation_;
-  pool_.start([this, folder, generation] {
-    QList<Node> nodes;
-    bool ok = true;
-    if (folder.isLocalFile()) {
-      nodes = listLocal(folder.toLocalFile());
-    } else {
+  owl::external::qt::async::start(
+      pool_, "folder read", [this, folder, generation] {
+        QList<Node> nodes;
+        bool ok = true;
+        if (folder.isLocalFile()) {
+          nodes = listLocal(folder.toLocalFile());
+        } else {
 #ifdef Q_OS_ANDROID
-      const std::optional<QList<Node>> listed = listContent(folder);
-      ok = listed.has_value();
-      if (ok) nodes = *listed;
+          const std::optional<QList<Node>> listed = listContent(folder);
+          ok = listed.has_value();
+          if (ok) nodes = *listed;
 #else
       ok = false;
 #endif
-    }
-    QMetaObject::invokeMethod(
-        this,
-        [this, folder, ok, nodes, generation] {
-          listed(folder, ok, nodes, generation);
-        },
-        Qt::QueuedConnection);
-  });
+        }
+        QMetaObject::invokeMethod(
+            this,
+            [this, folder, ok, nodes, generation] {
+              listed(folder, ok, nodes, generation);
+            },
+            Qt::QueuedConnection);
+      });
 }
 
 void FileBrowser::listed(const QUrl& folder, bool ok, const QList<Node>& nodes,

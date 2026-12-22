@@ -14,12 +14,16 @@ Menu {
 
     // What kind of window it is: a menu (DrawMenu, the sort and view
     // menus), or a context menu's kind (DrawItemMenu, DrawVideoMenu).
-    property DrawWindows draw: DrawMenu {}
+    property DrawModal draw: DrawMenu {}
+    // It lets go as it starts to close, not when it has faded: the tap after
+    // a choice is for what is behind (DrawModal::letGo()).
+    onAboutToShow: control.draw.open = true
+    onAboutToHide: control.draw.letGo()
 
-    // A context menu takes every touch while it shows (DrawWindows.modal):
+    // A menu takes every touch while it shows (DrawModal, as the dialogs):
     // one outside only closes it. The window behind isn't dimmed, so the
     // menu's shadow still reads against it.
-    modal: control.draw.modal
+    modal: !control.visible || control.draw.open
     dim: false
 
     // Every menu as the app's menu glass, over the window's content, not the
@@ -28,6 +32,7 @@ Menu {
         implicitWidth: 200
         implicitHeight: control.Material.menuItemHeight
         draw: control.draw
+        still: control.opened
         backdrop: control.ApplicationWindow.contentItem
     }
 

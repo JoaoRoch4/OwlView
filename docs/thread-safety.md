@@ -4,6 +4,8 @@
 
 Pedido do usuário de 2026-12-04: "depois analisa e aplica os atributos". O clang confere, na compilação, se um dado partilhado entre threads só é tocado com o mutex dele travado. Um erro de trava passa a ser um erro de build, e não um crash raro no celular.
 
+**Desde 2026-12-22 o mutex é o da owl-stl:** o `owl::core::Mutex` é o `owl::async::mutex<QThread>` (um `QMutex` anotado), o `MutexLocker` o `owl::async::lock`, e todo mutex partilhado leva um nome. Quem espera um deles aparece no log e no comando `threads` como `waiting for <nome>`. As threads: `docs/threads.md`.
+
 ## Como funciona
 
 - **`src/core/threadsafety.h`**: as macros `OWL_*` (os atributos do clang; vazias em outro compilador e para o moc), `owl::core::Mutex` e `owl::core::MutexLocker`.

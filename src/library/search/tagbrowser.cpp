@@ -2,6 +2,8 @@
 
 #include "tagbrowser.h"
 
+#include <owl/async/registry.h>
+
 #include <QSet>
 #include <algorithm>
 #include <array>
@@ -58,7 +60,6 @@ TagBrowser::TagBrowser(QObject* parent)
     : QAbstractListModel(parent),
       space_(QStringLiteral("all")),
       state_(QStringLiteral("tagwindow.json")) {
-  pool_.setMaxThreadCount(1);
   if (state_.exists()) {
     const auto read = owl::core::readState<TagWindowState>(state_);
     if (read) {
@@ -74,7 +75,12 @@ TagBrowser::TagBrowser(QObject* parent)
   });
 }
 
-TagBrowser::~TagBrowser() { pool_.waitForDone(); }
+TagBrowser::~TagBrowser() {
+  thread_.close();
+  owl::core::ModalThread::finishAll();
+}
+
+void TagBrowser::closed() { thread_.close(); }
 
 int TagBrowser::rowCount(const QModelIndex& parent) const {
   return parent.isValid() ? 0 : static_cast<int>(rows_.size());
@@ -154,13 +160,13 @@ void TagBrowser::load() {
   const QString cache_path = cache != nullptr ? cache->path() : QString();
   db::MediaDb* const media = db::MediaDb::instance();
   // The answers come back on the GUI thread; the destructor waits for the
-  // pool, so this is alive while it reads.
+  // thread, so this is alive while it reads.
   const auto post = [this, generation](const QList<db::TagEntry>& tags) {
     QMetaObject::invokeMethod(
         this, [this, generation, tags] { take(generation, tags); },
         Qt::QueuedConnection);
   };
-  pool_.start([post, cache, cache_path, media] {
+  thread_.post([post, cache, cache_path, media] {
     std::optional<db::TagCacheFile> file;
     if (!cache_path.isEmpty()) {
       file = db::TagCache::read(cache_path);
@@ -173,6 +179,8 @@ void TagBrowser::load() {
     // The cache is the database's: done. Late, missing or broken: the
     // database, and the cache made again.
     if (file && file->stamp == media->tagStamp()) return;
+    // The window closed meanwhile: the next opening reads them.
+    if (owl::async::asked_to_die()) return;
     post(media->allTags());
     if (cache != nullptr) cache->refresh();
   });

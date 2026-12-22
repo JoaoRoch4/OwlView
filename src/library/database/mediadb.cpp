@@ -2,6 +2,7 @@
 
 #include "mediadb.h"
 
+#include <owl/external/qt/async/thread.h>
 #include <sqlite3.h>
 
 #include <QDir>
@@ -670,7 +671,8 @@ void MediaDb::movePath(const QString& from, const QString& to) {
 }
 
 void MediaDb::moveLater(const QString& from, const QString& to) {
-  writer_.start([this, from, to] { movePath(from, to); });
+  owl::external::qt::async::start(writer_, "database write",
+                                  [this, from, to] { movePath(from, to); });
 }
 
 void MediaDb::putFiles(const QList<KeptFile>& files) {

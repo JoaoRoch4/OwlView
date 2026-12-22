@@ -10,9 +10,9 @@
 #include <QList>
 #include <QString>
 #include <QStringList>
-#include <QThreadPool>
 #include <optional>
 
+#include "modalthread.h"
 #include "statefile.h"
 #include "tagentry.h"
 
@@ -109,8 +109,10 @@ class TagBrowser : public QAbstractListModel {
   bool loading() const { return loading_; }
   QList<PickedTag> picked() const { return picked_; }
 
-  /** The tags read again, off the GUI thread: at each opening. */
+  /** The tags read again, on the window's thread: at each opening. */
   Q_INVOKABLE void load();
+  /** The window closed: its thread ends. */
+  Q_INVOKABLE void closed();
   /**
    * A new opening from the bar's text: no marks, then the bar's terms
    * that name a tag of the library marked (a `-` one excluded); applied
@@ -165,7 +167,7 @@ class TagBrowser : public QAbstractListModel {
   bool loading_ = false;
   bool loaded_ = false;
   int generation_ = 0;
-  QThreadPool pool_;
+  owl::core::ModalThread thread_{"tags"}; /**< While the window is open. */
   owl::core::StateFile state_;
 };
 

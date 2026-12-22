@@ -253,15 +253,17 @@ DownloadManager::DownloadManager(QObject* parent)
   for (int i = 0; i < kMaxIdentifying + kMaxRunning; ++i) {
     const Stage stage =
         i < kMaxIdentifying ? Stage::kIdentify : Stage::kDownload;
-    QThread* thread = QThread::create([this, stage, first = i == 0] {
-      owl::core::lowerThisThread();
-      // Before any job: a gallery-dl run of this start must not lose its
-      // folder to the clean-up.
-      if (first) dropGalleryLeftovers();
-      run(stage);
-    });
+    auto thread = owl::async::thread<QThread>::create(
+        stage == Stage::kIdentify ? "identify" : "download",
+        [this, stage, first = i == 0] {
+          owl::core::lowerThisThread();
+          // Before any job: a gallery-dl run of this start must not lose its
+          // folder to the clean-up.
+          if (first) dropGalleryLeftovers();
+          run(stage);
+        });
     thread->start();
-    threads_.append(thread);
+    threads_.push_back(std::move(thread));
   }
   // Those left unfinished last time go on: the service, once the window is up.
   QTimer::singleShot(0, this, &DownloadManager::updateService);
@@ -280,10 +282,7 @@ DownloadManager::~DownloadManager() {
   // Or closing the app would wait for the downloads to end.
   for (const int id : std::as_const(running)) stopProcess(id);
   wake_.wakeAll();
-  for (QThread* thread : std::as_const(threads_)) {
-    thread->wait();
-    delete thread;
-  }
+  threads_.clear();
 }
 
 int DownloadManager::rowCount(const QModelIndex& parent) const {
@@ -512,7 +511,8 @@ QString DownloadManager::workPathOf(const QString& work) {
 
 void DownloadManager::dropWork(const QString& work) {
   if (work.isEmpty()) return;
-  QThreadPool::globalInstance()->start(
+  owl::external::qt::async::start(
+      *QThreadPool::globalInstance(), "delete a download",
       [path = workPathOf(work)] { QDir(path).removeRecursively(); });
 }
 
@@ -895,6 +895,10 @@ void DownloadManager::run(Stage stage) {
                             job.page.toString());
     QElapsedTimer took;
     took.start();
+    // As long as the network takes: yt-dlp and curl have their own timeouts.
+    const owl::async::Busy busy(
+        stage == Stage::kIdentify ? "identify a post" : "download",
+        owl::async::kNoLimit);
     // A post read: handed to the download threads, unless it was stopped
     // while it was read (its outcome below) or needs no download.
     if (stage == Stage::kIdentify && !job.fill) {

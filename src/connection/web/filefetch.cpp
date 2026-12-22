@@ -3,12 +3,14 @@
 #include "filefetch.h"
 
 #include <curl/curl.h>
+#include <owl/async/registry.h>
 
 #include <QByteArray>
 #include <QCoreApplication>
 #include <QFile>
 #include <QIODevice>
 #include <cstddef>
+#include <utility>
 
 #include "curlcerts.h"
 
@@ -24,6 +26,7 @@ struct Transfer {
   QFile* file = nullptr;
   qint64 offset = 0; /**< What the part held when the request began. */
   const ProgressHandler* progress = nullptr;
+  curl_off_t seen = 0; /**< The bytes at the last report. */
   CURL* curl = nullptr;
   bool write_failed = false;
 };
@@ -45,6 +48,8 @@ size_t write(char* data, size_t size, size_t count, void* user) {
 int report(void* user, curl_off_t total, curl_off_t now,
            curl_off_t /*upload_total*/, curl_off_t /*upload_now*/) {
   auto* transfer = static_cast<Transfer*>(user);
+  // More came: the download goes on, however long it takes.
+  if (std::exchange(transfer->seen, now) != now) owl::async::heartbeat();
   if (!*transfer->progress) return 0;
   curl_off_t speed = 0;
   curl_easy_getinfo(transfer->curl, CURLINFO_SPEED_DOWNLOAD_T, &speed);
