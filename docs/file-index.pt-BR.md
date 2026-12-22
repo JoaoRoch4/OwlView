@@ -47,6 +47,8 @@ Workflows (build-apk, tests, tidy, x11, claude), listas de pacotes do apt, scrip
 - `.github/dnf/build-apk.txt`
 - `.github/dnf/tests.txt`
 - `.github/dnf/x11.txt`
+- `.github/emulator/flashes.py`
+- `.github/emulator/run.sh`
 - `.github/llvm-apt.sh`
 - `.github/ndk-llvm.sh`
 - `.github/prune-caches.sh`
@@ -58,6 +60,7 @@ Workflows (build-apk, tests, tidy, x11, claude), listas de pacotes do apt, scrip
 - `.github/workflows/claude-code-review.yml`
 - `.github/workflows/claude.yml`
 - `.github/workflows/codeindex.yml`
+- `.github/workflows/emulator.yml`
 - `.github/workflows/tests.yml`
 - `.github/workflows/tidy.yml`
 - `.github/workflows/warm-caches.yml`
@@ -294,6 +297,7 @@ Especificações de design, planos, handoffs, notas.
 - `docs/diagram/class-diagram.html`
 - `docs/diagram/class-diagram.js`
 - `docs/diagram/class-diagram.test.mjs`
+- `docs/emulator.md`
 - `docs/file-index.md`
 - `docs/file-index.pt-BR.md`
 - `docs/handoff/2026-10-20-handoff.md`
