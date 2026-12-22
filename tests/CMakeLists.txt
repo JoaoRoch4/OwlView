@@ -120,6 +120,7 @@ add_qt_test(filebrowser ${APP_SRC}/storage/viewtops.h ${APP_SRC}/storage/viewtop
     ${APP_SRC}/library/search/searchquery.h ${APP_SRC}/library/search/searchquery.cpp)
 target_sources(tst_filebrowser PRIVATE
     ${APP_SRC}/storage/filebrowser.h ${APP_SRC}/storage/filebrowser.cpp
+    ${APP_SRC}/storage/volumes.h ${APP_SRC}/storage/volumes.cpp
     ${APP_SRC}/storage/documents.h ${APP_SRC}/storage/documents.cpp)
 # The tags suggested as a word is typed (the database's, or a scope's).
 add_qt_test(tagsuggestions ${APP_SRC}/library/search/tagsuggestions.h ${APP_SRC}/library/search/tagsuggestions.cpp

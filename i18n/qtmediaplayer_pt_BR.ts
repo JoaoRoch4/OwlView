@@ -447,7 +447,12 @@
         <translation>Toque no + de uma pasta para adicioná-la a “%1”</translation>
     </message>
     <message>
-        <location line="+418"/>
+        <location line="+169"/>
+        <source>The access is given, but Android only opens a USB drive to an app that starts with it. Close the app and open it again.</source>
+        <translation>O acesso já foi dado, mas o Android só abre um pendrive para um app que já inicia com ele. Feche o app e abra de novo.</translation>
+    </message>
+    <message>
+        <location line="+252"/>
         <source>Name, A to Z</source>
         <translation>Nome, de A a Z</translation>
     </message>
@@ -507,12 +512,12 @@
         <translation>Buscar nos arquivos</translation>
     </message>
     <message>
-        <location line="-423"/>
+        <location line="-424"/>
         <source>To show your videos, music and pictures, the app needs permission to read them.</source>
         <translation>Para mostrar seus vídeos, músicas e fotos, o app precisa de permissão para lê-los.</translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+10"/>
         <source>Allow access</source>
         <translation>Permitir acesso</translation>
     </message>
@@ -2443,7 +2448,7 @@
         <translation>Clique &lt;font color=&quot;%1&quot;&gt;aqui&lt;/font&gt; para abrir um arquivo de mídia.</translation>
     </message>
     <message>
-        <location line="+452"/>
+        <location line="+454"/>
         <source>Already in %1</source>
         <translation>Já está em %1</translation>
     </message>
@@ -2555,12 +2560,12 @@
 <context>
     <name>owl::connection::bridge::BridgeServer</name>
     <message>
-        <location filename="../src/connection/bridge/bridgeserver.cpp" line="+440"/>
+        <location filename="../src/connection/bridge/bridgeserver.cpp" line="+473"/>
         <source>Debug bridge</source>
         <translation>Ponte de debug</translation>
     </message>
     <message>
-        <location line="-315"/>
+        <location line="-341"/>
         <source>Waiting for the script</source>
         <translation>Esperando o script</translation>
     </message>
@@ -2575,7 +2580,7 @@
         <translation>A porta %1 está ocupada (%2).</translation>
     </message>
     <message>
-        <location line="+168"/>
+        <location line="+194"/>
         <source>Status checked</source>
         <translation>Status consultado</translation>
     </message>
@@ -2672,7 +2677,7 @@
 <context>
     <name>owl::jobs::DownloadManager</name>
     <message>
-        <location filename="../src/jobs/downloadmanager.cpp" line="+222"/>
+        <location filename="../src/jobs/downloadmanager.cpp" line="+219"/>
         <source>%1% of %2</source>
         <translation>%1% de %2</translation>
     </message>
@@ -2692,12 +2697,12 @@
         <location line="+140"/>
         <location line="+109"/>
         <location line="+822"/>
-        <location line="+56"/>
+        <location line="+51"/>
         <source>Waiting</source>
         <translation>Na fila</translation>
     </message>
     <message>
-        <location line="-1018"/>
+        <location line="-1013"/>
         <source>Cancelled</source>
         <translation>Cancelado</translation>
     </message>
@@ -2768,7 +2773,7 @@
         <translation>Concluído · %1</translation>
     </message>
     <message>
-        <location line="+151"/>
+        <location line="+146"/>
         <source>Downloading %1 links</source>
         <translation>Baixando %1 links</translation>
     </message>
@@ -2783,7 +2788,7 @@
         <translation>%1 em andamento · %2 na fila</translation>
     </message>
     <message>
-        <location line="-1150"/>
+        <location line="-1145"/>
         <source>Filling in tags…</source>
         <translation>Preenchendo as tags…</translation>
     </message>
@@ -2843,7 +2848,7 @@
 <context>
     <name>owl::jobs::ReduceManager</name>
     <message>
-        <location filename="../src/jobs/reducemanager.cpp" line="+151"/>
+        <location filename="../src/jobs/reducemanager.cpp" line="+140"/>
         <source>%1 × %2, %3 fps → %4 × %5</source>
         <translation>%1 × %2, %3 fps → %4 × %5</translation>
     </message>
@@ -2870,12 +2875,12 @@
     <message>
         <location line="+126"/>
         <location line="+492"/>
-        <location line="+30"/>
+        <location line="+25"/>
         <source>Waiting</source>
         <translation>Na fila</translation>
     </message>
     <message>
-        <location line="-482"/>
+        <location line="-477"/>
         <source>Cancelled</source>
         <translation>Cancelada</translation>
     </message>
@@ -2920,7 +2925,7 @@
         <translation>O Android recusou a lixeira: guardada ao lado do original</translation>
     </message>
     <message>
-        <location line="+95"/>
+        <location line="+90"/>
         <source>Reducing %1 videos</source>
         <translation>Reduzindo %1 vídeos</translation>
     </message>
@@ -3011,7 +3016,7 @@
     </message>
     <message>
         <location line="+1"/>
-        <location line="+349"/>
+        <location line="+341"/>
         <source>%1 · %2</source>
         <translation>%1 · %2</translation>
     </message>
@@ -3467,13 +3472,13 @@
 <context>
     <name>owl::storage::FileBrowser</name>
     <message>
-        <location filename="../src/storage/filebrowser.cpp" line="+327"/>
-        <location line="+143"/>
+        <location filename="../src/storage/filebrowser.cpp" line="+456"/>
+        <location line="+50"/>
         <source>Storage</source>
         <translation>Armazenamento</translation>
     </message>
     <message>
-        <location line="-30"/>
+        <location line="-80"/>
         <source>1 file</source>
         <translation>1 arquivo</translation>
     </message>

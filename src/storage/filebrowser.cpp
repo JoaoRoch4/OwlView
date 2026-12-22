@@ -324,25 +324,7 @@ FileBrowser::FileBrowser(QObject* parent) : QAbstractListModel(parent) {
   pool_.setMaxThreadCount(2);  // The folder on show, and one opened in it.
 
   storage_ = storagePath();
-  places_ = {{tr("Storage"), QUrl::fromLocalFile(storage_)}};
-  // In the design's order (README §8).
-  for (const char* name : {"Movies", "Download", "Pictures", "Music", "DCIM"}) {
-    const QString path = storage_ + QLatin1Char('/') + QLatin1String(name);
-    if (QFileInfo(path).isDir()) {
-      places_.append({QLatin1String(name), QUrl::fromLocalFile(path)});
-    }
-  }
-#ifdef Q_OS_ANDROID
-  if (hasTermux()) {
-    places_.append({QStringLiteral("Termux"), QUrl(), true});
-  }
-#else
-  // The Termux:X11 build runs in Termux: its home is a folder like any.
-  if (QDir::homePath() == QLatin1String(kTermuxHome)) {
-    places_.append(
-        {QStringLiteral("Termux"), QUrl::fromLocalFile(kTermuxHome), true});
-  }
-#endif
+  places_ = placesNow();
 
   sort_ = SortKey(std::clamp(settings_.value("sort", ByName).toInt(),
                              static_cast<int>(ByName),
@@ -385,7 +367,11 @@ FileBrowser::FileBrowser(QObject* parent) : QAbstractListModel(parent) {
             if (state != Qt::ApplicationActive) return;
             checkAccess();
             checkTermux();
+            readVolumes();
           });
+  connect(&volumes::Watcher::instance(), &volumes::Watcher::changed, this,
+          &FileBrowser::readVolumes);
+  readVolumes();
 
   // The folder of the last run: a path before content trees came, a URL
   // since; a tree only while its grant lasts.
@@ -468,6 +454,10 @@ QString FileBrowser::folderName() const {
   if (folder_.isLocalFile()) {
     const QString path = folder_.toLocalFile();
     if (path == storage_) return tr("Storage");
+    if (const volumes::Volume* volume = volumeOf(path);
+        volume != nullptr && volume->path == path) {
+      return volume->name;
+    }
     if (path == QLatin1String(kTermuxHome)) return QStringLiteral("Termux");
     return QFileInfo(path).fileName();
   }
@@ -484,7 +474,9 @@ bool FileBrowser::canGoUp() const {
   if (!folder_.isLocalFile()) return !documents::parentOf(folder_).isEmpty();
   // Above the storage, Android lets apps read nothing (/storage/emulated).
   const QString path = folder_.toLocalFile();
-  return path != storage_ && !QDir(path).isRoot();
+  const volumes::Volume* volume = volumeOf(path);
+  return path != storage_ && !QDir(path).isRoot() &&
+         (volume == nullptr || volume->path != path);
 }
 
 int FileBrowser::place() const {
@@ -510,8 +502,86 @@ int FileBrowser::place() const {
   return best;
 }
 
-bool FileBrowser::hasAccess() const {
-  return !folder_.isLocalFile() || has_access_;
+QList<BrowserPlace> FileBrowser::placesNow() const {
+  QList<BrowserPlace> places{{tr("Storage"), QUrl::fromLocalFile(storage_)}};
+  for (const volumes::Volume& volume : volumes_) {
+    places.append({volume.name, QUrl::fromLocalFile(volume.path)});
+  }
+  // In the design's order (README §8).
+  for (const char* name : {"Movies", "Download", "Pictures", "Music", "DCIM"}) {
+    const QString path = storage_ + QLatin1Char('/') + QLatin1String(name);
+    if (QFileInfo(path).isDir()) {
+      places.append({QLatin1String(name), QUrl::fromLocalFile(path)});
+    }
+  }
+#ifdef Q_OS_ANDROID
+  if (hasTermux()) {
+    places.append({QStringLiteral("Termux"), QUrl(), true});
+  }
+#else
+  // The Termux:X11 build runs in Termux: its home is a folder like any.
+  if (QDir::homePath() == QLatin1String(kTermuxHome)) {
+    places.append(
+        {QStringLiteral("Termux"), QUrl::fromLocalFile(kTermuxHome), true});
+  }
+#endif
+  return places;
+}
+
+const volumes::Volume* FileBrowser::volumeOf(const QString& path) const {
+  const auto at =
+      std::ranges::find_if(volumes_, [&path](const volumes::Volume& volume) {
+        return isUnder(path, volume.path);
+      });
+  return at != volumes_.cend() ? &*at : nullptr;
+}
+
+bool FileBrowser::updateAccess() {
+  const volumes::Volume* volume =
+      folder_.isLocalFile() ? volumeOf(folder_.toLocalFile()) : nullptr;
+  // A drive answers for itself: the permission alone may not open it yet.
+  const bool access = volume != nullptr ? QFileInfo(volume->path).isReadable()
+                                        : !folder_.isLocalFile() || has_access_;
+  const bool restart = !access && volume != nullptr && allFilesAccess();
+  const bool changed = access != folder_access_ || restart != needs_restart_;
+  folder_access_ = access;
+  needs_restart_ = restart;
+  return changed;
+}
+
+void FileBrowser::readVolumes() {
+#ifdef Q_OS_ANDROID
+  owl::external::qt::async::start(pool_, "volumes read", [this] {
+    QMetaObject::invokeMethod(
+        this, [this, now = volumes::mounted()] { setVolumes(now); },
+        Qt::QueuedConnection);
+  });
+#endif
+}
+
+void FileBrowser::setVolumes(const QList<volumes::Volume>& volumes) {
+  if (volumes == volumes_) {
+    // The same, though the one on show may read now.
+    checkAccess();
+    return;
+  }
+  const bool on_volume =
+      folder_.isLocalFile() && volumeOf(folder_.toLocalFile()) != nullptr;
+  volumes_ = volumes;
+  places_ = placesNow();
+  emit placesChanged();
+  emit placeChanged();
+  if (on_volume && volumeOf(folder_.toLocalFile()) == nullptr) {
+    setFolder(QUrl::fromLocalFile(storage_));  // Its drive went.
+    return;
+  }
+  // The last run's folder, known only now to be a drive's: its name and
+  // whether there is anything above it are others.
+  if (!on_volume && folder_.isLocalFile() &&
+      volumeOf(folder_.toLocalFile()) != nullptr) {
+    emit folderChanged();
+  }
+  checkAccess();
 }
 
 void FileBrowser::setSearch(const QString& search) {
@@ -573,6 +643,12 @@ void FileBrowser::openPlace(int index) {
     return;
   }
 #endif
+  if (volumeOf(place.url.toLocalFile()) != nullptr) {
+    // Not openFolderUrl(): without the access a drive isn't even a folder,
+    // and its place is where the access is asked for.
+    setFolder(place.url);
+    return;
+  }
   openFolderUrl(place.url);
 }
 
@@ -631,7 +707,9 @@ QList<QUrl> FileBrowser::shownFiles() const {
 
 void FileBrowser::requestAccess() {
 #ifdef Q_OS_ANDROID
-  if (!mediaAccess()) {
+  const bool on_volume =
+      folder_.isLocalFile() && volumeOf(folder_.toLocalFile()) != nullptr;
+  if (!on_volume && !mediaAccess()) {
     // The gallery's permissions: Android's own question, in the app.
     QNativeInterface::QAndroidApplication::runOnAndroidMainThread([] {
       QJniObject::callStaticMethod<jboolean>(
@@ -888,7 +966,9 @@ void FileBrowser::setFolder(const QUrl& folder) {
   rows_.clear();
   endResetModel();
   setBusy(false);
+  updateAccess();
   emit folderChanged();
+  emit placeChanged();
   emit hasAccessChanged();
   if (hasAccess()) list(folder_);
   watch();
@@ -921,9 +1001,8 @@ void FileBrowser::watch() {
 }
 
 void FileBrowser::checkAccess() {
-  const bool access = mediaAccess();
-  if (access == has_access_) return;
-  has_access_ = access;
+  has_access_ = mediaAccess();
+  if (!updateAccess()) return;
   emit hasAccessChanged();
   if (hasAccess()) refresh();
 }

@@ -150,6 +150,7 @@ Projeto Gradle (Kotlin DSL, `build.gradle.kts`), fontes Kotlin (activity, servi�
 - `android/src/com/rocha/owlview/BridgeService.kt`
 - `android/src/com/rocha/owlview/DeviceInfo.kt`
 - `android/src/com/rocha/owlview/DownloadService.kt`
+- `android/src/com/rocha/owlview/ExternalVolumes.kt`
 - `android/src/com/rocha/owlview/FullScreen.kt`
 - `android/src/com/rocha/owlview/GalleryDl.kt`
 - `android/src/com/rocha/owlview/HeifDecoder.kt`
@@ -898,6 +899,7 @@ O sistema de arquivos: o navegador de arquivos e as ações dele, as pastas, as 
 - `folderpicker` {cpp, h}
 - `treepath` {cpp, h}
 - `viewtops` {cpp, h}
+- `volumes` {cpp, h}
 
 ### src/jobs/
 Trabalho longo em segundo plano: DownloadManager, ReduceManager.

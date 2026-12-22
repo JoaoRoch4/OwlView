@@ -27,8 +27,9 @@ import rikka.shizuku.Shizuku
 // it opens the app's details).
 object AppAccess {
     // The gallery's permissions (the user's request of 2026-11-16): videos,
-    // music and pictures, asked at start; "All files access" only when an
-    // action needs it (src/filebrowser.cpp, src/fileactions.cpp).
+    // music and pictures, asked at start; "All files access" when an action
+    // needs it (src/filebrowser.cpp, src/fileactions.cpp) or a card or a USB
+    // drive is plugged in (ExternalVolumes.kt).
     private val MEDIA_PERMISSIONS = arrayOf(
         Manifest.permission.READ_MEDIA_VIDEO,
         Manifest.permission.READ_MEDIA_AUDIO,
@@ -132,11 +133,17 @@ object AppAccess {
         if (requestCode == REQUEST_MEDIA) askNext(activity)
     }
 
-    // What is asked after the gallery's permissions: Shizuku's, and the
-    // background.
+    // What is asked after the gallery's permissions: Shizuku's, then "All
+    // files access" while a card or a USB drive is plugged in (the user,
+    // 2026-12-22: "pede permissao de media externa", "e otg"), or else the
+    // background, one screen of Settings per start.
     private fun askNext(activity: Activity) {
         askShizuku()
-        askBackground(activity)
+        if (!granted(activity, "allFiles") && ExternalVolumes.list(activity).isNotEmpty()) {
+            request(activity, "allFiles")
+        } else {
+            askBackground(activity)
+        }
     }
 
     // Battery optimization, then the background restriction: ColorOS stops

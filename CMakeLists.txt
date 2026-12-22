@@ -359,6 +359,8 @@ qt_add_executable(MediaPlayerApp
     src/presentation/ui/viewmodes.cpp
     src/storage/viewtops.h
     src/storage/viewtops.cpp
+    src/storage/volumes.h
+    src/storage/volumes.cpp
     src/connection/web/ytdlp.h
     src/connection/web/ytdlp.cpp
     src/connection/web/ytdlpattempts.h

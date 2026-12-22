@@ -150,6 +150,7 @@ Gradle project (Kotlin DSL, `build.gradle.kts`), Kotlin sources (activity, foreg
 - `android/src/com/rocha/owlview/BridgeService.kt`
 - `android/src/com/rocha/owlview/DeviceInfo.kt`
 - `android/src/com/rocha/owlview/DownloadService.kt`
+- `android/src/com/rocha/owlview/ExternalVolumes.kt`
 - `android/src/com/rocha/owlview/FullScreen.kt`
 - `android/src/com/rocha/owlview/GalleryDl.kt`
 - `android/src/com/rocha/owlview/HeifDecoder.kt`
@@ -899,6 +900,7 @@ The file system: the file browser and its actions, folders, Android's document t
 - `folderpicker` {cpp, h}
 - `treepath` {cpp, h}
 - `viewtops` {cpp, h}
+- `volumes` {cpp, h}
 
 ### src/jobs/
 Long work in the background: DownloadManager, ReduceManager.

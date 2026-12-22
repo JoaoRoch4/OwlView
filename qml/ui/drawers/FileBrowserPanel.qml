@@ -296,8 +296,8 @@ MediaDrawer {
             visible: root.tab === "files"
             spacing: 6
 
-            // Until the gallery's permissions are given (Android); Termux
-            // needs none.
+            // Until the gallery's permissions are given (Android), or "All
+            // files access" for a card or a drive; Termux needs none.
             ColumnLayout {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
@@ -311,7 +311,9 @@ MediaDrawer {
 
                 Label {
                     Layout.fillWidth: true
-                    text: qsTr("To show your videos, music and pictures, the app needs permission to read them.")
+                    text: browser.needsRestart
+                          ? qsTr("The access is given, but Android only opens a USB drive to an app that starts with it. Close the app and open it again.")
+                          : qsTr("To show your videos, music and pictures, the app needs permission to read them.")
                     color: NameText.color
                     font: NameText.font
                     wrapMode: Text.Wrap
@@ -320,6 +322,7 @@ MediaDrawer {
 
                 Button {
                     Layout.alignment: Qt.AlignHCenter
+                    visible: !browser.needsRestart
                     text: qsTr("Allow access")
                     highlighted: true
                     onClicked: browser.requestAccess()
