@@ -21,8 +21,11 @@ namespace owl::media::thumbs {
  * 2026-12-20: "usar as threads da gpu com o opengl para o transcode"):
  * a long picture's blocks and the thumbnails' pages, in place of the CPU's
  * UASTC encoder. The shader (:/shaders/astc4x4.comp.gles) runs through
- * owl::gl in an OpenGL ES context of its own, made by EGL with no window,
- * so any thread may call this; one encode at a time.
+ * owl::gl on an owl::glesk::GpuThread, a thread with an OpenGL ES context of
+ * its own and no window (2026-12-22), so any thread may call this, and what
+ * is current on the caller's is never touched. The caller waits for its
+ * blocks, 15 s at most (a GPU that hangs is an error, not a wait forever);
+ * encodes run in the order they come.
  */
 class GpuAstc {
  public:
@@ -35,9 +38,9 @@ class GpuAstc {
   GpuAstc& operator=(const GpuAstc&) = delete;
 
   /**
-   * Whether it encodes here: the context, OpenGL ES 3.1's compute and the
+   * Whether it encodes here: the thread, its OpenGL ES 3.2 context and the
    * shader, made on the first call (any thread); a failure is logged once
-   * and stays.
+   * and stays, and so does a GPU reset. False too while the GPU hangs.
    */
   bool ready() OWL_EXCLUDES(mutex_);
 
@@ -67,16 +70,18 @@ class GpuAstc {
     int height = 0;
   };
 
-  /** The context, made on the first call; null when it can't be. */
-  Gl* gl() OWL_REQUIRES(mutex_);
+  /** The encoder, made on the first call; null when it can't be. */
+  Gl* gl() OWL_EXCLUDES(mutex_);
   /**
-   * The pictures' blocks, in their order, with the lock held and the context
-   * made: every dispatch first, then one wait for all of them.
+   * The pictures' blocks, in their order: every dispatch first, then one
+   * wait for all of them. owner keeps the pixels alive for as long as the
+   * job may read them, past the caller's patience too.
    */
   std::expected<std::vector<std::vector<std::byte>>, QString> run(
-      Gl& gl, std::span<const Picture> pictures) OWL_REQUIRES(mutex_);
+      std::vector<Picture> pictures, std::shared_ptr<const void> owner)
+      OWL_EXCLUDES(mutex_);
 
-  owl::core::Mutex mutex_;
+  owl::core::Mutex mutex_; /**< Only while the encoder is made. */
   std::unique_ptr<Gl> gl_ OWL_GUARDED_BY(mutex_);
   bool tried_ OWL_GUARDED_BY(mutex_) = false; /**< gl() tried once. */
 };

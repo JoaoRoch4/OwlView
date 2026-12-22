@@ -10,16 +10,13 @@
 #include <atomic>
 
 #include "applogcalls.h"
-#include "threadsafety.h"
 
 namespace owl::media::thumbs::gpuformats {
 
 namespace {
 std::atomic<bool> astc{false};
 
-/** Guards the vkg's loading: its functions are plain globals. */
-owl::core::Mutex loading;
-/** Set once they are loaded; read without the lock after that. */
+/** Whether gl() loaded the vkg's functions; two at once would do no harm. */
 std::atomic<bool> loaded{false};
 
 /** The vkg's loader: the current context's own (vkg links no libGLES). */
@@ -35,11 +32,10 @@ owl::texture::Gpu gpu() {
   return astcOnGpu() ? owl::texture::Gpu::kAstc4x4 : owl::texture::Gpu::kRgba8;
 }
 
-bool loadGl(owl::gl::GetProc get) {
+bool gl() {
   if (loaded.load(std::memory_order_acquire)) return true;
-  const owl::core::MutexLocker lock(&loading);
-  if (loaded.load(std::memory_order_relaxed)) return true;
-  const auto done = owl::gl::init(get);
+  if (QOpenGLContext::currentContext() == nullptr) return false;
+  const auto done = owl::gl::init(&proc);
   if (!done) {
     owl::core::applog::warning(owl::core::applog::kMedia,
                                "thumbs: no GL for the pages' textures: {}",
@@ -48,12 +44,6 @@ bool loadGl(owl::gl::GetProc get) {
   }
   loaded.store(true, std::memory_order_release);
   return true;
-}
-
-bool gl() {
-  if (loaded.load(std::memory_order_acquire)) return true;
-  if (QOpenGLContext::currentContext() == nullptr) return false;
-  return loadGl(&proc);
 }
 
 void watch(QQuickWindow* window) {
