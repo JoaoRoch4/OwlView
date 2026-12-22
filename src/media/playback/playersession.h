@@ -21,12 +21,14 @@
 #include "linkresolver.h"
 #include "medialist.h"
 #include "medianotification.h"
+#include "neighbours.h"
 #include "playerrest.h"
 #include "playlistmodel.h"
 #include "playqueue.h"
 #include "positionbook.h"
 #include "preferences.h"
 #include "scrubplace.h"
+#include "videocover.h"
 
 namespace owl::jobs {
 class ReduceManager;
@@ -108,6 +110,14 @@ class PlayerSession : public QObject {
    * player is then empty); empty otherwise.
    */
   Q_PROPERTY(QUrl image READ image NOTIFY imageChanged FINAL)
+  /**
+   * The entries around the one on show, picked ahead of a swipe, which
+   * next() and previous() play: VideoStage's Preloader warms them up.
+   */
+  Q_PROPERTY(owl::media::playback::Neighbours* neighbours READ neighbours
+                 CONSTANT FINAL)
+  /** A chosen video's thumbnail over the frame until its first frame. */
+  Q_PROPERTY(owl::media::playback::VideoCover* cover READ cover CONSTANT FINAL)
   /** Whether that picture moves (an animated GIF, WebP or AVIF). */
   Q_PROPERTY(bool imageAnimated READ imageAnimated NOTIFY imageChanged FINAL)
   /** An SVG: drawn by QtQuick.VectorImage, its animations playing. */
@@ -189,6 +199,8 @@ class PlayerSession : public QObject {
   bool videoWide() const { return shape_ == Shape::kWide; }
   bool videoTall() const { return tall_; }
   QUrl image() const { return image_; }
+  Neighbours* neighbours() { return &neighbours_; }
+  VideoCover* cover() { return &cover_; }
   bool imageAnimated() const;
   bool imageVector() const;
   QSize imageSize() const { return image_.isEmpty() ? QSize() : image_size_; }
@@ -431,6 +443,11 @@ class PlayerSession : public QObject {
   qint64 startOf(const QString& key);
   void readMetaData();
   void watchFrames();
+  /**
+   * source's thumbnail over the frame (cover_) until the player shows a
+   * frame of it: from the choice on, through a link's resolution.
+   */
+  void coverUntilFrame(const QUrl& source);
   void setShape(Shape shape);
   void setTall(bool tall);
   void requestOrientation();
@@ -454,6 +471,9 @@ class PlayerSession : public QObject {
   QList<QMetaObject::Connection> player_connections_;
   QList<QMetaObject::Connection> queue_connections_;
   QMetaObject::Connection frame_connection_;
+  QMetaObject::Connection cover_connection_;
+  Neighbours neighbours_{this};
+  VideoCover cover_{this};
   QTimer save_timer_;
   QThreadPool folder_pool_; /**< Lists folders, off the UI thread. */
   owl::library::home::PositionBook positions_;

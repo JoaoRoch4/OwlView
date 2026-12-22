@@ -662,7 +662,10 @@ O palco do vídeo, os controles e os gestos sobre ele.
 - `qml/ui/player/PinchZoom.qml`
 - `qml/ui/player/PlayerControls.qml`
 - `qml/ui/player/PlayerMenuBar.qml`
+- `qml/ui/player/Preloader.qml`
 - `qml/ui/player/ReturnButton.qml`
+- `qml/ui/player/StageCover.qml`
+- `qml/ui/player/StagePicture.qml`
 - `qml/ui/player/VectorPicture.qml`
 - `qml/ui/player/VideoGestures.qml`
 - `qml/ui/player/VideoStage.qml`
@@ -755,10 +758,12 @@ O que toca: o PlayerSession, a proporção do vídeo, o ritmo dos quadros, a tax
 - `framepacing` {cpp, h}
 - `imageinfo` {cpp, h}
 - `mediainfo` {cpp, h}
+- `neighbours` {cpp, h}
 - `playerrest` {cpp, h}
 - `playersession` {cpp, h}
 - `screenrate` {cpp, h}
 - `videoaspect` {cpp, h}
+- `videocover` {cpp, h}
 
 ### src/media/info/
 A janela de info única, sobre o owl::fileinfo do owl-stl: o leitor (InfoReader, fora da thread da GUI), a página que ele monta (InfoPage) e o pageOf(), que redige o que um modelo de janela mostra.
@@ -1093,6 +1098,7 @@ Projeto CMake separado: um Qt Test por tst_<name>.cpp; os tst_ui_* testam a tela
 - `tests/tst_memorycare.cpp`
 - `tests/tst_memorydump.cpp`
 - `tests/tst_naturalorder.cpp`
+- `tests/tst_neighbours.cpp`
 - `tests/tst_onlinelist.cpp`
 - `tests/tst_owlasync.cpp`
 - `tests/tst_owlqtlog.cpp`
@@ -1168,6 +1174,7 @@ Projeto CMake separado: um Qt Test por tst_<name>.cpp; os tst_ui_* testam a tela
 - `tests/tst_ui_playlistsdialog.cpp`
 - `tests/tst_ui_playlistsearch.cpp`
 - `tests/tst_ui_playlisttabs.cpp`
+- `tests/tst_ui_preload.cpp`
 - `tests/tst_ui_restartbutton.cpp`
 - `tests/tst_ui_returnbutton.cpp`
 - `tests/tst_ui_scenethumbnail.cpp`
@@ -1184,6 +1191,7 @@ Projeto CMake separado: um Qt Test por tst_<name>.cpp; os tst_ui_* testam a tela
 - `tests/tst_ui_videogestures.cpp`
 - `tests/tst_ui_viewmenu.cpp`
 - `tests/tst_videoaspect.cpp`
+- `tests/tst_videocover.cpp`
 - `tests/tst_viewmodes.cpp`
 - `tests/tst_viewtops.cpp`
 - `tests/tst_ytdlp_zipapp.py`
