@@ -10,6 +10,19 @@
 
 namespace owl::media::thumbs {
 
+/** ThumbService's decoding threads (its header says what each one makes). */
+enum class Lane { kAll, kNoDecoder, kAhead };
+
+/**
+ * Whether lane takes a request that needs the video decoder or not: only
+ * kAll has it. The one rule for both "is there work" and "take it": the two
+ * had one each, kAhead woke for a video it then refused, and the app fell
+ * (the phone, 2026-12-22).
+ */
+constexpr bool laneTakes(Lane lane, bool needs_decoder) {
+  return lane == Lane::kAll || !needs_decoder;
+}
+
 /**
  * The order in which ThumbService's decoding thread makes the pictures it
  * was asked for, by key (the user's request of 2026-11-18: "dá prioridade

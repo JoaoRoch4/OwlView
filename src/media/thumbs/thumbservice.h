@@ -239,12 +239,14 @@ class ThumbService : public QObject {
    * ahead. The videos made ahead are kAll's; kNoDecoder makes none, so one
    * thread is always there for the screen.
    */
-  enum class Lane { kAll, kNoDecoder, kAhead };
+  using Lane = owl::media::thumbs::Lane;
   static constexpr int kLanes = 3;
   void run(Lane lane); /**< A decoding thread. */
   /** mutex_: the next job lane may take, out of jobs_; null for none. */
   std::shared_ptr<Job> takeJob(Lane lane);
-  /** mutex_: whether lane has anything to do now. */
+  /** mutex_: whether lane may make job now: no other lane is making it. */
+  bool mayTake(Lane lane, const Job& job) const;
+  /** mutex_: whether lane has anything to do now. The probes are kAll's. */
   bool hasWork(Lane lane) const;
   /**
    * Makes source's picture at side (or only learns its facts, probe), and

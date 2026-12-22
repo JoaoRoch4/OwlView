@@ -426,7 +426,7 @@ void ThumbService::want(const QList<QUrl>& sources) {
     probes_.push_back(source);
     added = true;
   }
-  if (added) wake_.wakeOne();
+  if (added) wake_.wakeAll();  // Only kAll probes: one could be another.
 }
 
 void ThumbService::setRemoteImage(const QUrl& page, const QUrl& image) {
@@ -838,33 +838,26 @@ void ThumbService::cancel(ThumbResponse* response) {
   if (dropped) response->finish(QImage(), QStringLiteral("cancelled"));
 }
 
+bool ThumbService::mayTake(Lane lane, const Job& job) const {
+  // Never one another lane is making: both would write its pages.
+  return laneTakes(lane, needsDecoder(job.source)) &&
+         std::ranges::find(making_, job.key) == making_.end();
+}
+
 bool ThumbService::hasWork(Lane lane) const {
-  const auto free = [this](const QString& key) {
-    return std::ranges::none_of(
-        making_, [&](const QString& made) { return made == key; });
-  };
-  if (lane == Lane::kNoDecoder) {
-    return std::ranges::any_of(jobs_, [&](const std::shared_ptr<Job>& job) {
-      return !needsDecoder(job->source) && free(job->key);
-    });
+  if (lane == Lane::kAll) {
+    if (borrowed_ > 0) return false;
+    if (!probes_.empty()) return true;
   }
-  if (borrowed_ > 0) return false;
-  return !probes_.empty() ||
-         std::ranges::any_of(jobs_, [&](const std::shared_ptr<Job>& job) {
-           return free(job->key);
-         });
+  return std::ranges::any_of(jobs_, [&](const std::shared_ptr<Job>& job) {
+    return mayTake(lane, *job);
+  });
 }
 
 std::shared_ptr<ThumbService::Job> ThumbService::takeJob(Lane lane) {
-  // Never one the other lane is making: both would write its pages.
   const QString key = order_.takeIf([&](const QString& candidate) {
-    if (std::ranges::any_of(
-            making_, [&](const QString& made) { return made == candidate; })) {
-      return false;
-    }
-    if (lane == Lane::kAll) return true;
     const auto job = jobs_.constFind(candidate);
-    return job != jobs_.cend() && !needsDecoder((*job)->source);
+    return job != jobs_.cend() && mayTake(lane, **job);
   });
   return key.isEmpty() ? nullptr : jobs_.take(key);
 }
