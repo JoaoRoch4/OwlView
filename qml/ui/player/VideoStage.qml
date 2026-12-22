@@ -21,6 +21,11 @@ Item {
     // A picture entry on show, in place of the video.
     property bool showingImage: false
     property bool fullScreen: false
+    // Something opaque lies over the whole of it (Home): nothing here is
+    // drawn. A video that went on under Home had the window, the list and
+    // its glass drawn again at each of its frames (2026-12-22: 12 s of CPU
+    // in 4 s, against 40 ms on a still Home).
+    property bool covered: false
     // The video's surface, for the MediaPlayer's videoOutput.
     readonly property alias surface: videoSurface
     // The pinch (zoomed, pan, reset), for the gestures.
@@ -51,7 +56,9 @@ Item {
     Item {
         id: content
 
+        objectName: "stageContent"
         anchors.fill: parent
+        visible: !root.covered
         transform: [
             Scale {
                 xScale: pinch.zoom

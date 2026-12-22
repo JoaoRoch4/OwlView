@@ -6,6 +6,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls.Material
 import QtQuick.Layouts
+import QtQuick.Window
 import QtMultimedia
 import Config
 import io.qt.filenameprovider
@@ -39,6 +40,19 @@ Item {
     // The drag ended.
     signal previewEnded()
 
+    // Where the media is, for the times and the sliders. It holds while the
+    // bar isn't seen (hidden, faded out, under Home): the player's position
+    // changes dozens of times a second, and each had the whole window drawn
+    // again, music playing under Home too (2026-12-22: 8 s of CPU in 4 s).
+    readonly property bool seen: root.visible && root.opacity > 0
+    property real shownPosition: 0
+
+    Binding on shownPosition {
+        when: root.seen
+        value: root.mediaPlayer.position
+        restoreMode: Binding.RestoreNone
+    }
+
     // "01:02:03". The minutes within the hour: counted whole until
     // 2026-10-25, an hour and two minutes in read 01:62:03. (The app's
     // TimeText.longClock is the same, in a module this one doesn't import.)
@@ -66,9 +80,15 @@ Item {
         enabled: root.mediaPlayer.seekable
         to: 1.0
 
+        // The screen's pixels along the track: the slider moves by whole
+        // ones, or a song's bar redrew the window for steps nobody sees.
+        readonly property real pixels: Math.max(1, Math.round(mediaSlider.availableWidth
+                                                              * Screen.devicePixelRatio))
+
         Binding on value {
             when: !mediaSlider.pressed
-            value: root.mediaPlayer.position / root.mediaPlayer.duration
+            value: Math.floor(root.shownPosition / root.mediaPlayer.duration * mediaSlider.pixels)
+                   / mediaSlider.pixels
             restoreMode: Binding.RestoreNone
         }
 
@@ -104,7 +124,7 @@ Item {
         spacing: 12
 
         TimeLabel {
-            text: root.getTime(root.mediaPlayer.position)
+            text: root.getTime(root.shownPosition)
             font: ClockText.font
         }
 
@@ -137,7 +157,7 @@ Item {
             Layout.rightMargin: 12
 
             TimeLabel {
-                text: root.getTime(root.mediaPlayer.position)
+                text: root.getTime(root.shownPosition)
                 font: SmallClockText.font
             }
 

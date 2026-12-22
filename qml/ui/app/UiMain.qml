@@ -584,6 +584,7 @@ BackScope {
 
         player: session
         showingImage: root.showingImage
+        covered: home.visible
         onComicTapped: root.tapVideo(true)
         onComicNext: controls.bar.playNextFile()
         onComicPrevious: controls.bar.playPreviousFile()
@@ -719,6 +720,7 @@ BackScope {
         videoFrame: videoOutput
         overVideo: root.controlsOverVideo
         showingImage: root.showingImage
+        covered: home.visible
         compact: root.compactControls
         playlistOpen: playlistInfo.open
         onPlaylistTapped: !playlistInfo.open ? root.showPlaylist() : root.closeOverlays()

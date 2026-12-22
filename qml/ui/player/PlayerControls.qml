@@ -21,7 +21,9 @@ Item {
     // "Tira os controles do player aparecendo nas imagens"): a tap there
     // brings only the top corner (X, settings, info), which follows the
     // seek bar's fade. Their fades still run, hidden, for that corner.
-    visible: !root.showingImage
+    // Nor under Home (covered), where nobody sees them: they would go on
+    // following the player, the window drawn again each time.
+    visible: !root.showingImage && !root.covered
 
     required property MediaPlayer player
     required property PlayerSession playerSession
@@ -32,6 +34,8 @@ Item {
     // picture), not under it.
     property bool overVideo: false
     property bool showingImage: false
+    // Something opaque lies over the whole of them (Home).
+    property bool covered: false
     // Portrait: the narrow layout, two rows (wide in landscape).
     property bool compact: false
     // The playlist's drawer open: its button lit.

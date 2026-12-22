@@ -850,6 +850,8 @@ add_ui_test(drawtext)
 add_ui_test(logwindow)
 # No touch reaches what is behind a modal (DrawModal, 2026-12-22).
 add_ui_test(modal)
+# A seek bar nobody sees draws nothing (2026-12-22).
+add_ui_test(seekbar)
 add_ui_test(onscreenimage)
 # Without the import trace, so what the QML says shows (its lines took up
 # the test's warning budget, and the failure said nothing).
