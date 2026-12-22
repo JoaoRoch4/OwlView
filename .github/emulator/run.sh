@@ -33,7 +33,23 @@ command() {
 adb wait-for-device
 adb shell getprop ro.product.cpu.abilist | tee "$out/abilist.txt"
 adb shell getprop ro.build.version.release | tee "$out/android.txt"
-adb install -r -g "$apk" 2>&1 | tee "$out/install.txt"
+# sys.boot_completed comes a little before the package service takes an
+# install (a run failed with "Failure calling service package: Broken
+# pipe"): the service answering first, then up to three tries.
+for _ in $(seq 1 30); do
+  adb shell pm path android > /dev/null 2>&1 && break
+  sleep 2
+done
+installed=0
+for try in 1 2 3; do
+  if adb install -r -g "$apk" 2>&1 | tee -a "$out/install.txt" | grep -q '^Success'; then
+    installed=1
+    break
+  fi
+  echo "install try $try failed" | tee -a "$out/install.txt"
+  sleep 10
+done
+[ "$installed" = 1 ] || { echo "::error::the APK didn't install"; exit 1; }
 adb shell appops set "$pkg" MANAGE_EXTERNAL_STORAGE allow
 # Android's own dialogs covered the screen in the first full run and took
 # every swipe: the full screen tip ("Viewing full screen") and the app's
