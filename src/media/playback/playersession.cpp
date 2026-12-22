@@ -168,6 +168,7 @@ void PlayerSession::setPlayer(QMediaPlayer* player) {
                     // Audio alone: no tall picture to lay out around.
                     if (!player_->hasVideo() && image_.isEmpty()) {
                       setTall(false);
+                      cover_.clear();  // Audio: no frame will come.
                     }
                     applyResume();
                   } else if (status == QMediaPlayer::EndOfMedia &&
@@ -264,6 +265,7 @@ void PlayerSession::follow(owl::library::playlist::PlayQueue* queue) {
   // A frozen list made here goes with the next one.
   if (queue_ && queue_->parent() == this) queue_->deleteLater();
   queue_ = queue;
+  neighbours_.setQueue(queue_);
   if (queue_) {
     queue_connections_ = {
         connect(queue_, &QObject::destroyed, this, &PlayerSession::queueGone),
@@ -297,6 +299,7 @@ void PlayerSession::follow(owl::library::playlist::PlayQueue* queue) {
 void PlayerSession::queueGone() {
   // Its QPointer is null by now: follow(nullptr) would see no change.
   disconnectAll(queue_connections_);
+  neighbours_.setQueue(nullptr);
   if (player_) {
     notePosition();
     player_->stop();
@@ -314,6 +317,8 @@ void PlayerSession::unload() {
   resolver_.cancel();
   setImage(QUrl());
   setTall(false);
+  disconnect(cover_connection_);
+  cover_.clear();
   if (player_) player_->setSource(QUrl());
 }
 
@@ -452,11 +457,12 @@ void PlayerSession::playEntry(int index, bool chosen) {
 }
 
 void PlayerSession::next() {
-  if (queue_) playEntry(queue_->nextIndex(), false);
+  // The one warmed up (Neighbours): shuffled, the queue would answer another.
+  if (queue_) playEntry(neighbours_.takeNext(), false);
 }
 
 void PlayerSession::previous() {
-  if (queue_) playEntry(queue_->previousIndex(), false);
+  if (queue_) playEntry(neighbours_.takePrevious(), false);
 }
 
 bool PlayerSession::openLink(const QString& text) {
@@ -622,6 +628,9 @@ void PlayerSession::applyModes() {
     queue_->setLoop(loop_mode_ == LoopAll);
     queue_->setShuffle(shuffle_);
   }
+  // What comes next changed with them: picked again.
+  neighbours_.setShuffle(shuffle_);
+  neighbours_.repick();
 }
 
 QString PlayerSession::currentLinkName() const {
@@ -643,6 +652,7 @@ void PlayerSession::load(const QUrl& source, bool play, bool chosen) {
   }
   setImage(QUrl());
   if (keyOf(source) == loaded_key_) {  // Already loaded: go on from here.
+    cover_.clear();                    // Its frame is there.
     key_ = loaded_key_;
     seek_to_ = 0;
     // Or from its scrub's place, with the way back to here.
@@ -659,6 +669,7 @@ void PlayerSession::load(const QUrl& source, bool play, bool chosen) {
     return;
   }
   resolver_.cancel();
+  coverUntilFrame(source);
   setVideoFps(0);  // The new one's comes with its metadata.
   setVideoAspect(0, 0);
   offered_ = false;
@@ -757,6 +768,8 @@ void PlayerSession::showImage(const QUrl& source) {
   // The player lets go of the last video first: its position is not this
   // picture's.
   resolver_.cancel();
+  disconnect(cover_connection_);
+  cover_.clear();
   setVideoFps(0);
   setVideoAspect(0, 0);
   key_.clear();
@@ -993,6 +1006,28 @@ void PlayerSession::watchFrames() {
         setVideoAspect(width, height);
         setShape(width > height ? Shape::kWide : Shape::kTall);
       });
+}
+
+void PlayerSession::coverUntilFrame(const QUrl& source) {
+  disconnect(cover_connection_);
+  QVideoSink* sink = player_ ? player_->videoSink() : nullptr;
+  if (!sink) {
+    cover_.clear();
+    return;
+  }
+  cover_.waitFor(owl::media::thumbs::ThumbService::imageUrl(source));
+  cover_connection_ =
+      connect(sink, &QVideoSink::videoFrameChanged, this,
+              [this](const QVideoFrame& frame) {
+                // A frame of the last video still on its way (its renderer
+                // queues them) comes while the new one loads: not this one's.
+                const QMediaPlayer::MediaStatus status = player_->mediaStatus();
+                const bool loading = status == QMediaPlayer::NoMedia ||
+                                     status == QMediaPlayer::LoadingMedia;
+                if (loading || !frame.isValid()) return;
+                disconnect(cover_connection_);
+                cover_.frame(true);
+              });
 }
 
 void PlayerSession::setShape(Shape shape) {

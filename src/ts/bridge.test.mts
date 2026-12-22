@@ -68,9 +68,9 @@ class FakeApp implements BridgeApp {
   // What the app has of each post, by "<site> <id>"; 'none' for the rest.
   known = new Map<string, AppPostKnown>()
   asked: string[] = []
-  knownPost(site: string, id: string): AppPostKnown {
-    this.asked.push(`${site} ${id}`)
-    return this.known.get(`${site} ${id}`) ?? 'none'
+  knownPost(site: string, id: string, md5: string): AppPostKnown {
+    this.asked.push(md5 ? `${site} ${id} ${md5}` : `${site} ${id}`)
+    return this.known.get(`${site} ${id}`) ?? this.known.get(md5) ?? 'none'
   }
   // The downloads under way, which a cancel stops; each id asked.
   running = new Set<number>()
@@ -384,6 +384,25 @@ describe('the routes', () => {
     assert.equal(reply.event, 'known')
     assert.deepEqual(json(reply), { ok: true, known: ['saved', 'queued', 'failed', 'none', 'none', 'none', 'none', 'none'] })
     assert.deepEqual(app.asked, ['rule34.xxx 11', 'rule34.xxx 12', 'gelbooru.com 13', 'rule34.xxx 14'])
+  })
+
+  // The file's md5, when the script knows it (the thumbnail's name): the
+  // app answers 'saved' for a file it has under any post (the user,
+  // 2026-12-22: "faz ele mandar um ping pro app para ver se o MD5 já foi
+  // baixado"). One that isn't 32 hex digits is left out.
+  test('known passes on the md5, lowercase, and leaves out a malformed one', () => {
+    const app = new FakeApp()
+    const md5 = '0123456789abcdef0123456789abcdef'
+    app.known.set(md5, 'saved')
+    const posts = [
+      { site: 'rule34.xxx', id: '21', md5 },
+      { site: 'rule34.xxx', id: '22', md5: md5.toUpperCase() },
+      { site: 'rule34.xxx', id: '23', md5: 'not one' },
+      { site: 'rule34.xxx', id: '24', md5: 42 },
+    ]
+    const reply = route(request('POST', '/v1/known', JSON.stringify({ posts })), TOKEN, app)
+    assert.deepEqual(json(reply), { ok: true, known: ['saved', 'saved', 'none', 'none'] })
+    assert.deepEqual(app.asked, [`rule34.xxx 21 ${md5}`, `rule34.xxx 22 ${md5}`, 'rule34.xxx 23', 'rule34.xxx 24'])
   })
 
   test('known refuses a bad body, more than 500 posts and GET; 404 for an app without it', () => {

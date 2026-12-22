@@ -76,20 +76,31 @@ Item {
                                         : VideoOutput.PreserveAspectFit
         }
 
+        // A chosen video's thumbnail until its first frame (VideoCover):
+        // the next video's picture at the swipe, not black.
+        StageCover {
+            x: root.aspect.box.x
+            y: root.aspect.box.y
+            width: root.aspect.box.width
+            height: root.aspect.box.height
+            visible: !root.showingImage && status === Image.Ready
+            source: root.player.cover.source
+        }
+
         // A long one is the comic view's (ComicView, below), in strips.
-        Image {
+        StagePicture {
             anchors.fill: parent
             visible: root.showingImage && !root.player.imageAnimated && !root.player.imageVector
                      && !root.player.imageLong
             source: root.player.imageAnimated || root.player.imageVector || root.player.imageLong
                     ? "" : root.player.image
-            fillMode: Image.PreserveAspectFit
-            asynchronous: true
-            autoTransform: true
-            // The screen's pixels at most: a camera photo in full would be a
-            // texture of tens of MB.
-            sourceSize.width: width * Screen.devicePixelRatio
-            sourceSize.height: height * Screen.devicePixelRatio
+        }
+
+        // The pictures and covers around this one, decoded ahead of a swipe
+        // (Neighbours), the size of the picture above.
+        Preloader {
+            anchors.fill: parent
+            neighbours: root.player.neighbours
         }
 
         // Zoomed in, the picture again at three times the screen's pixels,

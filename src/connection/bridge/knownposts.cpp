@@ -7,6 +7,7 @@
 
 #include "applogcalls.h"
 #include "mediadb.h"
+#include "posttags.h"
 
 namespace owl::connection::bridge {
 
@@ -51,12 +52,15 @@ QString KnownPosts::answer(bool kept, std::optional<Status> status) {
   return QStringLiteral("saved");
 }
 
-QString KnownPosts::of(const QUrl& page, std::optional<Status> status) {
+QString KnownPosts::of(const QUrl& page, std::optional<Status> status,
+                       const QString& md5) {
   bool kept = false;
   bool stale = false;
   {
     const owl::core::MutexLocker lock(&mutex_);
-    kept = kept_.contains(page.toString(QUrl::FullyEncoded));
+    kept = kept_.contains(owl::library::post::canonicalPost(page).toString(
+               QUrl::FullyEncoded)) ||
+           (!md5.isEmpty() && md5s_.contains(md5.toLower()));
     stale = !read_at_ || std::chrono::steady_clock::now() - *read_at_ >= fresh_;
   }
   if (stale) read();
@@ -74,11 +78,21 @@ void KnownPosts::read() {
   worker_.post([this] {
     const owl::library::database::MediaDb* const db =
         owl::library::database::MediaDb::instance();
-    QSet<QString> kept = db ? db->postOrigins() : QSet<QString>();
-    owl::core::applog::debug(owl::core::applog::kBridge, "known posts: {} kept",
-                             kept.size());
+    // By the post's own address: one kept with the search it was opened
+    // from (before 2026-12-22) is the same post.
+    QSet<QString> kept;
+    for (const QString& origin : db ? db->postOrigins() : QSet<QString>()) {
+      kept.insert(
+          owl::library::post::canonicalPost(QUrl(origin, QUrl::StrictMode))
+              .toString(QUrl::FullyEncoded));
+    }
+    QSet<QString> md5s = db ? db->postMd5s() : QSet<QString>();
+    owl::core::applog::debug(owl::core::applog::kBridge,
+                             "known posts: {} kept, {} md5", kept.size(),
+                             md5s.size());
     const owl::core::MutexLocker lock(&mutex_);
     kept_ = std::move(kept);
+    md5s_ = std::move(md5s);
     read_at_ = std::chrono::steady_clock::now();
     reading_ = false;
   });

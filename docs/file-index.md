@@ -48,6 +48,8 @@ Workflows (build-apk, tests, tidy, x11, claude), apt package lists, CI helper sc
 - `.github/dnf/build-apk.txt`
 - `.github/dnf/tests.txt`
 - `.github/dnf/x11.txt`
+- `.github/emulator/flashes.py`
+- `.github/emulator/run.sh`
 - `.github/llvm-apt.sh`
 - `.github/ndk-llvm.sh`
 - `.github/prune-caches.sh`
@@ -59,6 +61,7 @@ Workflows (build-apk, tests, tidy, x11, claude), apt package lists, CI helper sc
 - `.github/workflows/claude-code-review.yml`
 - `.github/workflows/claude.yml`
 - `.github/workflows/codeindex.yml`
+- `.github/workflows/emulator.yml`
 - `.github/workflows/tests.yml`
 - `.github/workflows/tidy.yml`
 - `.github/workflows/warm-caches.yml`
@@ -295,6 +298,7 @@ Design specs, plans, handoffs, notes.
 - `docs/diagram/class-diagram.html`
 - `docs/diagram/class-diagram.js`
 - `docs/diagram/class-diagram.test.mjs`
+- `docs/emulator.md`
 - `docs/file-index.md`
 - `docs/file-index.pt-BR.md`
 - `docs/handoff/2026-10-20-handoff.md`
@@ -663,7 +667,10 @@ The video stage, the playback controls and the gestures over it.
 - `qml/ui/player/PinchZoom.qml`
 - `qml/ui/player/PlayerControls.qml`
 - `qml/ui/player/PlayerMenuBar.qml`
+- `qml/ui/player/Preloader.qml`
 - `qml/ui/player/ReturnButton.qml`
+- `qml/ui/player/StageCover.qml`
+- `qml/ui/player/StagePicture.qml`
 - `qml/ui/player/VectorPicture.qml`
 - `qml/ui/player/VideoGestures.qml`
 - `qml/ui/player/VideoStage.qml`
@@ -756,10 +763,12 @@ What plays: PlayerSession, the video's aspect, frame pacing, the screen's rate, 
 - `framepacing` {cpp, h}
 - `imageinfo` {cpp, h}
 - `mediainfo` {cpp, h}
+- `neighbours` {cpp, h}
 - `playerrest` {cpp, h}
 - `playersession` {cpp, h}
 - `screenrate` {cpp, h}
 - `videoaspect` {cpp, h}
+- `videocover` {cpp, h}
 
 ### src/media/info/
 The one info window on owl-stl's owl::fileinfo: the reader (InfoReader, off the GUI thread), the page it lays out (InfoPage) and pageOf(), which words what a window model shows.
@@ -1097,6 +1106,7 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/tst_memorycare.cpp`
 - `tests/tst_memorydump.cpp`
 - `tests/tst_naturalorder.cpp`
+- `tests/tst_neighbours.cpp`
 - `tests/tst_onlinelist.cpp`
 - `tests/tst_owlasync.cpp`
 - `tests/tst_owlqtlog.cpp`
@@ -1172,6 +1182,7 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/tst_ui_playlistsdialog.cpp`
 - `tests/tst_ui_playlistsearch.cpp`
 - `tests/tst_ui_playlisttabs.cpp`
+- `tests/tst_ui_preload.cpp`
 - `tests/tst_ui_restartbutton.cpp`
 - `tests/tst_ui_returnbutton.cpp`
 - `tests/tst_ui_scenethumbnail.cpp`
@@ -1189,6 +1200,7 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/tst_ui_videogestures.cpp`
 - `tests/tst_ui_viewmenu.cpp`
 - `tests/tst_videoaspect.cpp`
+- `tests/tst_videocover.cpp`
 - `tests/tst_viewmodes.cpp`
 - `tests/tst_viewtops.cpp`
 - `tests/tst_ytdlp_zipapp.py`

@@ -1,0 +1,117 @@
+# SPDX-License-Identifier: BSD-3-Clause
+#
+# The app in an Android emulator (the user, 2026-12-22: "Roda num emulador"):
+# by hand, or on a push to a claude/ branch that changes it (a workflow is
+# dispatched by hand only once it is on main). The debug APK of a Build APK run (-f variant=debug), the real
+# pack in one folder, swipes through it recorded, and how many frames flash
+# between two of them (.github/emulator/flashes.py). On the runner itself,
+# not in the Fedora container of the other workflows: the emulator needs the
+# runner's KVM.
+#
+#   gh workflow run emulator.yml --ref <branch> [-f run_id=<Build APK debug run>]
+name: Emulator
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "A Build APK run with variant=debug, whose MediaPlayerApp-debug APK is installed; blank: the branch's newest good one"
+        required: false
+      api_level:
+        description: "The emulator's Android API (36 is Android 16, the phone's)"
+        default: '36'
+  push:
+    branches: ['claude/**']
+    paths:
+      - '.github/emulator/**'
+      - '.github/workflows/emulator.yml'
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: emulator-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  emulator:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: The debug APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.run_id }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          if [ -z "$RUN_ID" ]; then
+            # The branch's newest good Build APK that made the debug APK.
+            for id in $(gh run list -R "$GITHUB_REPOSITORY" --workflow build-apk.yml \
+                --branch "$BRANCH" --status success --limit 20 --json databaseId \
+                --jq '.[].databaseId'); do
+              if gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id/artifacts" \
+                  --jq '.artifacts[].name' | grep -qx MediaPlayerApp-debug; then
+                RUN_ID=$id
+                break
+              fi
+            done
+          fi
+          [ -n "$RUN_ID" ] || { echo "::error::no Build APK debug run on $BRANCH"; exit 1; }
+          echo "the APK of run $RUN_ID"
+          gh run download "$RUN_ID" -R "$GITHUB_REPOSITORY" -n MediaPlayerApp-debug -D apk
+          ls -la apk
+
+      - name: KVM for the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: ffmpeg (the flash count)
+        run: sudo apt-get update -q && sudo apt-get install -y -q ffmpeg bc
+
+      # The SDK the runner has (ANDROID_HOME), with no action of a third
+      # party: the image, an AVD, the emulator without a window.
+      - name: Emulator
+        env:
+          IMAGE: system-images;android-${{ inputs.api_level || '36' }};google_apis;x86_64
+        run: |
+          sdk="$ANDROID_HOME/cmdline-tools/latest/bin"
+          # The SDK's adb, here and in the steps after (the runner's PATH
+          # has none).
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          yes | "$sdk/sdkmanager" --licenses > /dev/null || true
+          "$sdk/sdkmanager" --install emulator platform-tools "$IMAGE" > /dev/null
+          echo no | "$sdk/avdmanager" create avd -n owl -k "$IMAGE" -d pixel_6 --force
+          "$ANDROID_HOME/emulator/emulator" -avd owl -no-window -gpu swiftshader_indirect \
+            -noaudio -no-boot-anim -no-snapshot -camera-back none > emulator.log 2>&1 &
+          adb wait-for-device
+          for _ in $(seq 1 120); do
+            [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break
+            sleep 5
+          done
+          adb shell getprop sys.boot_completed
+
+      # Google APIs x86_64 images run arm64 apps (the APK's only ABI)
+      # through their translation layer.
+      - name: Install and swipe
+        run: bash .github/emulator/run.sh "$(ls apk/*.apk | head -n 1)" emulator-out
+
+      - name: Flash frames per swipe
+        if: always()
+        run: python3 .github/emulator/flashes.py emulator-out || true
+
+      - name: The emulator's own log
+        if: always()
+        run: mkdir -p emulator-out && cp emulator.log emulator-out/ || true
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: emulator-out
+          path: emulator-out

@@ -148,6 +148,29 @@ class TestPostTags : public QObject {
                  "https://gelbooru.com/index.php?page=post&s=view&id=7")));
   }
 
+  // One post, one address (the user, 2026-12-22: "ainda está tendo vários
+  // downloads repetidos"): the script sends the listing's link, which
+  // carries the search (&tags=…), so the same post came under two pages.
+  void aPostHasOneAddress() {
+    using owl::library::post::canonicalPost;
+    const QUrl plain(
+        QStringLiteral("https://rule34.xxx/index.php?page=post&s=view&id=42"));
+    QCOMPARE(canonicalPost(QUrl(QStringLiteral(
+                 "https://rule34.xxx/index.php?page=post&s=view&id=42&tags="
+                 "blue_sky+cat"))),
+             plain);
+    QCOMPARE(canonicalPost(QUrl(QStringLiteral(
+                 "https://rule34.xxx/index.php?id=42&page=post&s=view"))),
+             plain);
+    QCOMPARE(canonicalPost(plain), plain);
+    // Another site's page, or one no post's: as it is.
+    const QUrl other(QStringLiteral("https://x.test/post/42?tags=a"));
+    QCOMPARE(canonicalPost(other), other);
+    const QUrl listing(QStringLiteral(
+        "https://rule34.xxx/index.php?page=post&s=list&tags=cat"));
+    QCOMPARE(canonicalPost(listing), listing);
+  }
+
   // The user's choice: one word for what is safe, whatever the board says.
   void safeIsSafe() {
     for (const char* rating : {"g", "s", "general", "safe"}) {

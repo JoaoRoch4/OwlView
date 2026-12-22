@@ -37,10 +37,13 @@ class KnownPosts {
   /**
    * The answer for the post whose page is page, its newest download's
    * status given (DownloadManager::postStatus()); asks for a new copy when
-   * this one is stale.
+   * this one is stale. md5 is the file's (lowercase), empty when unknown:
+   * a file kept under any post is saved too (the user, 2026-12-22: "mandar
+   * um ping pro app para ver se o MD5 já foi baixado").
    */
   QString of(const QUrl& page,
-             std::optional<owl::jobs::DownloadManager::Status> status);
+             std::optional<owl::jobs::DownloadManager::Status> status,
+             const QString& md5 = {});
   /** Waits for a read in progress (the tests). */
   void flush();
 
@@ -59,6 +62,8 @@ class KnownPosts {
   const std::chrono::milliseconds fresh_;
   mutable owl::core::Mutex mutex_;
   QSet<QString> kept_ OWL_GUARDED_BY(mutex_);
+  /** The md5 of every file kept from a board. */
+  QSet<QString> md5s_ OWL_GUARDED_BY(mutex_);
   /** When the copy was read; none before the first read ends. */
   std::optional<std::chrono::steady_clock::time_point> read_at_
       OWL_GUARDED_BY(mutex_);

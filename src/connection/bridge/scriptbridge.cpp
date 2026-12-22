@@ -137,15 +137,16 @@ class ManagerApp : public BridgeApp {
     return kept;
   }
 
-  QString knownPost(const QString& site, const QString& id) override {
+  QString knownPost(const QString& site, const QString& id,
+                    const QString& md5) override {
     const QUrl page = owl::library::post::postUrlFor(site, id);
     if (page.isEmpty()) return QStringLiteral("none");
     const owl::jobs::DownloadManager* downloads = bridge_->downloads();
     // Made on the first page asked: its worker thread and the read of the
     // database wait until the script asks.
     if (!known_) known_ = std::make_unique<KnownPosts>();
-    return known_->of(page,
-                      downloads ? downloads->postStatus(page) : std::nullopt);
+    return known_->of(
+        page, downloads ? downloads->postStatus(page) : std::nullopt, md5);
   }
 
   bool cancelDownload(int id) override {

@@ -75,10 +75,12 @@ class BridgeApp : public QObject {
    * What the app knows of a board's post (POST /v1/known): site is its
    * host, id its number. "saved" (a file of it is kept), "queued" (its
    * download is under way), "failed" (its download failed) or "none" (an
-   * app without downloads knows none).
+   * app without downloads knows none). md5 is the file's, lowercase, or
+   * empty: a file kept under any post is "saved" too.
    */
   Q_INVOKABLE virtual QString knownPost(const QString& /*site*/,
-                                        const QString& /*id*/) {
+                                        const QString& /*id*/,
+                                        const QString& /*md5*/) {
     return QStringLiteral("none");
   }
   /**

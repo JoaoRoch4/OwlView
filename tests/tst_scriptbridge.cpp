@@ -72,9 +72,12 @@ class FakeApp : public owl::connection::bridge::BridgeApp {
     return apiKey.isEmpty() ? 0 : 1;
   }
 
-  // /v1/known: what the app knows of a post, by its site and id.
-  QString knownPost(const QString& site, const QString& id) override {
-    return known.value(site + u' ' + id, QStringLiteral("none"));
+  // /v1/known: what the app knows of a post, by its site and id, or by
+  // its file's md5.
+  QString knownPost(const QString& site, const QString& id,
+                    const QString& md5) override {
+    return known.value(site + u' ' + id,
+                       known.value(md5, QStringLiteral("none")));
   }
   // /v1/cancel: id 7 runs until cancelled, once.
   bool cancelDownload(int id) override {
@@ -312,6 +315,8 @@ class TestScriptBridge : public QObject {
     FakeApp app;
     app.known.insert(QStringLiteral("rule34.xxx 11"), QStringLiteral("saved"));
     app.known.insert(QStringLiteral("rule34.xxx 12"), QStringLiteral("queued"));
+    app.known.insert(QStringLiteral("0123456789abcdef0123456789abcdef"),
+                     QStringLiteral("saved"));
     owl::connection::bridge::BridgeServer server(&app, nullptr, 0);
     QTRY_VERIFY(server.listening());
     const QByteArray reply =
@@ -319,15 +324,19 @@ class TestScriptBridge : public QObject {
             postTo("/v1/known",
                    "{\"posts\":[{\"site\":\"rule34.xxx\",\"id\":\"11\"},"
                    "{\"site\":\"rule34.xxx\",\"id\":\"12\"},"
-                   "{\"site\":\"rule34.xxx\",\"id\":\"13\"}]}",
+                   "{\"site\":\"rule34.xxx\",\"id\":\"13\"},"
+                   "{\"site\":\"rule34.xxx\",\"id\":\"14\","
+                   "\"md5\":\"0123456789ABCDEF0123456789ABCDEF\"}]}",
                    prefs.bridgeToken()));
     QCOMPARE(statusOf(reply), 200);
     QCOMPARE(json(reply).value("ok").toBool(), true);
     const QJsonArray known = json(reply).value("known").toArray();
-    QCOMPARE(known.size(), 3);
+    QCOMPARE(known.size(), 4);
     QCOMPARE(known.at(0).toString(), QStringLiteral("saved"));
     QCOMPARE(known.at(1).toString(), QStringLiteral("queued"));
     QCOMPARE(known.at(2).toString(), QStringLiteral("none"));
+    // The file's md5 reaches the app, lowercase (the script's ping).
+    QCOMPARE(known.at(3).toString(), QStringLiteral("saved"));
     QTRY_COMPARE(server.status(), QStringLiteral("Page checked"));
   }
 

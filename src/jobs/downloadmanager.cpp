@@ -40,6 +40,7 @@
 #include "mediakind.h"
 #include "notifications.h"
 #include "postimport.h"
+#include "posttags.h"
 #include "statecodec.h"
 #include "tagapi.h"
 #include "threadpriority.h"
@@ -247,14 +248,17 @@ DownloadManager::DownloadManager(QObject* parent)
             &DownloadManager::factsChanged);
   }
   load();
-  // Nice 10, and yt-dlp's process and threads, which it starts, with them.
-  for (int i = 0; i < kMaxRunning; ++i) {
-    QThread* thread = QThread::create([this, first = i == 0] {
+  // Nice 10, and yt-dlp's process and threads, which it starts, with them:
+  // kMaxIdentifying reading posts, kMaxRunning downloading.
+  for (int i = 0; i < kMaxIdentifying + kMaxRunning; ++i) {
+    const Stage stage =
+        i < kMaxIdentifying ? Stage::kIdentify : Stage::kDownload;
+    QThread* thread = QThread::create([this, stage, first = i == 0] {
       owl::core::lowerThisThread();
       // Before any job: a gallery-dl run of this start must not lose its
       // folder to the clean-up.
       if (first) dropGalleryLeftovers();
-      run();
+      run(stage);
     });
     thread->start();
     threads_.append(thread);
@@ -585,6 +589,16 @@ int DownloadManager::queue(const QUrl& link, const QUrl& referer,
   if (entry.post.post.isEmpty() && !post.site.isEmpty() && !post.id.isEmpty()) {
     entry.post.post = owl::library::post::postUrlFor(post.site, post.id);
   }
+  // One address per post, whatever search its link was opened from: the
+  // same post asked again is the download it already has (the user,
+  // 2026-12-22: "ainda está tendo vários downloads repetidos").
+  entry.post.post = owl::library::post::canonicalPost(entry.post.post);
+  if (const int had = downloadOfPost(entry.post.post); had > 0) {
+    owl::core::applog::info(owl::core::applog::kJobs,
+                            "downloads: post {} already #{}",
+                            entry.post.post.toString(), had);
+    return had;
+  }
   return add(std::move(entry));
 }
 
@@ -703,11 +717,30 @@ std::optional<DownloadManager::State> DownloadManager::state(int id) const {
 std::optional<DownloadManager::Status> DownloadManager::postStatus(
     const QUrl& page) const {
   if (page.isEmpty()) return std::nullopt;
-  // The newest first: the list is in that order.
-  const auto found = std::ranges::find(
-      entries_, page, [](const Entry& entry) { return entry.post.post; });
+  // The newest first: the list is in that order. An entry of an older list
+  // may keep its search in its page.
+  const QUrl post = owl::library::post::canonicalPost(page);
+  const auto found = std::ranges::find(entries_, post, [](const Entry& entry) {
+    return owl::library::post::canonicalPost(entry.post.post);
+  });
   if (found == entries_.end()) return std::nullopt;
   return found->status;
+}
+
+int DownloadManager::downloadOfPost(const QUrl& post) const {
+  if (post.isEmpty()) return 0;
+  const auto found =
+      std::ranges::find_if(entries_, [&post](const Entry& entry) {
+        if (owl::library::post::canonicalPost(entry.post.post) != post) {
+          return false;
+        }
+        // Saved, while its file is still there; or on its way.
+        return entry.status == Done
+                   ? QFileInfo::exists(entry.file.toLocalFile())
+                   : entry.status == Queued || entry.status == Running ||
+                         entry.status == Paused;
+      });
+  return found == entries_.end() ? 0 : found->id;
 }
 
 bool DownloadManager::cancelById(int id) {
@@ -722,7 +755,10 @@ bool DownloadManager::cancelById(int id) {
 void DownloadManager::enqueue(const Entry& entry) {
   {
     const QMutexLocker lock(&mutex_);
-    queue_.append({.id = entry.id,
+    // A post is identified first: its file, its md5, its tags.
+    queue_.append({.stage = entry.post.post.isEmpty() ? Stage::kDownload
+                                                      : Stage::kIdentify,
+                   .id = entry.id,
                    .engine = entry.engine,
                    .run = entry.run,
                    .work = entry.work,
@@ -822,7 +858,7 @@ void DownloadManager::clearFinished() {
   emit countsChanged();
 }
 
-void DownloadManager::run() {
+void DownloadManager::run(Stage stage) {
   for (;;) {
     Job job;
     {
@@ -837,8 +873,9 @@ void DownloadManager::run() {
           continue;
         }
         const auto free = std::find_if(
-            queue_.begin(), queue_.end(), [this](const Job& queued) {
-              return !busy_works_.contains(queued.work);
+            queue_.begin(), queue_.end(), [this, stage](const Job& queued) {
+              return queued.stage == stage &&
+                     !busy_works_.contains(queued.work);
             });
         if (free != queue_.end()) {
           job = *free;
@@ -858,6 +895,52 @@ void DownloadManager::run() {
                             job.page.toString());
     QElapsedTimer took;
     took.start();
+    // A post read: handed to the download threads, unless it was stopped
+    // while it was read (its outcome below) or needs no download.
+    if (stage == Stage::kIdentify && !job.fill) {
+      std::optional<Outcome> done;
+      try {
+        done = identifyPost(job);
+      } catch (const std::exception& error) {
+        owl::core::applog::warning(owl::core::applog::kJobs,
+                                   "downloads: job {} threw {}", job.id,
+                                   error.what());
+        job.stage = Stage::kDownload;  // By its link, as if unread.
+      }
+      if (!done) {
+        bool handed = false;
+        {
+          const QMutexLocker lock(&mutex_);
+          running_.remove(job.run);
+          busy_works_.remove(job.work);
+          if (!cancelled_.contains(job.run) && !paused_.contains(job.run)) {
+            queue_.append(job);
+            handed = true;
+          } else {
+            // Stopped while read: as a run that ended so.
+            running_.insert(job.run);
+            busy_works_.insert(job.work);
+          }
+        }
+        if (handed) {
+          owl::core::applog::info(
+              owl::core::applog::kJobs, "downloads: #{} read in {} ms{}",
+              job.id, took.elapsed(),
+              job.identified ? QStringLiteral(": ") + job.page.toString()
+                             : QStringLiteral(", unread: by its link"));
+          post(job, [](Entry& entry) {
+            entry.status = Queued;
+            entry.progress = -1;
+            entry.detail = tr("Waiting");
+          });
+          wake_.wakeAll();
+          continue;
+        }
+        done = Outcome{};
+      }
+      finishRun(job, *done, took.elapsed());
+      continue;
+    }
     Outcome outcome;
     // A job that throws fails alone: the exception would leave this thread
     // (QThread::create rethrows it) and end the app, and the job, still in
@@ -865,6 +948,7 @@ void DownloadManager::run() {
     // gallery-dl run's empty std::function, std::bad_function_call).
     try {
       outcome = job.fill                   ? fillPost(job)
+                : job.identified           ? fetchIdentified(job)
                 : !job.post.post.isEmpty() ? fetchPost(job)
                                            : fetchFile(job);
     } catch (const std::exception& error) {
@@ -875,28 +959,32 @@ void DownloadManager::run() {
       outcome.error = tr("The download failed inside the app: %1")
                           .arg(QString::fromUtf8(error.what()));
     }
-    {
-      const QMutexLocker lock(&mutex_);
-      running_.remove(job.run);
-      busy_works_.remove(job.work);
-      if (cancelled_.remove(job.run)) outcome.cancelled = true;
-      if (paused_.remove(job.run)) outcome.paused = true;
-    }
-    logOutcome(job, outcome, took.elapsed());
-    // Cancelled: the part isn't wanted. Here, now that nothing writes in it.
-    if (outcome.cancelled) QDir(workPathOf(job.work)).removeRecursively();
-    wake_.wakeAll();  // A job of the same work may go now.
-    QMetaObject::invokeMethod(
-        this,
-        [this, job, outcome] {
-          if (job.fill) {
-            finishFill(job, outcome);
-          } else {
-            finish(job, outcome);
-          }
-        },
-        Qt::QueuedConnection);
+    finishRun(job, outcome, took.elapsed());
   }
+}
+
+void DownloadManager::finishRun(const Job& job, Outcome outcome, qint64 ms) {
+  {
+    const QMutexLocker lock(&mutex_);
+    running_.remove(job.run);
+    busy_works_.remove(job.work);
+    if (cancelled_.remove(job.run)) outcome.cancelled = true;
+    if (paused_.remove(job.run)) outcome.paused = true;
+  }
+  logOutcome(job, outcome, ms);
+  // Cancelled: the part isn't wanted. Here, now that nothing writes in it.
+  if (outcome.cancelled) QDir(workPathOf(job.work)).removeRecursively();
+  wake_.wakeAll();  // A job of the same work may go now.
+  QMetaObject::invokeMethod(
+      this,
+      [this, job, outcome] {
+        if (job.fill) {
+          finishFill(job, outcome);
+        } else {
+          finish(job, outcome);
+        }
+      },
+      Qt::QueuedConnection);
 }
 
 QString DownloadManager::engineName(Engine engine) {
@@ -971,7 +1059,14 @@ DownloadManager::Outcome DownloadManager::fetchPost(const Job& job) {
     if (outcome.error.isEmpty()) outcome.note = tr("No tags");
     return outcome;
   }
-  outcome = fetchFile(job);
+  return fetchAndImport(job);
+}
+
+DownloadManager::Outcome DownloadManager::fetchAndImport(const Job& job) {
+  namespace board = owl::library::post;
+  owl::library::database::MediaDb* const db =
+      owl::library::database::MediaDb::instance();
+  Outcome outcome = fetchFile(job);
   if (!outcome.error.isEmpty()) return outcome;
   // yt-dlp and libcurl have put it in its folder already: tagged in place.
   const board::Import imported =
@@ -1083,27 +1178,13 @@ DownloadManager::Outcome DownloadManager::fetchGallery(const Job& job) {
   return outcome;
 }
 
-DownloadManager::Outcome DownloadManager::fillPost(const Job& job) {
-  using owl::library::database::MediaDb;
+DownloadManager::Identified DownloadManager::identify(const Job& job) {
   namespace board = owl::library::post;
   namespace gallery = owl::connection::gallery::gallerydl;
-  Outcome outcome;
-  outcome.file = job.file;
-  MediaDb* const db = MediaDb::instance();
-  // Kept by another way (the file browser's import, a later download): its
-  // post, without gallery-dl.
-  if (db) {
-    if (const std::optional<MediaDb::KeptPost> kept =
-            db->postOfFile(job.file)) {
-      outcome.post = kept->info;
-      outcome.note =
-          tagsNote(job.file, static_cast<int>(kept->info.tags.size()), false);
-      return outcome;
-    }
-  }
+  Identified found;
   const owl::connection::gallery::BoardLogin login =
       boardLoginFor(job.post.site);
-  std::optional<board::PostInfo> info;
+  std::optional<board::PostInfo>& info = found.info;
   // rule34's API first, with the user's key: the tags with their types in
   // one request, where gallery-dl reads the post's page, which Cloudflare
   // challenges. gallery-dl when it can't.
@@ -1126,14 +1207,102 @@ DownloadManager::Outcome DownloadManager::fillPost(const Job& job) {
     // The .json was a temporary cache.
     QDir(dir).removeRecursively();
     if (!run.error.isEmpty()) {
-      outcome.error = run.error;
-      return outcome;
+      found.error = run.error;
+      return found;
     }
-    if (!info) {
-      outcome.error = tr("gallery-dl brought no tags.");
+    if (!info) found.error = tr("gallery-dl brought no tags.");
+  }
+  return found;
+}
+
+std::optional<DownloadManager::Outcome> DownloadManager::identifyPost(
+    Job& job) {
+  using owl::library::database::MediaDb;
+  post(job, [](Entry& entry) {
+    entry.status = Running;
+    entry.progress = -1;
+    entry.detail = tr("Reading the post…");
+  });
+  MediaDb* const db = MediaDb::instance();
+  const auto already = [](const MediaDb::KeptPost& kept) {
+    Outcome outcome;
+    outcome.file = kept.path;
+    outcome.note = tr("Already downloaded");
+    outcome.already = true;
+    return outcome;
+  };
+  // Asked here, off the GUI thread: the database is a file.
+  if (db) {
+    if (const std::optional<MediaDb::KeptPost> kept =
+            db->postByUrl(job.post.post)) {
+      return already(*kept);
+    }
+  }
+  job.stage = Stage::kDownload;
+  const Identified found = identify(job);
+  if (stopped(job)) return std::nullopt;  // Its thread ends it as stopped.
+  if (!found.info || found.info->file.isEmpty()) {
+    // The download stage reads it the way it always did (gallery-dl's whole
+    // run, else the script's link).
+    owl::core::applog::info(
+        owl::core::applog::kJobs, "downloads: #{} not read: {}", job.id,
+        found.error.isEmpty() ? QStringLiteral("no file's link")
+                              : found.error.left(200));
+    return std::nullopt;
+  }
+  // The same file under another post, or another address of this one (the
+  // user, 2026-12-22: "ainda está tendo vários downloads repetidos").
+  if (db && !found.info->md5.isEmpty()) {
+    if (const std::optional<MediaDb::KeptPost> kept =
+            db->postByMd5(found.info->md5)) {
+      return already(*kept);
+    }
+  }
+  owl::library::post::PostInfo read = *found.info;
+  read.post = job.post.post;
+  // The script's tags have their kinds; the API's too; gallery-dl's not.
+  if (!job.post.tags.isEmpty()) read.tags = job.post.tags;
+  if (read.source.isEmpty()) read.source = job.post.source;
+  if (read.site.isEmpty()) read.site = job.post.site;
+  if (read.id.isEmpty()) read.id = job.post.id;
+  job.post = read;
+  job.page = found.info->file;
+  job.engine = engineOf(job.page);
+  // The boards' file servers want the site as the Referer (a video's 403s
+  // without it).
+  if (job.referer.isEmpty()) job.referer = job.post.post;
+  job.identified = true;
+  return std::nullopt;
+}
+
+DownloadManager::Outcome DownloadManager::fetchIdentified(const Job& job) {
+  return fetchAndImport(job);
+}
+
+DownloadManager::Outcome DownloadManager::fillPost(const Job& job) {
+  using owl::library::database::MediaDb;
+  namespace board = owl::library::post;
+  namespace gallery = owl::connection::gallery::gallerydl;
+  Outcome outcome;
+  outcome.file = job.file;
+  MediaDb* const db = MediaDb::instance();
+  // Kept by another way (the file browser's import, a later download): its
+  // post, without gallery-dl.
+  if (db) {
+    if (const std::optional<MediaDb::KeptPost> kept =
+            db->postOfFile(job.file)) {
+      outcome.post = kept->info;
+      outcome.note =
+          tagsNote(job.file, static_cast<int>(kept->info.tags.size()), false);
       return outcome;
     }
   }
+  const Identified found = identify(job);
+  if (!found.info) {
+    outcome.error = found.error;
+    return outcome;
+  }
+  const std::optional<board::PostInfo>& info = found.info;
   // The user's file, kept for long: a write that fails puts it back as it
   // was (kSafe), never downloaded again.
   const board::Import imported =
