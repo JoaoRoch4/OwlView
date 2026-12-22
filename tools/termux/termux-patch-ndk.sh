@@ -16,6 +16,7 @@
 #   and the NDK's declared NEON intrinsics that another clang rejects with
 #   "incompatible constant for this __builtin_neon function" (2026-10-18).
 #   The NDK's stay in include.ndk; its libraries (compiler-rt, libunwind) are kept.
+# - its libc++.modules.json is set aside (as .ndk): no `import std` (below).
 # Run it again after installing another NDK and after the LLVM changes (a new
 # ~/llvm-<major>); what already points at this LLVM is skipped. The OwlView's
 # maestro starts a build folder over by itself when the clang changes
@@ -111,6 +112,21 @@ for ndk; do
     ln -s "$headers" "$res/include"
     echo "   $res/include -> $headers"
   done
+  # No `import std` with the NDK (the user, 2026-12-12: "tira o import std e
+  # usa include normal"), as in the cloud (.github/ndk-llvm.sh). CMake 4.5 asks
+  # clang for libc++.modules.json (clang finds lib/'s, beside its resource dir)
+  # and, when it gets one, sets up the std module even in C++ try_compile
+  # checks. The NDK's lib/libc++.modules.json is a link into
+  # x86_64-unknown-linux-gnu/, whose relative paths CMake reads from lib/:
+  # "Cannot find source file .../prebuilt/share/libc++/v1/std.compat.cppm"
+  # stopped reflectcpp's configure (its find_package(bson) runs FindThreads)
+  # on 2026-12-12 and again on 2026-12-21, after this copy of the script had
+  # come back without the step (the user, 2026-12-22: "conserta o vcpkg").
+  modules=$ndk/toolchains/llvm/prebuilt/linux-x86_64/lib/libc++.modules.json
+  if [ -e "$modules" ] || [ -L "$modules" ]; then
+    mv -f "$modules" "$modules.ndk"
+    echo "   set aside: $modules (no import std)"
+  fi
   for d in "$ndk"/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/lib/*-linux-android*; do
     # An if, not `[ … ] && echo`: a false test as the script's last command
     # was its exit code, and a second run "failed" with nothing to do.
