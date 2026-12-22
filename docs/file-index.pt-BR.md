@@ -148,6 +148,7 @@ Projeto Gradle (Kotlin DSL, `build.gradle.kts`), fontes Kotlin (activity, servi�
 - `android/src/com/rocha/owlview/AppExit.kt`
 - `android/src/com/rocha/owlview/AppLocale.kt`
 - `android/src/com/rocha/owlview/BridgeService.kt`
+- `android/src/com/rocha/owlview/DeviceInfo.kt`
 - `android/src/com/rocha/owlview/DownloadService.kt`
 - `android/src/com/rocha/owlview/FullScreen.kt`
 - `android/src/com/rocha/owlview/GalleryDl.kt`
@@ -736,6 +737,7 @@ Os utilitários próprios do app: todos os endereços (addresses.h), as configur
 
 - `addresses` {h}
 - `appversion` {cpp, h}
+- `deviceinfo` {cpp, h}
 - `devoptions` {cpp, h}
 - `enumor` {h}
 - `logexport` {cpp, h}
@@ -934,6 +936,7 @@ O servidor local do app: a ponte do Image Board Helper e a ponte de depuração.
 
 - `bridgeserver` {cpp, h}
 - `debugbridge` {cpp, h}
+- `logstream` {cpp, h}
 - `scriptbridge` {cpp, h}
 
 ### src/presentation/style/
@@ -1075,6 +1078,7 @@ Projeto CMake separado: um Qt Test por tst_<name>.cpp; os tst_ui_* testam a tela
 - `tests/tst_colors.cpp`
 - `tests/tst_debugbridge.cpp`
 - `tests/tst_devicelist.cpp`
+- `tests/tst_deviceinfo.cpp`
 - `tests/tst_devoptions.cpp`
 - `tests/tst_downloadmanager.cpp`
 - `tests/tst_draw.cpp`
@@ -1109,6 +1113,7 @@ Projeto CMake separado: um Qt Test por tst_<name>.cpp; os tst_ui_* testam a tela
 - `tests/tst_logexport.cpp`
 - `tests/tst_logfile.cpp`
 - `tests/tst_logmodel.cpp`
+- `tests/tst_logstream.cpp`
 - `tests/tst_modalthread.cpp`
 - `tests/tst_owlsync.cpp`
 - `tests/tst_owlwatchdog.cpp`

@@ -324,6 +324,8 @@ qt_add_executable(MediaPlayerApp
     src/connection/bridge/knownposts.cpp
     src/connection/bridge/scriptbridge.h
     src/connection/bridge/scriptbridge.cpp
+    src/connection/bridge/logstream.h
+    src/connection/bridge/logstream.cpp
     src/connection/bridge/debugbridge.h
     src/connection/bridge/debugbridge.cpp
     src/media/thumbs/seekpreview.h
@@ -379,6 +381,8 @@ qt_add_executable(MediaPlayerApp
     src/media/playback/videoaspect.cpp
     src/android/screen/immersive.h
     src/android/screen/immersive.cpp
+    src/core/deviceinfo.h
+    src/core/deviceinfo.cpp
     src/core/logfile.h
     src/core/logfile.cpp
     src/core/logexport.h

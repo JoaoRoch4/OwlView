@@ -241,6 +241,8 @@ class BridgeServer : public QObject {
   void closeDebug();
   void accept(Surface surface);
   void serve(QTcpSocket* socket, Surface surface);
+  /** The app's log on socket from now on, its lines after since first. */
+  void stream(QTcpSocket* socket, qint64 since);
   /** The protocol's export name called with args. */
   QJSValue call(const QString& name, const QJSValueList& args) const;
   /** A request answered: the notification follows, at most once a second. */

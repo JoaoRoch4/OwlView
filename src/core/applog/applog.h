@@ -7,8 +7,11 @@
 #include <owl/external/qt/log/logger.h>
 #include <owl/external/qt/log/logthread.h>
 #include <owl/external/qt/log/ring.h>
+#include <owl/hdelegate.h>
 
 #include <QString>
+#include <QStringList>
+#include <atomic>
 #include <optional>
 
 #include "ringfeed.h"
@@ -65,6 +68,20 @@ class AppLog {
   void setEnabled(bool on);
   /** Whether the log's thread runs: only after a line, while the log is on. */
   [[nodiscard]] bool threadRunning() const { return thread_.running(); }
+  /** What a run's lines start with (setHeader). */
+  using Header = owl::HDelegate<QStringList()>;
+  /**
+   * The lines, in kDevice, that go before the next one logged, whatever the
+   * level: header is asked for them once, on the log's thread, so a log that
+   * stays off never asks. After logfile::install(), for the file to have
+   * them too.
+   */
+  void setHeader(Header header);
+  /**
+   * A line of the header's that came later (the GPU's, once it draws):
+   * whatever the level, while the log is on.
+   */
+  void addToHeader(const QString& text);
   /**
    * Until every line logged so far is in the file and the ring (tests, the
    * end of a fatal message). Waits for the log's thread: never on the GUI
@@ -81,10 +98,16 @@ class AppLog {
   AppLog();
   ~AppLog() = default;
 
+  /** The log's thread's: the header if it is due, then record. */
+  void deliver(const qlog::Record& record);
+
   qlog::Logger logger_;
   qlog::Ring ring_;
   RingFeed feed_{ring_};
   qlog::Fanout<2> fanout_;
+  Header header_;
+  /** Set after header_, and cleared by the one line that takes it. */
+  std::atomic<bool> header_due_{false};
   /**
    * The log's own thread (the user, 2026-12-14: "Cria uma thread de log que
    * so e chamado quando o log for ligado"): a line logged only joins its

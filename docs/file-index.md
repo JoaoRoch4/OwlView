@@ -148,6 +148,7 @@ Gradle project (Kotlin DSL, `build.gradle.kts`), Kotlin sources (activity, foreg
 - `android/src/com/rocha/owlview/AppExit.kt`
 - `android/src/com/rocha/owlview/AppLocale.kt`
 - `android/src/com/rocha/owlview/BridgeService.kt`
+- `android/src/com/rocha/owlview/DeviceInfo.kt`
 - `android/src/com/rocha/owlview/DownloadService.kt`
 - `android/src/com/rocha/owlview/FullScreen.kt`
 - `android/src/com/rocha/owlview/GalleryDl.kt`
@@ -736,6 +737,7 @@ The app's own utilities: every address (addresses.h), settings (Preferences), St
 
 - `addresses` {h}
 - `appversion` {cpp, h}
+- `deviceinfo` {cpp, h}
 - `devoptions` {cpp, h}
 - `enumor` {h}
 - `logexport` {cpp, h}
@@ -936,6 +938,7 @@ The app's local server: the Image Board Helper's bridge and the debug bridge.
 - `bridgeserver` {cpp, h}
 - `debugbridge` {cpp, h}
 - `knownposts` {cpp, h}
+- `logstream` {cpp, h}
 - `scriptbridge` {cpp, h}
 
 ### src/presentation/style/
@@ -1077,6 +1080,7 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/tst_colors.cpp`
 - `tests/tst_debugbridge.cpp`
 - `tests/tst_devicelist.cpp`
+- `tests/tst_deviceinfo.cpp`
 - `tests/tst_devoptions.cpp`
 - `tests/tst_downloadmanager.cpp`
 - `tests/tst_draw.cpp`
@@ -1111,6 +1115,7 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/tst_logexport.cpp`
 - `tests/tst_logfile.cpp`
 - `tests/tst_logmodel.cpp`
+- `tests/tst_logstream.cpp`
 - `tests/tst_modalthread.cpp`
 - `tests/tst_owlsync.cpp`
 - `tests/tst_owlwatchdog.cpp`

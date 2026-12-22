@@ -220,6 +220,11 @@ add_qt_test(owlsync)
 # Every test links it through app_under_test: the app's code logs with it.
 add_qt_test(applog ${APP_SRC}/core/applog/applog.h ${APP_SRC}/core/applog/applog.cpp
     ${APP_SRC}/core/applog/applogcalls.h ${APP_SRC}/core/applog/categories.h)
+# What the app runs on, the log's first lines and the command `info`.
+add_qt_test(deviceinfo ${APP_SRC}/core/deviceinfo.h ${APP_SRC}/core/deviceinfo.cpp)
+# The log on a connection of the debug bridge's.
+add_qt_test(logstream ${APP_SRC}/connection/bridge/logstream.h
+    ${APP_SRC}/connection/bridge/logstream.cpp ${APP_SRC}/core/applog/ringfeed.h)
 # The app's commands (src/core/commands): the log window's box and the
 # agents' server call one table.
 add_qt_test(appcommands ${APP_SRC}/core/commands/appcommands.h ${APP_SRC}/core/commands/appcommands.cpp
@@ -728,6 +733,8 @@ qt_add_qml_module(AppTypes
         ${APP_SRC}/core/applog/applog.h ${APP_SRC}/core/applog/applog.cpp
         ${APP_SRC}/core/applog/applogcalls.h ${APP_SRC}/core/applog/categories.h
         ${APP_SRC}/core/logfile.h ${APP_SRC}/core/logfile.cpp
+        ${APP_SRC}/core/deviceinfo.h ${APP_SRC}/core/deviceinfo.cpp
+        ${APP_SRC}/connection/bridge/logstream.h ${APP_SRC}/connection/bridge/logstream.cpp
         ${APP_SRC}/core/logexport.h ${APP_SRC}/core/logexport.cpp
         ${APP_SRC}/core/modalthread.h ${APP_SRC}/core/modalthread.cpp
         ${APP_SRC}/core/threadwatch.h ${APP_SRC}/core/threadwatch.cpp

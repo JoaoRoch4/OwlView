@@ -27,6 +27,8 @@ inline constinit Category kLibrary("owl.library"); /**< Database, tags, home. */
 inline constinit Category kMedia("owl.media");     /**< Thumbs, playback. */
 inline constinit Category kUi("owl.ui");           /**< Presentation. */
 inline constinit Category kStorage("owl.storage"); /**< Files, trash. */
+/** What the app runs on (deviceinfo.h): a run's first lines. */
+inline constinit Category kDevice("owl.device");
 inline constinit Category kCommand("owl.command"); /**< Typed commands. */
 /** The Image Board Helper's own log, sent to the app (POST /v1/log). */
 inline constinit Category kIbhScript("owl.bridge.ibh.script");

@@ -46,6 +46,12 @@ export interface Reply {
   /** Besides the ones every reply has (Allow, WWW-Authenticate). */
   headers: Array<[string, string]>
   event: BridgeEvent
+  /**
+   * The log as text, line by line, instead of a body: the transport writes
+   * it after the head, from the line after this one on, until either side
+   * closes (GET /debug/stream).
+   */
+  stream?: number
 }
 
 export type ParseState = 'incomplete' | 'complete' | 'bad' | 'tooLarge'
@@ -74,6 +80,8 @@ export interface Answer {
   status: number
   event: BridgeEvent
   log: string
+  /** Reply's stream: http is the head alone, and the connection stays open. */
+  stream?: number
 }
 
 const STATUS_PATH = '/v1/status'
@@ -384,6 +392,7 @@ function routeTo(request: BridgeRequest, get: boolean, app: BridgeApp): Reply {
     const answer = routeDebug(request.method, path.slice(DEBUG_PREFIX.length), request.query === undefined ? '' : request.query, text, app.debug)
     if (answer.allow !== '') return wrongMethod(answer.allow)
     if (answer.status >= 400) return failure(answer.status, answer.error)
+    if (answer.stream !== undefined) return { status: 200, body: '', headers: [], event: 'status', stream: answer.stream }
     return jsonReply(answer.status, Object.assign({}, answer.value, { ok: true }), 'status')
   }
   return failure(404, 'no such route')
@@ -730,14 +739,16 @@ function jsonReply(status: number, value: AppError | AppStatus | AppDownloadQueu
 /**
  * reply as HTTP/1.1: its status line, Content-Type: application/json,
  * Content-Length, Cache-Control: no-store, X-Content-Type-Options: nosniff,
- * Connection: close, its own headers, then the body.
+ * Connection: close, its own headers, then the body. A stream's is text and
+ * has no length: the transport writes what follows the head.
  */
 export function toHttp(reply: Reply): string {
   const reason = REASONS[reply.status] === undefined ? 'Error' : REASONS[reply.status]
+  // No length for a stream: it ends when the connection closes.
+  const kind = reply.stream === undefined ? `application/json\r\nContent-Length: ${reply.body.length}` : 'text/plain; charset=utf-8'
   let http =
     `HTTP/1.1 ${reply.status} ${reason}\r\n` +
-    'Content-Type: application/json\r\n' +
-    `Content-Length: ${reply.body.length}\r\n` +
+    `Content-Type: ${kind}\r\n` +
     'Cache-Control: no-store\r\n' +
     'X-Content-Type-Options: nosniff\r\n' +
     'Connection: close\r\n'
@@ -758,7 +769,9 @@ export function respond(parser: Parser, token: string, app: BridgeApp | null, su
     // for the script's log, sent every few seconds: a line each would fill
     // the very log they read or write.
     if (parser.request.path.indexOf(DEBUG_PREFIX) === 0 || parser.request.path === LOG_PATH) {
-      return { http: toHttp(reply), status: reply.status, event: reply.event, log: '' }
+      const answer: Answer = { http: toHttp(reply), status: reply.status, event: reply.event, log: '' }
+      if (reply.stream !== undefined) answer.stream = reply.stream
+      return answer
     }
     const line = `${parser.request.method} ${parser.request.path.slice(0, 64)}`.replace(PRINTABLE, (c) => (c === ' ' ? c : '?'))
     return { http: toHttp(reply), status: reply.status, event: reply.event, log: `${line}: ${reply.status}` }

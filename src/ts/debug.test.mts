@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict'
 import { describe, test } from 'node:test'
 
-import { type BridgeRequest, type Reply, route } from './bridge.mts'
+import { type Answer, type BridgeRequest, feed, newParser, type Reply, respond, route } from './bridge.mts'
 
 const TOKEN = 's3cr3t-token_ABC'
 const AUTH = `Bearer ${TOKEN}`
@@ -88,6 +88,33 @@ describe('debug routes', () => {
     assert.equal(route(request('GET', '/debug/log', '', 'since=7'), TOKEN, appWith(debug)).status, 200)
     assert.equal(route(request('GET', '/debug/log'), TOKEN, appWith(debug)).status, 200)
     assert.deepEqual(debug.logSince, [7, 0])
+  })
+
+  // The whole way, as BridgeServer asks: the head alone, then the lines.
+  function stream(query: string): Answer {
+    const parser = newParser()
+    feed(parser, `GET /debug/stream${query} HTTP/1.1\r\nAuthorization: ${AUTH}\r\n\r\n`)
+    return respond(parser, TOKEN, appWith(new FakeDebug()), 'debug')
+  }
+
+  test('the stream is a head with no length, from a sequence on', () => {
+    const answer = stream('?since=7')
+    assert.equal(answer.status, 200)
+    assert.equal(answer.stream, 7)
+    assert.equal(answer.log, '')
+    assert.match(answer.http, /^HTTP\/1\.1 200 OK\r\nContent-Type: text\/plain; charset=utf-8\r\n/)
+    assert.doesNotMatch(answer.http, /Content-Length/)
+    assert.ok(answer.http.endsWith('\r\n\r\n'))
+    assert.equal(stream('').stream, 0)
+  })
+
+  test('a stream refused is a reply as any', () => {
+    const answer = stream('?since=x')
+    assert.equal(answer.status, 400)
+    assert.equal(answer.stream, undefined)
+    assert.match(answer.http, /Content-Length: [1-9]/)
+    assert.equal(route(request('POST', '/debug/stream'), TOKEN, appWith(new FakeDebug())).status, 405)
+    assert.equal(route(request('GET', '/debug/stream'), 'another', appWith(new FakeDebug())).status, 401)
   })
 
   test('a since that is no count is refused', () => {

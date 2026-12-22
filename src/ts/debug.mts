@@ -13,7 +13,7 @@ export const MAX_GESTURE_MS = 5000
 export const HOLD_MS = 800
 
 /** The app's commands (AppCommands, src/core/commands); any other name is refused here. */
-export const COMMANDS = ['home', 'drawer', 'showTab', 'scrollTo', 'play', 'redoThumbs', 'setPreference', 'help', 'clear', 'level', 'log', 'filter']
+export const COMMANDS = ['home', 'drawer', 'showTab', 'scrollTo', 'play', 'redoThumbs', 'setPreference', 'help', 'clear', 'level', 'log', 'threads', 'info', 'filter']
 
 /** What bridge.mts makes the reply of. */
 export interface DebugAnswer {
@@ -24,10 +24,13 @@ export interface DebugAnswer {
   error: string
   /** The methods the route takes, when the request's wasn't one: 405. */
   allow: string
+  /** Not a reply but the log as it comes, from the line after this one on. */
+  stream?: number
 }
 
 const HIDDEN = "the window isn't on screen"
 const SINCE = /^since=([0-9]{1,15})$/
+const SINCE_HELP = 'since is a count: since=<seq>'
 
 /**
  * route: the path after "/debug/"; query: what follows the "?"; body: the
@@ -35,6 +38,12 @@ const SINCE = /^since=([0-9]{1,15})$/
  */
 export function routeDebug(method: string, route: string, query: string, body: string, debug: DebugApp): DebugAnswer {
   const get = method === 'GET'
+  if (route === 'stream') {
+    if (!get) return refuse(0, '', 'GET')
+    const after = sinceOf(query)
+    if (after < 0) return refuse(400, SINCE_HELP, '')
+    return { status: 200, value: {}, error: '', allow: '', stream: after }
+  }
   if (route === 'state' || route === 'log' || route === 'tree') {
     if (!get) return refuse(0, '', 'GET')
     if (route === 'state') return answer(200, debug.state())
@@ -57,10 +66,17 @@ export function routeDebug(method: string, route: string, query: string, body: s
 }
 
 function log(query: string, debug: DebugApp): DebugAnswer {
-  if (query === '') return answer(200, debug.log(0))
+  const after = sinceOf(query)
+  if (after < 0) return refuse(400, SINCE_HELP, '')
+  return answer(200, debug.log(after))
+}
+
+// The query's since: 0 without a query, -1 for one that is no count.
+function sinceOf(query: string): number {
+  if (query === '') return 0
   const since = SINCE.exec(query)
-  if (since === null || since[1] === undefined) return refuse(400, 'since is a count: since=<seq>', '')
-  return answer(200, debug.log(parseInt(since[1], 10)))
+  if (since === null || since[1] === undefined) return -1
+  return parseInt(since[1], 10)
 }
 
 function gesture(kind: 'tap' | 'hold' | 'drag', fields: Record<string, unknown>, debug: DebugApp): DebugAnswer {

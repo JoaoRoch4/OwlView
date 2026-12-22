@@ -15,6 +15,7 @@
 #include <QTest>
 
 #include "applog.h"
+#include "applogcalls.h"
 #include "bridgeserver.h"
 #include "preferences.h"
 
@@ -241,6 +242,40 @@ class TestDebugBridge : public QObject {
                           post("/debug/command", "{\"name\":\"redoThumbs\"}"))),
              200);
     QCOMPARE(debug.commanded, QStringLiteral("redoThumbs"));
+  }
+
+  // The log on an open connection: what the ring keeps, then each line as it
+  // comes, past the deadline of a request (kConnectionMs, 5 s).
+  void theLogStreams() {
+    owl::core::Preferences prefs(nullptr);
+    owl::connection::bridge::BridgeServer::setDebugOverride(0, kToken);
+    FakeDebug debug;
+    FakeApp app;
+    app.debug_part = &debug;
+    owl::connection::bridge::BridgeServer server(&app, nullptr, 0);
+    QTRY_VERIFY(server.debugPort() > 0);
+    owl::core::applog::info(owl::core::applog::kCore, "before the stream");
+    owl::core::applog::AppLog::instance().flush();
+    QTcpSocket client;
+    client.connectToHost(QHostAddress::LocalHost,
+                         static_cast<quint16>(server.debugPort()));
+    QTRY_COMPARE(client.state(), QAbstractSocket::ConnectedState);
+    client.write(get("/debug/stream", kToken));
+    QByteArray got;
+    const auto came = [&](const QByteArray& text) {
+      got += client.readAll();
+      return got.contains(text);
+    };
+    QTRY_VERIFY(came("owl.core: before the stream\n"));
+    QCOMPARE(statusOf(got), 200);
+    QTest::qWait(5500);
+    QCOMPARE(client.state(), QAbstractSocket::ConnectedState);
+    owl::core::applog::info(owl::core::applog::kCore, "after the deadline");
+    QTRY_VERIFY(came("owl.core: after the deadline\n"));
+    // The other routes answer meanwhile.
+    QCOMPARE(statusOf(ask(static_cast<quint16>(server.debugPort()),
+                          get("/debug/state", kToken))),
+             200);
   }
 
   // The debug routes don't log each request: polling /debug/log would fill

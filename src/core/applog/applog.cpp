@@ -3,15 +3,30 @@
 
 #include <owl/log/level.h>
 
+#include <QDateTime>
+#include <QStringList>
 #include <array>
 #include <optional>
 #include <string>
+#include <string_view>
 
+#include "categories.h"
 #include "logfile.h"
 
 namespace owl::core::applog {
 
 namespace {
+
+/** A line of the header's. */
+qlog::Record deviceRecord(const QString& text, const QDateTime& time) {
+  const std::string_view name = kDevice.name();
+  return {.level = owl::log::Level::kInfo,
+          .message = text,
+          .category = QString::fromUtf8(name.data(),
+                                        static_cast<qsizetype>(name.size())),
+          .where = {},
+          .time = time};
+}
 
 /** Before a fatal message ends the app: every line on disk first. */
 void flushBeforeFatal() { AppLog::instance().flush(); }
@@ -39,9 +54,28 @@ AppLog::AppLog()
       ring_(kRingLines),
       fanout_(std::array<qlog::Sink, 2>{
           qlog::Sink::of<&owl::core::logfile::write>(), ring_.sink()}),
-      thread_(fanout_.sink()),
+      thread_(qlog::Sink::bind<&AppLog::deliver>(*this)),
       bridge_(logger_, HDelegate<void()>::of<&flushBeforeFatal>()) {
   logger_.set_sink(thread_.sink());
+}
+
+void AppLog::setHeader(Header header) {
+  header_ = header;
+  header_due_ = true;
+}
+
+void AppLog::addToHeader(const QString& text) {
+  if (!logger_.enabled()) return;
+  thread_.sink()(deviceRecord(text, QDateTime::currentDateTime()));
+}
+
+void AppLog::deliver(const qlog::Record& record) {
+  const qlog::Sink sink = fanout_.sink();
+  if (header_due_.exchange(false)) {
+    const QStringList lines = header_();
+    for (const QString& line : lines) sink(deviceRecord(line, record.time));
+  }
+  sink(record);
 }
 
 bool AppLog::setLevelName(const QString& name) {
