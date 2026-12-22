@@ -730,6 +730,41 @@ class TestHomeFeed : public QObject {
     QCOMPARE(at(30).chip, QStringLiteral("01:05"));
   }
 
+  // A fact for what only All media shows changes its row there; the short
+  // lists, which don't show it, stay. The further the list was scrolled, the
+  // more facts made them again (the phone, 2026-12-22: 92 times in 3 minutes,
+  // 18 s of the GUI thread in the debug app).
+  void factsOfAllMediaLeaveTheShortLists() {
+    owl::media::thumbs::ThumbService thumbs;
+    Fixture f;
+    constexpr int kFiles = 120;
+    for (int i = 0; i < kFiles; ++i) {
+      writeFile(f.path(QByteArray::number(i).append(".mp4").constData()),
+                noon().addSecs(-i));
+    }
+    QVERIFY(f.walk());
+    owl::library::home::HomeStream* all = f.feed.allMedia();
+    // Scrolled on, and the lists made again with that row shown.
+    all->more();
+    f.feed.setNowForTesting(noon().addSecs(30));
+    QVERIFY(f.walk());
+    const QUrl seen = f.url("30.mp4");
+    QVERIFY(all->shownSources().contains(seen));
+    owl::media::thumbs::ThumbService::Facts facts;
+    facts.aspect = 1.5;
+    facts.duration_ms = 65'000;
+    owl::media::thumbs::thumbFacts().insert(seen.toString(), facts);
+    owl::media::thumbs::thumbFactsCalls() = 0;
+    QSignalSpy changed(all, &QAbstractItemModel::dataChanged);
+    emit thumbs.factsChanged({seen});
+    QCOMPARE(changed.count(), 1);
+    // Its row alone, here and in the drawer's device list (MediaLists): the
+    // short lists made again would ask for each of their 28 tiles.
+    QVERIFY2(owl::media::thumbs::thumbFactsCalls() < 28,
+             qPrintable(QStringLiteral("%1 tiles made again")
+                            .arg(owl::media::thumbs::thumbFactsCalls())));
+  }
+
   // Back at the Home, the lists are made again and the folders walked; a
   // walk that finds the same files leaves All media as it is (the lists
   // and the walk each remade it, twice a stall on every return).
