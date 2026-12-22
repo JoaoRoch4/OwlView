@@ -60,12 +60,21 @@ class GpuAstc {
  private:
   struct Gl;
 
+  /** Pixels to encode: premultiplied RGBA8, rows packed from the top. */
+  struct Picture {
+    std::span<const std::byte> pixels;
+    int width = 0;
+    int height = 0;
+  };
+
   /** The context, made on the first call; null when it can't be. */
   Gl* gl() OWL_REQUIRES(mutex_);
-  /** encode() with the lock held and the context made. */
-  std::expected<std::vector<std::byte>, QString> run(
-      Gl& gl, std::span<const std::byte> pixels, int width, int height)
-      OWL_REQUIRES(mutex_);
+  /**
+   * The pictures' blocks, in their order, with the lock held and the context
+   * made: every dispatch first, then one wait for all of them.
+   */
+  std::expected<std::vector<std::vector<std::byte>>, QString> run(
+      Gl& gl, std::span<const Picture> pictures) OWL_REQUIRES(mutex_);
 
   owl::core::Mutex mutex_;
   std::unique_ptr<Gl> gl_ OWL_GUARDED_BY(mutex_);

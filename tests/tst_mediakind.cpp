@@ -84,6 +84,34 @@ class TestMediaKind : public QObject {
     }
   }
 
+  void animatedAndVector_data() {
+    QTest::addColumn<QString>("name");
+    QTest::addColumn<bool>("animated");
+    QTest::addColumn<bool>("vector");
+    QTest::newRow("gif") << "/a/b.gif" << true << false;
+    QTest::newRow("GIF") << "/a/b.GIF" << true << false;
+    QTest::newRow("webp") << "/a/b.webp" << true << false;
+    QTest::newRow("avif") << "/a/b.avif" << true << false;
+    QTest::newRow("jxl") << "/a/b.jxl" << true << false;
+    QTest::newRow("png") << "/a/b.png" << false << false;
+    QTest::newRow("svg") << "/a/b.svg" << false << true;
+    QTest::newRow("video") << "/a/b.mp4" << false << false;
+    QTest::newRow("a folder's dot") << "/a.gif/b" << false << false;
+    QTest::newRow("a query")
+        << "https://x.com/b.gif?width=1200&s=1" << false << false;
+  }
+  // Kept by extension with the kind: the second answer, from the kept one, is
+  // the first's.
+  void animatedAndVector() {
+    QFETCH(QString, name);
+    QFETCH(bool, animated);
+    QFETCH(bool, vector);
+    for (int turn = 0; turn < 2; ++turn) {
+      QCOMPARE(owl::media::formats::isAnimatedImage(name), animated);
+      QCOMPARE(owl::media::formats::isVectorImage(name), vector);
+    }
+  }
+
   // A picture past Qt's 256 MB once decoded (the user, 2026-12-20: "uma
   // tirinha nao caregou por causa desse limite"): Qt's PNG reader decodes
   // the whole picture even for a small size, here 9000 x 9000, 324 MB.

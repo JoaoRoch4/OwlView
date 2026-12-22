@@ -225,66 +225,86 @@ std::expected<std::vector<std::byte>, QString> GpuAstc::encode(
   const owl::core::MutexLocker lock(&mutex_);
   Gl* context = gl();
   if (context == nullptr) return std::unexpected(QStringLiteral("no encoder"));
-  return run(*context, pixels, width, height);
+  const Picture one{.pixels = pixels, .width = width, .height = height};
+  auto blocks = run(*context, std::span(&one, 1));
+  if (!blocks) return std::unexpected(blocks.error());
+  return std::move(blocks->front());
 }
 
 /**
- * One dispatch: the pixels in a storage buffer, a block per invocation into
- * another, read back (the CPU waits for the GPU here, on this thread).
+ * One dispatch per picture: its pixels in a storage buffer, a block per
+ * invocation into another. The blocks are read back only after the last
+ * dispatch, so this thread waits for the GPU once and not for every level of
+ * a pyramid (nine at 256x192), with the context made current once too.
  */
-std::expected<std::vector<std::byte>, QString> GpuAstc::run(
-    Gl& context, std::span<const std::byte> pixels, int width, int height) {
-  if (width <= 0 || height <= 0) {
-    return std::unexpected(QStringLiteral("no pixels"));
+std::expected<std::vector<std::vector<std::byte>>, QString> GpuAstc::run(
+    Gl& context, std::span<const Picture> pictures) {
+  for (const Picture& picture : pictures) {
+    if (picture.width <= 0 || picture.height <= 0) {
+      return std::unexpected(QStringLiteral("no pixels"));
+    }
+    if (picture.pixels.size() != static_cast<std::size_t>(picture.width) *
+                                     static_cast<std::size_t>(picture.height) *
+                                     4) {
+      return std::unexpected(QStringLiteral("%1 bytes for %2x%3 pixels")
+                                 .arg(picture.pixels.size())
+                                 .arg(picture.width)
+                                 .arg(picture.height));
+    }
+    if (context.largest > 0 &&
+        picture.pixels.size() > static_cast<std::size_t>(context.largest)) {
+      return std::unexpected(QStringLiteral("%1x%2 is past the GPU's buffers")
+                                 .arg(picture.width)
+                                 .arg(picture.height));
+    }
   }
-  const auto w = static_cast<std::uint32_t>(width);
-  const auto h = static_cast<std::uint32_t>(height);
-  if (pixels.size() != std::size_t{w} * h * 4) {
-    return std::unexpected(QStringLiteral("%1 bytes for %2x%3 pixels")
-                               .arg(pixels.size())
-                               .arg(width)
-                               .arg(height));
-  }
-  if (context.largest > 0 &&
-      pixels.size() > static_cast<std::size_t>(context.largest)) {
-    return std::unexpected(QStringLiteral("%1x%2 is past the GPU's buffers")
-                               .arg(width)
-                               .arg(height));
-  }
-  const Push push{
-      .width = w, .height = h, .columns = (w + 3) / 4, .rows = (h + 3) / 4};
   const Current before;
   if (!context.use()) {
     return std::unexpected(
         QStringLiteral("context not made current (EGL error 0x%1)")
             .arg(eglGetError(), 4, 16, QLatin1Char('0')));
   }
-  std::expected<std::vector<std::byte>, QString> out;
+  std::vector<std::vector<std::byte>> out;
+  out.reserve(pictures.size());
+  QString failed;
   {
-    auto input = owl::gl::Buffer::create({.size = pixels.size(),
-                                          .usage = owl::gl::Usage::storage,
-                                          .data = pixels});
-    auto blocks = input
-                      ? owl::gl::Buffer::create(
-                            {.size = std::size_t{push.columns} * push.rows * 16,
-                             .usage = owl::gl::Usage::readback})
-                      : std::unexpected{input.error()};
-    auto ran = blocks ? owl::gl::use(*context.pipeline)
-                            .bind("pixels", *input)
-                            .bind("blocks", *blocks)
-                            .push(push)
-                            .dispatch((push.columns + kGroup - 1) / kGroup,
-                                      (push.rows + kGroup - 1) / kGroup)
-                      : std::unexpected{blocks.error()};
-    if (ran) {
-      out = blocks->read();
-    } else {
-      out = std::unexpected(QString::fromStdString(ran.error().report()));
+    std::vector<owl::gl::Buffer> made;
+    made.reserve(pictures.size());
+    for (const Picture& picture : pictures) {
+      const auto w = static_cast<std::uint32_t>(picture.width);
+      const auto h = static_cast<std::uint32_t>(picture.height);
+      const Push push{
+          .width = w, .height = h, .columns = (w + 3) / 4, .rows = (h + 3) / 4};
+      // Deleted at the end of the turn: GL keeps it until its dispatch ran.
+      auto input = owl::gl::Buffer::create({.size = picture.pixels.size(),
+                                            .usage = owl::gl::Usage::storage,
+                                            .data = picture.pixels});
+      auto blocks =
+          input ? owl::gl::Buffer::create(
+                      {.size = std::size_t{push.columns} * push.rows * 16,
+                       .usage = owl::gl::Usage::readback})
+                : std::unexpected{input.error()};
+      auto ran = blocks ? owl::gl::use(*context.pipeline)
+                              .bind("pixels", *input)
+                              .bind("blocks", *blocks)
+                              .push(push)
+                              .dispatch((push.columns + kGroup - 1) / kGroup,
+                                        (push.rows + kGroup - 1) / kGroup)
+                        : std::unexpected{blocks.error()};
+      if (!ran) {
+        failed = QString::fromStdString(ran.error().report());
+        break;
+      }
+      made.push_back(std::move(*blocks));
+    }
+    if (failed.isEmpty()) {
+      for (const owl::gl::Buffer& blocks : made) out.push_back(blocks.read());
     }
   }  // The buffers go while the context is current.
   eglMakeCurrent(context.display, EGL_NO_SURFACE, EGL_NO_SURFACE,
                  EGL_NO_CONTEXT);
   before.restore();
+  if (!failed.isEmpty()) return std::unexpected(failed);
   return out;
 }
 
@@ -321,26 +341,27 @@ std::expected<owl::texture::KtxTex, QString> GpuAstc::encodePyramid(
     owl::image::Pixels pixels) {
   if (pixels.empty()) return std::unexpected(QStringLiteral("no pixels"));
   const auto pyramid = owl::texture::pyramid(std::move(pixels));
-  std::vector<owl::texture::Level> levels;
-  levels.reserve(pyramid.size());
+  std::vector<Picture> pictures;
+  pictures.reserve(pyramid.size());
+  for (const owl::image::Pixels& level : pyramid) {
+    // Rows packed: every level comes from Pixels::make().
+    const auto bytes =
+        level.stride * static_cast<std::size_t>(level.size.height);
+    pictures.push_back({.pixels = std::span(level.data.get(), bytes),
+                        .width = level.size.width,
+                        .height = level.size.height});
+  }
   const owl::core::MutexLocker lock(&mutex_);
   Gl* context = gl();
   if (context == nullptr) return std::unexpected(QStringLiteral("no encoder"));
-  for (const owl::image::Pixels& level : pyramid) {
-    const auto row = static_cast<std::size_t>(level.size.width) * 4;
-    std::vector<std::byte> packed(row *
-                                  static_cast<std::size_t>(level.size.height));
-    for (int y = 0; y < level.size.height; ++y) {
-      std::memcpy(std::span(packed)
-                      .subspan(static_cast<std::size_t>(y) * row, row)
-                      .data(),
-                  level.row(y), row);
-    }
-    auto blocks = run(*context, packed, level.size.width, level.size.height);
-    if (!blocks) return std::unexpected(blocks.error());
-    levels.push_back({.width = static_cast<std::uint32_t>(level.size.width),
-                      .height = static_cast<std::uint32_t>(level.size.height),
-                      .bytes = std::move(*blocks)});
+  auto blocks = run(*context, pictures);
+  if (!blocks) return std::unexpected(blocks.error());
+  std::vector<owl::texture::Level> levels;
+  levels.reserve(pictures.size());
+  for (std::size_t i = 0; i < pictures.size(); ++i) {
+    levels.push_back({.width = static_cast<std::uint32_t>(pictures[i].width),
+                      .height = static_cast<std::uint32_t>(pictures[i].height),
+                      .bytes = std::move((*blocks)[i])});
   }
   return owl::texture::KtxTex{owl::texture::Gpu::kAstc4x4, std::move(levels)};
 }
