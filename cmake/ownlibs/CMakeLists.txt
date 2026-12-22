@@ -20,6 +20,9 @@ owl_add_source()
 set(libraries owl owl-fileinfo owl-serial owl-qt-core owl-qt-image owl-qt-log
     owl-qt-async
     owl-image owl-texture vkg glesk)
+# owl-glesk is exported as ownlibs::glesk, the name the vkl's own target would
+# take too: two of one name stop the app's configure.
+set_target_properties(glesk PROPERTIES EXPORT_NAME vkl-glesk)
 export(TARGETS ${libraries} owl-gl owl-glesk
     NAMESPACE ownlibs:: FILE ${CMAKE_BINARY_DIR}/ownlibs.cmake)
 add_custom_target(ownlibs DEPENDS ${libraries})

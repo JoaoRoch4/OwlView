@@ -7,8 +7,8 @@
 # window reads), owl::serial (the app's files in MessagePack), owl::qt-core,
 # owl::qt-image, owl::qt-log and owl::qt-async (its Qt part, with this app's moc), owl::image,
 # owl::texture, owl::gl and owl::glesk (a GLES context and thread, for the ASTC
-# encoder). Everything else about the library is in owl-stl's own CLAUDE.md. The libraries it links are the ones of the app's vcpkg
-# manifests.
+# encoder). Everything else about the library is in owl-stl's own CLAUDE.md.
+# The libraries it links are the ones of the app's vcpkg manifests.
 #
 # To move the app to another commit of owl-stl, change these two lines. To try
 # a change of it before it is pushed:
@@ -83,6 +83,8 @@ macro(owl_find_packages)
     find_package(libraw CONFIG REQUIRED)
     find_package(lunasvg CONFIG REQUIRED)
     find_package(Ktx CONFIG REQUIRED)
+    # glesk's
+    find_package(Threads REQUIRED)
 endmacro()
 
 # owl_import_ownlibs(): owl-stl's and the vkl's libraries, compiled by a
