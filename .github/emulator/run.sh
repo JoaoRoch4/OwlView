@@ -35,6 +35,13 @@ adb shell getprop ro.product.cpu.abilist | tee "$out/abilist.txt"
 adb shell getprop ro.build.version.release | tee "$out/android.txt"
 adb install -r -g "$apk" 2>&1 | tee "$out/install.txt"
 adb shell appops set "$pkg" MANAGE_EXTERNAL_STORAGE allow
+# Android's own dialogs covered the screen in the first full run and took
+# every swipe: the full screen tip ("Viewing full screen") and the app's
+# battery request ("Let app always run in background?"). The tip marked
+# seen, the app on the battery whitelist: neither shows.
+adb shell settings put secure immersive_mode_confirmations confirmed
+adb shell dumpsys deviceidle whitelist +"$pkg"
+adb shell cmd appops set "$pkg" RUN_ANY_IN_BACKGROUND allow
 
 # Pictures and videos taking turns, by name: the folder's order.
 adb shell mkdir -p "$dir"
