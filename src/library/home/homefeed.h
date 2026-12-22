@@ -347,12 +347,8 @@ class HomeFeed : public QObject {
   };
   QList<HomeItem> sorted(QList<Sortable> files) const;
   void sortFolders(QList<HomeFolder>& folders) const;
-  /**
-   * The streams from what is known now; returns the sources they show (the
-   * facts that would change them).
-   */
-  QSet<QString> updateStreams(const QList<HomeFolder>& folders,
-                              Streams streams);
+  /** The streams from what is known now. */
+  void updateStreams(const QList<HomeFolder>& folders, Streams streams);
   /** ThumbService asked for the facts of what a stream shows. */
   void wantShown(const HomeStream* stream) const;
   /** searchResults from the database's last answer and search(). */
@@ -386,7 +382,7 @@ class HomeFeed : public QObject {
       media_;                            /**< The index's, newest first. */
   QHash<QString, QList<int>> by_folder_; /**< Rows of media_, newest first. */
   QStringList folder_order_;             /**< Newest file first. */
-  QSet<QString> listed_; /**< The keys of what the lists show (facts). */
+  QSet<QString> listed_; /**< The keys of what the short lists show. */
   /**
    * all_media_ to be made again: new media or a new order. A fact changes
    * its rows in place, and a walk that found the same files leaves it: made

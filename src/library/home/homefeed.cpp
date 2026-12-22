@@ -469,8 +469,8 @@ void HomeFeed::composeSearch() {
   emit searchResultsChanged();
 }
 
-QSet<QString> HomeFeed::updateStreams(const QList<HomeFolder>& folders,
-                                      Streams streams) {
+void HomeFeed::updateStreams(const QList<HomeFolder>& folders,
+                             Streams streams) {
   if (streams == Streams::kRemake) {
     // For you's endless list: every medium indexed, its folder below. Only
     // with new media or a new order: it is the costly one.
@@ -491,14 +491,6 @@ QSet<QString> HomeFeed::updateStreams(const QList<HomeFolder>& folders,
     if (searching_) composeSearch();
   }
   folder_list_->setFolders(folders);
-  QSet<QString> shown;
-  for (const HomeStream* stream :
-       {all_media_, folder_files_, search_results_}) {
-    for (const QUrl& source : stream->shownSources()) {
-      shown.insert(PositionBook::keyOf(source));
-    }
-  }
-  return shown;
 }
 
 void HomeFeed::wantShown(const HomeStream* stream) const {
@@ -696,7 +688,7 @@ void HomeFeed::rebuild(bool announce, Streams streams) {
 
   // The streams follow the lists (their own rows only change in place when
   // the entries and their order stay).
-  listed.unite(updateStreams(folders, streams));
+  updateStreams(folders, streams);
   // With the streams: All media made again was most of the cost, and the
   // log stopped before it.
   if (const qint64 ms = timer.elapsed(); ms >= kSlowRebuildMs) {
@@ -742,7 +734,9 @@ void HomeFeed::factsChanged(const QList<QUrl>& sources) {
   const bool shown = std::ranges::any_of(sources, [this](const QUrl& source) {
     return listed_.contains(PositionBook::keyOf(source));
   });
-  // The short lists (their chips): at most a few dozen tiles.
+  // The short lists (their chips), only for what they show: the streams' rows
+  // are done, and a scrolled All media shows thousands (listed_ held them
+  // too, so each batch of facts made the lists again).
   if (shown) rebuild(false, Streams::kKeep);
 }
 
