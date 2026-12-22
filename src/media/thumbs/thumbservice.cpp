@@ -624,6 +624,14 @@ std::optional<qint64> ThumbService::writePage(const Encode& page) {
   // ASTC made on the GPU for a GPU that samples it; the CPU's UASTC when
   // there is no encoder, or when it fails.
   bool gpu = gpuformats::astcOnGpu() && GpuAstc::shared().ready();
+  if (!gpu && page.ahead) {
+    // The encoder is gone since this was queued (the GPU hung or was reset):
+    // nobody waits for it, so not on the CPU, and nothing more ahead.
+    const QMutexLocker lock(&mutex_);
+    gpu_refused_ = true;
+    ahead_.giveBack(page.source);
+    return std::nullopt;
+  }
   auto written = thumbpages::keep(
       pagesDir(), page.key, page.picture,
       gpu ? thumbpages::Encoder::kGpu : thumbpages::Encoder::kCpu);

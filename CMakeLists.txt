@@ -991,7 +991,7 @@ target_link_libraries(MediaPlayerApp PRIVATE
     owl::image
     owl::texture
     owl::gl
-    ${OWL_EGL_LIBRARY}
+    owl::glesk
     owl::serial
     owl::qt-core
     owl::qt-log
