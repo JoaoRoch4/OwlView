@@ -130,6 +130,9 @@ void StateFile::write() {
         QElapsedTimer clock;
         clock.start();
         const QByteArray bytes = serialize();
+        // Made in the constructor, and gone since if the thumbnails' sweep
+        // found it empty or the user cleared the app's cache.
+        QDir().mkpath(QFileInfo(path).absolutePath());
         // A private file is never readable by others, not even half written:
         // writeFile() creates the temporary with the permissions.
         const auto written = owl::serial::writeFile(

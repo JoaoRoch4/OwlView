@@ -88,6 +88,19 @@ class TestStateFile : public QObject {
     QVERIFY(!QFile::exists(pathOf(QStringLiteral("x.json"))));
   }
 
+  // The thumbnails' sweep removes an empty folder, and Android's "Clear cache"
+  // any, with the app open.
+  void makesItsFolderAgain() {
+    const Saved state{"a", {1, 2}};
+    owl::core::StateFile file(QStringLiteral("sub/x.json"));
+    file.setSnapshot([state] { return owl::core::writeState(state); });
+    QVERIFY(QDir().rmdir(pathOf(QStringLiteral("sub"))));
+    file.markDirty();
+    file.flushAndWait();
+    QCOMPARE(fromBin(bytesOf(QStringLiteral("sub/x.bin"))),
+             std::optional(state));
+  }
+
   void legacyJsonReadOnce() {
     const QByteArray json = "{\"name\":\"a\",\"rows\":[1]}";
     put(QStringLiteral("x.json"), json);
