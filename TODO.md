@@ -80,6 +80,12 @@ Pedido do usuário de 2026-11-28, da tarefa mais rápida à mais difícil:
 
 ## Testar no celular
 
+- [ ] **O log, os modais e as threads** (0.1.83-beta, 2026-12-22):
+  - Configurações → Log → Abrir o log: rolar com muitas linhas. Exportar diz onde salvou, e o arquivo em Download termina com a parte `---- logcat ----`.
+  - Linhas `owl.android.logcat` aparecem com o log ligado, sem repetir as do próprio app, e somem com "Capturar o log do Android" desligado.
+  - Com a janela de tags, a de info, um menu e o de velocidade abertos, arrastar dentro e fora: nada atrás se mexe.
+  - O comando `threads` na caixa do log lista as threads, e o log não tem aviso `threads: … has been at` no uso normal.
+
 O código está pronto; falta conferir no celular. Ao conferir, o item vai para o `done.md`.
 
 - [ ] **Um menu de visualização só, o Quadrado, as colunas do mosaico, a imagem original e o 👁** (0.1.33-beta, 2026-12-15; o usuário: "faça uma classe virtual que crie um menu universal de tipos de visualização", "Quadrado é a grade nova recortada todos iguais", "o mosaico põe um combo de quantas colunas", "uma coluna tem que ser a imagem original", "põe aqueles controles que o Image Board Helper tem", "um botão de olho que oculta os controles e coisas na thumbs"). Conferir:
@@ -91,7 +97,7 @@ O código está pronto; falta conferir no celular. Ao conferir, o item vai para 
   - **⤒ ‹ › ⤓:** pulam para o começo dos posts; dentro de um post longo, ‹ volta ao começo dele.
   - **O 👁:** esconde o ⋮, a duração, o NOVO, o progresso e o nome sobre as miniaturas, e continua assim depois de reabrir o app.
 - [ ] **As threads do `owl::async::Worker` terminam sozinhas quando ficam ociosas** (0.1.31-beta, owl-stl 0.12.0, 2026-12-15; o usuário: "no owl::async adiciona raii nas threads assim elas deletam depois de servir"). As do `Preferences`, do `SettingsWriter`, do `MemoryCare` e do disco das miniaturas saem 2 s depois da última tarefa e voltam com a próxima. Conferir: mudar uma configuração, voltar à Home e sair do app gravam como antes; numa listagem de threads (`ps -T`), as `owl` ociosas somem.
-- [ ] **`owl::thread::sptr` e `owl::thread::signal`** (0.1.32-beta, owl-stl 0.13.0, 2026-12-15; o usuário: "Tambem adiciona owl:: thread::sptr owl:: thread::signal"). Por ora só a biblioteca e o `tst_owlthread`; nada no app os usa ainda. Candidatos: o resultado de uma miniatura feita na thread dela avisado por um `signal` ligado ao worker da UI, e um `sptr` no lugar de um valor partilhado sob trava.
+- [ ] **`owl::async::sptr` e `owl::async::signal`** (0.1.32-beta, owl-stl 0.13.0, o `owl::thread` até a 0.23.0; 2026-12-15; o usuário: "Tambem adiciona owl:: thread::sptr owl:: thread::signal"). Por ora só a biblioteca e o `tst_owlthread`; nada no app os usa ainda. Candidatos: o resultado de uma miniatura feita na thread dela avisado por um `signal` ligado ao worker da UI, e um `sptr` no lugar de um valor partilhado sob trava.
 - [ ] **Miniaturas carregadas três telas à frente, numa segunda thread** (0.1.30-beta, 2026-12-15; o usuário: "O preload de thumbs ainda ta pequeno fazendo o app carregar thumbs o tempo todo. E seria bom inserir mais uma thread para servir as thumbs"). As miniaturas pedem a imagem a até três telas da janela (antes uma), e as listas mantêm os delegates até lá; uma segunda thread (`thumbs-2`) faz as imagens e as páginas enquanto a primeira faz os vídeos. Conferir: rolar a Home e a gaveta sem ver miniaturas chegando; numa pasta mista, as imagens chegam enquanto um vídeo é feito; o log "thumbs: … making A + B" mostra as duas trabalhando; a memória (o `MemoryCare` no log) não cresce demais com as três telas.
 - [ ] **A Home sem engasgos enquanto as miniaturas chegam** (0.1.29-beta, 2026-12-14; o usuário: "os engasgos que o app da"). Antes, cada lote de fatos das miniaturas (a cada 200 ms enquanto elas eram feitas) e cada volta à Home refaziam na thread da GUI a lista "All media" inteira (o `HomeFeed::rebuild()`, 24 a 44 ms no desktop com 6.000 arquivos) e a lista do aparelho (`DeviceList`, um reset). Agora um fato muda só a linha dele (`HomeStream::updateItems`), e uma varredura que acha os mesmos arquivos deixa as duas listas como estão. Conferir: rolar a Home com miniaturas de vídeo ainda por fazer (depois de "Refazer miniaturas") sem tropeços; o log mostra `homefeed: rebuilt in N ms` só ao abrir o app, ao mudar a ordem e quando um arquivo novo aparece (desde esta versão a medida inclui a lista "All media"); a lista "No aparelho" da gaveta mantém a rolagem ao voltar para a Home.
 
@@ -153,6 +159,8 @@ O APK do `build-max/` (2026-10-20, com tudo até `5f7930b`) foi feito no celular
 - [ ] **Se o `./buildApk.py -g` recusar o APK da nuvem** (anotado em 2026-11-20, a pedido do usuário): desde `68ba42a` um achado do qmllint deixa o Build APK vermelho, e o `--cloud` só aceita uma execução verde, mesmo com o APK compilado. Olhe primeiro o passo "qmllint" da execução (`gh run view <id> --log | grep "to fix"`): a divisão do `Main.qml` em `UiMain.qml` e componentes pode deixar alguns achados no começo. O X11 também pode falhar por um erro de execução do QML (`.github/x11/run.sh`, o log do app no artifact `x11-shots`).
 
 ## Depois
+
+- [ ] **O sistema de threads do vkl no `owl::async`** (o usuário, 2026-12-22: "depois a gente vai ver como é que a gente vai unificar o sistema de thread do VKEV … é melhor padronizar tudo logo"): o `GpuThread`, o `Mutex` anotado e os nomes `vkl-…` do Upper-Level-Vulkan passariam a ser os da stl. A conversar antes: hoje a stl depende do vkl (`owl::vk`), não o contrário.
 
 - [ ] **As structs paralelas pelo `Reflector<QString>`** (do desenho da janela de tags, 2026-12-09): o `src/core/qtreflect.h` deixa o reflect-cpp ler e escrever `QString` direto, e o `TagEntry` já é um tipo só (a linha do banco, o `tags.json`, a janela). O `StoredSearch` do `savedsearches.cpp` e as outras structs de `std::string` feitas só para o arquivo podem virar os próprios tipos do app.
 

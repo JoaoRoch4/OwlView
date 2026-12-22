@@ -17,6 +17,8 @@ using Category = owl::external::qt::log::Category;
 
 inline constinit Category kApp("owl.app");         /**< main, app exit. */
 inline constinit Category kAndroid("owl.android"); /**< JNI, Android. */
+/** Android's own lines of this app (Logcat). */
+inline constinit Category kLogcat("owl.android.logcat");
 inline constinit Category kBridge("owl.bridge");   /**< The servers. */
 inline constinit Category kWeb("owl.web");         /**< yt-dlp, links. */
 inline constinit Category kCore("owl.core");       /**< State files, options. */

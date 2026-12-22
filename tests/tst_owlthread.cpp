@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: BSD-3-Clause
-// owl::thread (owl-stl's include/owl/thread): sptr, a shared pointer any
+// owl::async (owl-stl's include/owl/thread): sptr, a shared pointer any
 // thread reads or swaps, and signal, an HTalk whose slots each run on the
 // thread of a chosen owl::async::Worker (the user, 2026-12-15: "Tambem
-// adiciona owl::thread::sptr owl::thread::signal").
+// adiciona owl::async::sptr owl::async::signal").
+#include <owl/async/signal.h>
+#include <owl/async/sptr.h>
 #include <owl/async/worker.h>
-#include <owl/thread/signal.h>
-#include <owl/thread/sptr.h>
 
 #include <QList>
 #include <QObject>
@@ -22,7 +22,7 @@ using owl::async::Worker;
 
 /** A value that reads the slot it lives in when it goes. */
 struct ReadsBackWhenGone {
-  owl::thread::sptr<ReadsBackWhenGone>* slot = nullptr;
+  owl::async::sptr<ReadsBackWhenGone>* slot = nullptr;
   ~ReadsBackWhenGone() {
     if (slot != nullptr) static_cast<void>(slot->load());
   }
@@ -50,13 +50,13 @@ class TestOwlThread : public QObject {
 
  private slots:
   void anEmptySlotHoldsNothing() {
-    const owl::thread::sptr<int> slot;
+    const owl::async::sptr<int> slot;
     QVERIFY(!slot);
     QVERIFY(slot.load() == nullptr);
   }
 
   void aLoadSeesTheLastStore() {
-    owl::thread::sptr<int> slot;
+    owl::async::sptr<int> slot;
     slot.store(std::make_shared<int>(1));
     QCOMPARE(*slot.load(), 1);
     QCOMPARE(*slot.emplace(2), 2);
@@ -65,7 +65,7 @@ class TestOwlThread : public QObject {
 
   // A reader keeps the value it loaded after the slot moves on.
   void aReaderKeepsWhatItLoaded() {
-    owl::thread::sptr<int> slot(std::make_shared<int>(7));
+    owl::async::sptr<int> slot(std::make_shared<int>(7));
     const std::shared_ptr<int> held = slot.load();
     const std::shared_ptr<int> old = slot.exchange(std::make_shared<int>(8));
     QCOMPARE(*held, 7);
@@ -76,7 +76,7 @@ class TestOwlThread : public QObject {
   // The old value goes outside the slot's lock: its destructor may read the
   // slot without a deadlock.
   void theOldValueGoesOutsideTheLock() {
-    owl::thread::sptr<ReadsBackWhenGone> slot;
+    owl::async::sptr<ReadsBackWhenGone> slot;
     auto first = std::make_shared<ReadsBackWhenGone>();
     first->slot = &slot;
     slot.store(std::move(first));
@@ -85,7 +85,7 @@ class TestOwlThread : public QObject {
   }
 
   void compareExchangeSwapsOnlyTheExpected() {
-    owl::thread::sptr<int> slot(std::make_shared<int>(1));
+    owl::async::sptr<int> slot(std::make_shared<int>(1));
     std::shared_ptr<int> expected = std::make_shared<int>(1);  // Not it.
     QVERIFY(!slot.compare_exchange(expected, std::make_shared<int>(2)));
     QCOMPARE(expected, slot.load());  // Told what it holds.
@@ -96,7 +96,7 @@ class TestOwlThread : public QObject {
   // update() copies, changes the copy and publishes it; threads updating at
   // once lose none of their changes.
   void updatesFromManyThreadsAddUp() {
-    owl::thread::sptr<int> slot(std::make_shared<int>(0));
+    owl::async::sptr<int> slot(std::make_shared<int>(0));
     const std::shared_ptr<int> before = slot.load();
     {
       std::vector<std::jthread> threads;
@@ -114,7 +114,7 @@ class TestOwlThread : public QObject {
   // A slot with no worker runs at once, on the thread that says.
   void aDirectSlotRunsOnTheCaller() {
     g_free_calls = 0;
-    owl::thread::signal<void(int)> said;
+    owl::async::signal<void(int)> said;
     QVERIFY(said.connect<&countCall>());
     said.say(1);
     said(2);
@@ -126,7 +126,7 @@ class TestOwlThread : public QObject {
   void aQueuedSlotRunsOnItsWorker() {
     Receiver receiver;
     Worker worker;
-    owl::thread::signal<void(int)> said;
+    owl::async::signal<void(int)> said;
     QVERIFY((said.connect<&Receiver::take>(receiver, worker)));
     for (int i = 0; i < 50; ++i) said.say(i);
     worker.flush();
@@ -140,7 +140,7 @@ class TestOwlThread : public QObject {
   void manyThreadsSayingLoseNothing() {
     Receiver receiver;
     Worker worker;
-    owl::thread::signal<void(int)> said;
+    owl::async::signal<void(int)> said;
     QVERIFY((said.connect<&Receiver::take>(receiver, worker)));
     {
       std::vector<std::jthread> threads;
@@ -159,7 +159,7 @@ class TestOwlThread : public QObject {
   void disconnectWaitsForWhatIsQueued() {
     auto receiver = std::make_unique<Receiver>();
     Worker worker;
-    owl::thread::signal<void(int)> said;
+    owl::async::signal<void(int)> said;
     QVERIFY((said.connect<&Receiver::take>(*receiver, worker)));
     worker.post(
         [] { std::this_thread::sleep_for(std::chrono::milliseconds(30)); });
@@ -176,7 +176,7 @@ class TestOwlThread : public QObject {
   }
 
   void aFullSignalRefusesTheNext() {
-    owl::thread::signal<void(int), 2> said;
+    owl::async::signal<void(int), 2> said;
     QVERIFY(said.connect<&countCall>());
     Receiver receiver;
     QVERIFY(said.connect<&Receiver::take>(receiver));

@@ -15,6 +15,7 @@
 #include <atomic>
 
 #include "appcommands.h"
+#include "modalthread.h"
 
 namespace owl::core::applog {
 class RingFeed;
@@ -52,6 +53,11 @@ class LogModel : public QAbstractListModel {
   /** Whether the list is at its end, and so follows new lines. */
   Q_PROPERTY(bool following READ following WRITE setFollowing NOTIFY
                  followingChanged FINAL)
+  /**
+   * The window is up: off, no line is read and no row made; on again, what
+   * the ring kept meanwhile comes at once.
+   */
+  Q_PROPERTY(bool active READ active WRITE setActive NOTIFY activeChanged FINAL)
   /** The lines shown. */
   Q_PROPERTY(int count READ rowCount NOTIFY countChanged FINAL)
   /** What run() passes a line to; none answers "no commands". */
@@ -110,6 +116,8 @@ class LogModel : public QAbstractListModel {
   void setCategoryFilter(const QString& category);
   bool following() const { return following_; }
   void setFollowing(bool following);
+  bool active() const { return active_; }
+  void setActive(bool active);
   owl::core::commands::AppCommands* commands() const { return commands_; }
   void setCommands(owl::core::commands::AppCommands* commands);
 
@@ -117,6 +125,12 @@ class LogModel : public QAbstractListModel {
   Q_INVOKABLE QString copyShown() const;
   /** Hides the lines that came so far (the `clear` command). */
   Q_INVOKABLE void clear();
+  /**
+   * The whole run's log, with what Android kept of the app, as a file in the
+   * phone's Download folder (logexport), written on the window's thread:
+   * exported() or exportFailed() says how it went.
+   */
+  Q_INVOKABLE void exportLog();
   /** copyShown() on the clipboard (the window's Copy). */
   Q_INVOKABLE void copyToClipboard() const;
   /**
@@ -136,6 +150,10 @@ class LogModel : public QAbstractListModel {
   void followingChanged();
   void countChanged();
   void commandsChanged();
+  void activeChanged();
+  /** The log is in path. */
+  void exported(const QString& path);
+  void exportFailed(const QString& reason);
 
  private:
   struct Line {
@@ -146,6 +164,8 @@ class LogModel : public QAbstractListModel {
     QString message;
   };
 
+  /** Told of the ring's lines from here on, those it holds first. */
+  void listen();
   /** On the log's thread: one queued read per batch. */
   void linesCame();
   /** On the GUI thread: reads the ring's new lines. */
@@ -168,6 +188,8 @@ class LogModel : public QAbstractListModel {
   QString text_;
   QString category_;
   bool following_ = true;
+  bool active_ = true;
+  owl::core::ModalThread thread_{"log window"}; /**< While it is up. */
   QPointer<owl::core::commands::AppCommands> commands_;
   QStringList history_;      /**< This run's commands, oldest first. */
   qsizetype history_at_ = 0; /**< The one the arrows show; size() for none. */

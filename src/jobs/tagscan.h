@@ -3,6 +3,7 @@
 #ifndef TAGSCAN_H
 #define TAGSCAN_H
 
+#include <owl/external/qt/async/thread.h>
 #include <qqmlregistration.h>
 
 #include <QList>
@@ -157,7 +158,7 @@ class TagScan : public QObject {
   bool redo_pending_ = false;
   /** redoAll() waits for the index's walk: stop() cuts it. */
   QMetaObject::Connection index_wait_;
-  std::unique_ptr<QThread> worker_;
+  std::unique_ptr<owl::async::thread<QThread>> worker_;
   std::shared_ptr<std::atomic_bool> stop_;
   bool running_ = false;
   int total_ = 0;

@@ -70,7 +70,7 @@ function(add_qt_test name)
         app_under_test
         Qt6::Core Qt6::Gui Qt6::Network Qt6::Qml Qt6::Quick Qt6::Test
         reflectcpp::reflectcpp owl::owl owl::serial owl::qt-core
-        owl::qt-log)
+        owl::qt-log owl::qt-async)
     add_test(NAME ${name} COMMAND tst_${name})
     set_tests_properties(${name} PROPERTIES
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
@@ -199,6 +199,15 @@ add_qt_test(compressedtexture ${APP_SRC}/media/thumbs/compressedtexture.h
     ${APP_SRC}/media/thumbs/gpuformats.h ${APP_SRC}/media/thumbs/gpuformats.cpp)
 # The app's log on disk, a file per run (2026-11-28).
 add_qt_test(logfile ${APP_SRC}/core/logfile.h ${APP_SRC}/core/logfile.cpp)
+# The log handed to the user as a file, with Android's (2026-12-22), and the
+# reader of Android's.
+add_qt_test(logexport ${APP_SRC}/core/logexport.h ${APP_SRC}/core/logexport.cpp)
+add_qt_test(logcat ${APP_SRC}/android/app/logcat.h ${APP_SRC}/android/app/logcat.cpp)
+# A modal's own thread, and the watch over every thread (2026-12-22).
+add_qt_test(modalthread ${APP_SRC}/core/modalthread.h ${APP_SRC}/core/modalthread.cpp)
+add_qt_test(threadwatch ${APP_SRC}/core/threadwatch.h ${APP_SRC}/core/threadwatch.cpp)
+# owl-stl's threads, locks and atomics by type, their registry, the watchdog.
+add_qt_test(owlwatchdog)
 # The app's log (src/core/applog): owl-stl's Qt log, the file, the ring.
 # Every test links it through app_under_test: the app's code logs with it.
 add_qt_test(applog ${APP_SRC}/core/applog/applog.h ${APP_SRC}/core/applog/applog.cpp
@@ -585,7 +594,7 @@ target_include_directories(app_under_test PUBLIC ${OWL_SOURCE_DIRS}
 target_link_libraries(app_under_test PUBLIC
     Qt6::Core Qt6::Gui Qt6::Network Qt6::Qml Qt6::Quick reflectcpp::reflectcpp
     unofficial::sqlite3::sqlite3 TagLib::tag Exiv2::exiv2lib owl::owl
-    owl::serial owl::qt-core owl::qt-log owl::texture owl::image owl::gl
+    owl::serial owl::qt-core owl::qt-log owl::qt-async owl::texture owl::image owl::gl
     ${OWL_EGL_LIBRARY})
 
 # The screen tests (tst_ui_*, the user's rule of 2026-11-15: every addition is
@@ -707,6 +716,10 @@ qt_add_qml_module(AppTypes
         ${APP_SRC}/core/applog/applog.h ${APP_SRC}/core/applog/applog.cpp
         ${APP_SRC}/core/applog/applogcalls.h ${APP_SRC}/core/applog/categories.h
         ${APP_SRC}/core/logfile.h ${APP_SRC}/core/logfile.cpp
+        ${APP_SRC}/core/logexport.h ${APP_SRC}/core/logexport.cpp
+        ${APP_SRC}/core/modalthread.h ${APP_SRC}/core/modalthread.cpp
+        ${APP_SRC}/core/threadwatch.h ${APP_SRC}/core/threadwatch.cpp
+        ${APP_SRC}/android/app/logcat.h ${APP_SRC}/android/app/logcat.cpp
         stubs/filebrowser_stub.cpp
         stubs/scenepreview_stub.h
         stubs/playersession_stub.h
@@ -745,7 +758,7 @@ target_link_libraries(AppTypes PUBLIC
     Qt6::Core Qt6::Gui Qt6::Network Qt6::Qml Qt6::Quick Qt6::Test
     reflectcpp::reflectcpp unofficial::sqlite3::sqlite3 CURL::libcurl
     TagLib::tag Exiv2::exiv2lib owl::owl owl::serial owl::qt-core
-        owl::qt-log)
+        owl::qt-log owl::qt-async)
 # The reader's files (FFmpeg, TagLib, Exiv2) and the OWL_* macros its
 # static_assert needs, only while AppTypes compiles: PRIVATE keeps them off
 # the screen tests' own sources, and the libraries still reach their link.
@@ -833,6 +846,8 @@ add_ui_test(aspectmenu)
 # (2026-11-29).
 add_ui_test(drawtext)
 add_ui_test(logwindow)
+# No touch reaches what is behind a modal (DrawModal, 2026-12-22).
+add_ui_test(modal)
 add_ui_test(onscreenimage)
 # Without the import trace, so what the QML says shows (its lines took up
 # the test's warning budget, and the failure said nothing).

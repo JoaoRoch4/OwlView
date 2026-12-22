@@ -3,9 +3,10 @@
 #ifndef MEDIAINDEX_H
 #define MEDIAINDEX_H
 
+#include <owl/external/qt/async/thread.h>
+
 #include <QDateTime>
 #include <QList>
-#include <QMutex>
 #include <QObject>
 #include <QString>
 #include <QStringList>
@@ -13,9 +14,11 @@
 #include <QUrl>
 #include <QWaitCondition>
 #include <atomic>
+#include <memory>
 
 #include "mediakind.h"
 #include "posttags.h"
+#include "threadsafety.h"
 
 namespace owl::library::database {
 
@@ -130,8 +133,9 @@ class MediaIndex : public QObject {
   std::atomic<TagReader> tag_reader_ = nullptr;
   std::atomic<bool> on_screen_ = true; /**< setOnScreen(), read by batch. */
 
-  QThread* thread_ = nullptr;
-  mutable QMutex mutex_; /**< Guards what follows, shared with the thread. */
+  std::unique_ptr<owl::async::thread<QThread>> thread_;
+  mutable owl::core::Mutex mutex_{
+      "the media index"}; /**< Guards what follows, shared with the thread. */
   QWaitCondition wake_;
   QList<IndexedMedia> media_;
   bool pending_ = false;  /**< A walk asked, not started yet. */

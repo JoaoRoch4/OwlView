@@ -2,6 +2,7 @@
 
 #include "statefile.h"
 
+#include <owl/external/qt/async/thread.h>
 #include <owl/serial/serial.h>
 
 #include <QByteArray>
@@ -116,32 +117,34 @@ void StateFile::write() {
   clock.start();
   Serializer serialize = snapshot_();
   const qint64 snapshot_ms = clock.elapsed();
-  pool_.start([path = path_, serialize = std::move(serialize), snapshot_ms,
-               owner_only = private_] {
-    lowerThisThread();  // This file's own pool: only its writes run there.
-    QElapsedTimer clock;
-    clock.start();
-    const QByteArray bytes = serialize();
-    // A private file is never readable by others, not even half written:
-    // writeFile() creates the temporary with the permissions.
-    const auto written = owl::serial::writeFile(
-        QFile::encodeName(path).toStdString(),
-        std::as_bytes(std::span(bytes.constData(),
-                                static_cast<std::size_t>(bytes.size()))),
-        owner_only ? owl::serial::Access::kOwnerOnly
-                   : owl::serial::Access::kShared);
-    if (!written) {
-      owl::core::applog::warning(owl::core::applog::kCore,
-                                 "state: couldn't write {}: {}", path,
-                                 written.error().message.c_str());
-      return;
-    }
-    owl::core::applog::info(
-        owl::core::applog::kCore,
-        "state: {}, {} KB (snapshot {} ms, written {} ms, off the GUI)",
-        QDir(path).dirName(), static_cast<qint64>(bytes.size() / 1024),
-        snapshot_ms, clock.elapsed());
-  });
+  owl::external::qt::async::start(
+      pool_, "state write",
+      [path = path_, serialize = std::move(serialize), snapshot_ms,
+       owner_only = private_] {
+        lowerThisThread();  // This file's own pool: only its writes run there.
+        QElapsedTimer clock;
+        clock.start();
+        const QByteArray bytes = serialize();
+        // A private file is never readable by others, not even half written:
+        // writeFile() creates the temporary with the permissions.
+        const auto written = owl::serial::writeFile(
+            QFile::encodeName(path).toStdString(),
+            std::as_bytes(std::span(bytes.constData(),
+                                    static_cast<std::size_t>(bytes.size()))),
+            owner_only ? owl::serial::Access::kOwnerOnly
+                       : owl::serial::Access::kShared);
+        if (!written) {
+          owl::core::applog::warning(owl::core::applog::kCore,
+                                     "state: couldn't write {}: {}", path,
+                                     written.error().message.c_str());
+          return;
+        }
+        owl::core::applog::info(
+            owl::core::applog::kCore,
+            "state: {}, {} KB (snapshot {} ms, written {} ms, off the GUI)",
+            QDir(path).dirName(), static_cast<qint64>(bytes.size() / 1024),
+            snapshot_ms, clock.elapsed());
+      });
 }
 
 void StateFile::setPrivate(bool owner_only) { private_ = owner_only; }

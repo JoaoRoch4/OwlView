@@ -8,11 +8,14 @@
 // lines on the clipboard.
 
 #include <QClipboard>
+#include <QDir>
+#include <QFile>
 #include <QGuiApplication>
 #include <QQuickItem>
 #include <QSettings>
 #include <QStandardPaths>
 #include <QString>
+#include <QStringList>
 #include <QTest>
 #include <QVariant>
 #include <array>
@@ -21,6 +24,7 @@
 #include "applog.h"
 #include "applogcalls.h"
 #include "categories.h"
+#include "filebrowser.h"
 #include "preferences.h"
 #include "uiharness.h"
 
@@ -188,6 +192,40 @@ class TestUiLogWindow : public QObject {
     QTRY_COMPARE(box->property("text").toString(), QString());
     QTest::keyClick(&scene.ui.view(), Qt::Key_Up);
     QTRY_COMPARE(box->property("text").toString(), QStringLiteral("help"));
+  }
+
+  // Export (the user, 2026-12-22: "Faz um botão que exporta o log do AllView
+  // para um arquivo"): a file in the storage's Download folder, and a line
+  // that says where.
+  void exportWritesAFileInDownload() {
+    const QDir folder(
+        QDir(owl::storage::FileBrowser::storagePath()).filePath("Download"));
+    const QStringList pattern{QStringLiteral("OwlView-log-*.txt")};
+    const QStringList before = folder.entryList(pattern);
+    Scene scene;
+    QVERIFY(scene.open());
+    QVERIFY(scene.openWindow());
+    QQuickItem* button = scene.find("logExport");
+    QVERIFY(button);
+    scene.ui.tap(button);
+    QQuickItem* toast = scene.find("logToast");
+    QVERIFY(toast);
+    QTRY_VERIFY(toast->isVisible());
+    scene.ui.shot(QStringLiteral("exported"));
+    QStringList made = folder.entryList(pattern);
+    for (const QString& old : before) made.removeAll(old);
+    QCOMPARE(made.size(), 1);
+    QVERIFY(QFile::remove(folder.filePath(made.constFirst())));
+  }
+
+  // Settings → Log: Android's log joins or not, kept.
+  void theLogcatSwitchIsKept() {
+    Scene scene;
+    QVERIFY(scene.open());
+    QVERIFY(scene.prefs.captureLogcat());
+    scene.ui.tap(scene.find("logcatToggle"));
+    QTRY_VERIFY(!scene.prefs.captureLogcat());
+    QVERIFY(!QSettings().value(QStringLiteral("captureLogcat")).toBool());
   }
 
   void copyPutsTheShownLinesOnTheClipboard() {

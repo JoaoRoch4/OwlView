@@ -2,6 +2,8 @@
 
 #include "scenepreview.h"
 
+#include <owl/external/qt/async/thread.h>
+
 #include <QChar>
 #include <QFileInfo>
 #include <QMetaObject>
@@ -95,9 +97,10 @@ void ScenePreview::start(const QUrl& source) {
   emit sourceChanged();
   if (!missing.isEmpty() || duration_ms_ <= 0) {
     const int generation = generation_;
-    pool_.start([this, source, missing, generation] {
-      grab(source, missing, generation);
-    });
+    owl::external::qt::async::start(pool_, "scene preview",
+                                    [this, source, missing, generation] {
+                                      grab(source, missing, generation);
+                                    });
   }
   tick();  // A cached first scene shows at once.
 }

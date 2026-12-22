@@ -95,16 +95,16 @@ MediaInfo::MediaInfo(QObject* parent) : owl::presentation::ui::Info(parent) {
   // asking the media service: done on a thread of its own a few seconds in,
   // clear of the QML's loading, so the Info tab's first opening doesn't on
   // the GUI thread (hardwareDecoder()).
-  QTimer::singleShot(kWarmCodecsDelayMs, this, [] {
-    QThread* warm = QThread::create([] {
+  QTimer::singleShot(kWarmCodecsDelayMs, this, [this] {
+    warm_ = owl::async::thread<QThread>::create("codecs", [] {
+      const owl::async::Busy busy("list the codecs");
       const QJniObject list("android/media/MediaCodecList", "(I)V",
                             static_cast<jint>(0));  // REGULAR_CODECS
       list.callObjectMethod("getCodecInfos",
                             "()[Landroid/media/MediaCodecInfo;");
       QJniEnvironment().checkAndClearExceptions();
     });
-    QObject::connect(warm, &QThread::finished, warm, &QObject::deleteLater);
-    warm->start();
+    warm_->start();
   });
 #endif
 }

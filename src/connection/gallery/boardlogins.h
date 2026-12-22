@@ -6,7 +6,6 @@
 #include <qqmlregistration.h>
 
 #include <QHash>
-#include <QMutex>
 #include <QObject>
 #include <QString>
 #include <QtQmlIntegration>
@@ -15,6 +14,7 @@
 
 #include "gallerydl.h"
 #include "statefile.h"
+#include "threadsafety.h"
 
 namespace owl::connection::gallery {
 
@@ -66,7 +66,8 @@ class BoardLogins : public QObject {
 
  private:
   owl::core::StateFile state_;
-  mutable QMutex mutex_; /**< logins_ is read from download threads. */
+  mutable owl::core::Mutex mutex_{
+      "the logins"}; /**< logins_ is read from download threads. */
   QHash<QString, BoardLogin> logins_; /**< By the board's host. */
 };
 

@@ -2,6 +2,8 @@
 
 #include "linkresolver.h"
 
+#include <owl/external/qt/async/thread.h>
+
 #include <QCoreApplication>
 #include <QElapsedTimer>
 #include <QList>
@@ -92,99 +94,101 @@ void LinkResolver::resolve(const QUrl& page) {
       return !attempt.solves_challenge;
     });
   }
-  pool_.start([this, page, generation, attempts] {
-    const auto fail = [this, page, generation](const QString& error) {
-      QMetaObject::invokeMethod(
-          this,
-          [this, page, error, generation] {
-            if (generation != generation_) return;
-            setStatus(QString());
-            emit failed(page, error);
-          },
-          Qt::QueuedConnection);
-    };
-    const QString error = owl::connection::web::ytdlp::prepare(
-        [this, generation](const QString& status) {
-          post(generation, status);
-        });
-    if (!error.isEmpty()) {
-      fail(error);
-      return;
-    }
-    if (generation != generation_) return;
-    post(generation, tr("Resolving the link…"));
-    QElapsedTimer clock;
-    clock.start();
-    owl::connection::web::ytdlp::Run run;
-    qsizetype i = 0;
-    for (; i < attempts.size(); ++i) {
-      QStringList options = attempts[i].options;
-      options << QStringLiteral("--no-playlist") << QStringLiteral("-f")
-              << owl::connection::web::ytdlp::playerFormat(page, attempts[i])
-              << QStringLiteral("--print") << QString::fromUtf8(kPrint);
-      run = owl::connection::web::ytdlp::run(page, options,
-                                             processId(generation));
-      if (generation != generation_) return;  // Cancelled.
-      if (run.error.isEmpty() || i + 1 == attempts.size() ||
-          !owl::connection::web::ytdlp::worthRetrying(run.error)) {
-        break;
-      }
-      owl::core::applog::info(
-          owl::core::applog::kWeb,
-          "yt-dlp: {}; again, with YouTube's challenge solved",
-          run.error.left(200));
-    }
-    if (!run.error.isEmpty()) {
-      fail(run.error);
-      return;
-    }
-
-    const std::string json = run.out.trimmed().toStdString();
-    const auto info = rfl::json::read<Info>(json);
-    if (!info) {
-      fail(translate("yt-dlp's answer wasn't readable: %1")
-               .arg(QString::fromStdString(info.error().what())));
-      return;
-    }
-    if (!info->url || info->url->empty()) {
-      fail(translate("yt-dlp found nothing to play."));
-      return;
-    }
-    Stream stream;
-    stream.page = page;
-    stream.url = QUrl(QString::fromStdString(*info->url));
-    stream.title = QString::fromStdString(info->title.value_or(""));
-    if (info->duration) {
-      stream.duration_ms = static_cast<qint64>(*info->duration * 1000);
-    }
-    stream.thumbnail =
-        QUrl(QString::fromStdString(info->thumbnail.value_or("")));
-    stream.challenge_solved = attempts[i].solves_challenge;
-    const bool learnt_challenge = i > 0 && attempts[i].solves_challenge;
-    const bool direct = info->direct.value_or(false) &&
-                        info->extractor.value_or("") == "generic";
-    owl::core::applog::info(
-        owl::core::applog::kWeb,
-        "yt-dlp: resolved in {} ms: format {} ({}) on {}", clock.elapsed(),
-        info->format_id.value_or("?").c_str(),
-        info->protocol.value_or("?").c_str(), stream.url.host());
-    QMetaObject::invokeMethod(
-        this,
-        [this, stream, generation, learnt_challenge, direct] {
-          if (generation != generation_) return;
-          // What this resolve taught, for the next link of the site.
-          if (learnt_challenge) {
-            kinds_.learnChallenge(stream.page);
-          } else if (direct) {
-            kinds_.learnDirect(stream.page);
-          } else if (!stream.challenge_solved) {
-            kinds_.forget(stream.page);  // YouTube took it without.
+  owl::external::qt::async::start(
+      pool_, "link resolve", [this, page, generation, attempts] {
+        const auto fail = [this, page, generation](const QString& error) {
+          QMetaObject::invokeMethod(
+              this,
+              [this, page, error, generation] {
+                if (generation != generation_) return;
+                setStatus(QString());
+                emit failed(page, error);
+              },
+              Qt::QueuedConnection);
+        };
+        const QString error = owl::connection::web::ytdlp::prepare(
+            [this, generation](const QString& status) {
+              post(generation, status);
+            });
+        if (!error.isEmpty()) {
+          fail(error);
+          return;
+        }
+        if (generation != generation_) return;
+        post(generation, tr("Resolving the link…"));
+        QElapsedTimer clock;
+        clock.start();
+        owl::connection::web::ytdlp::Run run;
+        qsizetype i = 0;
+        for (; i < attempts.size(); ++i) {
+          QStringList options = attempts[i].options;
+          options << QStringLiteral("--no-playlist") << QStringLiteral("-f")
+                  << owl::connection::web::ytdlp::playerFormat(page,
+                                                               attempts[i])
+                  << QStringLiteral("--print") << QString::fromUtf8(kPrint);
+          run = owl::connection::web::ytdlp::run(page, options,
+                                                 processId(generation));
+          if (generation != generation_) return;  // Cancelled.
+          if (run.error.isEmpty() || i + 1 == attempts.size() ||
+              !owl::connection::web::ytdlp::worthRetrying(run.error)) {
+            break;
           }
-          setStatus(QString());
-          emit resolved(stream);
-        },
-        Qt::QueuedConnection);
-  });
+          owl::core::applog::info(
+              owl::core::applog::kWeb,
+              "yt-dlp: {}; again, with YouTube's challenge solved",
+              run.error.left(200));
+        }
+        if (!run.error.isEmpty()) {
+          fail(run.error);
+          return;
+        }
+
+        const std::string json = run.out.trimmed().toStdString();
+        const auto info = rfl::json::read<Info>(json);
+        if (!info) {
+          fail(translate("yt-dlp's answer wasn't readable: %1")
+                   .arg(QString::fromStdString(info.error().what())));
+          return;
+        }
+        if (!info->url || info->url->empty()) {
+          fail(translate("yt-dlp found nothing to play."));
+          return;
+        }
+        Stream stream;
+        stream.page = page;
+        stream.url = QUrl(QString::fromStdString(*info->url));
+        stream.title = QString::fromStdString(info->title.value_or(""));
+        if (info->duration) {
+          stream.duration_ms = static_cast<qint64>(*info->duration * 1000);
+        }
+        stream.thumbnail =
+            QUrl(QString::fromStdString(info->thumbnail.value_or("")));
+        stream.challenge_solved = attempts[i].solves_challenge;
+        const bool learnt_challenge = i > 0 && attempts[i].solves_challenge;
+        const bool direct = info->direct.value_or(false) &&
+                            info->extractor.value_or("") == "generic";
+        owl::core::applog::info(
+            owl::core::applog::kWeb,
+            "yt-dlp: resolved in {} ms: format {} ({}) on {}", clock.elapsed(),
+            info->format_id.value_or("?").c_str(),
+            info->protocol.value_or("?").c_str(), stream.url.host());
+        QMetaObject::invokeMethod(
+            this,
+            [this, stream, generation, learnt_challenge, direct] {
+              if (generation != generation_) return;
+              // What this resolve taught, for the next link of the site.
+              if (learnt_challenge) {
+                kinds_.learnChallenge(stream.page);
+              } else if (direct) {
+                kinds_.learnDirect(stream.page);
+              } else if (!stream.challenge_solved) {
+                kinds_.forget(stream.page);  // YouTube took it without.
+              }
+              setStatus(QString());
+              emit resolved(stream);
+            },
+            Qt::QueuedConnection);
+      });
 }
 
 void LinkResolver::cancel() {

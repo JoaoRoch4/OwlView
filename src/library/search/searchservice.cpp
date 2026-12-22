@@ -2,6 +2,8 @@
 
 #include "searchservice.h"
 
+#include <owl/external/qt/async/thread.h>
+
 #include <QMetaObject>
 #include <utility>
 
@@ -29,23 +31,24 @@ void SearchService::search(const QString& text, const QString& kind,
   const owl::library::database::MediaDb* db =
       owl::library::database::MediaDb::instance();
   if (!db) return;
-  pool_.start([this, db, text, kind, minTerms, generation] {
-    const SearchQuery query = SearchQuery::forMode(text, minTerms);
-    QList<Scored> results =
-        query.isSearch()
-            ? ranked(db->candidates(query, kind, kLimit), query, minTerms, {})
-            : QList<Scored>();
-    QStringList excluded = db->pathsTagged(query.excluded);
-    // Back to the GUI thread; dropped there if this object is gone (the
-    // destructor waits for this function, not for the event posted).
-    QMetaObject::invokeMethod(
-        this,
-        [this, generation, results = std::move(results),
-         excluded = std::move(excluded)] {
-          publish(generation, results, excluded);
-        },
-        Qt::QueuedConnection);
-  });
+  owl::external::qt::async::start(
+      pool_, "search", [this, db, text, kind, minTerms, generation] {
+        const SearchQuery query = SearchQuery::forMode(text, minTerms);
+        QList<Scored> results =
+            query.isSearch() ? ranked(db->candidates(query, kind, kLimit),
+                                      query, minTerms, {})
+                             : QList<Scored>();
+        QStringList excluded = db->pathsTagged(query.excluded);
+        // Back to the GUI thread; dropped there if this object is gone (the
+        // destructor waits for this function, not for the event posted).
+        QMetaObject::invokeMethod(
+            this,
+            [this, generation, results = std::move(results),
+             excluded = std::move(excluded)] {
+              publish(generation, results, excluded);
+            },
+            Qt::QueuedConnection);
+      });
 }
 
 void SearchService::cancel() {

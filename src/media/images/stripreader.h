@@ -145,7 +145,7 @@ class StripReader {
   /** The worker's own: the files open, the newest first. */
   std::vector<std::unique_ptr<OpenPicture>> open_;
   /** Last: destroyed first, it joins before what its tasks touch goes. */
-  owl::async::Worker worker_;
+  owl::async::Worker worker_{"strips"};
 };
 
 /** One request of QML's for a block: finished once, from any thread. */

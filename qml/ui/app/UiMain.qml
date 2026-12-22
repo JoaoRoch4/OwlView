@@ -21,6 +21,12 @@ import io.qt.filenameprovider
 BackScope {
     id: root
 
+    // Nothing here takes a touch while a modal is open (DrawModal): Popup's
+    // own modal didn't keep a drag that began on a list inside it from the
+    // handlers behind (the user, 2026-12-22: "quando você abre um modal, ele
+    // continua tocando atrás").
+    enabled: !Modals.open
+
     canGoBack: root.overlayOpen || !home.visible || home.railExpanded || !backStack.atRoot
     onGoBack: root.back()
 

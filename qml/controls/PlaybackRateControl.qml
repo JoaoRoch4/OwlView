@@ -68,6 +68,11 @@ AbstractButton {
     Popup {
         id: rateList
 
+        // A modal as every other (DrawModal): nothing behind takes a touch.
+        readonly property DrawMenu draw: DrawMenu {}
+        onVisibleChanged: rateList.draw.open = rateList.visible
+        modal: rateList.draw.modal
+        dim: false
         // Android's Back closes it, not what lies under it.
         focus: true
         x: root.listAtLeft ? 0 : (root.width - width) / 2

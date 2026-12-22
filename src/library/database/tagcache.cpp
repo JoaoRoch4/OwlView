@@ -2,6 +2,7 @@
 
 #include "tagcache.h"
 
+#include <owl/external/qt/async/thread.h>
 #include <owl/serial/serial.h>
 
 #include <QDir>
@@ -51,7 +52,7 @@ void TagCache::setDelay(std::chrono::milliseconds delay) {
 void TagCache::refresh() {
   // One waiting at a time: the writes that come meanwhile are in it.
   if (pending_.exchange(true)) return;
-  pool_.start([this] {
+  owl::external::qt::async::start(pool_, "tags cache", [this] {
     constexpr std::chrono::milliseconds kStep{50};
     const std::chrono::milliseconds delay{delay_ms_.load()};
     for (std::chrono::milliseconds waited{0};
@@ -64,7 +65,7 @@ void TagCache::refresh() {
 }
 
 void TagCache::refreshIfStale() {
-  pool_.start([this] {
+  owl::external::qt::async::start(pool_, "tags cache check", [this] {
     const std::optional<TagCacheFile> file = read(path_);
     if (!file || db_ == nullptr || file->stamp != db_->tagStamp()) rebuild();
   });

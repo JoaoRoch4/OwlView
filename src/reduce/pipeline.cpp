@@ -3,6 +3,9 @@
 
 #include "pipeline.hpp"
 
+#include <owl/async/registry.h>
+#include <owl/async/thread.h>
+
 #include <algorithm>
 #include <atomic>
 #include <chrono>
@@ -26,6 +29,9 @@
 namespace vreduce {
 
 namespace {
+
+/** A packet or a frame through a thread of the pipeline, waits included. */
+constexpr std::chrono::seconds kStepLimit{30};
 
 using Clock = std::chrono::steady_clock;
 using MuxItem =
@@ -109,134 +115,149 @@ std::expected<Summary, Error> reduce(Job job, const PlanFn& on_plan,
       0;  // set by the scale thread before its first submit
   const AVRational video_tb = in->video_time_base();
 
-  std::jthread input_thread([&] {
-    for (;;) {
-      auto r = in->read();
-      if (!r) {
-        if (!tok.stop_requested()) {  // an interrupted read is the stop, not a
-                                      // failure
-          failure.set(r.error());
+  auto input_thread =
+      owl::async::thread<std::jthread>::create("reduce-read", [&] {
+        const owl::async::Busy busy("read the video", kStepLimit);
+        for (;;) {
+          owl::async::heartbeat();
+          auto r = in->read();
+          if (!r) {
+            if (!tok.stop_requested()) {  // an interrupted read is the stop,
+                                          // not a failure
+              failure.set(r.error());
+            }
+            break;
+          }
+          if (!*r) break;
+          Demuxed d = std::move(**r);
+          const bool ok =
+              d.video ? packets.push(std::move(d.packet), tok)
+                      : mux_queue.push(MuxItem{std::move(d.packet)}, tok);
+          if (!ok) break;
         }
-        break;
-      }
-      if (!*r) break;
-      Demuxed d = std::move(**r);
-      const bool ok = d.video
-                          ? packets.push(std::move(d.packet), tok)
-                          : mux_queue.push(MuxItem{std::move(d.packet)}, tok);
-      if (!ok) break;
-    }
-    packets.close();
-    producer_done();
-  });
+        packets.close();
+        producer_done();
+      });
 
-  std::jthread decode_thread([&] {
-    FrameRateCap cap(max_fps);
-    std::int64_t index = 0;
-    auto forward = [&](std::vector<Frame>& out) {
-      for (Frame& f : out) {
-        const double t =
-            f->best_effort_timestamp != AV_NOPTS_VALUE
-                ? static_cast<double>(f->best_effort_timestamp) *
-                      av_q2d(video_tb)
-                : static_cast<double>(index) / (info.fps > 0 ? info.fps : 30.0);
-        ++index;
-        if (cap.keep(t) && !frames.push(std::move(f), tok)) return false;
-      }
-      return true;
-    };
-    while (auto p = packets.pop(tok)) {
-      auto out = dec->decode(p->get());
-      if (!out) {
-        failure.set(out.error());
-        break;
-      }
-      if (!forward(*out)) break;
-    }
-    if (!tok.stop_requested()) {
-      if (auto out = dec->decode(nullptr); !out) {
-        failure.set(out.error());
-      } else {
-        forward(*out);
-      }
-    }
-    frames.close();
-  });
-
-  std::jthread scale_thread([&] {
-    std::optional<Scaler> scaler;
-    int src_w = 0;
-    int src_h = 0;
-    int src_format = -1;  // AVPixelFormat as AVFrame keeps it (an int).
-    std::optional<double> t0;
-    std::int64_t last_pts = -1;
-    while (auto f = frames.pop(tok)) {
-      const AVFrame& frame = **f;
-      // The scaler is made for one source size and format: a stream that
-      // changes them mid-way (some do) needs a new one, or sws_scale reads
-      // past the smaller frame.
-      if (scaler && (frame.width != src_w || frame.height != src_h ||
-                     frame.format != src_format)) {
-        scaler.reset();
-      }
-      if (!scaler) {
-        src_w = frame.width;
-        src_h = frame.height;
-        src_format = frame.format;
-        auto s = Scaler::open(
-            frame.width, frame.height, static_cast<AVPixelFormat>(frame.format),
-            frame.color_range, frame.colorspace, plan.w, plan.h);
-        if (!s) {
-          failure.set(s.error());
-          return;
+  auto decode_thread =
+      owl::async::thread<std::jthread>::create("reduce-decode", [&] {
+        const owl::async::Busy busy("decode the video", kStepLimit);
+        FrameRateCap cap(max_fps);
+        std::int64_t index = 0;
+        auto forward = [&](std::vector<Frame>& out) {
+          for (Frame& f : out) {
+            const double t =
+                f->best_effort_timestamp != AV_NOPTS_VALUE
+                    ? static_cast<double>(f->best_effort_timestamp) *
+                          av_q2d(video_tb)
+                    : static_cast<double>(index) /
+                          (info.fps > 0 ? info.fps : 30.0);
+            ++index;
+            if (cap.keep(t) && !frames.push(std::move(f), tok)) return false;
+          }
+          return true;
+        };
+        while (auto p = packets.pop(tok)) {
+          owl::async::heartbeat();
+          auto out = dec->decode(p->get());
+          if (!out) {
+            failure.set(out.error());
+            break;
+          }
+          if (!forward(*out)) break;
         }
-        scaler = std::move(*s);
-      }
-      const double t = frame.best_effort_timestamp != AV_NOPTS_VALUE
-                           ? static_cast<double>(frame.best_effort_timestamp) *
-                                 av_q2d(video_tb)
-                           : 0;
-      if (!t0) {
-        t0 = t;
-        first_video_s = t;
-      }
-      // Timestamps relative to the first frame, kept strictly increasing.
-      std::int64_t pts = std::llround((t - *t0) * 1e6);
-      if (pts <= last_pts) pts = last_pts + 1;
-      last_pts = pts;
-      auto slot = enc->acquire(tok);
-      if (!slot) {
-        failure.set(slot.error());
-        return;
-      }
-      if (!*slot) return;  // stopped
-      if (auto r =
-              scaler->scale(frame, (*slot)->data, (*slot)->size, enc->layout());
-          !r) {
-        failure.set(r.error());
-        return;
-      }
-      if (auto r = enc->submit(**slot, pts); !r) {
-        failure.set(r.error());
-        return;
-      }
-    }
-    if (!tok.stop_requested()) {
-      if (auto r = enc->finish_input(tok); !r) failure.set(r.error());
-    }
-  });
+        if (!tok.stop_requested()) {
+          if (auto out = dec->decode(nullptr); !out) {
+            failure.set(out.error());
+          } else {
+            forward(*out);
+          }
+        }
+        frames.close();
+      });
 
-  std::jthread drain_thread([&] {
-    for (;;) {
-      auto pkt = enc->next(tok);
-      if (!pkt) {
-        failure.set(pkt.error());
-        break;
-      }
-      if (!*pkt || !mux_queue.push(MuxItem{std::move(**pkt)}, tok)) break;
-    }
-    producer_done();
-  });
+  auto scale_thread =
+      owl::async::thread<std::jthread>::create("reduce-scale", [&] {
+        const owl::async::Busy busy("scale the video", kStepLimit);
+        std::optional<Scaler> scaler;
+        int src_w = 0;
+        int src_h = 0;
+        int src_format = -1;  // AVPixelFormat as AVFrame keeps it (an int).
+        std::optional<double> t0;
+        std::int64_t last_pts = -1;
+        while (auto f = frames.pop(tok)) {
+          owl::async::heartbeat();
+          const AVFrame& frame = **f;
+          // The scaler is made for one source size and format: a stream that
+          // changes them mid-way (some do) needs a new one, or sws_scale reads
+          // past the smaller frame.
+          if (scaler && (frame.width != src_w || frame.height != src_h ||
+                         frame.format != src_format)) {
+            scaler.reset();
+          }
+          if (!scaler) {
+            src_w = frame.width;
+            src_h = frame.height;
+            src_format = frame.format;
+            auto s = Scaler::open(frame.width, frame.height,
+                                  static_cast<AVPixelFormat>(frame.format),
+                                  frame.color_range, frame.colorspace, plan.w,
+                                  plan.h);
+            if (!s) {
+              failure.set(s.error());
+              return;
+            }
+            scaler = std::move(*s);
+          }
+          const double t =
+              frame.best_effort_timestamp != AV_NOPTS_VALUE
+                  ? static_cast<double>(frame.best_effort_timestamp) *
+                        av_q2d(video_tb)
+                  : 0;
+          if (!t0) {
+            t0 = t;
+            first_video_s = t;
+          }
+          // Timestamps relative to the first frame, kept strictly increasing.
+          std::int64_t pts = std::llround((t - *t0) * 1e6);
+          if (pts <= last_pts) pts = last_pts + 1;
+          last_pts = pts;
+          auto slot = enc->acquire(tok);
+          if (!slot) {
+            failure.set(slot.error());
+            return;
+          }
+          if (!*slot) return;  // stopped
+          if (auto r = scaler->scale(frame, (*slot)->data, (*slot)->size,
+                                     enc->layout());
+              !r) {
+            failure.set(r.error());
+            return;
+          }
+          if (auto r = enc->submit(**slot, pts); !r) {
+            failure.set(r.error());
+            return;
+          }
+        }
+        if (!tok.stop_requested()) {
+          if (auto r = enc->finish_input(tok); !r) failure.set(r.error());
+        }
+      });
+
+  auto drain_thread =
+      owl::async::thread<std::jthread>::create("reduce-drain", [&] {
+        const owl::async::Busy busy("encode the video", kStepLimit);
+        for (;;) {
+          owl::async::heartbeat();
+          auto pkt = enc->next(tok);
+          if (!pkt) {
+            failure.set(pkt.error());
+            break;
+          }
+          if (!*pkt || !mux_queue.push(MuxItem{std::move(**pkt)}, tok)) break;
+        }
+        producer_done();
+      });
 
   // Mux, on this thread.
   const auto started = Clock::now();
@@ -257,6 +278,7 @@ std::expected<Summary, Error> reduce(Job job, const PlanFn& on_plan,
     }
   };
   while (auto item = mux_queue.pop(tok)) {
+    owl::async::heartbeat();
     if (auto* v = std::get_if<EncodedPacket>(&*item)) {
       if (auto r = mux->write_video(*v, enc->extradata()); !r) {
         failure.set(r.error());

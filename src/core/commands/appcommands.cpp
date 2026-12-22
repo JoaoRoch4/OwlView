@@ -12,6 +12,7 @@
 #include "applog.h"
 #include "applogcalls.h"
 #include "preferences.h"
+#include "threadwatch.h"
 #include "thumbservice.h"
 
 namespace owl::core::commands {
@@ -186,6 +187,9 @@ constexpr auto kCommands = std::to_array<Command>({
                                                         QStringLiteral("on"));
        return Reply{.text = QStringLiteral("log ") + state};
      }},
+    {QLatin1StringView("threads"),
+     QLatin1StringView("the app's threads: what each is at, since when"),
+     [](const Call&) { return Reply{.text = owl::core::ThreadWatch::list()}; }},
     {QLatin1StringView("filter"),
      QLatin1StringView("shows only the lines with the text; none shows all"),
      [](const Call& c) {

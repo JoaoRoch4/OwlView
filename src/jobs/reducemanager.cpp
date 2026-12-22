@@ -201,11 +201,10 @@ ReduceManager::ReduceManager(QObject* parent)
   // Nice 10, and the pipeline's threads and FFmpeg's, which inherit it: a
   // conversion takes every core left idle, but gives way to the player and
   // the GUI.
-  thread_ = QThread::create([this] {
+  thread_ = owl::async::thread<QThread>::create("reduce", [this] {
     owl::core::lowerThisThread();
     run();
   });
-  thread_->setObjectName(QStringLiteral("reduce"));
   thread_->start();
   // Those left unfinished last time go on: the service, once the window is up.
   QTimer::singleShot(0, this, &ReduceManager::updateService);
@@ -221,8 +220,7 @@ ReduceManager::~ReduceManager() {
     if (stop_) stop_->request_stop();
   }
   wake_.wakeOne();
-  thread_->wait();
-  delete thread_;
+  thread_.reset();
 }
 
 int ReduceManager::rowCount(const QModelIndex& parent) const {
@@ -567,7 +565,12 @@ void ReduceManager::run() {
           updateService();
         },
         Qt::QueuedConnection);
-    Outcome outcome = convert(job, stop);
+    Outcome outcome;
+    {
+      // As long as the video takes: each packet written beats (pipeline.cpp).
+      const owl::async::Busy busy("convert a video", std::chrono::minutes(2));
+      outcome = convert(job, stop);
+    }
     {
       const QMutexLocker lock(&mutex_);
       running_ = 0;

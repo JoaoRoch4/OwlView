@@ -4,13 +4,13 @@
 #define THUMBSERVICE_H
 
 #include <owl/async/worker.h>
+#include <owl/external/qt/async/thread.h>
 #include <owl/texture/texture.h>
 #include <qqmlregistration.h>
 
 #include <QHash>
 #include <QImage>
 #include <QList>
-#include <QMutex>
 #include <QObject>
 #include <QQuickAsyncImageProvider>
 #include <QQuickImageResponse>
@@ -29,6 +29,7 @@
 #include <memory>
 
 #include "statefile.h"
+#include "threadsafety.h"
 #include "thumbpages.h"
 #include "thumbqueue.h"
 
@@ -259,7 +260,8 @@ class ThumbService : public QObject {
   static std::atomic<ThumbService*> instance_;
   static std::atomic<int> generation_; /**< redoAll()'s count, in imageUrl(). */
 
-  mutable QMutex mutex_; /**< Guards what follows, shared with the threads. */
+  mutable owl::core::Mutex mutex_{
+      "the thumbnails"}; /**< Guards what follows, shared with the threads. */
   QWaitCondition wake_;
   QHash<QString, Facts> facts_;    /**< By key (the source's SHA-1). */
   QHash<QString, QString> remote_; /**< A page's picture URL, by key. */
@@ -272,10 +274,11 @@ class ThumbService : public QObject {
   bool quit_ = false;
   std::atomic<bool> compress_{true}; /**< Read by the threads, unlocked. */
 
-  std::array<QThread*, kLanes> threads_{}; /**< One per Lane. */
+  std::array<std::unique_ptr<owl::async::thread<QThread>>, kLanes>
+      threads_;                /**< One per Lane. */
   std::deque<Encode> encodes_; /**< mutex_: the pages to write, in order. */
   QWaitCondition encode_wake_;
-  QThread* encoder_ = nullptr; /**< encodeLoop(). */
+  std::unique_ptr<owl::async::thread<QThread>> encoder_; /**< encodeLoop(). */
   /**
    * mutex_: the largest side a source gave when it gave less than asked
    * (cover art, a small remote picture), so its page isn't remade at every
@@ -299,7 +302,7 @@ class ThumbService : public QObject {
    * The disk work the GUI thread must not do (redoAll()'s removals).
    * Last: destroyed first, it joins before what its tasks touch goes.
    */
-  owl::async::Worker disk_;
+  owl::async::Worker disk_{"thumb disk"};
 };
 
 /**

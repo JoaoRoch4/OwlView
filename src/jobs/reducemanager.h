@@ -3,6 +3,7 @@
 #ifndef REDUCEMANAGER_H
 #define REDUCEMANAGER_H
 
+#include <owl/external/qt/async/thread.h>
 #include <qqmlregistration.h>
 
 #include <QAbstractListModel>
@@ -10,7 +11,6 @@
 #include <QHash>
 #include <QList>
 #include <QModelIndex>
-#include <QMutex>
 #include <QPointer>
 #include <QSet>
 #include <QString>
@@ -24,6 +24,7 @@
 
 #include "playersession.h"
 #include "statefile.h"
+#include "threadsafety.h"
 
 namespace owl::jobs {
 
@@ -241,8 +242,9 @@ class ReduceManager : public QAbstractListModel {
   owl::core::StateFile file_;
   bool service_on_ = false;
 
-  QThread* thread_ = nullptr;
-  QMutex mutex_; /**< Guards what follows, shared with the thread. */
+  std::unique_ptr<owl::async::thread<QThread>> thread_;
+  owl::core::Mutex mutex_{
+      "the conversions"}; /**< Guards what follows, shared with the thread. */
   QWaitCondition wake_;
   QList<Job> queue_;
   int running_ = 0; /**< The job in progress' id; 0 for none. */

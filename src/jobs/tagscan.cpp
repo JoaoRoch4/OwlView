@@ -276,61 +276,67 @@ void TagScan::launch(const QString& root, const QStringList& files) {
   }
   // The worker reports to this object, on its thread; the destructor waits
   // for it, so this is alive while it runs.
-  worker_.reset(QThread::create([this, root, files, login, reader = reader_,
-                                 stop = stop_] {
-    owl::library::database::MediaDb* const db =
-        owl::library::database::MediaDb::instance();
-    QStringList todo = files;
-    if (!root.isEmpty()) {
-      todo = tagwalk::mediaUnder(root, *stop);
-      if (db != nullptr && !stop->load()) keepFiles(db, todo);
-      QMetaObject::invokeMethod(
-          this,
-          [this, total = static_cast<int>(todo.size())] { setTotal(total); },
-          Qt::QueuedConnection);
-    }
-    int checked = 0;
-    int tagged = 0;
-    bool asked = false;
-    for (const QString& path : std::as_const(todo)) {
-      if (stop->load()) break;
-      ++checked;
-      bool has_types = db != nullptr && typed(db->tagsOf({path}).value(path));
-      if (!has_types && db != nullptr && reader != nullptr &&
-          readInside(db, reader, path)) {
-        has_types = true;
-        ++tagged;
-      }
-      if (!has_types && login) {
-        PostKey key = keyOf(path, db);
-        std::optional<board::PostInfo> post = std::move(key.post);
-        if (!post && (!key.id.isEmpty() || !key.md5.isEmpty())) {
-          if (asked && !waitGap(*stop)) break;
-          asked = true;
-          post = gallery::tagapi::lookUp(
-                     key.id, key.id.isEmpty() ? key.md5 : QString(), *login)
-                     .post;
-          // A name of digits alone could be any app's: the post counts
-          // only when its md5 is the file's, worked out here.
-          if (post && key.weak && !board::isPostFile(path, post->md5)) {
-            owl::core::applog::debug(owl::core::applog::kJobs,
-                                     "tag scan: {} isn't post {}",
-                                     QFileInfo(path).fileName(), key.id);
-            post.reset();
+  worker_ = owl::async::thread<QThread>::create(
+      "tag scan", [this, root, files, login, reader = reader_, stop = stop_] {
+        owl::library::database::MediaDb* const db =
+            owl::library::database::MediaDb::instance();
+        QStringList todo = files;
+        if (!root.isEmpty()) {
+          todo = tagwalk::mediaUnder(root, *stop);
+          if (db != nullptr && !stop->load()) keepFiles(db, todo);
+          QMetaObject::invokeMethod(
+              this,
+              [this, total = static_cast<int>(todo.size())] {
+                setTotal(total);
+              },
+              Qt::QueuedConnection);
+        }
+        int checked = 0;
+        int tagged = 0;
+        bool asked = false;
+        for (const QString& path : std::as_const(todo)) {
+          if (stop->load()) break;
+          ++checked;
+          // One file at a time: the API's waits included.
+          const owl::async::Busy busy("scan a file's tags",
+                                      std::chrono::seconds(60));
+          bool has_types =
+              db != nullptr && typed(db->tagsOf({path}).value(path));
+          if (!has_types && db != nullptr && reader != nullptr &&
+              readInside(db, reader, path)) {
+            has_types = true;
+            ++tagged;
           }
+          if (!has_types && login) {
+            PostKey key = keyOf(path, db);
+            std::optional<board::PostInfo> post = std::move(key.post);
+            if (!post && (!key.id.isEmpty() || !key.md5.isEmpty())) {
+              if (asked && !waitGap(*stop)) break;
+              asked = true;
+              post = gallery::tagapi::lookUp(
+                         key.id, key.id.isEmpty() ? key.md5 : QString(), *login)
+                         .post;
+              // A name of digits alone could be any app's: the post counts
+              // only when its md5 is the file's, worked out here.
+              if (post && key.weak && !board::isPostFile(path, post->md5)) {
+                owl::core::applog::debug(owl::core::applog::kJobs,
+                                         "tag scan: {} isn't post {}",
+                                         QFileInfo(path).fileName(), key.id);
+                post.reset();
+              }
+            }
+            if (post) {
+              const board::Import imported =
+                  board::importPost({path}, *post, {}, {}, db, /*move=*/false,
+                                    /*writeTags=*/true, board::TagWrite::kSafe);
+              if (!imported.files.isEmpty()) ++tagged;
+            }
+          }
+          QMetaObject::invokeMethod(
+              this, [this, checked, tagged] { report(checked, tagged); },
+              Qt::QueuedConnection);
         }
-        if (post) {
-          const board::Import imported =
-              board::importPost({path}, *post, {}, {}, db, /*move=*/false,
-                                /*writeTags=*/true, board::TagWrite::kSafe);
-          if (!imported.files.isEmpty()) ++tagged;
-        }
-      }
-      QMetaObject::invokeMethod(
-          this, [this, checked, tagged] { report(checked, tagged); },
-          Qt::QueuedConnection);
-    }
-  }));
+      });
   connect(worker_.get(), &QThread::finished, this, &TagScan::finished);
   worker_->start(QThread::LowPriority);
   emit changed();
@@ -359,14 +365,14 @@ void TagScan::resetDatabase() {
   owl::core::applog::info(owl::core::applog::kJobs, "tag scan: redo all");
   // Never on the GUI thread: reset() closes and opens the file, and waits
   // for the database's writer.
-  worker_.reset(QThread::create([] {
+  worker_ = owl::async::thread<QThread>::create("tags redo", [] {
     owl::library::database::MediaDb* const db =
         owl::library::database::MediaDb::instance();
     const bool kept = db != nullptr && db->reset();
     owl::core::applog::info(owl::core::applog::kJobs, "tag scan: redo all, {}",
                             kept ? "old database kept as media.db.bak"
                                  : "the database was not made again");
-  }));
+  });
   connect(worker_.get(), &QThread::finished, this, &TagScan::afterReset);
   worker_->start(QThread::LowPriority);
   emit changed();

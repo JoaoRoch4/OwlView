@@ -2,6 +2,8 @@
 
 #include "thumbservice.h"
 
+#include <owl/external/qt/async/thread.h>
+
 #include <QBuffer>
 #include <QByteArray>
 #include <QByteArrayView>
@@ -22,6 +24,7 @@
 #include <QStandardPaths>
 #include <QTimeZone>
 #include <algorithm>
+#include <chrono>
 #include <cstdint>
 #include <map>
 #include <optional>
@@ -227,28 +230,29 @@ ThumbService::ThumbService(QObject* parent)
       {{Lane::kAll, "thumbs"}, {Lane::kNoDecoder, "thumbs-2"}}};
   for (std::size_t i = 0; i < kThreads.size(); ++i) {
     const Lane lane = kThreads[i].first;
-    threads_[i] = QThread::create([this, lane] {
-      owl::core::lowerThisThread();
-      run(lane);
-    });
-    threads_[i]->setObjectName(QLatin1String(kThreads[i].second));
+    threads_[i] =
+        owl::async::thread<QThread>::create(kThreads[i].second, [this, lane] {
+          owl::core::lowerThisThread();
+          run(lane);
+        });
     threads_[i]->start();
   }
   // The pages' writer: UASTC is slow (seconds a page on the phone), so it
   // never holds a decoding thread, and it yields to everything else. The
   // encoder's own threads (half the cores, owl 0.20.0; the user, 2026-12-20:
   // "mais threads") are made from this one, and Linux gives them its nice.
-  encoder_ = QThread::create([this] {
+  encoder_ = owl::async::thread<QThread>::create("thumbs-ktx2", [this] {
     owl::core::lowerThisThread();
     encodeLoop();
   });
-  encoder_->setObjectName(QStringLiteral("thumbs-ktx2"));
   encoder_->start(QThread::LowestPriority);
   watch_timer_.setInterval(5000);
   connect(&watch_timer_, &QTimer::timeout, this, &ThumbService::watch);
   watch_timer_.start();
-  QTimer::singleShot(kSweepDelayMs, this,
-                     [this] { readers_.start([this] { sweep(); }); });
+  QTimer::singleShot(kSweepDelayMs, this, [this] {
+    owl::external::qt::async::start(readers_, "thumbs sweep",
+                                    [this] { sweep(); });
+  });
   instance_ = this;
 }
 
@@ -261,12 +265,8 @@ ThumbService::~ThumbService() {
   }
   wake_.wakeAll();
   encode_wake_.wakeAll();
-  for (QThread* thread : threads_) {
-    thread->wait();
-    delete thread;
-  }
-  encoder_->wait();
-  delete encoder_;
+  for (auto& thread : threads_) thread.reset();
+  encoder_.reset();
   readers_.clear();
   readers_.waitForDone();
 }
@@ -462,7 +462,8 @@ ThumbResponse* ThumbService::respond(const std::shared_ptr<ThumbService>& self,
     }
   }
   // Its page is read (or found missing) by a reader thread: never this one.
-  readers_.start(
+  owl::external::qt::async::start(
+      readers_, "thumb read",
       [this, source, key, response] { serve(source, key, response); });
   return response;
 }
@@ -546,6 +547,7 @@ void ThumbService::encodeLoop() {
       next = std::move(encodes_.front());
       encodes_.pop_front();
     }
+    const owl::async::Busy busy("write a ktx2", std::chrono::seconds(60));
     QElapsedTimer took;
     took.start();
     // ASTC made on the GPU for a GPU that samples it; the CPU's UASTC when
@@ -672,6 +674,9 @@ void ThumbService::run(Lane lane) {
       }
       making_since_[at] = now() * 1000;
     }
+    // One slow link or a long video may take a while; more is worth a line.
+    const owl::async::Busy busy(job ? "make a thumbnail" : "probe a file",
+                                std::chrono::seconds(30));
     if (!job) {
       QElapsedTimer took;
       took.start();

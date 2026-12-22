@@ -117,6 +117,7 @@ Preferences::Preferences(QObject* parent) : QObject(parent) {
   if (!isLogLevel(log_level_on_) || log_level_on_ == QStringLiteral("off"))
     log_level_on_ = QStringLiteral("info");
   script_log_ = settings_.value("scriptLog", false).toBool();
+  capture_logcat_ = settings_.value("captureLogcat", true).toBool();
   // Android's "App languages" (the system's App info) wins: it may have been
   // changed there while the app was closed, or while it was in the
   // background.
@@ -274,6 +275,10 @@ void Preferences::setLogLevel(const QString& level) {
 
 void Preferences::setAppLog(bool on) {
   setLogLevel(on ? log_level_on_ : QStringLiteral("off"));
+}
+
+void Preferences::setCaptureLogcat(bool on) {
+  if (store(capture_logcat_, on, "captureLogcat")) emit captureLogcatChanged();
 }
 
 void Preferences::setScriptLog(bool on) {

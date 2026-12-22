@@ -2,6 +2,8 @@
 
 #include "tagscope.h"
 
+#include <owl/external/qt/async/thread.h>
+
 #include <QMetaObject>
 #include <algorithm>
 #include <utility>
@@ -35,17 +37,18 @@ void TagScope::setPaths(const QStringList& paths) {
     publish(generation, {});
     return;
   }
-  pool_.start([this, db, paths, generation] {
-    Tags tags = db->tagsOf(paths);
-    // Back to the GUI thread; dropped there if this object is gone (the
-    // destructor waits for this function, not for the event posted).
-    QMetaObject::invokeMethod(
-        this,
-        [this, generation, tags = std::move(tags)] {
-          publish(generation, tags);
-        },
-        Qt::QueuedConnection);
-  });
+  owl::external::qt::async::start(
+      pool_, "tag scope", [this, db, paths, generation] {
+        Tags tags = db->tagsOf(paths);
+        // Back to the GUI thread; dropped there if this object is gone (the
+        // destructor waits for this function, not for the event posted).
+        QMetaObject::invokeMethod(
+            this,
+            [this, generation, tags = std::move(tags)] {
+              publish(generation, tags);
+            },
+            Qt::QueuedConnection);
+      });
 }
 
 void TagScope::publish(int generation, const Tags& tags) {

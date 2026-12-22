@@ -3,6 +3,7 @@
 #ifndef MEDIAINFO_H
 #define MEDIAINFO_H
 
+#include <owl/external/qt/async/thread.h>
 #include <qqmlregistration.h>
 
 #include <QHash>
@@ -14,6 +15,7 @@
 #include <QQuickWindow>
 #include <QString>
 #include <QUrl>
+#include <memory>
 
 #include "info.h"
 #include "inforows.h"
@@ -82,6 +84,10 @@ class MediaInfo : public owl::presentation::ui::Info {
   Decoding decoding_ = Decoding::kUnknown;
   QString frame_format_;             /**< The first frame's pixel format. */
   QHash<QString, QString> decoders_; /**< Android's hardware decoder by MIME. */
+#ifdef Q_OS_ANDROID
+  /** Lists the codecs, once; joined with this. */
+  std::unique_ptr<owl::async::thread<QThread>> warm_;
+#endif
 };
 
 }  // namespace owl::media::playback

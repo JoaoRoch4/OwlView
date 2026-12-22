@@ -5,7 +5,7 @@
 # owl::fileinfo and owl::serial came from the overlay port ports/owl):
 # owl::owl (log, async, HDelegate, HTalk), owl::fileinfo (what the one info
 # window reads), owl::serial (the app's files in MessagePack), owl::qt-core,
-# owl::qt-image and owl::qt-log (its Qt part, with this app's moc), owl::image,
+# owl::qt-image, owl::qt-log and owl::qt-async (its Qt part, with this app's moc), owl::image,
 # owl::texture and owl::gl. Everything else about the library is in owl-stl's
 # own CLAUDE.md. The libraries it links are the ones of the app's vcpkg
 # manifests.
@@ -13,8 +13,8 @@
 # To move the app to another commit of owl-stl, change these two lines. To try
 # a change of it before it is pushed:
 #   -DFETCHCONTENT_SOURCE_DIR_OWLSTL=$HOME/projects/owl-stl
-set(OWL_STL_COMMIT 5ad2e496110f0db0bf7a1ef3f7b7e54c28f78f14)
-set(OWL_STL_VERSION 0.22.0)
+set(OWL_STL_COMMIT 6378ffabf51d01a403476f1529cd65dce5b0918c)
+set(OWL_STL_VERSION 0.23.0)
 
 # In the OwlView FFmpeg, TagLib and Exiv2 are all a must (the user,
 # 2026-12-08: "no app owlview todas devem estar ligadas", "uma verificação e
@@ -171,7 +171,7 @@ function(owl_import_ownlibs)
         message(STATUS "owl-stl and vkl: ${dir} (their .a files, unchanged)")
     endif()
     include(${dir}/ownlibs.cmake)
-    foreach(lib IN ITEMS owl fileinfo serial qt-core qt-image qt-log image
+    foreach(lib IN ITEMS owl fileinfo serial qt-core qt-image qt-log qt-async image
             texture gl)
         add_library(owl::${lib} ALIAS ownlibs::${lib})
     endforeach()

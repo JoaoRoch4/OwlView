@@ -3,6 +3,7 @@
 #ifndef DOWNLOADMANAGER_H
 #define DOWNLOADMANAGER_H
 
+#include <owl/external/qt/async/thread.h>
 #include <qqmlregistration.h>
 
 #include <QAbstractListModel>
@@ -10,7 +11,6 @@
 #include <QHash>
 #include <QList>
 #include <QModelIndex>
-#include <QMutex>
 #include <QSet>
 #include <QSettings>
 #include <QString>
@@ -20,10 +20,13 @@
 #include <QWaitCondition>
 #include <array>
 #include <functional>
+#include <memory>
 #include <optional>
+#include <vector>
 
 #include "posttags.h"
 #include "statefile.h"
+#include "threadsafety.h"
 #include "thumbservice.h"
 
 namespace owl::jobs {
@@ -494,11 +497,11 @@ class DownloadManager : public QAbstractListModel {
   bool service_on_ = false;
 
   /** kMaxRunning of them, each taking the next job of the queue. */
-  QList<QThread*> threads_;
+  std::vector<std::unique_ptr<owl::async::thread<QThread>>> threads_;
   /**
    * Guards what follows, shared with the threads (mutable: destinationOf()).
    */
-  mutable QMutex mutex_;
+  mutable owl::core::Mutex mutex_{"the downloads"};
   QWaitCondition wake_;
   QList<Job> queue_;
   /** The runs in progress, those to cancel and those to pause, by run. */

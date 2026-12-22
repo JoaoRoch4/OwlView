@@ -14,9 +14,10 @@ Menu {
 
     // What kind of window it is: a menu (DrawMenu, the sort and view
     // menus), or a context menu's kind (DrawItemMenu, DrawVideoMenu).
-    property DrawWindows draw: DrawMenu {}
+    property DrawModal draw: DrawMenu {}
+    onVisibleChanged: control.draw.open = control.visible
 
-    // A context menu takes every touch while it shows (DrawWindows.modal):
+    // A menu takes every touch while it shows (DrawModal, as the dialogs):
     // one outside only closes it. The window behind isn't dimmed, so the
     // menu's shadow still reads against it.
     modal: control.draw.modal
@@ -28,6 +29,7 @@ Menu {
         implicitWidth: 200
         implicitHeight: control.Material.menuItemHeight
         draw: control.draw
+        still: control.opened
         backdrop: control.ApplicationWindow.contentItem
     }
 

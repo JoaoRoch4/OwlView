@@ -30,6 +30,16 @@ ColumnLayout {
         onFlipped: Preferences.appLog = !Preferences.appLog
     }
 
+    // Whether Android's own log of the app joins it.
+    SettingsToggle {
+        objectName: "logcatToggle"
+        Layout.fillWidth: true
+        label: qsTr("Capture Android's log")
+        subtitle: qsTr("What the system logs about the app (logcat) joins the log.")
+        on: Preferences.captureLogcat
+        onFlipped: Preferences.captureLogcat = !Preferences.captureLogcat
+    }
+
     // Whether the userscript's log (sent to the app's server) is received.
     SettingsToggle {
         objectName: "scriptLogToggle"

@@ -375,6 +375,14 @@ qt_add_executable(MediaPlayerApp
     src/android/screen/immersive.cpp
     src/core/logfile.h
     src/core/logfile.cpp
+    src/core/logexport.h
+    src/core/logexport.cpp
+    src/core/modalthread.h
+    src/core/modalthread.cpp
+    src/core/threadwatch.h
+    src/core/threadwatch.cpp
+    src/android/app/logcat.h
+    src/android/app/logcat.cpp
     src/core/applog/applog.h
     src/core/applog/applog.cpp
     src/core/applog/applogcalls.h
@@ -942,7 +950,7 @@ if(ANDROID)
     endforeach()
     set_property(TARGET MediaPlayerApp APPEND PROPERTY
         QT_ANDROID_EXTRA_LIBS ${app_ffmpeg_libs})
-    target_link_libraries(vreduce_core PUBLIC vreduce_plan mediandk)
+    target_link_libraries(vreduce_core PUBLIC vreduce_plan mediandk owl::owl)
     target_link_libraries(MediaPlayerApp PRIVATE vreduce_core)
     # FrameGrabber's frames past the hardware decoder, by this FFmpeg.
     target_sources(MediaPlayerApp PRIVATE src/media/thumbs/softframes.h src/media/thumbs/softframes.cpp)
@@ -977,6 +985,7 @@ target_link_libraries(MediaPlayerApp PRIVATE
     owl::serial
     owl::qt-core
     owl::qt-log
+    owl::qt-async
     CURL::libcurl
     WebP::webp
     unofficial::sqlite3::sqlite3

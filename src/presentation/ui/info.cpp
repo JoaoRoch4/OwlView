@@ -2,6 +2,8 @@
 
 #include "info.h"
 
+#include <owl/external/qt/async/thread.h>
+
 #include <QMetaObject>
 
 namespace owl::presentation::ui {
@@ -29,12 +31,14 @@ void Info::refresh() {
     busy_ = true;
     emit busyChanged();
   }
-  pool_.start([this, url = url_, generation] {
-    const QList<InfoSection> sections = gather(url);
-    QMetaObject::invokeMethod(
-        this, [this, generation, sections] { publish(generation, sections); },
-        Qt::QueuedConnection);
-  });
+  owl::external::qt::async::start(
+      pool_, "info page", [this, url = url_, generation] {
+        const QList<InfoSection> sections = gather(url);
+        QMetaObject::invokeMethod(
+            this,
+            [this, generation, sections] { publish(generation, sections); },
+            Qt::QueuedConnection);
+      });
 }
 
 void Info::publish(int generation, const QList<InfoSection>& sections) {

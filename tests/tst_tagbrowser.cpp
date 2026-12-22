@@ -222,7 +222,7 @@ class TestTagBrowser : public QObject {
     QCOMPARE(browser.total(), 9);
   }
 
-  // load(): off the GUI thread, from the database; the cache made then,
+  // load(): on the window's thread, from the database; the cache made then,
   // and read by the next opening.
   void loadReadsTheDatabaseThenTheCache() {
     QTemporaryDir dir;

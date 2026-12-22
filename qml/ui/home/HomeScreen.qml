@@ -492,7 +492,7 @@ Rectangle {
                     objectName: "searchFavorite"
                     visible: root.searching
                     enabled: saved.currentKeepable
-                    opacity: enabled ? 1 : 0.38
+                    opacity: saved.currentKeepable ? 1 : 0.38
                     source: "../icons/star.svg"
                     active: saved.currentFavorite
                     Accessible.name: saved.currentFavorite ? qsTr("Remove from favorites")

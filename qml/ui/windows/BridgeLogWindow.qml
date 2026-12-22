@@ -22,10 +22,7 @@ AppDialog {
     width: Math.min(520, (root.Overlay.overlay ? root.Overlay.overlay.width : 520) - 16)
     height: Math.min(760, (root.Overlay.overlay ? root.Overlay.overlay.height : 760) - 48)
 
-    background: GlassSurface {
-        draw: DrawLogWindow {}
-        backdrop: ApplicationWindow.contentItem
-    }
+    draw: DrawLogWindow {}
 
     onOpened: logView.toEnd()
 
@@ -34,6 +31,7 @@ AppDialog {
 
         // The category and those under it: the script's own lines too.
         categoryFilter: "owl.bridge"
+        active: root.visible
     }
 
     ColumnLayout {
