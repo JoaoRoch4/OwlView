@@ -7,7 +7,7 @@ Este arquivo e o `docs/file-index.md` precisam ser regenerados juntos.
 Leia primeiro o `docs/AGENTS-QUICKSTART.md`.
 
 ## .claude/
-Configurações do Claude Code e skills do projeto (android-kotlin-jni, brainstorming, build-optimization, cloud-builds, cloud-tests, pc-build).
+Configurações do Claude Code e skills do projeto (android-kotlin-jni, brainstorming, build-optimization, cloud-builds, cloud-tests, gradle, pc-build, typescript).
 
 - `.claude/settings.json`
 - `.claude/skills/android-kotlin-jni/SKILL.md`
@@ -22,7 +22,9 @@ Configurações do Claude Code e skills do projeto (android-kotlin-jni, brainsto
 - `.claude/skills/build-optimization/SKILL.md`
 - `.claude/skills/cloud-builds/SKILL.md`
 - `.claude/skills/cloud-tests/SKILL.md`
+- `.claude/skills/gradle/SKILL.md`
 - `.claude/skills/pc-build/SKILL.md`
+- `.claude/skills/typescript/SKILL.md`
 
 ## .codex/
 
