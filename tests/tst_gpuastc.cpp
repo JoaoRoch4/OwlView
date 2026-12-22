@@ -1,18 +1,23 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // The ASTC 4x4 encoder on the GPU (GpuAstc; the user, 2026-12-20: "usar as
 // threads da gpu com o opengl para o transcode"): Mesa's EGL with no
-// window, the shader from the resources, its blocks decoded back by
-// libktx's astcenc (KtxImg::transcode) and held to the source.
+// window, on owl::glesk's thread, the shader from the resources, its blocks
+// decoded back by libktx's astcenc (KtxImg::transcode) and held to the source.
+
+#include <owl/async/thread.h>
+#include <owl/glesk/glesk.h>
 
 #include <QImage>
 #include <QtTest>
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <span>
+#include <thread>
 #include <utility>
 #include <vector>
 
@@ -229,6 +234,52 @@ class TestGpuAstc : public QObject {
       QVERIFY2(texture->levels()[i].bytes == *alone,
                qPrintable(QStringLiteral("level %1").arg(i)));
     }
+  }
+
+  // The thumbnails' threads and the strips' ask at the same time: each gets
+  // its own blocks back.
+  void severalThreadsAtOnce() {
+    const std::array<QImage, 3> sources{gradient(150, 94), discs(128, 64),
+                                        gradient(33, 21)};
+    std::array<std::vector<std::byte>, 3> alone;
+    for (std::size_t i = 0; i < sources.size(); ++i) {
+      const auto texture = GpuAstc::shared().encode(sources[i]);
+      QVERIFY(texture.has_value());
+      alone[i] = texture->levels().front().bytes;
+    }
+    std::atomic<int> right = 0;
+    {
+      std::vector<owl::async::thread<std::jthread>> threads;
+      for (std::size_t i = 0; i < sources.size(); ++i) {
+        threads.push_back(owl::async::thread<std::jthread>::create(
+            "encode", [&right, &source = sources[i], &blocks = alone[i]] {
+              for (int turn = 0; turn < 10; ++turn) {
+                if (!GpuAstc::shared().ready()) continue;
+                const auto texture =
+                    GpuAstc::shared().encodePyramid(pixelsOf(source));
+                if (texture && texture->levels().front().bytes == blocks) {
+                  ++right;
+                }
+              }
+            }));
+      }
+    }  // joined
+    QCOMPARE(right.load(), 30);
+  }
+
+  // What is current on the caller's thread (Qt's render thread) stays so.
+  void theCallersContextStays() {
+    auto context = owl::glesk::Context::create();
+    QVERIFY(context.has_value());
+    const auto current = context->make_current();
+    QVERIFY(current.has_value());
+    glClearColor(0.25F, 0.5F, 0.75F, 1.0F);
+    QVERIFY(GpuAstc::shared().encode(gradient(16, 16)).has_value());
+    std::array<GLfloat, 4> color{};
+    glGetFloatv(GL_COLOR_CLEAR_VALUE, color.data());
+    QCOMPARE(color[0], 0.25F);
+    QCOMPARE(color[2], 0.75F);
+    QCOMPARE(glGetError(), GLenum{GL_NO_ERROR});
   }
 
   // Bytes that are not width x height pixels are refused, not read past.

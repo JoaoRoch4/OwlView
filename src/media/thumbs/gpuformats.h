@@ -27,16 +27,11 @@ owl::texture::Gpu gpu();
 void watch(QQuickWindow* window);
 /**
  * Loads the GL functions the vkl's vkg calls, through the current context
- * (once); whether they are there. The render thread, a context current.
+ * (once); whether they are there. The render thread, a context current. The
+ * ASTC encoder's thread loads its own (owl::glesk): owl::gl::init takes
+ * both.
  */
 bool gl();
-/**
- * Loads them through get, once for the whole app, under a lock: the vkg
- * keeps them in plain globals, and two threads load them, the render
- * thread (Qt's loader) and the ASTC encoder's (EGL's). One driver's
- * functions are the same for every context. A context current.
- */
-bool loadGl(owl::gl::GetProc get);
 }  // namespace owl::media::thumbs::gpuformats
 
 #endif  // GPUFORMATS_H

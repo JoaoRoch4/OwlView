@@ -1,5 +1,6 @@
 # The user's own libraries from source, compiled apart from the app: owl-stl
-# (all the app links of it) and the vkl's vkg (owl::gl). The user, 2026-12-22: "a STL e o VKL compilarem por conta própria
+# (all the app links of it) and the vkl's vkg (owl::gl) and glesk
+# (owl::glesk). The user, 2026-12-22: "a STL e o VKL compilarem por conta própria
 # e deixarem uma biblioteca .a". cmake/owl.cmake's owl_import_ownlibs()
 # configures and builds this in build/ownlibs/<the app's build dir>/, with the
 # app's toolchain and flags, then imports ownlibs.cmake, written here.
@@ -18,7 +19,7 @@ owl_add_source()
 
 set(libraries owl owl-fileinfo owl-serial owl-qt-core owl-qt-image owl-qt-log
     owl-qt-async
-    owl-image owl-texture vkg)
-export(TARGETS ${libraries} owl-gl
+    owl-image owl-texture vkg glesk)
+export(TARGETS ${libraries} owl-gl owl-glesk
     NAMESPACE ownlibs:: FILE ${CMAKE_BINARY_DIR}/ownlibs.cmake)
 add_custom_target(ownlibs DEPENDS ${libraries})

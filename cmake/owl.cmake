@@ -6,15 +6,15 @@
 # owl::owl (log, async, HDelegate, HTalk), owl::fileinfo (what the one info
 # window reads), owl::serial (the app's files in MessagePack), owl::qt-core,
 # owl::qt-image, owl::qt-log and owl::qt-async (its Qt part, with this app's moc), owl::image,
-# owl::texture and owl::gl. Everything else about the library is in owl-stl's
-# own CLAUDE.md. The libraries it links are the ones of the app's vcpkg
+# owl::texture, owl::gl and owl::glesk (a GLES context and thread, for the ASTC
+# encoder). Everything else about the library is in owl-stl's own CLAUDE.md. The libraries it links are the ones of the app's vcpkg
 # manifests.
 #
 # To move the app to another commit of owl-stl, change these two lines. To try
 # a change of it before it is pushed:
 #   -DFETCHCONTENT_SOURCE_DIR_OWLSTL=$HOME/projects/owl-stl
-set(OWL_STL_COMMIT 1a2be028b904187cef95b7932adc7b282abacfb6)
-set(OWL_STL_VERSION 0.25.0)
+set(OWL_STL_COMMIT 231ccc52a4c7d67eef1dbc32947417b1897d6317)
+set(OWL_STL_VERSION 0.26.0)
 
 # In the OwlView FFmpeg, TagLib and Exiv2 are all a must (the user,
 # 2026-12-08: "no app owlview todas devem estar ligadas", "uma verificação e
@@ -83,10 +83,6 @@ macro(owl_find_packages)
     find_package(libraw CONFIG REQUIRED)
     find_package(lunasvg CONFIG REQUIRED)
     find_package(Ktx CONFIG REQUIRED)
-    # libEGL, for the ASTC encoder's own context (GpuAstc): owl::gl links
-    # no GL library, and the encoder makes its context apart from Qt's. Here,
-    # where the app and the tests look too, not only cmake/ownlibs.
-    find_library(OWL_EGL_LIBRARY EGL REQUIRED)
 endmacro()
 
 # owl_import_ownlibs(): owl-stl's and the vkl's libraries, compiled by a
@@ -172,7 +168,7 @@ function(owl_import_ownlibs)
     endif()
     include(${dir}/ownlibs.cmake)
     foreach(lib IN ITEMS owl fileinfo serial qt-core qt-image qt-log qt-async image
-            texture gl)
+            texture gl glesk)
         add_library(owl::${lib} ALIAS ownlibs::${lib})
     endforeach()
 endfunction()
@@ -213,7 +209,7 @@ endfunction()
 # primeiro uso prático do VKG").
 function(owl_add_source)
     foreach(part IN ITEMS FILEINFO FFMPEG TAGLIB EXIV2 SERIAL QT IMAGE TEXTURE
-            VKL GL)
+            VKL GL GLESK)
         set(OWL_${part} ON CACHE BOOL "owl-stl, for the app" FORCE)
     endforeach()
     foreach(part IN ITEMS FILEINFO_TOOLS TERM VK VKC)
