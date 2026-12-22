@@ -83,6 +83,13 @@ constexpr qint64 kQtPictureLimitBytes = qint64{256} << 20;
 constexpr qint64 kPagesMaxBytes = static_cast<qint64>(1024) << 20;
 constexpr qint64 kPagesKeepBytes = static_cast<qint64>(768) << 20;
 constexpr int kChangedDelayMs = 200;
+/**
+ * The page table is written this far apart: while a library's facts come it
+ * changes all the time, and the whole file (600 KB) went to the flash every
+ * second, 90 MB in 3 minutes (the phone, 2026-12-22). It is a cache: what a
+ * killed app loses is read again from the sources.
+ */
+constexpr std::chrono::seconds kFactsWriteDelay{10};
 constexpr int kSweepDelayMs = 15000;
 
 /** thumbs/v3/facts.json (reflect-cpp), by key. */
@@ -215,6 +222,7 @@ ThumbService::ThumbService(QObject* parent)
   // body: in a lambda, the analyzer took QMutexLocker's null check on
   // &mutex_ for a captured this that may be null (clang-check, 2026-10-25).
   facts_file_.setSnapshot([this] { return snapshotFacts(); });
+  facts_file_.setWriteDelay(kFactsWriteDelay);
   changed_timer_.setSingleShot(true);
   changed_timer_.setInterval(kChangedDelayMs);
   connect(&changed_timer_, &QTimer::timeout, this, [this] {
@@ -895,11 +903,11 @@ void ThumbService::tell(const QUrl& source) {
 }
 
 owl::core::StateFile::Serializer ThumbService::snapshotFacts() {
-  // Under the lock only copies, which Qt shares (a reference count each);
-  // the picking and the strings come after, so the decoding thread waits no
-  // more on up to kMaxFacts sorts and conversions (2026-10-25,
-  // docs/otimizacoes-2026-10-25.md, item 5). Its next write then detaches
-  // the hash it writes to, once per snapshot.
+  // Here, on the GUI thread and under the lock, only copies, which Qt shares
+  // (a reference count each): neither it nor the decoding thread waits on up
+  // to kMaxFacts sorts and conversions (2026-10-25,
+  // docs/otimizacoes-2026-10-25.md, item 5). The next write to a hash then
+  // detaches it, once per snapshot.
   QHash<QString, Facts> facts;
   QHash<QString, QString> remote;
   QHash<QString, qint64> used;
@@ -909,31 +917,37 @@ owl::core::StateFile::Serializer ThumbService::snapshotFacts() {
     remote = remote_;
     used = used_;
   }
-  QList<QString> keys = used.keys();
-  for (auto it = facts.cbegin(); it != facts.cend(); ++it) {
-    if (!used.contains(it.key())) keys.append(it.key());
-  }
-  if (keys.size() > kMaxFacts) {
-    // The most recently wanted ones; their order doesn't matter (the file is
-    // by key), so no full sort.
-    std::nth_element(keys.begin(), keys.begin() + kMaxFacts, keys.end(),
-                     [&used](const QString& a, const QString& b) {
-                       return used.value(a) > used.value(b);
-                     });
-    keys.resize(kMaxFacts);
-  }
-  SavedFacts state;
-  for (const QString& key : std::as_const(keys)) {
-    const Facts fact = facts.value(key);
-    SavedFact saved{fact.aspect, fact.duration_ms, fact.no_picture,
-                    fact.tried,  used.value(key),  std::nullopt,
-                    fact.width,  fact.height,      fact.fps};
-    if (const auto image = remote.constFind(key); image != remote.cend()) {
-      saved.image = image->toStdString();
+  // The picking and the strings run inside the Serializer, on the writing
+  // thread: on the GUI thread they took 35 ms for 4757 facts, 134 at most, at
+  // every write (the phone, 2026-12-22).
+  return [facts = std::move(facts), remote = std::move(remote),
+          used = std::move(used)] {
+    QList<QString> keys = used.keys();
+    for (auto it = facts.cbegin(); it != facts.cend(); ++it) {
+      if (!used.contains(it.key())) keys.append(it.key());
     }
-    state.emplace(key.toStdString(), std::move(saved));
-  }
-  return owl::core::writeState(std::move(state));
+    if (keys.size() > kMaxFacts) {
+      // The most recently wanted ones; their order doesn't matter (the file is
+      // by key), so no full sort.
+      std::nth_element(keys.begin(), keys.begin() + kMaxFacts, keys.end(),
+                       [&used](const QString& a, const QString& b) {
+                         return used.value(a) > used.value(b);
+                       });
+      keys.resize(kMaxFacts);
+    }
+    SavedFacts state;
+    for (const QString& key : std::as_const(keys)) {
+      const Facts fact = facts.value(key);
+      SavedFact saved{fact.aspect, fact.duration_ms, fact.no_picture,
+                      fact.tried,  used.value(key),  std::nullopt,
+                      fact.width,  fact.height,      fact.fps};
+      if (const auto image = remote.constFind(key); image != remote.cend()) {
+        saved.image = image->toStdString();
+      }
+      state.emplace(key.toStdString(), std::move(saved));
+    }
+    return owl::core::writeState(std::move(state))();
+  };
 }
 
 void ThumbService::sweep() {

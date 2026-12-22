@@ -12,6 +12,7 @@
 #include <QFileInfo>
 #include <QGuiApplication>
 #include <QStandardPaths>
+#include <chrono>
 #include <cstddef>
 #include <span>
 #include <utility>
@@ -23,7 +24,7 @@ namespace owl::core {
 
 namespace {
 
-/** Changes this close together are written once. */
+/** Changes this close together are written once (setWriteDelay()). */
 constexpr int kWriteDelayMs = 1000;
 
 QString pathIn(QStandardPaths::StandardLocation location, const QString& name) {
@@ -83,6 +84,10 @@ bool StateFile::legacy() const {
 
 void StateFile::setSnapshot(std::function<Serializer()> snapshot) {
   snapshot_ = std::move(snapshot);
+}
+
+void StateFile::setWriteDelay(std::chrono::milliseconds delay) {
+  timer_.setInterval(delay);
 }
 
 void StateFile::markDirty() {

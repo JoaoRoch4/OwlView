@@ -12,6 +12,7 @@
 #include <QStandardPaths>
 #include <QTest>
 #include <bit>
+#include <chrono>
 #include <cstddef>
 #include <optional>
 #include <span>
@@ -156,6 +157,38 @@ class TestStateFile : public QObject {
              QFile::Permissions());
     QVERIFY(QFile::permissions(pathOf(QStringLiteral("x.bin"))) &
             QFile::ReadOwner);
+  }
+
+  // The thumbnails' facts change all the time while a library is read: their
+  // file waits longer than the usual second, and is written once.
+  void longWriteDelayGathersChanges() {
+    int snapshots = 0;
+    owl::core::StateFile file(QStringLiteral("x.json"));
+    file.setWriteDelay(std::chrono::minutes(1));
+    file.setSnapshot([&snapshots] {
+      ++snapshots;
+      return owl::core::writeState(Saved{"d", {snapshots}});
+    });
+    for (int i = 0; i < 3; ++i) file.markDirty();
+    QTest::qWait(1500);  // Past the usual second.
+    QCOMPARE(snapshots, 0);
+    QVERIFY(!QFile::exists(pathOf(QStringLiteral("x.bin"))));
+    file.flushAndWait();  // The app leaving the screen doesn't wait for it.
+    QCOMPARE(snapshots, 1);
+    QCOMPARE(fromBin(bytesOf(QStringLiteral("x.bin"))),
+             std::optional(Saved{"d", {1}}));
+  }
+
+  void shortWriteDelayWritesSoon() {
+    int snapshots = 0;
+    owl::core::StateFile file(QStringLiteral("x.json"));
+    file.setWriteDelay(std::chrono::milliseconds(10));
+    file.setSnapshot([&snapshots] {
+      ++snapshots;
+      return owl::core::writeState(Saved{"d", {}});
+    });
+    file.markDirty();
+    QTRY_COMPARE_WITH_TIMEOUT(snapshots, 1, 800);  // Under the usual second.
   }
 };
 
