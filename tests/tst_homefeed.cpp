@@ -758,7 +758,11 @@ class TestHomeFeed : public QObject {
     QSignalSpy changed(all, &QAbstractItemModel::dataChanged);
     emit thumbs.factsChanged({seen});
     QCOMPARE(changed.count(), 1);
-    QCOMPARE(owl::media::thumbs::thumbFactsCalls(), 1);  // Its row alone.
+    // Its row alone, here and in the drawer's device list (MediaLists): the
+    // short lists made again would ask for each of their 28 tiles.
+    QVERIFY2(owl::media::thumbs::thumbFactsCalls() < 28,
+             qPrintable(QStringLiteral("%1 tiles made again")
+                            .arg(owl::media::thumbs::thumbFactsCalls())));
   }
 
   // Back at the Home, the lists are made again and the folders walked; a
