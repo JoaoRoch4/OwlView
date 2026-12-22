@@ -4,6 +4,7 @@
 
 #include <QByteArray>
 #include <QObject>
+#include <QScopeGuard>
 #include <QSemaphore>
 #include <QSignalSpy>
 #include <QString>
@@ -84,8 +85,12 @@ class TestNotificationArt : public QObject {
       if (key == kA || key == kB) slow.acquire();
       return key.toUtf8();
     });
+    // A check that fails leaves here with both still held: ~NotificationArt
+    // would wait for them until the test's timeout.
+    const auto let_go = qScopeGuard([&slow] { slow.release(2); });
     QSignalSpy made(&art, &NotificationArt::made);
     art.bytes(url(kA), kA);
+    QTRY_COMPARE(begun.load(), 1);  // Skipped too, if b came before it began.
     art.bytes(url(kB), kB);
     QTRY_COMPARE(begun.load(), 2);
     art.bytes(url(kC), kC);
