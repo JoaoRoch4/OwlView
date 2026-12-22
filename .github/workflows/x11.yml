@@ -46,8 +46,9 @@ on:
       - '.github/x11/**'
       - 'qml/**'
       - 'src/**'
-      # The owl-stl package's overlay port (ports/owl), which the app links.
-      - 'ports/owl/**'
+      # owl-stl's commit and how it is compiled.
+      - 'cmake/owl.cmake'
+      - 'cmake/ownlibs/**'
 
 concurrency:
   group: x11-${{ github.ref }}

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Sets up OwlView to work on: the npm packages of the bridge's TypeScript
-(src/ts). The clangd database and the .qmlls.ini come from a build (the
+"""Sets up OwlView to work on: the repositories it builds with, cloned beside
+it, and the npm packages of the bridge's TypeScript (src/ts). The clangd database and the .qmlls.ini come from a build (the
 maestro), which needs the Android toolchain; the proot's own setup
 (packages, Python, the repositories) is setup-fedora.py.
 
@@ -13,7 +13,7 @@ setup.py por projeto", "Dai chama todos").
   python3 setup.py            set up what is missing
   python3 setup.py --list     each step, done or not; changes nothing
   python3 setup.py --dry-run  the commands it would run
-  python3 setup.py --only npm:src/ts
+  python3 setup.py --only repos,npm:src/ts
   python3 setup.py --only vcpkg-tools   the vcpkg ports' programs (opt-in)
 """
 from __future__ import annotations
@@ -83,6 +83,34 @@ def npm_ci(folder: Path) -> Step:
     return Step(name, about,
                 lambda: npm_pending(folder),
                 lambda: [Command(["npm", "ci", "--no-audit", "--no-fund"], folder)])
+
+
+REPOSITORIES: tuple[str, ...] = ("owl-stl", "Upper-Level-Vulkan", "maestro-build")
+"""What OwlView builds with, cloned beside it (the user, 2026-12-22: "no
+setup.py do owlview voce cria os outros repos"): the stl, whose checkout
+cmake/owl.cmake reads when it has the commit; the vkl under it; and the
+maestro, the build itself."""
+
+GITHUB = "https://github.com/JoaoRoch4"
+
+
+def repos_missing() -> list[str]:
+    """The repositories not beside this one yet. One already there is left as
+    it is, whatever its branch."""
+    return [name for name in REPOSITORIES if not (ROOT.parent / name).exists()]
+
+
+def repos_pending() -> str | None:
+    """Why there is still something to clone, or None."""
+    missing = repos_missing()
+    return f"{', '.join(missing)} not in {ROOT.parent}" if missing else None
+
+
+def repos_commands() -> list[Command]:
+    """A clone of each one missing. Upper-Level-Vulkan is private: git asks the
+    machine's credentials (gh auth setup-git)."""
+    return [Command(["git", "clone", f"{GITHUB}/{name}.git", str(ROOT.parent / name)], ROOT.parent)
+            for name in repos_missing()]
 
 
 TOOLS: tuple[str, ...] = (
@@ -206,6 +234,7 @@ def main(argv: Sequence[str] | None = None) -> int:
 
 
 STEPS: tuple[Step, ...] = (
+    Step("repos", f"{', '.join(REPOSITORIES)}, cloned beside this one", repos_pending, repos_commands),
     npm_ci(ROOT / "src" / "ts"),
     Step("vcpkg-tools", "the programs of the vcpkg ports (ktx, ffmpeg, cwebp...), in build/vcpkg-tools",
          tools_pending, tools_commands, opt_in=True),

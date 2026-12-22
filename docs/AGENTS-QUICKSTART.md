@@ -14,8 +14,8 @@ app OwlView, `com.rocha.owlview` (since 0.0.1; the classes too since
 0.0.11, `com.example.qtmediaplayer` before), repo `JoaoRoch4/OwlView`
 (`qtmobilemedia` until 2026-11-29). minSdk 36,
 NDK r30, LLVM 23 everywhere (phone and cloud, since 2026-12-05), OpenGL ES
-only (never Vulkan). Depends on the stl `owl` (`JoaoRoch4/owl-stl`, the vcpkg
-overlay port `ports/owl/`). Dark Material theme (`#121212`, no pure
+only (never Vulkan). Depends on the stl `owl` (`JoaoRoch4/owl-stl`, compiled
+from source into `.a` files by `cmake/owl.cmake`). Dark Material theme (`#121212`, no pure
 black, highlight `#9E9E9E`). UI strings in English, translated to pt_BR in
 `i18n/qtmediaplayer_pt_BR.ts`.
 
@@ -113,7 +113,7 @@ Build folders live in `build/`: `build/build-no-op` for the everyday preset
 | Userscript server | `src/connection/bridge/bridgeserver.*`, `src/connection/bridge/scriptbridge.*`, `src/ts/bridge.mts`, `docs/image-board-helper.md` |
 | Debug bridge | `src/connection/bridge/debugbridge.*`, `src/ts/debug.mts` |
 | The app's log | `src/core/applog/` (categories in `categories.h`) |
-| The stl (`owl::serial`, the log, file info…) | `ports/owl/` (`JoaoRoch4/owl-stl`, its own `CLAUDE.md`) |
+| The stl (`owl::serial`, the log, file info…) | `cmake/owl.cmake` (`JoaoRoch4/owl-stl`, its own `CLAUDE.md`) |
 | Class tree (roots, `Draw`, `DrawText`, lists…) | `docs/class-diagram.md` (also the Doxygen front page, `native maestro B -d`) |
 | Look of windows and texts | `src/presentation/style/draw*.h`, `src/presentation/style/textvalues.h`, `docs/design.md` |
 | Theme | `qml/config/Config.qml` |

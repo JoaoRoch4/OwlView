@@ -24,7 +24,7 @@ Then fix the part that varies. Deleting a cache answers none of them, makes the 
 | ThinLTO | `<build>/thinlto-cache` (`*-max`) | the modules' content | `-c`, size and age policy |
 | vcpkg binary cache | vcpkg's archives | the ABI hash of each port | nothing in the build |
 | vcpkg installed | `<build>/vcpkg_installed` | maestro's stamp against the dates of manifests, presets, `ports/`, `triplets/` | `-c`; refilled from the archives |
-| owl-stl and vkl `.a` | `build/ownlibs/<build dir>/`, `key.txt` | cache settings, compiler, Qt version, `ports/owl` REF, the ABI files of their libraries | another key starts it over; `-c` keeps it |
+| owl-stl and vkl `.a` | `build/ownlibs/<build dir>/`, `key.txt` | cache settings, compiler, Qt version, `OWL_STL_COMMIT`, the ABI files of their libraries | another key starts it over; `-c` keeps it |
 | Gradle build cache | `~/.gradle/caches/build-cache-1` | each task's inputs | Gradle's own cleanup |
 | yt-dlp, gallery-dl | `<build>/ytdlp`, `<build>/gallerydl` | commit (gallery-dl: plus pins and sources) | `-c` |
 | Actions caches | GitHub, per repository | the `key:` name **and** the `path:` list | 7 days unused, the 10 GB cap, `prune-caches.sh` |

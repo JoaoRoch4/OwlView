@@ -32,9 +32,8 @@ find_package(taglib CONFIG REQUIRED)
 find_package(exiv2 CONFIG REQUIRED)
 
 set(APP_SRC ${CMAKE_CURRENT_SOURCE_DIR}/../src)
-# The ::owl package (HDelegate, HTalk) and its owl::fileinfo, with
-# FFmpeg, TagLib and Exiv2 all on, from vcpkg as in the app (the overlay
-# port ../ports/owl; cmake/owl.cmake stops the configure if one is off).
+# owl-stl, with FFmpeg, TagLib and Exiv2 all on, compiled into .a files as in
+# the app (cmake/owl.cmake stops the configure if one is off).
 include(${CMAKE_CURRENT_SOURCE_DIR}/../cmake/owl.cmake)
 owl_add_owl()
 # Its folders, each an include directory as in the app (cmake/sourcedirs.cmake).
@@ -70,7 +69,8 @@ function(add_qt_test name)
     target_link_libraries(tst_${name} PRIVATE
         app_under_test
         Qt6::Core Qt6::Gui Qt6::Network Qt6::Qml Qt6::Quick Qt6::Test
-        reflectcpp::reflectcpp owl::owl owl::serial owl::qt-core)
+        reflectcpp::reflectcpp owl::owl owl::serial owl::qt-core
+        owl::qt-log)
     add_test(NAME ${name} COMMAND tst_${name})
     set_tests_properties(${name} PROPERTIES
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
@@ -585,7 +585,7 @@ target_include_directories(app_under_test PUBLIC ${OWL_SOURCE_DIRS}
 target_link_libraries(app_under_test PUBLIC
     Qt6::Core Qt6::Gui Qt6::Network Qt6::Qml Qt6::Quick reflectcpp::reflectcpp
     unofficial::sqlite3::sqlite3 TagLib::tag Exiv2::exiv2lib owl::owl
-    owl::serial owl::qt-core owl::texture owl::image owl::gl
+    owl::serial owl::qt-core owl::qt-log owl::texture owl::image owl::gl
     ${OWL_EGL_LIBRARY})
 
 # The screen tests (tst_ui_*, the user's rule of 2026-11-15: every addition is
@@ -744,7 +744,8 @@ target_include_directories(AppTypes PUBLIC ${OWL_SOURCE_DIRS}
 target_link_libraries(AppTypes PUBLIC
     Qt6::Core Qt6::Gui Qt6::Network Qt6::Qml Qt6::Quick Qt6::Test
     reflectcpp::reflectcpp unofficial::sqlite3::sqlite3 CURL::libcurl
-    TagLib::tag Exiv2::exiv2lib owl::owl owl::serial owl::qt-core)
+    TagLib::tag Exiv2::exiv2lib owl::owl owl::serial owl::qt-core
+        owl::qt-log)
 # The reader's files (FFmpeg, TagLib, Exiv2) and the OWL_* macros its
 # static_assert needs, only while AppTypes compiles: PRIVATE keeps them off
 # the screen tests' own sources, and the libraries still reach their link.

@@ -2,14 +2,13 @@
   "name": "owlview-tests",
   "dependencies": [
     {
-      "name": "owl",
-      "features": ["fileinfo", "serial"]
-    },
-    {
       "name": "curl",
       "default-features": false
     },
-    "reflectcpp",
+    {
+      "name": "reflectcpp",
+      "features": ["msgpack"]
+    },
     {
       "name": "sqlite3",
       "features": ["fts5"]

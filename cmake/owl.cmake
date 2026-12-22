@@ -1,43 +1,38 @@
-# owl_add_owl(): the owl package (JoaoRoch4/owl-stl, its home since
-# 2026-12-12: "o pacote também é aqui agora"), from vcpkg through the overlay
-# port ports/owl with its feature fileinfo (vcpkg.json, tests/vcpkg.json),
-# for the app (CMakeLists.txt) and the tests (tests/CMakeLists.txt): owl::owl
-# (the ::owl headers), owl::fileinfo (what the one info window reads) and,
-# with the feature serial, owl::serial (the app's files in MessagePack).
-# Everything else about the library is in owl-stl's own CLAUDE.md.
+# owl_add_owl(): the user's stl (JoaoRoch4/owl-stl) for the app (CMakeLists.txt)
+# and the tests (tests/CMakeLists.txt), compiled from its source into .a files
+# and imported, never through vcpkg (the user, 2026-12-22: "passa o owlview
+# pra stl 0.22.0 e por arquivo e nao por vcpkg"; until then owl::owl,
+# owl::fileinfo and owl::serial came from the overlay port ports/owl):
+# owl::owl (log, async, HDelegate, HTalk), owl::fileinfo (what the one info
+# window reads), owl::serial (the app's files in MessagePack), owl::qt-core,
+# owl::qt-image and owl::qt-log (its Qt part, with this app's moc), owl::image,
+# owl::texture and owl::gl. Everything else about the library is in owl-stl's
+# own CLAUDE.md. The libraries it links are the ones of the app's vcpkg
+# manifests.
 #
+# To move the app to another commit of owl-stl, change these two lines. To try
+# a change of it before it is pushed:
+#   -DFETCHCONTENT_SOURCE_DIR_OWLSTL=$HOME/projects/owl-stl
+set(OWL_STL_COMMIT 5ad2e496110f0db0bf7a1ef3f7b7e54c28f78f14)
+set(OWL_STL_VERSION 0.22.0)
+
 # In the OwlView FFmpeg, TagLib and Exiv2 are all a must (the user,
 # 2026-12-08: "no app owlview todas devem estar ligadas", "uma verificação e
 # aviso caso não estejam"): one switched off would make its fields vanish and
 # the file look like one without them, so the configure stops, saying which.
 # The C++ checks them again (static_assert on the OWL_* macros, and
 # owl::fileinfo::enabledLibraries() in a test).
-#
-# owl::qt-core (the user, 2026-12-14: "A owl-stl que ja existe", "Ja tem a
-# pasta external/qt"): owl's Qt part, which never comes through vcpkg (moc
-# must be this app's Qt), so cmake/ownlibs builds it from owl-stl's source, its
-# folder src/external/qt, at the very commit of ports/owl's REF: one commit
-# for both halves. To try an owl-stl change before it is pushed:
-#   -DFETCHCONTENT_SOURCE_DIR_OWLQT=$HOME/projects/owl-stl
 function(owl_add_owl)
     owl_find_packages()
     owl_import_ownlibs()
-    if(NOT TARGET owl::fileinfo)
-        message(FATAL_ERROR "vcpkg's owl came without owl::fileinfo: "
-            "ask for owl's feature fileinfo (vcpkg.json, tests/vcpkg.json)")
-    endif()
-    if(NOT TARGET owl::serial)
-        message(FATAL_ERROR "vcpkg's owl came without owl::serial: "
-            "ask for owl's feature serial (vcpkg.json, tests/vcpkg.json)")
-    endif()
-    # The package's macros are always 0 or 1, and travel with the target.
+    # Its macros are always 0 or 1, and travel with the target.
     get_target_property(owl_defs owl::fileinfo
         INTERFACE_COMPILE_DEFINITIONS)
     foreach(lib IN ITEMS FFMPEG TAGLIB EXIV2)
         if(NOT "OWL_${lib}=1" IN_LIST owl_defs)
             message(FATAL_ERROR "owl::fileinfo was built without "
                 "OWL_${lib}, but the OwlView reads every file with FFmpeg, "
-                "TagLib and Exiv2: see ports/owl/portfile.cmake")
+                "TagLib and Exiv2: see cmake/ownlibs/CMakeLists.txt")
         endif()
     endforeach()
     # HEIC, AVIF and CR3 are BMFF files, which Exiv2 reads only when built
@@ -62,11 +57,24 @@ function(owl_add_owl)
     endif()
 endfunction()
 
-# owl_find_packages(): owl from vcpkg and the libraries owl::image and
-# owl::texture link, which the .a files leave for the app's link to bring. A
-# macro: some of these packages leave variables their targets need.
+# owl_find_packages(): the libraries owl-stl's .a files link and leave for the
+# app's link to bring, under the names their export carries. A macro: some of
+# these packages leave variables their targets need.
 macro(owl_find_packages)
-    find_package(owl CONFIG REQUIRED)
+    # owl::fileinfo's FFmpeg, by pkg-config and only the three parts it reads
+    # with (owl-stl's src/fileinfo/CMakeLists.txt says why).
+    find_package(PkgConfig REQUIRED)
+    pkg_check_modules(owl_libav REQUIRED IMPORTED_TARGET GLOBAL
+        libavformat>=60.16 libavcodec>=60.31 libavutil>=58.29)
+    if(NOT TARGET TagLib::tag)
+        find_package(taglib CONFIG REQUIRED)
+    endif()
+    if(NOT TARGET Exiv2::exiv2lib)
+        find_package(exiv2 CONFIG REQUIRED)
+    endif()
+    if(NOT TARGET reflectcpp::reflectcpp)
+        find_package(reflectcpp CONFIG REQUIRED)
+    endif()
     find_package(JPEG REQUIRED)
     find_package(PNG REQUIRED)
     find_package(GIF REQUIRED)
@@ -92,8 +100,7 @@ endmacro()
 # in the libraries' link.
 function(owl_import_ownlibs)
     set(files ${CMAKE_CURRENT_FUNCTION_LIST_DIR}/owl.cmake
-        ${CMAKE_CURRENT_FUNCTION_LIST_DIR}/ownlibs/CMakeLists.txt
-        ${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../ports/owl/portfile.cmake)
+        ${CMAKE_CURRENT_FUNCTION_LIST_DIR}/ownlibs/CMakeLists.txt)
     set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${files})
     cmake_path(GET CMAKE_BINARY_DIR FILENAME name)
     cmake_path(GET CMAKE_BINARY_DIR PARENT_PATH beside)
@@ -119,11 +126,11 @@ function(owl_import_ownlibs)
     # vcpkg already installed the app's manifest: only its folder is read.
     string(APPEND settings "set(VCPKG_MANIFEST_MODE OFF CACHE BOOL \"\")\n")
 
-    # The key: those settings, the compiler and Qt behind them, the commit
-    # (ports/owl's REF, in files) and the libraries whose headers they read.
+    # The key: those settings, the compiler and Qt behind them, the commit (in
+    # this file) and the libraries whose headers they read.
     set(key "${settings}\n${CMAKE_CXX_COMPILER_ID} ${CMAKE_CXX_COMPILER_VERSION}\nQt ${Qt6_VERSION}\n")
     foreach(port IN ITEMS libjpeg-turbo libpng giflib libwebp libavif libraw
-            libjxl lunasvg ktx)
+            libjxl lunasvg ktx ffmpeg taglib exiv2 reflectcpp msgpack-c)
         list(APPEND files
             ${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/share/${port}/vcpkg_abi_info.txt)
     endforeach()
@@ -164,103 +171,50 @@ function(owl_import_ownlibs)
         message(STATUS "owl-stl and vkl: ${dir} (their .a files, unchanged)")
     endif()
     include(${dir}/ownlibs.cmake)
-    foreach(lib IN ITEMS qt-core qt-image image texture gl)
+    foreach(lib IN ITEMS owl fileinfo serial qt-core qt-image qt-log image
+            texture gl)
         add_library(owl::${lib} ALIAS ownlibs::${lib})
     endforeach()
 endfunction()
 
-# The three functions below run in cmake/ownlibs only.
-#
-# owl_add_owl_qt(): owl::qt-core from owl-stl's source (see above), at
-# find_package(owl)'s version, which it checks.
-function(owl_add_owl_qt)
-    # The REF, read from the port itself: nothing to keep in step by hand.
-    file(STRINGS ${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../ports/owl/portfile.cmake
-        owl_ref_line REGEX "^[ \t]*REF [0-9a-f]+")
-    string(REGEX MATCH "[0-9a-f]+$" owl_ref "${owl_ref_line}")
-    if(NOT owl_ref)
-        message(FATAL_ERROR "no REF in ports/owl/portfile.cmake")
-    endif()
-    include(FetchContent)
-    FetchContent_Declare(owlqt
-        GIT_REPOSITORY https://github.com/JoaoRoch4/owl-stl.git
-        GIT_TAG ${owl_ref}
-        SOURCE_SUBDIR src/external/qt)
-    FetchContent_MakeAvailable(owlqt)
-    # Two copies of owl's headers are on the include path now (vcpkg's and
-    # this one): they must be the same release, or the ODR breaks quietly.
-    # owl::qt-image (the image viewer, the user, 2026-12-15: "coloca ele na
-    # STL e só chama pelo código do app") comes from the same folder.
-    foreach(owl_qt_target IN ITEMS owl::qt-core owl::qt-image)
-        get_target_property(owl_qt_version ${owl_qt_target} OWL_VERSION)
-        if(NOT owl_qt_version VERSION_EQUAL owl_VERSION)
-            message(FATAL_ERROR "owl from vcpkg is ${owl_VERSION}, but "
-                "owl-stl's src/external/qt (${owl_qt_target}) is "
-                "${owl_qt_version}: ports/owl's REF and vcpkg.json must name "
-                "the same commit and version")
-        endif()
+# owl_add_source(): owl-stl's targets from its source, at OWL_STL_COMMIT; runs
+# in cmake/ownlibs only. owl::vk (Vulkan) and the shader compilers stay off:
+# the player draws with GLES on Android (the user, 2026-12-18: "esse vai ser o
+# primeiro uso prático do VKG").
+function(owl_add_source)
+    foreach(part IN ITEMS FILEINFO FFMPEG TAGLIB EXIV2 SERIAL QT IMAGE TEXTURE
+            VKL GL)
+        set(OWL_${part} ON CACHE BOOL "owl-stl, for the app" FORCE)
     endforeach()
-endfunction()
-
-# owl_add_owl_image(): owl::image, the pictures decoded by each format's own
-# library compiled with SIMD, no Qt (the user, 2026-12-15: "o código que
-# depende de lib png, lib jpeg, libxml, você deixa na STL", "não usa os
-# decodificadores do Qt, usa os externos com SIMD de compilação"). Like
-# owl::qt-core it comes from owl-stl's source (its folder src/image) at the
-# port's REF, and the libraries come from this app's vcpkg manifests, so the
-# triplet's flags and SIMD reach them. To try an owl-stl change first:
-#   -DFETCHCONTENT_SOURCE_DIR_OWLIMAGE=$HOME/projects/owl-stl
-function(owl_add_owl_image)
-    file(STRINGS ${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../ports/owl/portfile.cmake
-        owl_ref_line REGEX "^[ \t]*REF [0-9a-f]+")
-    string(REGEX MATCH "[0-9a-f]+$" owl_ref "${owl_ref_line}")
-    include(FetchContent)
-    FetchContent_Declare(owlimage
-        GIT_REPOSITORY https://github.com/JoaoRoch4/owl-stl.git
-        GIT_TAG ${owl_ref}
-        SOURCE_SUBDIR src/image)
-    FetchContent_MakeAvailable(owlimage)
-    get_target_property(owl_image_version owl::image OWL_VERSION)
-    if(NOT owl_image_version VERSION_EQUAL owl_VERSION)
-        message(FATAL_ERROR "owl from vcpkg is ${owl_VERSION}, but "
-            "owl-stl's src/image is ${owl_image_version}: ports/owl's REF "
-            "and vcpkg.json must name the same commit and version")
+    foreach(part IN ITEMS FILEINFO_TOOLS TERM VK VKC)
+        set(OWL_${part} OFF CACHE BOOL "owl-stl: not in the app" FORCE)
+    endforeach()
+    # The checkout beside this project, when it has the commit: no network.
+    set(repository https://github.com/JoaoRoch4/owl-stl.git)
+    cmake_path(SET beside NORMALIZE
+        "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../../owl-stl")
+    if(EXISTS ${beside}/.git)
+        find_package(Git REQUIRED)
+        execute_process(
+            COMMAND ${GIT_EXECUTABLE} -C ${beside} cat-file -e
+                ${OWL_STL_COMMIT}^{commit}
+            RESULT_VARIABLE absent OUTPUT_QUIET ERROR_QUIET)
+        if(absent EQUAL 0)
+            set(repository ${beside})
+        endif()
     endif()
-endfunction()
-
-# owl::gl (the vkl's vkg, OpenGL ES 3.2) and owl::texture (KTX2 thumbnails over
-# the libktx), from the same commit as the port's REF, like owl::image: the
-# libktx is the one in this app's manifest. owl::vk (Vulkan) and the shader
-# compilers stay off: the player draws with GLES on Android (the user,
-# 2026-12-18: "esse vai ser o primeiro uso prático do VKG").
-function(owl_add_owl_texture)
-    file(STRINGS ${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../ports/owl/portfile.cmake
-        owl_ref_line REGEX "^[ \t]*REF [0-9a-f]+")
-    string(REGEX MATCH "[0-9a-f]+$" owl_ref "${owl_ref_line}")
+    message(STATUS "owl-stl ${OWL_STL_VERSION} from ${repository}")
     include(FetchContent)
-    set(OWL_VK OFF CACHE BOOL "owl::vk (Vulkan): the app draws with GLES" FORCE)
-    set(OWL_GL ON CACHE BOOL "owl::gl: the vkl's vkg, for the thumbnails" FORCE)
-    set(OWL_VKC OFF CACHE BOOL "the vkl's shader compilers: not in the app" FORCE)
-    # EXCLUDE_FROM_ALL: only what the app links is built (the vkg), not the
-    # vkl's Vulkan library beside it
-    FetchContent_Declare(owlvkl
-        GIT_REPOSITORY https://github.com/JoaoRoch4/owl-stl.git
-        GIT_TAG ${owl_ref}
-        SOURCE_SUBDIR src/external/vkl
+    # EXCLUDE_FROM_ALL: only what the app links is built.
+    FetchContent_Declare(owlstl
+        GIT_REPOSITORY ${repository}
+        GIT_TAG ${OWL_STL_COMMIT}
         EXCLUDE_FROM_ALL)
-    FetchContent_Declare(owltexture
-        GIT_REPOSITORY https://github.com/JoaoRoch4/owl-stl.git
-        GIT_TAG ${owl_ref}
-        SOURCE_SUBDIR src/texture)
-    # owl::texture checks that owl::image and owl::gl are already there
-    FetchContent_MakeAvailable(owlvkl)
-    FetchContent_MakeAvailable(owltexture)
-    foreach(owl_target IN ITEMS owl::gl owl::texture)
-        get_target_property(owl_target_version ${owl_target} OWL_VERSION)
-        if(NOT owl_target_version VERSION_EQUAL owl_VERSION)
-            message(FATAL_ERROR "owl from vcpkg is ${owl_VERSION}, but "
-                "owl-stl's ${owl_target} is ${owl_target_version}: ports/owl's "
-                "REF and vcpkg.json must name the same commit and version")
-        endif()
-    endforeach()
+    FetchContent_MakeAvailable(owlstl)
+    get_target_property(version owl::qt-core OWL_VERSION)
+    if(NOT version VERSION_EQUAL OWL_STL_VERSION)
+        message(FATAL_ERROR "owl-stl is ${version}, but cmake/owl.cmake says "
+            "${OWL_STL_VERSION}: OWL_STL_COMMIT and OWL_STL_VERSION must name "
+            "the same release")
+    endif()
 endfunction()

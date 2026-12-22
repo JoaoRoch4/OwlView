@@ -34,7 +34,7 @@ maestro B -t               # versão Linux para o Termux:X11 (build/build-termux
 maestro help               # todas as opções; maestro usage: os comandos e exemplos
 ```
 
-Do container Fedora no Termux, ponha `native` na frente (`native maestro B`). Todas as pastas de build ficam em `build/` (`build/build-no-op` é a do preset `android` de todo dia). As bibliotecas do app vêm do vcpkg ([`vcpkg.json`](vcpkg.json)), inclusive a **owl**, a biblioteca C++ do autor ([JoaoRoch4/owl-stl](https://github.com/JoaoRoch4/owl-stl)), pelo port de overlay em `ports/owl/`.
+Do container Fedora no Termux, ponha `native` na frente (`native maestro B`). Todas as pastas de build ficam em `build/` (`build/build-no-op` é a do preset `android` de todo dia). As bibliotecas do app vêm do vcpkg ([`vcpkg.json`](vcpkg.json)). A **owl**, a biblioteca C++ do autor ([JoaoRoch4/owl-stl](https://github.com/JoaoRoch4/owl-stl)), é compilada do código em arquivos `.a` (`cmake/owl.cmake`).
 
 Detalhes (presets, vcpkg, FFmpeg próprio, chaves, blocos unity, PC e Android Studio): [wiki: Compilando](docs/wiki/Compilando.md).
 
@@ -49,7 +49,7 @@ Depois de criar o Codespace, aguarde o `postCreateCommand` terminar para ter os 
 
 ## Testes
 
-`tests/` é um projeto CMake próprio: um executável Qt Test por `tests/tst_<nome>.cpp`, inclusive testes **pela tela** (`tst_ui_<nome>.cpp`), que carregam o QML de verdade e tocam, seguram e arrastam como o usuário. Rodam na nuvem a cada push que mexe em `src/`, `tests/`, nos módulos QML ou em `ports/owl/` (workflow `Tests`); no celular, a partir de `tests/`: `cmake --preset termux && cmake --build --preset termux && ctest --preset termux`. O protocolo em TypeScript tem os seus testes em `src/ts` (`npm test`). Veja [wiki: Testes](docs/wiki/Testes.md).
+`tests/` é um projeto CMake próprio: um executável Qt Test por `tests/tst_<nome>.cpp`, inclusive testes **pela tela** (`tst_ui_<nome>.cpp`), que carregam o QML de verdade e tocam, seguram e arrastam como o usuário. Rodam na nuvem a cada push que mexe em `src/`, `tests/`, nos módulos QML ou no `cmake/owl.cmake` (workflow `Tests`); no celular, a partir de `tests/`: `cmake --preset termux && cmake --build --preset termux && ctest --preset termux`. O protocolo em TypeScript tem os seus testes em `src/ts` (`npm test`). Veja [wiki: Testes](docs/wiki/Testes.md).
 
 ## Estrutura
 
