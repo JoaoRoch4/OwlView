@@ -12,7 +12,7 @@ Pedidos do usuário de 2026-12-22: "tem que investigar se o ciclo de vida de thr
 - **Mutex:** `owl::core::Mutex mutex_{"nome"}` com `OWL_GUARDED_BY` (`docs/thread-safety.md`). **Atômico:** `owl::async::atomic<QThread, int>`. Também há `condition_variable`, `shared_mutex`, `timed_mutex`, `recursive_mutex`, `semaphore`, `promise`/`future`, `latch`, `barrier` e `once_flag` com o mesmo `<QThread>`.
 - **Chamada ao Android que pede resposta** (notificação, serviço, foco de áudio: o que mora no Kotlin): cada uma são várias idas e voltas ao processo do Android, e uma levou 1,8 s na tela (2026-12-22). Vai por um `owl::android::notify::LatestCall{"nome"}`, que só roda a última pedida; um serviço com progresso já o tem, no `ProgressNotification`.
 - **Um modal que lê ou grava:** um `owl::core::ModalThread` (`src/core/modalthread.h`). A thread nasce quando ele abre e morre quando ele fecha, sem a tela esperar. A tarefa não toca no modal: a resposta vai para o objeto do aplicativo com um `QPointer`.
-- **Trabalho na GPU fora do Qt Quick:** uma `owl::glesk::GpuThread` (o `GpuAstc` tem uma, a `vkl-astc`). O watchdog não a conta: quem avisa de um trabalho lento é o `gpu_timeout` dela, no log, como `gpu astc: hang`.
+- **Trabalho na GPU fora do Qt Quick:** uma `owl::glesk::GpuThread` (o `GpuAstc` tem uma, a `astc-owl`). Desde a stl 0.27.0 ela está no registro como as outras, com o job que está fazendo, e o watchdog avisa pelo `gpu_timeout` dela; o `gpu astc: hang` continua no log.
 - **Os itens da tela só vivem na thread principal.** O Qt Quick não deixa criar nem mudar um item em outra thread: o que sai dela é a leitura e a conta, nunca a janela.
 
 ## O watchdog

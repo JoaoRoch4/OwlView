@@ -165,7 +165,7 @@ O APK do `build-max/` (2026-10-20, com tudo até `5f7930b`) foi feito no celular
 
 ## Depois
 
-- [ ] **O sistema de threads do vkl no `owl::async`** (o usuário, 2026-12-22: "depois a gente vai ver como é que a gente vai unificar o sistema de thread do VKEV … é melhor padronizar tudo logo"): o `GpuThread`, o `Mutex` anotado e os nomes `vkl-…` do Upper-Level-Vulkan passariam a ser os da stl. A conversar antes: hoje a stl depende do vkl (`owl::vk`), não o contrário. O semáforo é o ponto principal (o usuário: "Semáforo, principalmente para o VKE, porque o Vulkan depende muito de semáforo"): o `owl::async::semaphore<T>` para threads existe desde a stl 0.24.0; o do Vulkan é da GPU (o binário liga uma submissão a outra e ao present, e o de linha do tempo a CPU também espera, como o `Ticket` do `GpuThread` já faz) e pede uma versão própria, no vkl.
+- [ ] **O semáforo do Vulkan** (o usuário, 2026-12-22: "Semáforo, principalmente para o VKE, porque o Vulkan depende muito de semáforo"): o `owl::async::semaphore<T>` para threads existe desde a stl 0.24.0; o do Vulkan é da GPU (o binário liga uma submissão a outra e ao present, e o de linha do tempo a CPU também espera, como o `Ticket` do `GpuThread` já faz) e pede uma versão própria, no vkl.
 
 - [ ] **As structs paralelas pelo `Reflector<QString>`** (do desenho da janela de tags, 2026-12-09): o `src/core/qtreflect.h` deixa o reflect-cpp ler e escrever `QString` direto, e o `TagEntry` já é um tipo só (a linha do banco, o `tags.json`, a janela). O `StoredSearch` do `savedsearches.cpp` e as outras structs de `std::string` feitas só para o arquivo podem virar os próprios tipos do app.
 
