@@ -74,22 +74,37 @@ jobs:
       - name: ffmpeg (the flash count)
         run: sudo apt-get update -q && sudo apt-get install -y -q ffmpeg bc
 
-      - name: Emulator, install, swipes
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: ${{ inputs.api_level }}
-          # Google APIs x86_64 images run arm64 apps (the APK's only ABI)
-          # through their translation layer.
-          target: google_apis
-          arch: x86_64
-          profile: pixel_6
-          disable-animations: false
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: bash .github/emulator/run.sh "$(ls apk/*.apk | head -n 1)" emulator-out
+      # The SDK the runner has (ANDROID_HOME), with no action of a third
+      # party: the image, an AVD, the emulator without a window.
+      - name: Emulator
+        env:
+          IMAGE: system-images;android-${{ inputs.api_level || '36' }};google_apis;x86_64
+        run: |
+          sdk="$ANDROID_HOME/cmdline-tools/latest/bin"
+          yes | "$sdk/sdkmanager" --licenses > /dev/null || true
+          "$sdk/sdkmanager" --install emulator platform-tools "$IMAGE" > /dev/null
+          echo no | "$sdk/avdmanager" create avd -n owl -k "$IMAGE" -d pixel_6 --force
+          "$ANDROID_HOME/emulator/emulator" -avd owl -no-window -gpu swiftshader_indirect \
+            -noaudio -no-boot-anim -no-snapshot -camera-back none > emulator.log 2>&1 &
+          adb wait-for-device
+          for _ in $(seq 1 120); do
+            [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break
+            sleep 5
+          done
+          adb shell getprop sys.boot_completed
+
+      # Google APIs x86_64 images run arm64 apps (the APK's only ABI)
+      # through their translation layer.
+      - name: Install and swipe
+        run: bash .github/emulator/run.sh "$(ls apk/*.apk | head -n 1)" emulator-out
 
       - name: Flash frames per swipe
         if: always()
         run: python3 .github/emulator/flashes.py emulator-out || true
+
+      - name: The emulator's own log
+        if: always()
+        run: mkdir -p emulator-out && cp emulator.log emulator-out/ || true
 
       - uses: actions/upload-artifact@v7
         if: always()
