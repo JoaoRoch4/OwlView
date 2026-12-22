@@ -87,15 +87,29 @@ jobs:
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
           yes | "$sdk/sdkmanager" --licenses > /dev/null || true
           "$sdk/sdkmanager" --install emulator platform-tools "$IMAGE" > /dev/null
+          # One folder for avdmanager and the emulator: the first run's
+          # emulator looked in ~/.android/avd and didn't find the AVD
+          # avdmanager had made ("Unknown AVD name [owl]").
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          echo "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
+          mkdir -p "$ANDROID_AVD_HOME"
           echo no | "$sdk/avdmanager" create avd -n owl -k "$IMAGE" -d pixel_6 --force
+          "$ANDROID_HOME/emulator/emulator" -list-avds | grep -qx owl \
+            || { echo "::error::no AVD named owl in $ANDROID_AVD_HOME"; ls -la "$ANDROID_AVD_HOME"; exit 1; }
           "$ANDROID_HOME/emulator/emulator" -avd owl -no-window -gpu swiftshader_indirect \
             -noaudio -no-boot-anim -no-snapshot -camera-back none > emulator.log 2>&1 &
-          adb wait-for-device
+          emulator=$!
+          # Bounded: a dead emulator held the first run's wait for an hour.
+          timeout 300 adb wait-for-device \
+            || { echo "::error::no device in 5 min"; tail -n 40 emulator.log; exit 1; }
           for _ in $(seq 1 120); do
             [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break
+            kill -0 "$emulator" 2>/dev/null \
+              || { echo "::error::the emulator ended"; tail -n 40 emulator.log; exit 1; }
             sleep 5
           done
-          adb shell getprop sys.boot_completed
+          [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] \
+            || { echo "::error::not booted in 10 min"; tail -n 40 emulator.log; exit 1; }
 
       # Google APIs x86_64 images run arm64 apps (the APK's only ABI)
       # through their translation layer.
