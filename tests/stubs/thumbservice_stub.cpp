@@ -61,6 +61,8 @@ ThumbResponse* ThumbService::respond(
   return nullptr;
 }
 void ThumbService::cancel(ThumbResponse* /*response*/) {}
+void ThumbService::setGallery(const QList<QUrl>& /*sources*/) {}
+void ThumbService::setPlaying(bool /*playing*/) {}
 ThumbService::QueueState ThumbService::queueState() const { return {}; }
 
 // Counted, and told as an empty factsChanged, so a test sees the call.
