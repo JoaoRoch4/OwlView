@@ -36,6 +36,7 @@ In the Downloads and Conversions tabs of the file drawer, the header is always s
 4. Hiding and coming back: `IdleHide`, `y: -height * (1 - shown)`.
 5. The content: `topMargin: <height> * shown`.
 6. Test it through the screen (project rule): the content starts under the layer, the first item sits below it, and it moves up when the layer hides. Example: `tst_ui_drawer::theListRunsUnderTheHeader`.
+- **What is covered isn't drawn** (the user, 2026-12-22: "investiga o redesenho do vídeo atrás da Home e faz otimizações"). In Qt Quick a change to any item has the whole window drawn again, even under an opaque one. The seek bar follows the player's position, which changes dozens of times a second: a song under Home cost 8 s of CPU every 4 s (150 ms after). What lies under Home gets `covered: home.visible` and goes (`VideoStage`, `PlayerControls`), and what follows the player stops while unseen (`PlaybackSeekControl.seen`). In sight, the bar moves a pixel at a time. The test is `tst_ui_seekbar`.
 
 ## Windows: a class tree down to `Draw`
 

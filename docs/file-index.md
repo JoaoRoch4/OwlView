@@ -1210,6 +1210,7 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/tst_ui_scriptbridge.cpp`
 - `tests/tst_ui_scrolltop.cpp`
 - `tests/tst_ui_searchbox.cpp`
+- `tests/tst_ui_seekbar.cpp`
 - `tests/tst_ui_statusnotice.cpp`
 - `tests/tst_ui_tabwindow.cpp`
 - `tests/tst_ui_tagscansettings.cpp`

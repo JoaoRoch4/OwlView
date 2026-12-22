@@ -36,6 +36,7 @@ Nas abas Downloads e Conversões da gaveta de arquivos, o cabeçalho fica sempre
 4. Saída e volta: `IdleHide`, `y: -height * (1 - shown)`.
 5. O conteúdo: `topMargin: <altura> * shown`.
 6. Teste pela tela (regra do projeto): o conteúdo começa sob a camada, o primeiro item fica abaixo dela, e ele sobe quando ela some. Exemplo: `tst_ui_drawer::theListRunsUnderTheHeader`.
+- **O que está coberto não desenha** (o usuário, 2026-12-22: "investiga o redesenho do vídeo atrás da Home e faz otimizações"). No Qt Quick, mudar qualquer item redesenha a janela inteira, mesmo que ele esteja debaixo de outro opaco. A barra de progresso segue a posição do player, que muda dezenas de vezes por segundo: uma música sob a Home custava 8 s de CPU a cada 4 s (150 ms depois). Quem fica sob a Home recebe `covered: home.visible` e some (`VideoStage`, `PlayerControls`), e o que segue o player para quando não é visto (`PlaybackSeekControl.seen`). À vista, a barra anda de pixel em pixel. O teste é o `tst_ui_seekbar`.
 
 ## Janelas: uma árvore de classes até `Draw`
 

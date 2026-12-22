@@ -1,0 +1,157 @@
+// SPDX-License-Identifier: BSD-3-Clause
+
+#include <QByteArray>
+#include <QDataStream>
+#include <QFile>
+#include <QObject>
+#include <QQuickItem>
+#include <QQuickView>
+#include <QStandardPaths>
+#include <QString>
+#include <QTemporaryDir>
+#include <QTest>
+#include <QUrl>
+#include <QVariant>
+
+#include "preferences.h"
+#include "uiharness.h"
+
+// No raw string literals in this file: moc 6.12 then finds no Q_OBJECT
+// class (the link fails on its vtable).
+
+namespace {
+
+// The seek bar over a sound that plays, as PlayerControls lays it. The whole
+// can go out of sight, as the controls do under Home.
+const QByteArray kScene =
+    "import QtQuick\n"
+    "import QtMultimedia\n"
+    "import MediaControls\n"
+    "Item {\n"
+    "    id: scene\n"
+    "    width: 360\n"
+    "    height: 802\n"
+    "    property alias source: player.source\n"
+    "    property alias position: player.position\n"
+    "    property bool covered: false\n"
+    "    MediaPlayer {\n"
+    "        id: player\n"
+    "        onMediaStatusChanged: {\n"
+    "            if (mediaStatus === MediaPlayer.LoadedMedia)\n"
+    "                play()\n"
+    "        }\n"
+    "    }\n"
+    "    Item {\n"
+    "        anchors.fill: parent\n"
+    "        visible: !scene.covered\n"
+    "        PlaybackSeekControl {\n"
+    "            objectName: \"seekBar\"\n"
+    "            width: parent.width\n"
+    "            compact: true\n"
+    "            mediaPlayer: player\n"
+    "        }\n"
+    "    }\n"
+    "}\n";
+
+// Ten minutes of silence (8 kHz, 8 bit): a song's bar, whose slider moves a
+// pixel in some seconds.
+constexpr quint32 kSeconds = 600;
+constexpr quint32 kRate = 8000;
+
+bool writeSilence(const QString& path) {
+  QFile file(path);
+  if (!file.open(QIODevice::WriteOnly)) return false;
+  const quint32 bytes = kSeconds * kRate;
+  QDataStream out(&file);
+  out.setByteOrder(QDataStream::LittleEndian);
+  out.writeRawData("RIFF", 4);
+  out << quint32{36 + bytes};
+  out.writeRawData("WAVEfmt ", 8);
+  out << quint32{16} << quint16{1} << quint16{1} << kRate << kRate << quint16{1}
+      << quint16{8};
+  out.writeRawData("data", 4);
+  out << bytes;
+  return file.write(QByteArray(bytes, char(-128))) == qint64{bytes};
+}
+
+struct Scene {
+  owl::core::Preferences prefs{nullptr};
+  UiHarness ui;
+  QTemporaryDir folder;
+  QQuickItem* root = nullptr;
+  int frames = 0;
+
+  // The sound playing, its first second gone.
+  bool open() {
+    const QString path = folder.filePath(QStringLiteral("silence.wav"));
+    if (!writeSilence(path)) return false;
+    root = ui.loadInline(
+        kScene, {{QStringLiteral("source"), QUrl::fromLocalFile(path)}});
+    if (!root) return false;
+    QObject::connect(&ui.view(), &QQuickWindow::afterRendering, &ui.view(),
+                     [this] { ++frames; });
+    return QTest::qWaitFor([this] { return position() > 1000; }, 10000);
+  }
+  qlonglong position() const { return root->property("position").toLongLong(); }
+  double shown() const {
+    return ui.find(QStringLiteral("seekBar"))
+        ->property("shownPosition")
+        .toDouble();
+  }
+  // The frames drawn in ms, while the sound goes on.
+  int framesIn(int ms) {
+    const int before = frames;
+    QTest::qWait(ms);
+    return frames - before;
+  }
+};
+
+}  // namespace
+
+// The seek bar of a sound that plays: what it costs (the user, 2026-12-22:
+// "investiga o redesenho do vídeo atrás da Home e faz otimizações"). Each
+// change of the player's position had the window drawn again, dozens a
+// second, under Home too.
+class TestUiSeekBar : public QObject {
+  Q_OBJECT
+
+ private slots:
+  void initTestCase() { QStandardPaths::setTestModeEnabled(true); }
+
+  void unseenItDrawsNothing() {
+    Scene scene;
+    QVERIFY(scene.open());
+    scene.root->setProperty("covered", true);
+    QTest::qWait(300);
+    const qlonglong from = scene.position();
+    const double held = scene.shown();
+    QCOMPARE(scene.framesIn(1500), 0);
+    QVERIFY(scene.position() > from);
+    QCOMPARE(scene.shown(), held);
+  }
+
+  // Back in sight, it is where the sound is, not where it was left.
+  void seenAgainItCatchesUp() {
+    Scene scene;
+    QVERIFY(scene.open());
+    scene.root->setProperty("covered", true);
+    const double held = scene.shown();
+    QTest::qWait(1500);
+    scene.root->setProperty("covered", false);
+    QVERIFY(scene.shown() >= held + 1000);
+    QTRY_VERIFY(scene.shown() > held + 2000);
+  }
+
+  // In sight, a frame when the clock or the slider's pixel changes: three
+  // seconds of a song are some four, not a hundred.
+  void aSongRedrawsOnlyWhatChanges() {
+    Scene scene;
+    QVERIFY(scene.open());
+    QTest::qWait(500);
+    const int drawn = scene.framesIn(3000);
+    QVERIFY2(drawn >= 2 && drawn <= 12, qPrintable(QString::number(drawn)));
+  }
+};
+
+QTEST_MAIN(TestUiSeekBar)
+#include "tst_ui_seekbar.moc"
