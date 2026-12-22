@@ -150,6 +150,12 @@ if(Python3_Interpreter_FOUND)
         COMMAND ${Python3_EXECUTABLE}
             ${CMAKE_CURRENT_SOURCE_DIR}/tst_unity_blocks.py
             ${CMAKE_CURRENT_SOURCE_DIR}/../cmake/unity_blocks.py)
+    # The app's entries in Android: the manifest's aliases, their names, the
+    # places PlayerActivity.kt knows.
+    add_test(NAME android_entries
+        COMMAND ${Python3_EXECUTABLE}
+            ${CMAKE_CURRENT_SOURCE_DIR}/tst_android_entries.py
+            ${CMAKE_CURRENT_SOURCE_DIR}/../android)
 endif()
 if(Python3_Interpreter_FOUND AND Git_FOUND)
     add_test(NAME gallerydl_zipapp

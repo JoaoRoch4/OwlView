@@ -140,6 +140,8 @@ Projeto Gradle (Kotlin DSL, `build.gradle.kts`), fontes Kotlin (activity, servi√
 - `android/res/drawable-xxxhdpi/ic_launcher_foreground.png`
 - `android/res/drawable-xxxhdpi/ic_launcher_monochrome.png`
 - `android/res/mipmap-anydpi/ic_launcher.xml`
+- `android/res/values-pt-rBR/activities.xml`
+- `android/res/values/activities.xml`
 - `android/res/values/ic_launcher_background.xml`
 - `android/res/xml/locales_config.xml`
 - `android/res/xml/shortcuts.xml`
@@ -1232,6 +1234,7 @@ Projeto CMake separado: um Qt Test por tst_<name>.cpp; os tst_ui_* testam a tela
 - `tests/tst_videocover.cpp`
 - `tests/tst_viewmodes.cpp`
 - `tests/tst_viewtops.cpp`
+- `tests/tst_android_entries.py`
 - `tests/tst_unity_blocks.py`
 - `tests/tst_ytdlp_zipapp.py`
 - `tests/tst_ytdlpattempts.cpp`

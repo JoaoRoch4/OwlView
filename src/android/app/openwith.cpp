@@ -220,6 +220,20 @@ void onSettingsAsked(JNIEnv* /*env*/, jclass) {
       Qt::QueuedConnection);
 }
 
+/**
+ * Java's PlayerActivity.placeAsked(String): the gallery's, the music's or the
+ * files' entry opened while the app runs, on Android's main thread.
+ */
+void onPlaceAsked(JNIEnv* env, jclass, jstring place) {
+  const QString name = textOf(env, place);
+  QMetaObject::invokeMethod(
+      qApp,
+      [name] {
+        if (instance) emit instance->placeAsked(name);
+      },
+      Qt::QueuedConnection);
+}
+
 #endif
 
 }  // namespace
@@ -237,6 +251,8 @@ OpenWith::OpenWith(QObject* parent) : QObject(parent) {
     auto* const fetch = std::bit_cast<void*>(&onFetch);
     // JNI's void*.
     auto* const settings = std::bit_cast<void*>(&onSettingsAsked);
+    // JNI's void*.
+    auto* const place = std::bit_cast<void*>(&onPlaceAsked);
     return env.registerNativeMethods(
         kActivity,
         {{"opened", "(Ljava/lang/String;Ljava/lang/String;Z)V", opened},
@@ -245,7 +261,8 @@ OpenWith::OpenWith(QObject* parent) : QObject(parent) {
           "(Ljava/lang/String;ZLjava/lang/String;Ljava/lang/String;Ljava/"
           "lang/String;)V",
           fetch},
-         {"settingsAsked", "()V", settings}});
+         {"settingsAsked", "()V", settings},
+         {"placeAsked", "(Ljava/lang/String;)V", place}});
   }();
   Q_UNUSED(registered)
 #endif
@@ -408,6 +425,19 @@ bool OpenWith::startSettings() {
              QLatin1String("android.intent.action.APPLICATION_PREFERENCES");
 #else
   return false;
+#endif
+}
+
+QString OpenWith::startPlace() {
+#ifdef Q_OS_ANDROID
+  const QJniObject intent = startIntent();
+  if (!intent.isValid()) return QString();
+  return QJniObject::callStaticObjectMethod(
+             kActivity, "placeOf",
+             "(Landroid/content/Intent;)Ljava/lang/String;", intent.object())
+      .toString();
+#else
+  return QString();
 #endif
 }
 

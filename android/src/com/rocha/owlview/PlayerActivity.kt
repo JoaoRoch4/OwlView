@@ -17,7 +17,9 @@ import org.qtproject.qt.android.bindings.QtActivity
 // Qt's activity, plus "Open with" and the share sheet while the app runs:
 // the manifest's ACTION_VIEW filters (videos, audio, pictures, stream links)
 // and its two ACTION_SEND aliases (ShareDownload, SharePlay) bring the one
-// activity back (launchMode singleTask) and hand the new intent here, which
+// activity back (launchMode singleTask), as do ViewPicture, PlayMusic, Gallery
+// and Files (a picture, a song, or a place of the app: placeOf), and hand the
+// new intent here, which
 // passes it to src/openwith.cpp. A cold start reads getIntent() there.
 // What src/openwith.cpp calls are the companion's @JvmStatic functions and
 // EXTRA_MODE (const: a static field of PlayerActivity), and the natives it
@@ -64,6 +66,16 @@ class PlayerActivity : QtActivity() {
         fun isShareDownload(intent: Intent): Boolean =
             intent.component?.className?.endsWith(".ShareDownload") == true
 
+        // The place an entry opened with no file leads to (the manifest's
+        // Gallery, PlayMusic and Files): "gallery", "music" or "files";
+        // empty for any other intent.
+        @JvmStatic
+        fun placeOf(intent: Intent): String {
+            if (intent.action != Intent.ACTION_MAIN) return ""
+            val entry = intent.component?.className?.substringAfterLast('.')
+            return PLACES.firstOrNull { it.entry == entry }?.place ?: ""
+        }
+
         // After "Download video": a word of what started, and the app it
         // came from back on screen; the download goes on in the background.
         @JvmStatic
@@ -86,7 +98,22 @@ class PlayerActivity : QtActivity() {
 
         @JvmStatic
         private external fun settingsAsked()
+
+        @JvmStatic
+        private external fun placeAsked(place: String)
+
+        // The entries that lead to a place, as the icon's menu lists them,
+        // the last first (each is pushed to its top).
+        private val PLACES = listOf(
+            Entry("Files", "files", R.string.activity_files),
+            Entry("PlayMusic", "music", R.string.activity_play_music),
+            Entry("Gallery", "gallery", R.string.activity_gallery),
+        )
     }
+
+    // entry: the manifest's alias; place: what placeOf and UiMain.qml's
+    // showPlace call it.
+    private class Entry(val entry: String, val place: String, val label: Int)
 
     // Qt's accessibility bridge kept on only with --a11y among the devArgs
     // extra (am start ... --es devArgs "--a11y"), in the debug app as in the
@@ -128,7 +155,10 @@ class PlayerActivity : QtActivity() {
         }
         super.onCreate(savedInstanceState)
         // Off the main thread: two calls to the system while the app opens.
-        thread(name = "share-targets") { publishShareTargets() }
+        thread(name = "share-targets") {
+            publishShareTargets()
+            publishEntries()
+        }
         // The permissions (AppAccess.kt): the gallery's, then the rest.
         AppAccess.askAtStart(this)
     }
@@ -176,6 +206,28 @@ class PlayerActivity : QtActivity() {
         }
     }
 
+    // The gallery, the music and the files in the menu of the app's icon. Not
+    // in res/xml/shortcuts.xml: an intent there names its package, and the
+    // debug apps have others.
+    private fun publishEntries() {
+        val icon = IconCompat.createWithResource(this, applicationInfo.icon)
+        val classes = PlayerActivity::class.java.name.substringBeforeLast('.')
+        try {
+            for (place in PLACES) {
+                ShortcutManagerCompat.pushDynamicShortcut(
+                    this,
+                    ShortcutInfoCompat.Builder(this, "place-${place.place}")
+                        .setShortLabel(getString(place.label))
+                        .setIcon(icon)
+                        .setIntent(Intent(Intent.ACTION_MAIN).setClassName(this, "$classes.${place.entry}"))
+                        .build(),
+                )
+            }
+        } catch (_: RuntimeException) {
+            // As above: the entries still answer Android's own intents.
+        }
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
@@ -201,6 +253,7 @@ class PlayerActivity : QtActivity() {
                 intent.action == Intent.ACTION_SEND -> shared(sharedText(intent), isShareDownload(intent))
                 // The system's App info.
                 intent.action == Intent.ACTION_APPLICATION_PREFERENCES -> settingsAsked()
+                placeOf(intent).isNotEmpty() -> placeAsked(placeOf(intent))
             }
         } catch (_: UnsatisfiedLinkError) {
             // Not registered yet (the QML hasn't loaded): the start intent's

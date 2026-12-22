@@ -65,6 +65,11 @@ class OpenWith : public QObject {
    */
   Q_INVOKABLE static bool startSettings();
   /**
+   * The place the app was started at, from an entry of its own in the
+   * manifest: "gallery", "music" or "files"; empty for any other start.
+   */
+  Q_INVOKABLE static QString startPlace();
+  /**
    * The title startUrl() came with (Intent.EXTRA_TITLE); empty without one.
    * The Image Board Helper sends `rule34 <post>`.
    */
@@ -106,6 +111,8 @@ class OpenWith : public QObject {
                          const QString& postId);
   /** The system's App info asked for the app's settings while it runs. */
   void settingsAsked();
+  /** One of those entries opened while the app runs (startPlace's names). */
+  void placeAsked(const QString& place);
 };
 
 }  // namespace owl::android::app

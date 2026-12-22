@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- values/activities.xml in Portuguese. -->
+<resources>
+    <string name="activity_view_picture">Ver imagem</string>
+    <string name="activity_play_music">Ouvir música</string>
+    <string name="activity_gallery">Galeria</string>
+    <string name="activity_files">Gerenciar arquivos</string>
+</resources>

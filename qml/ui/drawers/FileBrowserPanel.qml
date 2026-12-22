@@ -99,6 +99,25 @@ MediaDrawer {
         return browser.shownFiles()
     }
 
+    // The files tab at the place of that name ("Movies"); whether there is one.
+    function openPlaceNamed(name: string): bool {
+        root.tabs.current = "files"
+        for (let i = 0; i < browser.places.length; ++i) {
+            if (browser.places[i].name === name) {
+                browser.openPlace(i)
+                return true
+            }
+        }
+        return false
+    }
+
+    // Android's "Play music" entry: the Music folder, or the storage without
+    // one.
+    function openMusic() {
+        if (!root.openPlaceNamed("Music"))
+            root.openStorage()
+    }
+
     // The home screen's "Browse storage": the files tab at the storage.
     function openStorage() {
         root.tabs.current = "files"
@@ -136,13 +155,7 @@ MediaDrawer {
 
     // The playlist's "Add folder": the files tab on Movies, and how to go on.
     function pickFolderFor(playlist: string) {
-        root.tabs.current = "files"
-        for (let i = 0; i < browser.places.length; ++i) {
-            if (browser.places[i].name === "Movies") {
-                browser.openPlace(i)
-                break
-            }
-        }
+        root.openPlaceNamed("Movies")
         toast.show(qsTr("Tap + on a folder to add it to “%1”").arg(playlist))
     }
 

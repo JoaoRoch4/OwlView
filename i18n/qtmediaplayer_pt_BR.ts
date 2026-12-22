@@ -432,7 +432,7 @@
 <context>
     <name>FileBrowserPanel</name>
     <message>
-        <location filename="../qml/ui/drawers/FileBrowserPanel.qml" line="+132"/>
+        <location filename="../qml/ui/drawers/FileBrowserPanel.qml" line="+151"/>
         <source>1 file from %1 added to “%2”</source>
         <translation>1 arquivo de %1 adicionado a “%2”</translation>
     </message>
@@ -442,7 +442,7 @@
         <translation>%1 arquivos de %2 adicionados a “%3”</translation>
     </message>
     <message>
-        <location line="+13"/>
+        <location line="+7"/>
         <source>Tap + on a folder to add it to “%1”</source>
         <translation>Toque no + de uma pasta para adicioná-la a “%1”</translation>
     </message>
@@ -2468,7 +2468,7 @@
         <translation>Reduzindo para 1080p — veja em Conversões</translation>
     </message>
     <message>
-        <location line="+69"/>
+        <location line="+90"/>
         <source>Downloading %1 to convert it to 1080p</source>
         <translation>Baixando %1 para convertê-lo para 1080p</translation>
     </message>
@@ -2560,17 +2560,17 @@
 <context>
     <name>owl::connection::bridge::BridgeServer</name>
     <message>
-        <location filename="../src/connection/bridge/bridgeserver.cpp" line="+473"/>
+        <location filename="../src/connection/bridge/bridgeserver.cpp" line="+504"/>
         <source>Debug bridge</source>
         <translation>Ponte de debug</translation>
     </message>
     <message>
-        <location line="-341"/>
+        <location line="-367"/>
         <source>Waiting for the script</source>
         <translation>Esperando o script</translation>
     </message>
     <message>
-        <location line="+83"/>
+        <location line="+88"/>
         <source>The server&apos;s protocol didn&apos;t load (%1).</source>
         <translation>O protocolo do servidor não carregou (%1).</translation>
     </message>
@@ -2580,7 +2580,7 @@
         <translation>A porta %1 está ocupada (%2).</translation>
     </message>
     <message>
-        <location line="+194"/>
+        <location line="+215"/>
         <source>Status checked</source>
         <translation>Status consultado</translation>
     </message>
