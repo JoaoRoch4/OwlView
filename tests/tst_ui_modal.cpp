@@ -176,6 +176,19 @@ class TestUiModal : public QObject {
     QCOMPARE(scene.moved(), again);
   }
 
+  // Android's Back is for the modal, whatever had the focus: Escape here, the
+  // key Qt's popups take off Android, by the same path.
+  void backClosesTheModal() {
+    for (const char* what : {"menu", "dialog", "tags", "error"}) {
+      Scene scene;
+      QVERIFY(scene.open());
+      scene.ui.find(QStringLiteral("field"))->forceActiveFocus();
+      QVERIFY(scene.show(QString::fromLatin1(what)));
+      QTest::keyClick(&scene.ui.view(), Qt::Key_Escape);
+      QVERIFY2(QTest::qWaitFor([&] { return !scene.modal(); }), what);
+    }
+  }
+
   // The field that had the focus has it again after the modal.
   void theFocusComesBack() {
     Scene scene;
