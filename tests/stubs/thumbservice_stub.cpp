@@ -47,9 +47,7 @@ ThumbService::Facts ThumbService::facts(const QUrl& source) const {
   return thumbFacts().value(source.toString());
 }
 
-QByteArray ThumbService::pictureBytes(const QUrl& /*source*/) const {
-  return {};
-}
+QByteArray ThumbService::pictureBytes(const QUrl& /*source*/) { return {}; }
 
 void ThumbService::want(const QList<QUrl>& /*sources*/) {}
 void ThumbService::setRemoteImage(const QUrl& /*page*/, const QUrl& /*image*/) {

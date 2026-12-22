@@ -37,9 +37,6 @@
 #include "thumbservice.h"
 
 #ifdef Q_OS_ANDROID
-#include <QCoreApplication>
-#include <QJniObject>
-
 #include "reduce/pipeline.hpp"
 #endif
 
@@ -67,14 +64,6 @@ struct SavedReductions {
 constexpr char kOwnFolder[] = OWL_REDUCED_FOLDER;
 /** The copy beside the original: "name [1080p].mp4". */
 constexpr char kBesideSuffix[] = " [1080p]";
-
-#ifdef Q_OS_ANDROID
-constexpr char kService[] = OWL_JNI_CLASS("ReduceService");
-
-QJniObject context() {
-  return QJniObject(QNativeInterface::QAndroidApplication::context().object());
-}
-#endif
 
 QString keyOf(const QUrl& url) { return url.toString(QUrl::FullyEncoded); }
 
@@ -815,13 +804,8 @@ void ReduceManager::load() {
 
 void ReduceManager::updateService() {
   const int waiting = active();
-#ifdef Q_OS_ANDROID
   if (waiting == 0) {
-    if (service_on_) {
-      QJniObject::callStaticMethod<void>(
-          kService, "stop", "(Landroid/content/Context;)V", context().object());
-      service_on_ = false;
-    }
+    service_.hide();
     return;
   }
   const auto running =
@@ -836,24 +820,7 @@ void ReduceManager::updateService() {
   const int percent = running == entries_.cend() || running->progress < 0
                           ? -1
                           : static_cast<int>(running->progress * 100);
-  const QJniObject title_string = QJniObject::fromString(title);
-  const QJniObject text_string = QJniObject::fromString(text);
-  if (!service_on_) {
-    QJniObject::callStaticMethod<void>(
-        kService, "start",
-        "(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;)V",
-        context().object(), title_string.object<jstring>(),
-        text_string.object<jstring>());
-    service_on_ = true;
-  }
-  QJniObject::callStaticMethod<void>(
-      kService, "update",
-      "(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;I)V",
-      context().object(), title_string.object<jstring>(),
-      text_string.object<jstring>(), static_cast<jint>(percent));
-#else
-  Q_UNUSED(waiting);
-#endif
+  service_.show(title, text, percent);
 }
 
 QUrl ReduceManager::pictureOf(const Entry& entry) {

@@ -1,6 +1,7 @@
 // Copyright (C) 2021 The Qt Company Ltd.
 // SPDX-License-Identifier: LicenseRef-Qt-Commercial OR BSD-3-Clause
 
+#include <owl/external/qt/async/thread.h>
 #include <owl/fileinfo/tags.h>
 
 #include <QGuiApplication>
@@ -61,7 +62,8 @@ int main(int argc, char* argv[]) {
   // joins it at logfile::install(), its last lines are the log window's and
   // /debug/log's.
   owl::applog::AppLog::instance();
-  QGuiApplication app(argc, argv);
+  // Every event counts for the threads' watchdog (ThreadWatch), a tap's too.
+  owl::external::qt::async::WatchedApp<QGuiApplication> app(argc, argv);
 
   // The names the settings and the data folders are kept under. The
   // application's is the demo's, kept; the organization is Rocha since

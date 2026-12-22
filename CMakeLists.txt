@@ -258,6 +258,10 @@ qt_add_executable(MediaPlayerApp
     src/media/images/stripreader.cpp
     src/android/notify/medianotification.h
     src/android/notify/medianotification.cpp
+    src/android/notify/latestcall.h
+    src/android/notify/latestcall.cpp
+    src/android/notify/progressnotification.h
+    src/android/notify/progressnotification.cpp
     src/presentation/ui/memorycare.h
     src/presentation/ui/memorycare.cpp
     src/library/onlinelist.h
@@ -334,6 +338,8 @@ qt_add_executable(MediaPlayerApp
     src/media/thumbs/thumbservice.cpp
     src/media/thumbs/thumbpages.h
     src/media/thumbs/thumbpages.cpp
+    src/media/thumbs/notificationart.h
+    src/media/thumbs/notificationart.cpp
     src/media/thumbs/compressedtexture.h
     src/media/thumbs/compressedtexture.cpp
     src/media/thumbs/gpuformats.h

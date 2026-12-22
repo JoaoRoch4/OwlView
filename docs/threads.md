@@ -10,12 +10,13 @@ Pedidos do usuário de 2026-12-22: "tem que investigar se o ciclo de vida de thr
 - **RAII:** quem segura a thread é dono dela. O destrutor pede que ela morra (`ask_to_die()`) e espera. Um trabalho longo olha o `owl::async::asked_to_die()` entre os passos.
 - **O que ela faz:** um `const owl::async::Busy busy("o quê", limite)` em volta do trabalho, e um `owl::async::heartbeat()` a cada arquivo, quadro ou pacote. O limite é o de um passo.
 - **Mutex:** `owl::core::Mutex mutex_{"nome"}` com `OWL_GUARDED_BY` (`docs/thread-safety.md`). **Atômico:** `owl::async::atomic<QThread, int>`. Também há `condition_variable`, `shared_mutex`, `timed_mutex`, `recursive_mutex`, `semaphore`, `promise`/`future`, `latch`, `barrier` e `once_flag` com o mesmo `<QThread>`.
+- **Chamada ao Android que pede resposta** (notificação, serviço, foco de áudio: o que mora no Kotlin): cada uma são várias idas e voltas ao processo do Android, e uma levou 1,8 s na tela (2026-12-22). Vai por um `owl::android::notify::LatestCall{"nome"}`, que só roda a última pedida; um serviço com progresso já o tem, no `ProgressNotification`.
 - **Um modal que lê ou grava:** um `owl::core::ModalThread` (`src/core/modalthread.h`). A thread nasce quando ele abre e morre quando ele fecha, sem a tela esperar. A tarefa não toca no modal: a resposta vai para o objeto do aplicativo com um `QPointer`.
 - **Os itens da tela só vivem na thread principal.** O Qt Quick não deixa criar nem mudar um item em outra thread: o que sai dela é a leitura e a conta, nunca a janela.
 
 ## O watchdog
 
-`src/core/threadwatch.{h,cpp}`, um no `main()`. Ele escreve um aviso no log quando uma thread passa do limite sem heartbeat, e outro quando ela volta; a da tela tem 1 segundo. Dorme enquanto ninguém trabalha. Só avisa, nunca reinicia: uma thread de C++ travada não pode ser morta sem deixar travas presas. No fim do app, ele nomeia quem ainda estava trabalhando.
+`src/core/threadwatch.{h,cpp}`, um no `main()`. Ele escreve um aviso no log quando uma thread passa do limite sem heartbeat, e outro quando ela volta; a da tela tem 1 segundo. Dorme enquanto ninguém trabalha. O `main()` cria o aplicativo como `owl::external::qt::async::WatchedApp<QGuiApplication>`: sem ele, o que trava num toque ou num timer não é visto, porque o Qt avisa que vai dormir antes de tratá-los (0.1.87-beta). Só avisa, nunca reinicia: uma thread de C++ travada não pode ser morta sem deixar travas presas. No fim do app, ele nomeia quem ainda estava trabalhando.
 
 O comando `threads`, na caixa da janela de log ou na ponte de debug, lista todas: o nome, o tipo, o que faz, há quanto tempo, o último heartbeat e se já foi avisada para sair. No debugger, no `perf` e no `top`, os nomes terminam em `-owl` (`info-owl`, `thumbs-owl`), cortados em 15 letras pelo Linux.
 
@@ -24,3 +25,4 @@ O comando `threads`, na caixa da janela de log ou na ponte de debug, lista todas
 - As `QThread` feitas à mão recebiam o pedido de parar e eram esperadas; as pools esperavam no destrutor. Nenhuma ficava para trás.
 - **Um erro de verdade:** a janela de info lia no pool global. Fechar o app durante uma leitura deixava a tarefa usar o banco depois de ele ter sido destruído. Agora ela tem a própria thread, e o `main()` espera as dos modais (`ModalThread::finishAll()`) antes de o banco sair.
 - **Uma espera na tela:** o destrutor do `AnimatedPicture` espera o quadro que o GIF está decodificando. É um quadro só, e ficou assim.
+- **A troca de vídeo travava a tela** (0.1.87 e 0.1.88-beta): a miniatura da notificação era descomprimida na thread da tela (28,3 s em 7 minutos, no debug), e as chamadas ao Android dos três serviços também saíam dela. A imagem é do `NotificationArt` (2 threads) e as chamadas, do `LatestCall`.

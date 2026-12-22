@@ -24,7 +24,9 @@
 #include <optional>
 #include <vector>
 
+#include "addresses.h"
 #include "posttags.h"
+#include "progressnotification.h"
 #include "statefile.h"
 #include "threadsafety.h"
 #include "thumbservice.h"
@@ -494,7 +496,9 @@ class DownloadManager : public QAbstractListModel {
   QSettings settings_;
   /** downloads.json (after entries_: its last write reads them). */
   owl::core::StateFile list_file_;
-  bool service_on_ = false;
+  /** DownloadService.kt's, with the progress. */
+  owl::android::notify::ProgressNotification service_{
+      OWL_JNI_CLASS("DownloadService"), "download notification"};
 
   /** kMaxRunning of them, each taking the next job of the queue. */
   std::vector<std::unique_ptr<owl::async::thread<QThread>>> threads_;

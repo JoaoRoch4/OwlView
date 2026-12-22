@@ -80,6 +80,7 @@ Pedido do usuário de 2026-11-28, da tarefa mais rápida à mais difícil:
 
 ## Testar no celular
 
+- [ ] **A troca de vídeo sem travar** (0.1.88-beta, 2026-12-22): trocar de vídeo umas 10 vezes em tela cheia. Também: play, pausa, próximo e a barra pela notificação; um download e uma conversão com o progresso na notificação, que some no fim; o X do player tira a notificação. A notificação do player aparece na hora e a miniatura entra logo depois, a do vídeo certo. No log, nenhum `threads: gui … has been at` na troca. O vigia agora vê também toques e timers: avisos novos dele em outros lugares são travamentos que antes não apareciam.
 - [ ] **O `facts.bin` gravado a cada 10 s** (0.1.85-beta, 2026-12-22): com uma pasta grande ainda por analisar, as linhas `state: facts.bin` do log vêm a cada 10 s ou mais (vinham a cada segundo, 90 MB em 3 minutos), com `snapshot` perto de 0 ms (era 35 ms em média, 134 no máximo, na thread da interface). Sair do app grava na hora.
 - [ ] **A pasta do `facts.bin` refeita ao gravar** (0.1.86-beta, 2026-12-22): numa instalação sem `facts.bin`, ou depois do "Limpar cache" do Android, o log tem linhas `state: facts.bin` e nenhuma `couldn't write …/thumbs/v3/facts.bin` (na 0.1.85-beta, a limpeza dos 15 s apagava a pasta vazia antes da primeira gravação, e nenhuma dava certo).
 - [ ] **O log, os modais e as threads** (0.1.83-beta, 2026-12-22):

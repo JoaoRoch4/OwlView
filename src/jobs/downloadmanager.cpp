@@ -154,9 +154,6 @@ QString formatFor(DownloadManager::Quality quality) {
 
 #ifdef Q_OS_ANDROID
 
-/** android/src/com/rocha/owlview/DownloadService.kt. */
-constexpr char kService[] = OWL_JNI_CLASS("DownloadService");
-
 QJniObject context() {
   return QJniObject(QNativeInterface::QAndroidApplication::context().object());
 }
@@ -1783,13 +1780,8 @@ void DownloadManager::load() {
 
 void DownloadManager::updateService() {
   const int waiting = active();
-#ifdef Q_OS_ANDROID
   if (waiting == 0) {
-    if (service_on_) {
-      QJniObject::callStaticMethod<void>(
-          kService, "stop", "(Landroid/content/Context;)V", context().object());
-      service_on_ = false;
-    }
+    service_.hide();
     return;
   }
   const auto running =
@@ -1815,24 +1807,7 @@ void DownloadManager::updateService() {
   } else {
     text = tr("Waiting");
   }
-  const QJniObject title_string = QJniObject::fromString(title);
-  const QJniObject text_string = QJniObject::fromString(text);
-  if (!service_on_) {
-    QJniObject::callStaticMethod<void>(
-        kService, "start",
-        "(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;)V",
-        context().object(), title_string.object<jstring>(),
-        text_string.object<jstring>());
-    service_on_ = true;
-  }
-  QJniObject::callStaticMethod<void>(
-      kService, "update",
-      "(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;I)V",
-      context().object(), title_string.object<jstring>(),
-      text_string.object<jstring>(), static_cast<jint>(percent));
-#else
-  service_on_ = waiting > 0;  // No service elsewhere.
-#endif
+  service_.show(title, text, percent);
 }
 
 }  // namespace owl::jobs

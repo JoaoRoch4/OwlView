@@ -7,6 +7,8 @@
 #include <QObject>
 #include <QString>
 
+#include "latestcall.h"
+
 namespace owl::android::notify {
 
 /**
@@ -56,6 +58,8 @@ class MediaNotification : public QObject {
 
   bool shown_ = false;
   bool asked_ = false;
+  /** Android's calls, off the GUI thread. Last: it runs hide()'s at the end. */
+  LatestCall calls_{"player notification"};
 };
 
 }  // namespace owl::android::notify

@@ -15,6 +15,8 @@
 #include <owl/external/qt/async/thread.h>
 
 #include <QByteArray>
+#include <QCoreApplication>
+#include <QEventLoop>
 #include <QFile>
 #include <QObject>
 #include <QTest>
@@ -414,6 +416,24 @@ class TestOwlWatchdog : public QObject {
     QTRY_COMPARE(heard.count(Report::What::kBack, "gui"), 1);
   }
 
+  // Qt says the loop will block before it runs a timer or a touch: what
+  // stalled there went unseen until owl-stl's 0.25.0 (6.2 s on the phone,
+  // 2026-12-22). A loop that really waits, as an app's: qWait() never does.
+  void aBlockedTimerIsSaid() {
+    Heard heard;
+    const owl::external::qt::async::LoopWatch loop("gui", 100ms);
+    Watchdog dog(heard.listener(), 10ms);
+    QEventLoop events;
+    QTimer::singleShot(50ms, &events,
+                       [] { std::this_thread::sleep_for(300ms); });
+    // At rest for a while after it: that is no second stall.
+    QTimer::singleShot(900ms, &events, &QEventLoop::quit);
+    events.exec();
+    QCOMPARE(heard.count(Report::What::kStalled, "gui"), 1);
+    QCOMPARE(heard.whatOf("gui"), std::string("events"));
+    QCOMPARE(heard.count(Report::What::kBack, "gui"), 1);
+  }
+
   // owl::async::atomic<T, Value>: one face over the standard's and Qt's.
   void anAtomicIsTheSameForBothThreads() {
     checkAtomic<std::jthread>();
@@ -486,5 +506,11 @@ class TestOwlWatchdog : public QObject {
   }
 };
 
-QTEST_GUILESS_MAIN(TestOwlWatchdog)
+// QTEST_GUILESS_MAIN's, with the application whose LoopWatch sees every event.
+int main(int argc, char* argv[]) {
+  const owl::external::qt::async::WatchedApp<QCoreApplication> app(argc, argv);
+  TestOwlWatchdog test;
+  QTEST_SET_MAIN_SOURCE_PATH
+  return QTest::qExec(&test, argc, argv);
+}
 #include "tst_owlwatchdog.moc"

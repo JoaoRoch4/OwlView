@@ -4,6 +4,7 @@
 // fallback) (KtxTex), the GPU's format (owl::GlCompression) and the one way
 // in for any picture (owl::decode). Pictures are made here: no fixture.
 #include <QBuffer>
+#include <QElapsedTimer>
 #include <QImage>
 #include <QtTest>
 #include <algorithm>
@@ -378,6 +379,35 @@ class TestOwlTexture : public QObject {
     QCOMPARE(at(1, 6, 1), 100);
     QCOMPARE(at(7, 7, 2), 50);
     QCOMPARE(at(7, 7, 3), 255);
+  }
+
+  // The media notification asks for 256 of a 2048 page: only those levels are
+  // decoded (owl-stl 0.25.0), and they are the same ones.
+  void astcDecodesOnlyWhatIsAsked() {
+    std::vector<texture::Level> levels;
+    for (std::uint32_t side = 2048; side > 0; side /= 2) {
+      levels.push_back(flatLevel(side, side));
+    }
+    const auto file = texture::KtxImg::store(
+        texture::KtxTex(texture::Gpu::kAstc4x4, std::move(levels)));
+    QVERIFY2(file.has_value(), file ? "" : file.error().message.c_str());
+    QElapsedTimer clock;
+    clock.start();
+    const auto whole = file->transcode(texture::Gpu::kRgba8, 0);
+    const qint64 whole_ns = clock.nsecsElapsed();
+    clock.start();
+    const auto small = file->transcode(texture::Gpu::kRgba8, 256);
+    const qint64 small_ns = clock.nsecsElapsed();
+    QVERIFY2(whole.has_value(), whole ? "" : whole.error().message.c_str());
+    QVERIFY2(small.has_value(), small ? "" : small.error().message.c_str());
+    QCOMPARE(small->format(), texture::Gpu::kRgba8);
+    QCOMPARE(small->levels().size(), std::size_t{9});  // 256 down to 1.
+    QCOMPARE(small->levels().front().width, 256U);
+    for (std::size_t i = 0; i < small->levels().size(); ++i) {
+      QVERIFY(small->levels()[i].bytes == whole->levels()[i + 3].bytes);
+    }
+    qInfo("whole %lld us, 256 %lld us", whole_ns / 1000, small_ns / 1000);
+    QVERIFY(small_ns * 2 < whole_ns);
   }
 
   void storedRgbaStaysRgba() {

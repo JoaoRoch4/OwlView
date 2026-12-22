@@ -28,6 +28,7 @@
 #include <deque>
 #include <memory>
 
+#include "notificationart.h"
 #include "statefile.h"
 #include "threadsafety.h"
 #include "thumbpages.h"
@@ -133,9 +134,11 @@ class ThumbService : public QObject {
    * 2026-12-20: "Converte o ktx pra png na memoria"), or empty when none is
    * made yet: what the media notification shows (the user's request of
    * 2026-11-18). Only the last one asked is kept ("só na ram as que estão
-   * sendo exibidas"). Told through factsChanged once a page is made.
+   * sendo exibidas"). Never waits: empty too while it is being made, and
+   * pictureMade tells when it is. Told through factsChanged once a page is
+   * made.
    */
-  QByteArray pictureBytes(const QUrl& source) const;
+  QByteArray pictureBytes(const QUrl& source);
   /** Their shapes and lengths, learnt in the background (low priority). */
   void want(const QList<QUrl>& sources);
   /**
@@ -193,6 +196,8 @@ class ThumbService : public QObject {
  signals:
   /** New facts for these sources, a fifth of a second's worth at a time. */
   void factsChanged(const QList<QUrl>& sources);
+  /** pictureBytes() has source's picture now. */
+  void pictureMade(const QUrl& source);
 
  private:
   struct Job {
@@ -285,10 +290,8 @@ class ThumbService : public QObject {
    * load. This run only.
    */
   QHash<QString, int> most_;
-  /** mutex_: pictureBytes()'s one picture, and whose. */
-  mutable QString art_key_;
-  mutable QByteArray art_;
-  QThreadPool readers_; /**< Pages already on the disk. */
+  std::unique_ptr<NotificationArt> art_; /**< pictureBytes()'s one picture. */
+  QThreadPool readers_;                  /**< Pages already on the disk. */
   owl::core::StateFile facts_file_;
   QList<QUrl> changed_; /**< GUI thread: sources whose facts came. */
   QTimer changed_timer_;

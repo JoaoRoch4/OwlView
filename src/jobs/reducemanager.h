@@ -22,7 +22,9 @@
 #include <memory>
 #include <stop_token>
 
+#include "addresses.h"
 #include "playersession.h"
+#include "progressnotification.h"
 #include "statefile.h"
 #include "threadsafety.h"
 
@@ -240,7 +242,9 @@ class ReduceManager : public QAbstractListModel {
   QSet<QString> declined_;         /**< Originals' URLs. */
   /** reductions.json (after what it saves: its last write reads them). */
   owl::core::StateFile file_;
-  bool service_on_ = false;
+  /** ReduceService.kt's, with the progress. */
+  owl::android::notify::ProgressNotification service_{
+      OWL_JNI_CLASS("ReduceService"), "conversion notification"};
 
   std::unique_ptr<owl::async::thread<QThread>> thread_;
   owl::core::Mutex mutex_{
