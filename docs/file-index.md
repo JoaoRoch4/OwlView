@@ -7,9 +7,10 @@ This file and `docs/file-index.pt-BR.md` must be regenerated together.
 Read `docs/AGENTS-QUICKSTART.md` first.
 
 ## .claude/
-Claude Code settings and project skills (brainstorming, build-optimization, cloud-builds, cloud-tests, pc-build).
+Claude Code settings and project skills (android-kotlin-jni, brainstorming, build-optimization, cloud-builds, cloud-tests, pc-build).
 
 - `.claude/settings.json`
+- `.claude/skills/android-kotlin-jni/SKILL.md`
 - `.claude/skills/brainstorming/SKILL.md`
 - `.claude/skills/brainstorming/builder-check-prompt.md`
 - `.claude/skills/brainstorming/scripts/frame-template.html`
