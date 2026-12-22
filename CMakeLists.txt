@@ -129,6 +129,8 @@ qt_add_executable(MediaPlayerApp
     src/connection/bridge/bridgeserver.cpp
     src/android/app/appexit.h
     src/android/app/appexit.cpp
+    src/android/app/powerstate.h
+    src/android/app/powerstate.cpp
     src/jobs/downloadmanager.h
     src/jobs/downloadmanager.cpp
     src/jobs/tagscan.h
@@ -324,6 +326,10 @@ qt_add_executable(MediaPlayerApp
     src/connection/bridge/knownposts.cpp
     src/connection/bridge/scriptbridge.h
     src/connection/bridge/scriptbridge.cpp
+    src/connection/bridge/logstream.h
+    src/connection/bridge/logstream.cpp
+    src/connection/bridge/systemreports.h
+    src/connection/bridge/systemreports.cpp
     src/connection/bridge/debugbridge.h
     src/connection/bridge/debugbridge.cpp
     src/media/thumbs/seekpreview.h
@@ -338,6 +344,8 @@ qt_add_executable(MediaPlayerApp
     src/media/thumbs/thumbservice.cpp
     src/media/thumbs/thumbpages.h
     src/media/thumbs/thumbpages.cpp
+    src/media/thumbs/aheadplan.h
+    src/media/thumbs/aheadplan.cpp
     src/media/thumbs/notificationart.h
     src/media/thumbs/notificationart.cpp
     src/media/thumbs/compressedtexture.h
@@ -357,6 +365,8 @@ qt_add_executable(MediaPlayerApp
     src/presentation/ui/viewmodes.cpp
     src/storage/viewtops.h
     src/storage/viewtops.cpp
+    src/storage/volumes.h
+    src/storage/volumes.cpp
     src/connection/web/ytdlp.h
     src/connection/web/ytdlp.cpp
     src/connection/web/ytdlpattempts.h
@@ -379,6 +389,8 @@ qt_add_executable(MediaPlayerApp
     src/media/playback/videoaspect.cpp
     src/android/screen/immersive.h
     src/android/screen/immersive.cpp
+    src/core/deviceinfo.h
+    src/core/deviceinfo.cpp
     src/core/logfile.h
     src/core/logfile.cpp
     src/core/logexport.h

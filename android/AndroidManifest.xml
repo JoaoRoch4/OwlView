@@ -56,39 +56,16 @@
 
             <!-- "Open with" a media player: files from other apps (file
                  managers, the gallery), as content:// or file:// URIs, of
-                 the kinds the app plays (mediaKindOf: videos, audio, the
-                 four pictures). One activity (singleTask): a file opened
-                 while the app runs reaches PlayerActivity.onNewIntent. -->
+                 the kinds the app plays (mediaKindOf): the videos here, the
+                 pictures and the audio in ViewPicture and PlayMusic below.
+                 One activity (singleTask): a file opened while the app runs
+                 reaches PlayerActivity.onNewIntent. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:scheme="content" />
                 <data android:scheme="file" />
                 <data android:mimeType="video/*" />
-                <data android:mimeType="audio/*" />
-                <data android:mimeType="image/gif" />
-                <data android:mimeType="image/jpeg" />
-                <data android:mimeType="image/png" />
-                <data android:mimeType="image/webp" />
-                <data android:mimeType="image/avif" />
-                <data android:mimeType="image/svg+xml" />
-                <!-- The rest of what Qt's image readers take (mediakind.cpp),
-                     with the aliases other apps send. -->
-                <data android:mimeType="image/bmp" />
-                <data android:mimeType="image/x-ms-bmp" />
-                <data android:mimeType="image/tiff" />
-                <data android:mimeType="image/x-tga" />
-                <data android:mimeType="image/vnd.microsoft.icon" />
-                <data android:mimeType="image/x-icon" />
-                <data android:mimeType="image/vnd.wap.wbmp" />
-                <data android:mimeType="image/x-portable-bitmap" />
-                <data android:mimeType="image/x-portable-graymap" />
-                <data android:mimeType="image/x-portable-pixmap" />
-                <!-- JPEG XL and the commonest RAW (the app's own plugins). -->
-                <data android:mimeType="image/jxl" />
-                <data android:mimeType="image/x-adobe-dng" />
-                <data android:mimeType="image/heic" />
-                <data android:mimeType="image/heif" />
             </intent-filter>
 
             <!-- Stream links a browser offers to open elsewhere. -->
@@ -397,6 +374,127 @@
                 android:value="true" />
         </activity-alias>
 
+        <!-- Entries of their own (2026-12-22, the user's request: "colocar ver
+             imagens e ouvir musica e visualizar galeria como uma atividade",
+             "e gerenciamento de arquivos"), all PlayerActivity: a picture and
+             a song under their own names in "Open with"; the gallery (Home's
+             Folders), the Music folder and the storage where Android looks
+             for an app of that kind (APP_GALLERY, APP_MUSIC, APP_FILES) and
+             in the menu of the app's icon (PlayerActivity.publishEntries).
+             PlayerActivity.placeOf knows them by name. Each carries Qt's
+             three meta-data, as the share entries above. -->
+        <activity-alias
+            android:name="${OWL_JAVA_PACKAGE}.ViewPicture"
+            android:targetActivity="${OWL_JAVA_PACKAGE}.PlayerActivity"
+            android:label="@string/activity_view_picture"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" />
+                <data android:scheme="file" />
+                <data android:mimeType="image/gif" />
+                <data android:mimeType="image/jpeg" />
+                <data android:mimeType="image/png" />
+                <data android:mimeType="image/webp" />
+                <data android:mimeType="image/avif" />
+                <data android:mimeType="image/svg+xml" />
+                <!-- The rest of what Qt's image readers take (mediakind.cpp),
+                     with the aliases other apps send. -->
+                <data android:mimeType="image/bmp" />
+                <data android:mimeType="image/x-ms-bmp" />
+                <data android:mimeType="image/tiff" />
+                <data android:mimeType="image/x-tga" />
+                <data android:mimeType="image/vnd.microsoft.icon" />
+                <data android:mimeType="image/x-icon" />
+                <data android:mimeType="image/vnd.wap.wbmp" />
+                <data android:mimeType="image/x-portable-bitmap" />
+                <data android:mimeType="image/x-portable-graymap" />
+                <data android:mimeType="image/x-portable-pixmap" />
+                <!-- JPEG XL and the commonest RAW (the app's own plugins). -->
+                <data android:mimeType="image/jxl" />
+                <data android:mimeType="image/x-adobe-dng" />
+                <data android:mimeType="image/heic" />
+                <data android:mimeType="image/heif" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.lib_name"
+                android:value="-- %%INSERT_APP_LIB_NAME%% --" />
+            <meta-data
+                android:name="android.app.arguments"
+                android:value="-- %%INSERT_APP_ARGUMENTS%% --" />
+            <meta-data
+                android:name="android.app.background_running"
+                android:value="true" />
+        </activity-alias>
+        <activity-alias
+            android:name="${OWL_JAVA_PACKAGE}.PlayMusic"
+            android:targetActivity="${OWL_JAVA_PACKAGE}.PlayerActivity"
+            android:label="@string/activity_play_music"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" />
+                <data android:scheme="file" />
+                <data android:mimeType="audio/*" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.APP_MUSIC" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.lib_name"
+                android:value="-- %%INSERT_APP_LIB_NAME%% --" />
+            <meta-data
+                android:name="android.app.arguments"
+                android:value="-- %%INSERT_APP_ARGUMENTS%% --" />
+            <meta-data
+                android:name="android.app.background_running"
+                android:value="true" />
+        </activity-alias>
+        <activity-alias
+            android:name="${OWL_JAVA_PACKAGE}.Gallery"
+            android:targetActivity="${OWL_JAVA_PACKAGE}.PlayerActivity"
+            android:label="@string/activity_gallery"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.APP_GALLERY" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.lib_name"
+                android:value="-- %%INSERT_APP_LIB_NAME%% --" />
+            <meta-data
+                android:name="android.app.arguments"
+                android:value="-- %%INSERT_APP_ARGUMENTS%% --" />
+            <meta-data
+                android:name="android.app.background_running"
+                android:value="true" />
+        </activity-alias>
+        <activity-alias
+            android:name="${OWL_JAVA_PACKAGE}.Files"
+            android:targetActivity="${OWL_JAVA_PACKAGE}.PlayerActivity"
+            android:label="@string/activity_files"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.APP_FILES" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.lib_name"
+                android:value="-- %%INSERT_APP_LIB_NAME%% --" />
+            <meta-data
+                android:name="android.app.arguments"
+                android:value="-- %%INSERT_APP_ARGUMENTS%% --" />
+            <meta-data
+                android:name="android.app.background_running"
+                android:value="true" />
+        </activity-alias>
+
         <!-- Keeps the app alive, with a progress notification, while yt-dlp
              downloads (src/jobs/downloadmanager.cpp,
              android/src/com/rocha/owlview/DownloadService.kt). -->
@@ -445,7 +543,8 @@
             android:exported="false" />
 
         <!-- Shizuku's binder reaches the app through this provider; the
-             permission is asked at start (PlayerActivity), for later work. -->
+             permission is asked at start (PlayerActivity), for the debug
+             bridge's system reports (ShizukuReports.kt). -->
         <provider
             android:name="rikka.shizuku.ShizukuProvider"
             android:authorities="${applicationId}.shizuku"

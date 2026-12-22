@@ -3,9 +3,7 @@
 package com.rocha.owlview
 
 import android.app.Notification
-import android.app.NotificationChannel
 import android.app.NotificationManager
-import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
@@ -48,21 +46,12 @@ class DownloadService : Service() {
         }
 
         private fun build(context: Context, title: String?, text: String?, percent: Int): Notification {
-            val manager = context.getSystemService(NotificationManager::class.java)
-            if (manager != null && manager.getNotificationChannel(CHANNEL) == null) {
-                manager.createNotificationChannel(
-                    NotificationChannel(CHANNEL, "Downloads", NotificationManager.IMPORTANCE_LOW),
-                )
-            }
-            val tap = context.packageManager.getLaunchIntentForPackage(context.packageName)?.let {
-                PendingIntent.getActivity(context, 0, it, PendingIntent.FLAG_IMMUTABLE)
-            }
-            return Notification.Builder(context, CHANNEL)
+            return Notification.Builder(context, Notices.channel(context, CHANNEL, "Downloads"))
                 .setSmallIcon(android.R.drawable.stat_sys_download)
                 .setContentTitle(title)
                 .setContentText(text)
                 .setProgress(100, maxOf(percent, 0), percent < 0)
-                .setContentIntent(tap)
+                .setContentIntent(Notices.tap(context))
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
                 .build()

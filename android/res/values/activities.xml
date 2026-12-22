@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The names of the app's entries in Android (AndroidManifest.xml's
+     aliases ViewPicture, PlayMusic, Gallery and Files): "Open with", the
+     launcher's menu of the app's icon. In Portuguese in values-pt-rBR/. -->
+<resources>
+    <string name="activity_view_picture">View picture</string>
+    <string name="activity_play_music">Play music</string>
+    <string name="activity_gallery">Gallery</string>
+    <string name="activity_files">Manage files</string>
+</resources>

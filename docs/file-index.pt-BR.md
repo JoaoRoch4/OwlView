@@ -140,6 +140,8 @@ Projeto Gradle (Kotlin DSL, `build.gradle.kts`), fontes Kotlin (activity, servi�
 - `android/res/drawable-xxxhdpi/ic_launcher_foreground.png`
 - `android/res/drawable-xxxhdpi/ic_launcher_monochrome.png`
 - `android/res/mipmap-anydpi/ic_launcher.xml`
+- `android/res/values-pt-rBR/activities.xml`
+- `android/res/values/activities.xml`
 - `android/res/values/ic_launcher_background.xml`
 - `android/res/xml/locales_config.xml`
 - `android/res/xml/shortcuts.xml`
@@ -148,14 +150,19 @@ Projeto Gradle (Kotlin DSL, `build.gradle.kts`), fontes Kotlin (activity, servi�
 - `android/src/com/rocha/owlview/AppExit.kt`
 - `android/src/com/rocha/owlview/AppLocale.kt`
 - `android/src/com/rocha/owlview/BridgeService.kt`
+- `android/src/com/rocha/owlview/DeviceInfo.kt`
 - `android/src/com/rocha/owlview/DownloadService.kt`
+- `android/src/com/rocha/owlview/ExternalVolumes.kt`
 - `android/src/com/rocha/owlview/FullScreen.kt`
 - `android/src/com/rocha/owlview/GalleryDl.kt`
 - `android/src/com/rocha/owlview/HeifDecoder.kt`
+- `android/src/com/rocha/owlview/Notices.kt`
 - `android/src/com/rocha/owlview/PlaybackService.kt`
 - `android/src/com/rocha/owlview/PlayerActivity.kt`
 - `android/src/com/rocha/owlview/ReduceService.kt`
 - `android/src/com/rocha/owlview/RefreshRate.kt`
+- `android/src/com/rocha/owlview/ShellService.kt`
+- `android/src/com/rocha/owlview/ShizukuReports.kt`
 - `android/src/com/rocha/owlview/TreePicker.kt`
 - `android/src/com/rocha/owlview/YtDlpLines.kt`
 - `android/src/org/qtproject/qt/android/QtCameraRoom.kt`
@@ -736,6 +743,7 @@ Os utilitários próprios do app: todos os endereços (addresses.h), as configur
 
 - `addresses` {h}
 - `appversion` {cpp, h}
+- `deviceinfo` {cpp, h}
 - `devoptions` {cpp, h}
 - `enumor` {h}
 - `logexport` {cpp, h}
@@ -896,6 +904,7 @@ O sistema de arquivos: o navegador de arquivos e as ações dele, as pastas, as 
 - `folderpicker` {cpp, h}
 - `treepath` {cpp, h}
 - `viewtops` {cpp, h}
+- `volumes` {cpp, h}
 
 ### src/jobs/
 Trabalho longo em segundo plano: DownloadManager, ReduceManager.
@@ -934,6 +943,8 @@ O servidor local do app: a ponte do Image Board Helper e a ponte de depuração.
 
 - `bridgeserver` {cpp, h}
 - `debugbridge` {cpp, h}
+- `logstream` {cpp, h}
+- `systemreports` {cpp, h}
 - `scriptbridge` {cpp, h}
 
 ### src/presentation/style/
@@ -1075,6 +1086,7 @@ Projeto CMake separado: um Qt Test por tst_<name>.cpp; os tst_ui_* testam a tela
 - `tests/tst_colors.cpp`
 - `tests/tst_debugbridge.cpp`
 - `tests/tst_devicelist.cpp`
+- `tests/tst_deviceinfo.cpp`
 - `tests/tst_devoptions.cpp`
 - `tests/tst_downloadmanager.cpp`
 - `tests/tst_draw.cpp`
@@ -1109,6 +1121,7 @@ Projeto CMake separado: um Qt Test por tst_<name>.cpp; os tst_ui_* testam a tela
 - `tests/tst_logexport.cpp`
 - `tests/tst_logfile.cpp`
 - `tests/tst_logmodel.cpp`
+- `tests/tst_logstream.cpp`
 - `tests/tst_modalthread.cpp`
 - `tests/tst_owlsync.cpp`
 - `tests/tst_owlwatchdog.cpp`
@@ -1221,6 +1234,7 @@ Projeto CMake separado: um Qt Test por tst_<name>.cpp; os tst_ui_* testam a tela
 - `tests/tst_videocover.cpp`
 - `tests/tst_viewmodes.cpp`
 - `tests/tst_viewtops.cpp`
+- `tests/tst_android_entries.py`
 - `tests/tst_unity_blocks.py`
 - `tests/tst_ytdlp_zipapp.py`
 - `tests/tst_ytdlpattempts.cpp`

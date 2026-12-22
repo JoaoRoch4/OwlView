@@ -23,6 +23,7 @@
 #include "addresses.h"
 #include "applog.h"
 #include "preferences.h"
+#include "systemreports.h"
 #include "thumbservice.h"
 
 namespace owl::connection::bridge {
@@ -30,6 +31,8 @@ namespace owl::connection::bridge {
 DebugBridge::DebugBridge(QObject* parent) : QObject(parent) {}
 
 DebugBridge::~DebugBridge() = default;
+
+QString DebugBridge::systemMissing() const { return systemreports::missing(); }
 
 void DebugBridge::setWindow(QQuickWindow* window) {
   if (window == window_) return;

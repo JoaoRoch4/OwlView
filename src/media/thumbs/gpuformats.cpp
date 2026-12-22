@@ -7,14 +7,22 @@
 #include <QOpenGLContext>
 #include <QQuickWindow>
 #include <QSGRendererInterface>
+#include <QStringList>
 #include <atomic>
+#include <bit>
 
+#include "applog.h"
 #include "applogcalls.h"
+#include "deviceinfo.h"
 
 namespace owl::media::thumbs::gpuformats {
 
 namespace {
 std::atomic<bool> astc{false};
+
+/** The driver's words are in the log: once a run, however often Qt draws anew.
+ */
+std::atomic<bool> told{false};
 
 /** Whether gl() loaded the vkg's functions; two at once would do no harm. */
 std::atomic<bool> loaded{false};
@@ -23,6 +31,33 @@ std::atomic<bool> loaded{false};
 owl::gl::Proc proc(const char* name) {
   QOpenGLContext* context = QOpenGLContext::currentContext();
   return context != nullptr ? context->getProcAddress(name) : nullptr;
+}
+
+/** glGetString's and glGetStringi's bytes, which are chars. */
+QString words(const GLubyte* value) {
+  return value != nullptr
+             ? QString::fromLatin1(std::bit_cast<const char*>(value))
+             : QStringLiteral("?");
+}
+
+/** What the driver says of itself. In its context, its functions loaded. */
+QStringList driver() {
+  GLint largest = 0;
+  glGetIntegerv(GL_MAX_TEXTURE_SIZE, &largest);
+  GLint count = 0;
+  glGetIntegerv(GL_NUM_EXTENSIONS, &count);
+  QStringList extensions;
+  for (GLint at = 0; at < count; ++at) {
+    extensions.append(
+        words(glGetStringi(GL_EXTENSIONS, static_cast<GLuint>(at))));
+  }
+  return {
+      QStringLiteral("gpu: %1 %2, %3, GLSL %4, textures up to %5 px")
+          .arg(words(glGetString(GL_VENDOR)), words(glGetString(GL_RENDERER)),
+               words(glGetString(GL_VERSION)),
+               words(glGetString(GL_SHADING_LANGUAGE_VERSION)))
+          .arg(largest),
+      QStringLiteral("gpu extensions: ") + extensions.join(u' ')};
 }
 }  // namespace
 
@@ -54,6 +89,13 @@ void watch(QQuickWindow* window) {
         if (renderer == nullptr ||
             renderer->graphicsApi() != QSGRendererInterface::OpenGL || !gl()) {
           return;
+        }
+        if (!told.exchange(true)) {
+          const QStringList said = driver();
+          owl::core::deviceinfo::setGpu(said);
+          for (const QString& line : said) {
+            owl::core::applog::AppLog::instance().addToHeader(line);
+          }
         }
         astc = owl::gl::supports(owl::gl::Format::astc_4x4);
         owl::core::applog::info(owl::core::applog::kMedia,

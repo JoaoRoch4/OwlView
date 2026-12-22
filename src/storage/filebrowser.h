@@ -26,6 +26,7 @@
 #include "tagscope.h"
 #include "thumbservice.h"
 #include "viewtops.h"
+#include "volumes.h"
 
 namespace owl::storage {
 
@@ -69,7 +70,9 @@ struct BrowserPlace {
  *
  * On Android local folders need the gallery's permissions (READ_MEDIA_*,
  * asked at start) or "All files access": until then hasAccess is false for
- * them and requestAccess() asks for the first. "All files access" is asked
+ * them and requestAccess() asks for the first. An SD card or a USB drive
+ * (volumes.h) is a place while it is plugged in, and a USB drive's files take
+ * "All files access". "All files access" is asked
  * only when an action needs it (FileActions: openAllFilesAccess()). The
  * Termux place needs no such access.
  */
@@ -80,13 +83,22 @@ class FileBrowser : public QAbstractListModel {
   /** A file URL, or a content:// tree document. */
   Q_PROPERTY(QUrl folderUrl READ folderUrl NOTIFY folderChanged FINAL)
   Q_PROPERTY(bool canGoUp READ canGoUp NOTIFY folderChanged FINAL)
-  /** The storage and its usual folders that exist, and Termux. */
-  Q_PROPERTY(
-      QList<owl::storage::BrowserPlace> places READ places CONSTANT FINAL)
+  /**
+   * The storage, the cards and drives plugged in, the storage's usual folders
+   * that exist, and Termux.
+   */
+  Q_PROPERTY(QList<owl::storage::BrowserPlace> places READ places NOTIFY
+                 placesChanged FINAL)
   /** The place the folder on show is in (an index of places), or -1. */
-  Q_PROPERTY(int place READ place NOTIFY folderChanged FINAL)
+  Q_PROPERTY(int place READ place NOTIFY placeChanged FINAL)
   /** Whether the folder on show can be listed (see the class comment). */
   Q_PROPERTY(bool hasAccess READ hasAccess NOTIFY hasAccessChanged FINAL)
+  /**
+   * "All files access" is given, but the USB drive on show stays closed to
+   * the app until it starts again: Android gives the group that reads one
+   * only to a process that starts with the access.
+   */
+  Q_PROPERTY(bool needsRestart READ needsRestart NOTIFY hasAccessChanged FINAL)
   /** The folder on show is being listed. */
   Q_PROPERTY(bool busy READ busy NOTIFY busyChanged FINAL)
   /**
@@ -159,7 +171,8 @@ class FileBrowser : public QAbstractListModel {
   bool canGoUp() const;
   QList<BrowserPlace> places() const { return places_; }
   int place() const;
-  bool hasAccess() const;
+  bool hasAccess() const { return folder_access_; }
+  bool needsRestart() const { return needs_restart_; }
   bool busy() const { return busy_; }
   QString search() const { return search_; }
   void setSearch(const QString& search);
@@ -172,6 +185,11 @@ class FileBrowser : public QAbstractListModel {
    * remembered for the next run.
    */
   Q_INVOKABLE void openFolderUrl(const QUrl& folder);
+  /**
+   * The cards and drives plugged in now, places from here on. The folder on
+   * show goes back to the storage when its drive went.
+   */
+  void setVolumes(const QList<volumes::Volume>& volumes);
   /** A place's folder; Termux's asks Android's picker for it the first time. */
   Q_INVOKABLE void openPlace(int index);
   Q_INVOKABLE void goUp();
@@ -182,7 +200,10 @@ class FileBrowser : public QAbstractListModel {
    * opening).
    */
   Q_INVOKABLE void refresh();
-  /** The gallery's permissions when missing, else "All files access". */
+  /**
+   * The gallery's permissions when missing, else "All files access", the one
+   * a card or a drive takes.
+   */
   Q_INVOKABLE void requestAccess();
   /**
    * "All files access" (MANAGE_EXTERNAL_STORAGE), and its switch in Settings.
@@ -236,6 +257,8 @@ class FileBrowser : public QAbstractListModel {
 
  signals:
   void folderChanged();
+  void placesChanged();
+  void placeChanged();
   void hasAccessChanged();
   void busyChanged();
   void searchChanged();
@@ -261,6 +284,14 @@ class FileBrowser : public QAbstractListModel {
   void setBusy(bool busy);
   void watch();
   void checkAccess();
+  /** folder_access_ and needs_restart_ again; whether either changed. */
+  bool updateAccess();
+  /** The card or drive path is on; null on the phone's own storage. */
+  const volumes::Volume* volumeOf(const QString& path) const;
+  /** places(), with the volumes of now. */
+  QList<BrowserPlace> placesNow() const;
+  /** Asks Android for the volumes, off the GUI thread. */
+  void readVolumes();
   /** Back from the picker: Termux's tree, if it was granted. */
   void checkTermux();
   /** ThumbService learnt the shapes or lengths of sources. */
@@ -269,8 +300,11 @@ class FileBrowser : public QAbstractListModel {
 
   QString storage_; /**< The phone's shared storage, or the home folder. */
   QUrl folder_;
+  QList<volumes::Volume> volumes_;
   QList<BrowserPlace> places_;
-  bool has_access_ = false;
+  bool has_access_ = false;    /**< To the phone's own storage. */
+  bool folder_access_ = false; /**< hasAccess(). */
+  bool needs_restart_ = false;
   bool busy_ = false;
   bool termux_asked_ = false; /**< The picker is up for Termux's home. */
   QString search_;

@@ -30,6 +30,14 @@ QStringList lastTexts(qsizetype count) {
   return texts;
 }
 
+/** How often the log asked for its header. */
+int headers_read = 0;
+
+QStringList header() {
+  ++headers_read;
+  return {QStringLiteral("phone: a test's"), QStringLiteral("chip: none")};
+}
+
 }  // namespace
 
 class TestAppLog : public QObject {
@@ -49,6 +57,32 @@ class TestAppLog : public QObject {
     QVERIFY(file.open(QIODevice::ReadOnly | QIODevice::Text));
     QVERIFY(QString::fromUtf8(file.readAll())
                 .contains(QStringLiteral("[INFO] owl.media: thumbs: 3 pages")));
+  }
+
+  // The phone's hardware goes before the run's next line, once, whatever the
+  // level, and not while the log is off (the user, 2026-12-22: "faz log
+  // iniciar com todas as informaçoes de hardware").
+  void theHeaderGoesBeforeTheNextLine() {
+    applog::AppLog& log = applog::AppLog::instance();
+    log.flush();
+    QVERIFY(log.setLevelName(QStringLiteral("off")));
+    log.setHeader(applog::AppLog::Header::of<&header>());
+    applog::warning(applog::kCore, "while off");
+    log.flush();
+    QCOMPARE(headers_read, 0);
+    QVERIFY(log.setLevelName(QStringLiteral("warning")));
+    applog::warning(applog::kCore, "first");
+    applog::warning(applog::kCore, "second");
+    QCOMPARE(lastTexts(4),
+             QStringList({QStringLiteral("phone: a test's"),
+                          QStringLiteral("chip: none"), QStringLiteral("first"),
+                          QStringLiteral("second")}));
+    QCOMPARE(headers_read, 1);
+    log.addToHeader(QStringLiteral("gpu: late"));
+    QCOMPARE(lastTexts(1), QStringList{QStringLiteral("gpu: late")});
+    QCOMPARE(log.ring().since(0).last().record.category,
+             QStringLiteral("owl.device"));
+    QVERIFY(log.setLevelName(QStringLiteral("info")));
   }
 
   void theLevelIsSetByName() {

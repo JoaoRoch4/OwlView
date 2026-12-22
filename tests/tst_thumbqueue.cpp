@@ -212,6 +212,19 @@ class TestThumbQueue : public QObject {
     QCOMPARE(queue.raisedCount(), 1);
     QCOMPARE(drain(queue), QStringList({"c", "a", "b"}));
   }
+
+  // A video waits for the one thread with the decoder; the others leave it
+  // (kAhead took it for work it had, and the app fell, 2026-12-22).
+  void onlyOneLaneTakesVideos() {
+    using owl::media::thumbs::Lane;
+    using owl::media::thumbs::laneTakes;
+    QVERIFY(laneTakes(Lane::kAll, true));
+    QVERIFY(!laneTakes(Lane::kNoDecoder, true));
+    QVERIFY(!laneTakes(Lane::kAhead, true));
+    for (const Lane lane : {Lane::kAll, Lane::kNoDecoder, Lane::kAhead}) {
+      QVERIFY(laneTakes(lane, false));
+    }
+  }
 };
 
 QTEST_MAIN(TestThumbQueue)

@@ -92,7 +92,7 @@ dependencies {
     // which since 1.8 holds the jdk8 classes: one version for all, the latest.
     "implementation"(platform("org.jetbrains.kotlin:kotlin-bom:2.4.21"))
     // Shizuku's API and the provider its binder comes through
-    // (AndroidManifest.xml): the permission is asked at start, for later work.
+    // (AndroidManifest.xml): the debug bridge's system reports.
     "implementation"("dev.rikka.shizuku:api:13.1.5")
     "implementation"("dev.rikka.shizuku:provider:13.1.5")
 }

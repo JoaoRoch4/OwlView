@@ -959,6 +959,22 @@ BackScope {
         onDownloadChosen: link => root.downloadShared(link.toString(), false, "", "", "")
     }
 
+    // Android's own entries to the app (the manifest's Gallery, PlayMusic and
+    // Files): Home's Folders, the Music folder or the storage.
+    function showPlace(place: string) {
+        if (place === "gallery") {
+            home.show("folders")
+            root.showHome()
+        } else if (place === "music" || place === "files") {
+            root.hideHome()
+            if (place === "music")
+                fileBrowser.openMusic()
+            else
+                fileBrowser.openStorage()
+            root.showBrowser()
+        }
+    }
+
     // What another app handed over, played: the overlays and Home go.
     function playOpened(link: url, title: string) {
         root.closeOverlays()
@@ -990,6 +1006,11 @@ BackScope {
         // "Additional settings in the app" in the system's App info.
         function onSettingsAsked(): void {
             root.showOverlay(settingsPanel)
+        }
+
+        // The gallery's, the music's or the files' entry.
+        function onPlaceAsked(place: string): void {
+            root.showPlace(place)
         }
     }
 
@@ -1317,5 +1338,7 @@ BackScope {
         if (OpenWith.startSettings()) {
             root.showOverlay(settingsPanel)
         }
+        // Started from the gallery's, the music's or the files' entry.
+        root.showPlace(OpenWith.startPlace())
     }
 }

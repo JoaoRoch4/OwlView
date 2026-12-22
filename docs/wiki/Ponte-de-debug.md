@@ -25,11 +25,22 @@ curl -s -H 'Authorization: Bearer <token>' http://127.0.0.1:8746/debug/state
 | --- | --- |
 | `GET /debug/state` | O estado do app |
 | `GET /debug/log?since=N` | O log a partir da linha N (das últimas 2000 que o `AppLog` guarda) |
+| `GET /debug/stream` | O log ao vivo, em texto, linha a linha, até a conexão fechar; `?since=N` pula as linhas já lidas |
 | `GET /debug/tree` | A árvore de itens visíveis |
+| `GET /debug/system` | Os relatórios do Android que há, e o que falta para lê-los (`missing`) |
+| `GET /debug/system/<nome>` | Um relatório, em texto, pelo shell do Shizuku: `logcat` (as linhas do sistema sobre o app), `crashes`, `exits` (por que o app saiu), `memory`, `frames`, `threads`, `process`, `heat` |
 | `POST /debug/tap` | Toque em `{x, y}` ou `{objectName}` |
 | `POST /debug/hold` | Segurar |
 | `POST /debug/drag` | Arrastar `{x1, y1, x2, y2, ms}` |
-| `POST /debug/command` | `{name, args}`: `home`, `drawer`, `showTab`, `scrollTo`, `play`, `redoThumbs`, `setPreference` |
+| `POST /debug/command` | `{name, args}`: `home`, `drawer`, `showTab`, `scrollTo`, `play`, `redoThumbs`, `setPreference`, `level`, `log`, `threads`, `info` (o hardware e as APIs do celular)… O `help` lista todos |
+
+O log ao vivo (o `-N` mostra cada linha assim que chega):
+
+```sh
+curl -sN -H 'Authorization: Bearer <token>' http://127.0.0.1:8746/debug/stream
+```
+
+Até 4 conexões dessas ao mesmo tempo; uma a mais fecha a mais antiga. Quem para de ler não gasta memória do app: as linhas esperam no anel de 2000, e uma linha diz quantas se perderam.
 
 Com o app em segundo plano, o estado, o log e os comandos respondem; a árvore e os toques dão 409 até a janela voltar.
 

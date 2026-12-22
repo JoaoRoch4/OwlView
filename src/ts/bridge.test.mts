@@ -115,6 +115,7 @@ function withDebug(): FakeApp & { debug: DebugApp } {
     gesture: () => '{"endsInMs":0}',
     find: () => '{"missing":true}',
     command: () => '{"done":true}',
+    systemMissing: () => '',
   }
   return Object.assign(new FakeApp(), { debug })
 }

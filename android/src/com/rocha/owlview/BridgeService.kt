@@ -3,7 +3,6 @@
 package com.rocha.owlview
 
 import android.app.Notification
-import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
@@ -63,6 +62,9 @@ class BridgeService : Service() {
         // Volatile: dump() runs on a binder thread.
         @Volatile
         private var agentLine = ""
+
+        // Firefox's, once it was found: main thread only, like shown.
+        private var firefox: PendingIntent? = null
 
         @JvmStatic
         fun setAgent(line: String) {
@@ -141,27 +143,14 @@ class BridgeService : Service() {
             open: String?,
             close: String?,
         ): Notification {
-            val manager = context.getSystemService(NotificationManager::class.java)
-            if (manager != null && manager.getNotificationChannel(CHANNEL) == null) {
-                manager.createNotificationChannel(
-                    NotificationChannel(
-                        CHANNEL,
-                        "Image Board Helper server",
-                        NotificationManager.IMPORTANCE_LOW,
-                    ),
-                )
-            }
-            val tap = context.packageManager.getLaunchIntentForPackage(context.packageName)?.let {
-                PendingIntent.getActivity(context, 0, it, PendingIntent.FLAG_IMMUTABLE)
-            }
-            val builder = Notification.Builder(context, CHANNEL)
+            val builder = Notification.Builder(context, Notices.channel(context, CHANNEL, "Image Board Helper server"))
                 .setSmallIcon(android.R.drawable.stat_sys_download_done)
                 .setContentTitle(title)
                 .setContentText(text)
                 // The whole text when pulled down: the token at the end
                 // doesn't fit in one line.
                 .setStyle(Notification.BigTextStyle().bigText(text))
-                .setContentIntent(tap)
+                .setContentIntent(Notices.tap(context))
                 .setCategory(Notification.CATEGORY_SERVICE)
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
@@ -194,17 +183,21 @@ class BridgeService : Service() {
         // starts from a notification. None without Firefox, or a label.
         private fun firefoxAction(context: Context, label: String?): Notification.Action? {
             if (label == null) return null
+            val pending = firefox ?: firefoxIntent(context)?.also { firefox = it } ?: return null
+            return Notification.Action.Builder(null, label, pending).build()
+        }
+
+        private fun firefoxIntent(context: Context): PendingIntent? {
             val intent = context.packageManager
                 .getLaunchIntentForPackage(BuildConfig.OWL_FIREFOX_PACKAGE)
                 ?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 ?: return null
-            val pending = PendingIntent.getActivity(
+            return PendingIntent.getActivity(
                 context,
                 REQUEST_FIREFOX,
                 intent,
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
-            return Notification.Action.Builder(null, label, pending).build()
         }
     }
 

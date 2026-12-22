@@ -120,6 +120,7 @@ add_qt_test(filebrowser ${APP_SRC}/storage/viewtops.h ${APP_SRC}/storage/viewtop
     ${APP_SRC}/library/search/searchquery.h ${APP_SRC}/library/search/searchquery.cpp)
 target_sources(tst_filebrowser PRIVATE
     ${APP_SRC}/storage/filebrowser.h ${APP_SRC}/storage/filebrowser.cpp
+    ${APP_SRC}/storage/volumes.h ${APP_SRC}/storage/volumes.cpp
     ${APP_SRC}/storage/documents.h ${APP_SRC}/storage/documents.cpp)
 # The tags suggested as a word is typed (the database's, or a scope's).
 add_qt_test(tagsuggestions ${APP_SRC}/library/search/tagsuggestions.h ${APP_SRC}/library/search/tagsuggestions.cpp
@@ -149,6 +150,12 @@ if(Python3_Interpreter_FOUND)
         COMMAND ${Python3_EXECUTABLE}
             ${CMAKE_CURRENT_SOURCE_DIR}/tst_unity_blocks.py
             ${CMAKE_CURRENT_SOURCE_DIR}/../cmake/unity_blocks.py)
+    # The app's entries in Android: the manifest's aliases, their names, the
+    # places PlayerActivity.kt knows.
+    add_test(NAME android_entries
+        COMMAND ${Python3_EXECUTABLE}
+            ${CMAKE_CURRENT_SOURCE_DIR}/tst_android_entries.py
+            ${CMAKE_CURRENT_SOURCE_DIR}/../android)
 endif()
 if(Python3_Interpreter_FOUND AND Git_FOUND)
     add_test(NAME gallerydl_zipapp
@@ -184,6 +191,9 @@ add_qt_test(devoptions ${APP_SRC}/core/devoptions.h ${APP_SRC}/core/devoptions.c
 add_qt_test(threadpriority ${APP_SRC}/core/threadpriority.h)
 # The lock clang's thread-safety analysis knows (threadsafety.h).
 add_qt_test(threadsafety ${APP_SRC}/core/threadsafety.h)
+# Which thumbnails are made before a frame asks, and when.
+add_qt_test(aheadplan
+    ${APP_SRC}/media/thumbs/aheadplan.h ${APP_SRC}/media/thumbs/aheadplan.cpp)
 # The media notification's picture, made off the GUI thread.
 add_qt_test(notificationart
     ${APP_SRC}/media/thumbs/notificationart.h ${APP_SRC}/media/thumbs/notificationart.cpp)
@@ -220,6 +230,11 @@ add_qt_test(owlsync)
 # Every test links it through app_under_test: the app's code logs with it.
 add_qt_test(applog ${APP_SRC}/core/applog/applog.h ${APP_SRC}/core/applog/applog.cpp
     ${APP_SRC}/core/applog/applogcalls.h ${APP_SRC}/core/applog/categories.h)
+# What the app runs on, the log's first lines and the command `info`.
+add_qt_test(deviceinfo ${APP_SRC}/core/deviceinfo.h ${APP_SRC}/core/deviceinfo.cpp)
+# The log on a connection of the debug bridge's.
+add_qt_test(logstream ${APP_SRC}/connection/bridge/logstream.h
+    ${APP_SRC}/connection/bridge/logstream.cpp ${APP_SRC}/core/applog/ringfeed.h)
 # The app's commands (src/core/commands): the log window's box and the
 # agents' server call one table.
 add_qt_test(appcommands ${APP_SRC}/core/commands/appcommands.h ${APP_SRC}/core/commands/appcommands.cpp
@@ -434,6 +449,7 @@ add_qt_test(animations ${APP_SRC}/presentation/style/animations.h ${APP_SRC}/pre
 # The protocol's own cases are src/ts's (npm test).
 add_qt_test(scriptbridge
     ${APP_SRC}/connection/bridge/bridgeserver.h ${APP_SRC}/connection/bridge/bridgeserver.cpp
+    ${APP_SRC}/connection/bridge/systemreports.h ${APP_SRC}/connection/bridge/systemreports.cpp
     ${APP_SRC}/android/app/appexit.h ${APP_SRC}/android/app/appexit.cpp
     ${APP_SRC}/core/preferences.h ${APP_SRC}/core/preferences.cpp
     ${APP_SRC}/android/notify/notifications.h ${APP_SRC}/android/notify/notifications.cpp)
@@ -446,6 +462,7 @@ qt_add_resources(tst_scriptbridge "bridge_protocol"
 # the real protocol in V4 (debug.mjs beside bridge.mjs), over a fake part.
 add_qt_test(debugbridge
     ${APP_SRC}/connection/bridge/bridgeserver.h ${APP_SRC}/connection/bridge/bridgeserver.cpp
+    ${APP_SRC}/connection/bridge/systemreports.h ${APP_SRC}/connection/bridge/systemreports.cpp
     ${APP_SRC}/android/app/appexit.h ${APP_SRC}/android/app/appexit.cpp
     ${APP_SRC}/core/preferences.h ${APP_SRC}/core/preferences.cpp
     ${APP_SRC}/android/notify/notifications.h ${APP_SRC}/android/notify/notifications.cpp)
@@ -728,6 +745,9 @@ qt_add_qml_module(AppTypes
         ${APP_SRC}/core/applog/applog.h ${APP_SRC}/core/applog/applog.cpp
         ${APP_SRC}/core/applog/applogcalls.h ${APP_SRC}/core/applog/categories.h
         ${APP_SRC}/core/logfile.h ${APP_SRC}/core/logfile.cpp
+        ${APP_SRC}/core/deviceinfo.h ${APP_SRC}/core/deviceinfo.cpp
+        ${APP_SRC}/connection/bridge/logstream.h ${APP_SRC}/connection/bridge/logstream.cpp
+        ${APP_SRC}/connection/bridge/systemreports.h ${APP_SRC}/connection/bridge/systemreports.cpp
         ${APP_SRC}/core/logexport.h ${APP_SRC}/core/logexport.cpp
         ${APP_SRC}/core/modalthread.h ${APP_SRC}/core/modalthread.cpp
         ${APP_SRC}/core/threadwatch.h ${APP_SRC}/core/threadwatch.cpp

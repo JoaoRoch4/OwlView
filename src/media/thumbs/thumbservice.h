@@ -8,6 +8,8 @@
 #include <owl/texture/texture.h>
 #include <qqmlregistration.h>
 
+#include <QDeadlineTimer>
+#include <QElapsedTimer>
 #include <QHash>
 #include <QImage>
 #include <QList>
@@ -25,9 +27,12 @@
 #include <algorithm>
 #include <array>
 #include <atomic>
+#include <chrono>
 #include <deque>
 #include <memory>
+#include <optional>
 
+#include "aheadplan.h"
 #include "notificationart.h"
 #include "statefile.h"
 #include "threadsafety.h"
@@ -190,6 +195,14 @@ class ThumbService : public QObject {
   /** The provider's side: a response for source at the requested size. */
   ThumbResponse* respond(const std::shared_ptr<ThumbService>& self,
                          const QUrl& source, const QSize& requested);
+  /**
+   * The gallery's sources, in its order: while nothing else is wanted, their
+   * pictures are made before a frame asks (AheadPlan). GUI thread.
+   */
+  void setGallery(const QList<QUrl>& sources);
+  /** Whether the player plays: nothing is made ahead meanwhile. */
+  void setPlaying(bool playing);
+
   /** A response no longer wanted (its frame scrolled away). */
   void cancel(ThumbResponse* response);
 
@@ -212,6 +225,7 @@ class ThumbService : public QObject {
     QUrl source; /**< Told once its page is written (the notification). */
     QString key;
     QImage picture;
+    bool ahead = false; /**< No frame asked for it (makeAhead()). */
   };
   /** Pages waiting to be written at most; past it the oldest is dropped. */
   static constexpr std::size_t kMaxEncodes = 32;
@@ -220,25 +234,59 @@ class ThumbService : public QObject {
    * Which decoding thread: kAll makes anything, in order_'s order;
    * kNoDecoder (the second one, the user, 2026-12-15: "seria bom inserir
    * mais uma thread para servir as thumbs") only what needs no video
-   * decoder (pictures and pages), so the one decoder stays one.
+   * decoder (pictures and pages), so the one decoder stays one; kAhead (the
+   * third, 2026-12-22: "cria mais threads") the same, and the pictures made
+   * ahead. The videos made ahead are kAll's; kNoDecoder makes none, so one
+   * thread is always there for the screen.
    */
-  enum class Lane { kAll, kNoDecoder };
-  static constexpr int kLanes = 2;
+  using Lane = owl::media::thumbs::Lane;
+  static constexpr int kLanes = 3;
   void run(Lane lane); /**< A decoding thread. */
   /** mutex_: the next job lane may take, out of jobs_; null for none. */
   std::shared_ptr<Job> takeJob(Lane lane);
-  /** mutex_: whether lane has anything to do now. */
+  /** mutex_: whether lane may make job now: no other lane is making it. */
+  bool mayTake(Lane lane, const Job& job) const;
+  /** mutex_: whether lane has anything to do now. The probes are kAll's. */
   bool hasWork(Lane lane) const;
   /**
    * Makes source's picture at side (or only learns its facts, probe), and
    * queues its page; returns the picture, null for none.
    */
-  QImage make(const QUrl& source, const QString& key, bool probe, int side);
+  QImage make(const QUrl& source, const QString& key, bool probe, int side,
+              bool ahead = false);
+  /** job's responses get top (null: no picture). */
+  void answer(Job& job, const QImage& top);
+  /** mutex_: aheadWait() for lane, as things are. */
+  std::optional<std::chrono::milliseconds> aheadPause(Lane lane) const;
+  /** mutex_: the next source lane makes ahead; empty when none is left. */
+  QUrl takeAhead(Lane lane);
+  /** source's page before a frame asks, unless it has one. */
+  void makeAhead(const QUrl& source, const QString& key);
+  /** Whether the phone's power allows it now; if not, when to ask again. */
+  bool powerAllowsAhead();
+  /** GUI thread: the app came on screen or left it. */
+  void setOnScreen(bool on_screen);
+  /** mutex_: a frame asked for source at level (the ones ahead follow it). */
+  void noteAsked(const QUrl& source, const QString& key, int level);
+  /** mutex_: the level a frame would ask key's picture at; 0: unknown. */
+  int sideAhead(const QString& key) const;
   /** mutex_: picture as key's page, after what waits (the oldest dropped). */
   void queueEncode(const QUrl& source, const QString& key,
-                   const QImage& picture);
-  /** The low-priority thread writing the pages (UASTC is slow). */
-  void encodeLoop();
+                   const QImage& picture, bool ahead);
+  /**
+   * The low-priority threads writing the pages. Two where the GPU encodes
+   * (one at a time there): one page is compressed and written while the
+   * other's blocks are made. The CPU's encoder has threads of its own.
+   */
+  static constexpr int kEncoders = 2;
+  void encodeLoop(std::size_t at);
+  /** page to the disk; its bytes, or none when it couldn't. */
+  std::optional<qint64> writePage(const Encode& page);
+  /**
+   * mutex_: the page thread at writes next, a frame's before one made ahead;
+   * never one being written. end(): none.
+   */
+  std::deque<Encode>::iterator nextEncode(std::size_t at);
   /** mutex_: the size pageSide() caps at for key; empty when unknown. */
   QSize sourceSize(const QString& key) const;
   /** A reader thread: key's page for response, or the picture made. */
@@ -283,7 +331,29 @@ class ThumbService : public QObject {
       threads_;                /**< One per Lane. */
   std::deque<Encode> encodes_; /**< mutex_: the pages to write, in order. */
   QWaitCondition encode_wake_;
-  std::unique_ptr<owl::async::thread<QThread>> encoder_; /**< encodeLoop(). */
+  std::array<std::unique_ptr<owl::async::thread<QThread>>, kEncoders>
+      encoders_; /**< encodeLoop(). */
+  /** mutex_: the key each of encoders_ is writing ("" when none). */
+  std::array<QString, kEncoders> encoding_;
+  AheadPlan ahead_;                 /**< mutex_. */
+  bool playing_ = false;            /**< mutex_. */
+  bool on_screen_ = true;           /**< mutex_: the app is. */
+  bool stopped_off_screen_ = false; /**< mutex_: until it comes back. */
+  QDeadlineTimer ahead_rest_{0};    /**< mutex_: nothing ahead until then. */
+  QElapsedTimer asked_; /**< mutex_: since a frame last asked for a picture. */
+  /**
+   * mutex_: the largest level a frame asked for, of the pictures wider than
+   * tall and of the others: a list's frames share their width, so a tall one
+   * asks for more. 0: none yet.
+   */
+  std::array<int, 2> asked_sides_{};
+  /** mutex_: the pages' size on the disk; none until sweep() counts it. */
+  std::optional<qint64> pages_bytes_;
+  /**
+   * The GPU's encoder failed with the app on screen: nothing more is made
+   * ahead, and one page is written at a time. This run only.
+   */
+  std::atomic<bool> gpu_refused_{false};
   /**
    * mutex_: the largest side a source gave when it gave less than asked
    * (cover art, a small remote picture), so its page isn't remade at every
@@ -297,6 +367,7 @@ class ThumbService : public QObject {
   QTimer changed_timer_;
   /** mutex_: the key each lane is making ("" when none). */
   std::array<QString, kLanes> making_;
+  std::array<bool, kLanes> making_ahead_{}; /**< mutex_: for no frame. */
   /** mutex_: since when (ms since 1970). */
   std::array<qint64, kLanes> making_since_{};
   QTimer watch_timer_;

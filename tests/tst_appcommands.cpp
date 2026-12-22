@@ -72,6 +72,14 @@ class TestAppCommands : public QObject {
     QVERIFY(!commands::parseLine(QStringLiteral("play url=\"a b")).has_value());
   }
 
+  // What the app runs on, a line each, as the log starts with it.
+  void infoSaysTheHardware() {
+    commands::AppCommands app;
+    const QString reply = app.run(QStringLiteral("info"));
+    QVERIFY2(reply.contains(QStringLiteral("cpu: ")), qPrintable(reply));
+    QVERIFY2(reply.contains(QStringLiteral("\nqt: ")), qPrintable(reply));
+  }
+
   // An unknown name answers so, with the names that look like it.
   void anUnknownNameOffersTheLikeOnes() {
     commands::AppCommands app;
@@ -149,7 +157,7 @@ class TestAppCommands : public QObject {
     commands::AppCommands app;
     const QString help = app.run(QStringLiteral("help"));
     const QStringList names = app.names();
-    QCOMPARE(names.size(), 13);
+    QCOMPARE(names.size(), 14);
     for (const QString& name : names) {
       QVERIFY2(help.contains(name), qPrintable(name));
     }

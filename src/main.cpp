@@ -16,6 +16,7 @@
 #include "apptranslator.h"
 #include "appversion.h"
 #include "boardlogins.h"
+#include "deviceinfo.h"
 #include "devoptions.h"
 #include "drawtext.h"
 #include "filebrowser.h"
@@ -90,6 +91,9 @@ int main(int argc, char* argv[]) {
   // Android in the app's folder of the shared storage
   // (Android/data/<package>/files/logs), which adb and a computer reach.
   owl::logfile::install(owl::logfile::defaultFolder());
+  // It starts with the phone's hardware and APIs, read by the log's thread.
+  owl::applog::AppLog::instance().setHeader(
+      owl::applog::AppLog::Header::of<&owl::core::deviceinfo::lines>());
   // Long strips past Qt's 256 MB once decoded, before the first picture.
   owl::media::formats::allowLargePictures();
 

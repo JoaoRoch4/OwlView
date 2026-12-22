@@ -187,6 +187,10 @@ void PlayerSession::setPlayer(QMediaPlayer* player) {
         connect(player_, &QMediaPlayer::playbackStateChanged, this,
                 [this](QMediaPlayer::PlaybackState state) {
                   rest_.setPlaying(state == QMediaPlayer::PlayingState);
+                  if (owl::media::thumbs::ThumbService* thumbs =
+                          owl::media::thumbs::ThumbService::instance()) {
+                    thumbs->setPlaying(state == QMediaPlayer::PlayingState);
+                  }
                   updateKeepScreenOn();
                   updateNotification();
                   if (state == QMediaPlayer::PlayingState) {

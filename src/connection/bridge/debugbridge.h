@@ -104,6 +104,8 @@ class DebugBridge : public QObject {
    * object's text: {done: true} (with text), or {error}.
    */
   Q_INVOKABLE QString command(const QString& name, const QString& args);
+  /** Why there is no system report now (systemreports.h); empty if none. */
+  Q_INVOKABLE QString systemMissing() const;
 
   /** Gestures and their steps, in ms. */
   static constexpr int kTapMs = 30;

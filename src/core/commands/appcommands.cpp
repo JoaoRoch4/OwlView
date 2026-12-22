@@ -11,6 +11,7 @@
 
 #include "applog.h"
 #include "applogcalls.h"
+#include "deviceinfo.h"
 #include "preferences.h"
 #include "threadwatch.h"
 #include "thumbservice.h"
@@ -190,6 +191,12 @@ constexpr auto kCommands = std::to_array<Command>({
     {QLatin1StringView("threads"),
      QLatin1StringView("the app's threads: what each is at, since when"),
      [](const Call&) { return Reply{.text = owl::core::ThreadWatch::list()}; }},
+    {QLatin1StringView("info"),
+     QLatin1StringView("the phone's hardware and its APIs, as the log starts"),
+     [](const Call&) {
+       return Reply{.text =
+                        owl::core::deviceinfo::lines().join(QLatin1Char('\n'))};
+     }},
     {QLatin1StringView("filter"),
      QLatin1StringView("shows only the lines with the text; none shows all"),
      [](const Call& c) {

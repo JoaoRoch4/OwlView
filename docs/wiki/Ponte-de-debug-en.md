@@ -25,11 +25,14 @@ curl -s -H 'Authorization: Bearer <token>' http://127.0.0.1:8746/debug/state
 | --- | --- |
 | `GET /debug/state` | The app's state |
 | `GET /debug/log?since=N` | The log from line N on (out of the last 2000 that `AppLog` keeps) |
+| `GET /debug/stream` | The log live, as text, line by line, until the connection closes; `?since=N` skips the lines already read |
 | `GET /debug/tree` | The tree of visible items |
+| `GET /debug/system` | The reports of Android there are, and what keeps them away (`missing`) |
+| `GET /debug/system/<name>` | One report, as text, by Shizuku's shell: `logcat` (the system's lines about the app), `crashes`, `exits` (why the app ended), `memory`, `frames`, `threads`, `process`, `heat` |
 | `POST /debug/tap` | Tap at `{x, y}` or on `{objectName}` |
 | `POST /debug/hold` | Hold |
 | `POST /debug/drag` | Drag `{x1, y1, x2, y2, ms}` |
-| `POST /debug/command` | `{name, args}`: `home`, `drawer`, `showTab`, `scrollTo`, `play`, `redoThumbs`, `setPreference` |
+| `POST /debug/command` | `{name, args}`: `home`, `drawer`, `showTab`, `scrollTo`, `play`, `redoThumbs`, `setPreference`, `level`, `log`, `threads`, `info` (the phone's hardware and APIs)… `help` lists them all |
 
 With the app in the background, the state, the log and the commands respond; the tree and the taps return 409 until the window comes back.
 

@@ -2,6 +2,9 @@
 
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
+#include <QList>
+#include <QSignalSpy>
 #include <QStandardPaths>
 #include <QString>
 #include <QStringList>
@@ -12,6 +15,7 @@
 #include "documents.h"
 #include "filebrowser.h"
 #include "mediadb.h"
+#include "volumes.h"
 
 namespace {
 
@@ -101,6 +105,84 @@ class TestFileBrowser : public QObject {
     QTRY_COMPARE(namesOf(browser), QStringList({QStringLiteral("b.mp4")}));
     browser.setSearch(QStringLiteral("b."));
     QCOMPARE(namesOf(browser), QStringList({QStringLiteral("b.mp4")}));
+  }
+
+  // ExternalVolumes.kt's text: a path's line, then its name's.
+  void volumesAreRead() {
+    using owl::storage::volumes::Volume;
+    QCOMPARE(owl::storage::volumes::parse(QString()), QList<Volume>());
+    const QList<Volume> two = owl::storage::volumes::parse(QStringLiteral(
+        "/storage/1234-ABCD\nSD card\n/mnt/media_rw/5678-EF01\n"));
+    QCOMPARE(two.size(), qsizetype{2});
+    QCOMPARE(two.at(0).name, QStringLiteral("SD card"));
+    QCOMPARE(two.at(0).path, QStringLiteral("/storage/1234-ABCD"));
+    // Without a name it goes by its id.
+    QCOMPARE(two.at(1).name, QStringLiteral("5678-EF01"));
+  }
+
+  // A drive plugged in is a place after the storage, with nothing above
+  // it; when it goes, the browser goes back to the storage.
+  void aDriveIsAPlace() {
+    QTemporaryDir drive;
+    const QString root = QDir::cleanPath(drive.path());
+    QVERIFY(QDir(root).mkdir(QStringLiteral("Trip")));
+    owl::storage::FileBrowser browser;
+    const qsizetype before = browser.places().size();
+    QSignalSpy places(&browser, &owl::storage::FileBrowser::placesChanged);
+    browser.setVolumes({{QStringLiteral("USB drive"), root}});
+    QCOMPARE(places.count(), 1);
+    QCOMPARE(browser.places().size(), before + 1);
+    QCOMPARE(browser.places().at(1).name, QStringLiteral("USB drive"));
+    browser.openPlace(1);
+    QCOMPARE(browser.place(), 1);
+    QCOMPARE(browser.folderName(), QStringLiteral("USB drive"));
+    QVERIFY(browser.hasAccess());
+    QVERIFY(!browser.canGoUp());
+    QTRY_COMPARE(namesOf(browser), QStringList({QStringLiteral("Trip")}));
+    browser.openFolderUrl(QUrl::fromLocalFile(root + QStringLiteral("/Trip")));
+    QCOMPARE(browser.place(), 1);
+    QVERIFY(browser.canGoUp());
+    browser.setVolumes({});
+    QCOMPARE(browser.places().size(), before);
+    QCOMPARE(browser.folderUrl(),
+             QUrl::fromLocalFile(owl::storage::FileBrowser::storagePath()));
+  }
+
+  // The last run's folder on a drive, found again before the drives are
+  // known: its name and what is above it follow once they are.
+  void aSavedFolderBecomesADrive() {
+    QTemporaryDir drive;
+    const QString root = QDir::cleanPath(drive.path());
+    owl::storage::FileBrowser browser;
+    browser.openFolderUrl(QUrl::fromLocalFile(root));
+    QVERIFY(browser.canGoUp());
+    QSignalSpy folder(&browser, &owl::storage::FileBrowser::folderChanged);
+    browser.setVolumes({{QStringLiteral("USB drive"), root}});
+    QCOMPARE(folder.count(), 1);
+    QCOMPARE(browser.folderName(), QStringLiteral("USB drive"));
+    QVERIFY(!browser.canGoUp());
+  }
+
+  // Android opens a USB drive only to a process that started with the
+  // access: its place says so instead of showing an empty folder.
+  void aClosedDriveNeedsARestart() {
+    QTemporaryDir drive;
+    const QString root = QDir::cleanPath(drive.path());
+    QVERIFY(QFile::setPermissions(root, {}));
+    if (QFileInfo(root).isReadable()) QSKIP("root reads any folder.");
+    owl::storage::FileBrowser browser;
+    const QList<owl::storage::volumes::Volume> volumes{
+        {QStringLiteral("USB drive"), root}};
+    browser.setVolumes(volumes);
+    browser.openPlace(1);
+    QCOMPARE(browser.folderName(), QStringLiteral("USB drive"));
+    QVERIFY(!browser.hasAccess());
+    QVERIFY(browser.needsRestart());
+    QVERIFY(QFile::setPermissions(
+        root, QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner));
+    browser.setVolumes(volumes);  // Read again: now it opens.
+    QVERIFY(browser.hasAccess());
+    QVERIFY(!browser.needsRestart());
   }
 };
 

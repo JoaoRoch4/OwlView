@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict'
 import { describe, test } from 'node:test'
 
-import { type BridgeRequest, type Reply, route } from './bridge.mts'
+import { type Answer, type BridgeRequest, feed, newParser, type Reply, respond, route } from './bridge.mts'
 
 const TOKEN = 's3cr3t-token_ABC'
 const AUTH = `Bearer ${TOKEN}`
@@ -29,6 +29,7 @@ class FakeDebug implements DebugApp {
   gestureJson = '{"endsInMs":120}'
   places = new Map<string, string>([['go', '{"x":30,"y":40}']])
   commandJson = '{"done":true}'
+  missing = ''
 
   state(): string {
     return this.stateJson
@@ -50,6 +51,9 @@ class FakeDebug implements DebugApp {
   command(name: string, args: string): string {
     this.commands.push({ name, args })
     return this.commandJson
+  }
+  systemMissing(): string {
+    return this.missing
   }
 }
 
@@ -88,6 +92,67 @@ describe('debug routes', () => {
     assert.equal(route(request('GET', '/debug/log', '', 'since=7'), TOKEN, appWith(debug)).status, 200)
     assert.equal(route(request('GET', '/debug/log'), TOKEN, appWith(debug)).status, 200)
     assert.deepEqual(debug.logSince, [7, 0])
+  })
+
+  // The whole way, as BridgeServer asks: the head alone, then the lines.
+  function stream(query: string): Answer {
+    const parser = newParser()
+    feed(parser, `GET /debug/stream${query} HTTP/1.1\r\nAuthorization: ${AUTH}\r\n\r\n`)
+    return respond(parser, TOKEN, appWith(new FakeDebug()), 'debug')
+  }
+
+  test('the stream is a head with no length, from a sequence on', () => {
+    const answer = stream('?since=7')
+    assert.equal(answer.status, 200)
+    assert.equal(answer.stream, 7)
+    assert.equal(answer.log, '')
+    assert.match(answer.http, /^HTTP\/1\.1 200 OK\r\nContent-Type: text\/plain; charset=utf-8\r\n/)
+    assert.doesNotMatch(answer.http, /Content-Length/)
+    assert.ok(answer.http.endsWith('\r\n\r\n'))
+    assert.equal(stream('').stream, 0)
+  })
+
+  test('the system reports are listed, with what keeps them away', () => {
+    const debug = new FakeDebug()
+    debug.missing = 'Shizuku is not running'
+    const reply = route(request('GET', '/debug/system'), TOKEN, appWith(debug))
+    assert.equal(reply.status, 200)
+    assert.equal(json(reply).missing, 'Shizuku is not running')
+    assert.ok((json(reply).reports as string[]).includes('memory'))
+  })
+
+  test('a system report is a head with no length, and its name', () => {
+    const parser = newParser()
+    feed(parser, `GET /debug/system/memory HTTP/1.1\r\nAuthorization: ${AUTH}\r\n\r\n`)
+    const answer = respond(parser, TOKEN, appWith(new FakeDebug()), 'debug')
+    assert.equal(answer.status, 200)
+    assert.equal(answer.report, 'memory')
+    assert.match(answer.http, /Content-Type: text\/plain/)
+    assert.doesNotMatch(answer.http, /Content-Length/)
+  })
+
+  test('only the reports there are, only by GET, only with the shell', () => {
+    const debug = new FakeDebug()
+    const app = appWith(debug)
+    for (const name of ['rm', 'memory/x', '../memory', 'memory;id']) {
+      const reply = route(request('GET', `/debug/system/${name}`), TOKEN, app)
+      assert.equal(reply.status, 404)
+      assert.equal(reply.report, undefined)
+    }
+    assert.equal(route(request('POST', '/debug/system/memory'), TOKEN, app).status, 405)
+    debug.missing = 'Shizuku is not running'
+    const reply = route(request('GET', '/debug/system/memory'), TOKEN, app)
+    assert.equal(reply.status, 503)
+    assert.equal(json(reply).error, 'Shizuku is not running')
+  })
+
+  test('a stream refused is a reply as any', () => {
+    const answer = stream('?since=x')
+    assert.equal(answer.status, 400)
+    assert.equal(answer.stream, undefined)
+    assert.match(answer.http, /Content-Length: [1-9]/)
+    assert.equal(route(request('POST', '/debug/stream'), TOKEN, appWith(new FakeDebug())).status, 405)
+    assert.equal(route(request('GET', '/debug/stream'), 'another', appWith(new FakeDebug())).status, 401)
   })
 
   test('a since that is no count is refused', () => {
