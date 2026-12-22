@@ -1110,6 +1110,7 @@ Projeto CMake separado: um Qt Test por tst_<name>.cpp; os tst_ui_* testam a tela
 - `tests/tst_logfile.cpp`
 - `tests/tst_logmodel.cpp`
 - `tests/tst_modalthread.cpp`
+- `tests/tst_owlsync.cpp`
 - `tests/tst_owlwatchdog.cpp`
 - `tests/tst_threadwatch.cpp`
 - `tests/tst_ui_modal.cpp`

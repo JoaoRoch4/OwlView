@@ -127,7 +127,8 @@ class DrawModal : public DrawWindows {
   Q_OBJECT
   QML_ELEMENT
   QML_UNCREATABLE("DrawModal is abstract: use DrawDialog, DrawMenu…")
-  /** The modal shows, its fades included; its popup sets it. */
+  /** The modal takes the touches; its popup sets it: a dialog while it
+   * shows, a menu until letGo(). */
   Q_PROPERTY(bool open READ open WRITE setOpen NOTIFY openChanged FINAL)
 
  public:
@@ -137,12 +138,19 @@ class DrawModal : public DrawWindows {
   bool modal() const final { return true; }
   bool open() const { return open_; }
   void setOpen(bool open);
+  /**
+   * A menu starts to close: open turns false in the next turn of the event
+   * loop, its fade not waited for. Not at once: the press that closed it is
+   * still on its way, and would reach what is behind.
+   */
+  Q_INVOKABLE void letGo();
 
  signals:
   void openChanged();
 
  private:
   bool open_ = false;
+  bool letting_go_ = false;
 };
 
 /**

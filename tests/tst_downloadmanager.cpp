@@ -1126,10 +1126,12 @@ class TestDownloadManager : public QObject {
     downloads.fillTags(0);
     QTRY_VERIFY_WITH_TIMEOUT(db.postOfFile(fileAt(downloads, 0)).has_value(),
                              kTimeoutMs);
-    QTRY_VERIFY(!downloads.canFillTags(0));
-    QCOMPARE(
+    // canFillTags() is false from the start of the filling: the post is what
+    // comes at its end, after the database's.
+    QTRY_COMPARE(
         downloads.postAt(0),
         QStringLiteral("https://rule34.xxx/index.php?page=post&s=view&id=1"));
+    QVERIFY(!downloads.canFillTags(0));
   }
 
   // With rule34's API key (the script's POST /v1/login), the tags come from

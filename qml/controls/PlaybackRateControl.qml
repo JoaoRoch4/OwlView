@@ -70,8 +70,11 @@ AbstractButton {
 
         // A modal as every other (DrawModal): nothing behind takes a touch.
         readonly property DrawMenu draw: DrawMenu {}
-        onVisibleChanged: rateList.draw.open = rateList.visible
-        modal: rateList.draw.modal
+        // It lets go as it starts to close, not when it has faded: the tap after
+        // a choice is for what is behind (DrawModal::letGo()).
+        onAboutToShow: rateList.draw.open = true
+        onAboutToHide: rateList.draw.letGo()
+        modal: !rateList.visible || rateList.draw.open
         dim: false
         // Android's Back closes it, not what lies under it.
         focus: true

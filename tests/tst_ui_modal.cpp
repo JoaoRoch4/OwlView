@@ -6,6 +6,7 @@
 // (declared inside what Modals.open switches off), dragged as a finger does.
 
 #include <QByteArray>
+#include <QCoreApplication>
 #include <QQuickItem>
 #include <QStandardPaths>
 #include <QString>
@@ -153,6 +154,26 @@ class TestUiModal : public QObject {
     // And the screen is alive again.
     scene.ui.drag(scene.ui.find(QStringLiteral("behind")), QPointF(0, -200));
     QVERIFY(scene.moved() > before);
+  }
+
+  // A menu that closes lets the screen go at once, not when its fade ends:
+  // the drag right after a choice is for what is behind.
+  void aClosingMenuLetsGo() {
+    Scene scene;
+    QVERIFY(scene.open());
+    QVERIFY(scene.show(QStringLiteral("menu")));
+    const int before = scene.moved();
+    scene.ui.tap(scene.ui.find(QStringLiteral("menuRow")));
+    QCoreApplication::processEvents();
+    QVERIFY(!scene.modal());
+    scene.ui.drag(scene.ui.find(QStringLiteral("behind")), QPointF(0, -200));
+    QVERIFY(scene.moved() > before);
+    // Gone, it opens as a modal again (while it fades, Qt ignores popup()).
+    QTest::qWait(400);
+    QVERIFY(scene.show(QStringLiteral("menu")));
+    const int again = scene.moved();
+    scene.ui.drag(scene.ui.find(QStringLiteral("menuRow")), QPointF(0, 150));
+    QCOMPARE(scene.moved(), again);
   }
 
   // The field that had the focus has it again after the modal.

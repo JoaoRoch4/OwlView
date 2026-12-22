@@ -168,7 +168,19 @@ DrawModal::~DrawModal() {
   if (open_) Modals::instance()->add(-1);
 }
 
+void DrawModal::letGo() {
+  letting_go_ = true;
+  QMetaObject::invokeMethod(
+      this,
+      [this] {
+        // Unless it was opened again meanwhile.
+        if (letting_go_) setOpen(false);
+      },
+      Qt::QueuedConnection);
+}
+
 void DrawModal::setOpen(bool open) {
+  letting_go_ = false;
   if (open == open_) return;
   open_ = open;
   Modals::instance()->add(open ? 1 : -1);

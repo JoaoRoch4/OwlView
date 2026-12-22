@@ -167,8 +167,11 @@ Item {
 
                 // A modal as every other (DrawModal).
                 readonly property DrawMenu draw: DrawMenu {}
-                onVisibleChanged: volumePopup.draw.open = volumePopup.visible
-                modal: volumePopup.draw.modal
+                // It lets go as it starts to close, not when it has faded: the tap after
+                // a choice is for what is behind (DrawModal::letGo()).
+                onAboutToShow: volumePopup.draw.open = true
+                onAboutToHide: volumePopup.draw.letGo()
+                modal: !volumePopup.visible || volumePopup.draw.open
                 dim: false
                 // Android's Back closes it, not what lies under it.
                 focus: true

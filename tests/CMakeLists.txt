@@ -208,6 +208,8 @@ add_qt_test(modalthread ${APP_SRC}/core/modalthread.h ${APP_SRC}/core/modalthrea
 add_qt_test(threadwatch ${APP_SRC}/core/threadwatch.h ${APP_SRC}/core/threadwatch.cpp)
 # owl-stl's threads, locks and atomics by type, their registry, the watchdog.
 add_qt_test(owlwatchdog)
+# Its locks, waits and results, for std::jthread and QThread alike.
+add_qt_test(owlsync)
 # The app's log (src/core/applog): owl-stl's Qt log, the file, the ring.
 # Every test links it through app_under_test: the app's code logs with it.
 add_qt_test(applog ${APP_SRC}/core/applog/applog.h ${APP_SRC}/core/applog/applog.cpp

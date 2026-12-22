@@ -9,7 +9,7 @@ Pedidos do usuário de 2026-12-22: "tem que investigar se o ciclo de vida de thr
 - **Trabalho que grava em disco, em ordem:** um `owl::async::Worker{"nome"}`.
 - **RAII:** quem segura a thread é dono dela. O destrutor pede que ela morra (`ask_to_die()`) e espera. Um trabalho longo olha o `owl::async::asked_to_die()` entre os passos.
 - **O que ela faz:** um `const owl::async::Busy busy("o quê", limite)` em volta do trabalho, e um `owl::async::heartbeat()` a cada arquivo, quadro ou pacote. O limite é o de um passo.
-- **Mutex:** `owl::core::Mutex mutex_{"nome"}` com `OWL_GUARDED_BY` (`docs/thread-safety.md`). **Atômico:** `owl::async::atomic<QThread, int>`.
+- **Mutex:** `owl::core::Mutex mutex_{"nome"}` com `OWL_GUARDED_BY` (`docs/thread-safety.md`). **Atômico:** `owl::async::atomic<QThread, int>`. Também há `condition_variable`, `shared_mutex`, `timed_mutex`, `recursive_mutex`, `semaphore`, `promise`/`future`, `latch`, `barrier` e `once_flag` com o mesmo `<QThread>`.
 - **Um modal que lê ou grava:** um `owl::core::ModalThread` (`src/core/modalthread.h`). A thread nasce quando ele abre e morre quando ele fecha, sem a tela esperar. A tarefa não toca no modal: a resposta vai para o objeto do aplicativo com um `QPointer`.
 - **Os itens da tela só vivem na thread principal.** O Qt Quick não deixa criar nem mudar um item em outra thread: o que sai dela é a leitura e a conta, nunca a janela.
 

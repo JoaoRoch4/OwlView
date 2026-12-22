@@ -1112,6 +1112,7 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/tst_logfile.cpp`
 - `tests/tst_logmodel.cpp`
 - `tests/tst_modalthread.cpp`
+- `tests/tst_owlsync.cpp`
 - `tests/tst_owlwatchdog.cpp`
 - `tests/tst_threadwatch.cpp`
 - `tests/tst_ui_modal.cpp`
