@@ -6,7 +6,7 @@ The user, 2026-12-12: "se for para ter uma atualização automática do
 yt-dlp, que seja o github como fonte e seja compilado durante a compilação
 do app, não pelo maven". youtubedl-android (Maven, 0.18.1) still brings the
 Python that runs it; its own yt-dlp (2025.11.12) is replaced by the file this
-writes at android-build/res/raw/ytdlp, which wins over the library's raw
+writes at android-build/ytdlp-res/raw/ytdlp, which wins over the library's raw
 resource when Gradle merges them. The app never updates it from GitHub at
 run time (ytdlp.cpp).
 

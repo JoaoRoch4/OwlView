@@ -11,6 +11,7 @@ that makes a zipapp the way yt-dlp's does (make yt-dlp-extra).
 
 from __future__ import annotations
 
+import re
 import shutil
 import subprocess
 import sys
@@ -116,6 +117,33 @@ class TestYtDlpZipapp(unittest.TestCase):
         before = self.out.read_bytes()
         self.assertIn("stays", self.build(repo=Path(self.dir.name) / "nowhere"))
         self.assertEqual(self.out.read_bytes(), before)
+
+
+class TestWhereTheApkFindsIt(unittest.TestCase):
+    """androiddeployqt deletes from each folder android/ and Qt's template
+    share with android-build/ whatever those lack: yt-dlp, in
+    android-build/res/raw, was gone before Gradle ran, and the APK of
+    0.1.78 had youtubedl-android's 2025.11.12 (2026-12-22)."""
+
+    ROOT = Path(__file__).resolve().parents[1]
+    TEMPLATE = {"res", "libs", "src", "assets", "gradle"}
+
+    def test_in_a_folder_androiddeployqt_never_cleans(self) -> None:
+        cmake = (self.ROOT / "CMakeLists.txt").read_text()
+        gradle = (self.ROOT / "android" / "build.gradle.kts").read_text()
+        cleaned = self.TEMPLATE | {
+            p.name for p in (self.ROOT / "android").iterdir() if p.is_dir()}
+        for name, source_set in (("ytdlp_zip", "res"),
+                                 ("gallerydl_zip", "assets")):
+            with self.subTest(name):
+                found = re.search(
+                    rf'set\({name} "\$\{{CMAKE_BINARY_DIR\}}/android-build/([^/"]+)/',
+                    cmake)
+                assert found is not None
+                folder = found.group(1)
+                self.assertNotIn(folder, cleaned)
+                self.assertRegex(
+                    gradle, rf'(?m)^\s*{source_set}\.only\(.*"{folder}"')
 
 
 if __name__ == "__main__":

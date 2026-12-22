@@ -9,7 +9,8 @@ Two layers decide, and they are diagnosed apart.
 **1. ninja: does the APK step run?** Qt makes `android-build/<app>.apk` one custom command: androiddeployqt, then Gradle. It runs when the app's `.so`, the deployment settings or a file named in its depfile (`android-build/<app>.d`) is newer. From Qt's source, the depfile lists the files androiddeployqt **copied**: `android/**`, the libraries, the settings. Hence:
 
 - any relink runs the APK step. Gradle on a no-edit build is usually a C++ step that ran: find that one first;
-- a file **generated straight into** `android-build/` (yt-dlp's zip, `qtmediaplayer.properties`) is not in it: a change there alone does not start the step;
+- a file **generated straight into** `android-build/` is not in it. yt-dlp's and gallery-dl's zips are `BYPRODUCTS` of their targets and `DEPENDS` of the APK's command (`mediaplayer_zips_before_apk`); any other one does not start the step;
+- androiddeployqt **deletes** from every folder that `android/` or Qt's template also has (`res/`, `src/`, `assets/`) what they lack. A generated file needs a top folder of its own that `build.gradle.kts` reads (`ytdlp-res/`, `gallerydl-assets/`). In `res/raw/`, yt-dlp was gone before Gradle ran, and the APK shipped the library's old one with every step green (until 0.1.79). Check the APK, not the log;
 - a file **added** to `android/` is not listed until the next run.
 
 **2. Gradle: which tasks run?** By content, so `touch` changes nothing. `native maestro B` ends with `Gradle didn't run: the APK was up to date` or `tasks: N executed, N up-to-date, …`; `logs/gradle-<preset>-<date>.log` has the info level:
@@ -32,7 +33,7 @@ Writing a task (`android/build.gradle.kts`):
 - No clock, commit or random value in an input or a `BuildConfig` field: it recompiles all the Kotlin that sees it.
 - Use the `Provider` API, not a file read during configuration.
 - `org.gradle.caching=true` stays; the configuration cache stays off (the Kotlin task could not be stored in it, 2026-11-20). `~/.gradle/gradle.properties` wins over the project's.
-- Edit `android/`, never `android-build/`: it is overwritten. androiddeployqt never deletes there, so a file removed from `android/` needs removing in the copy.
+- Edit `android/`, never `android-build/`: it is overwritten. A `.kt` removed from `android/src` is removed from the copy by the configure (`CMakeLists.txt`).
 
 Versions and errors: the `gradle` skill.
 
