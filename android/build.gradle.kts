@@ -134,7 +134,9 @@ configure<com.android.build.api.dsl.ApplicationExtension> {
             java.only("$qtAndroidDir/src", javaSrc, "java")
             kotlin.only("$qtAndroidDir/src", javaSrc, "kotlin")
             aidl.only("$qtAndroidDir/src", javaSrc, "aidl")
-            res.only("$qtAndroidDir/res", "res")
+            // ytdlp-res: yt-dlp from GitHub (cmake/ytdlp_zipapp.py). Not in
+            // res/, where androiddeployqt deletes what android/res/ lacks.
+            res.only("$qtAndroidDir/res", "res", "ytdlp-res")
             resources.only("resources")
             // gallery-dl from GitHub (cmake/gallerydl_zipapp.py).
             assets.only("assets", "gallerydl-assets")

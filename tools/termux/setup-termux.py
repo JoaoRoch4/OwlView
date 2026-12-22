@@ -81,6 +81,10 @@ PACKAGES: tuple[tuple[str, tuple[str, ...]], ...] = (
     # zips (2026-12-20: "compilar o gallerydl e ytpdl com o make"); yt-dlp's
     # downloads its yt-dlp-ejs wheel by pip.
     ("the APK's yt-dlp and gallery-dl zips", ("make", "zip", "python-pip")),
+    # C/C++ made into WebAssembly natively (ImageBoardHelper's wasm_build; the
+    # user, 2026-12-22: "instala o emsdk no termux"): Termux's own Emscripten,
+    # which profile.d puts on the PATH; the container has emsdk instead.
+    ("WebAssembly (Emscripten)", ("emscripten",)),
     ("the APK: Java, Gradle and Android's tools",
      ("openjdk-25", "gradle", "aapt2", "apksigner", "d8", "kotlin", "android-tools")),
     # The host Qt: its moc, rcc, qmlcachegen… build the app for Android.

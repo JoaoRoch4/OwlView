@@ -35,7 +35,8 @@ namespace owl::jobs {
  * yt-dlp (ytdlp.h), in the quality chosen (HD video and audio joined into an
  * MP4 by youtubedl-android's FFmpeg). Up to kMaxRunning at once, each on a
  * thread of its own: playing a link (LinkResolver, on another) never waits
- * for one. A
+ * for one. An image board's post is identified first (its file's link, md5
+ * and tags), by kMaxIdentifying threads of their own, then downloaded. A
  * list model of the downloads, newest first, with their progress; kept for
  * the next run, which takes up those left unfinished. On Android a foreground
  * service (DownloadService.kt) keeps the app alive meanwhile, with the
@@ -106,10 +107,19 @@ class DownloadManager : public QAbstractListModel {
 
   /**
    * Downloads running at once, each a yt-dlp (a Python process of
-   * youtubedl-android's) or a libcurl transfer: the user's request of
-   * 2026-11-18; lower it if Android kills the app for memory.
+   * youtubedl-android's) or a libcurl transfer. 4 from 2026-11-18 to
+   * 2026-12-22, each also reading its post (a gallery-dl, another Python
+   * process), which made the phone hang (the user: "divide 2 threads para
+   * download, 2 threads para identificar o arquivo ... são 4 threads para
+   * download que trava o celular").
    */
-  static constexpr int kMaxRunning = 4;
+  static constexpr int kMaxRunning = 2;
+  /**
+   * Posts identified at once, on threads of their own: rule34's API or
+   * gallery-dl's metadata only (the file's link, md5 and tags), before the
+   * download.
+   */
+  static constexpr int kMaxIdentifying = 2;
 
   explicit DownloadManager(QObject* parent = nullptr);
   ~DownloadManager() override;
@@ -326,7 +336,12 @@ class DownloadManager : public QAbstractListModel {
     /** fillTags() under way: no second one. */
     bool filling = false;
   };
+  /** What a thread does to a job: read its post, or download its file. */
+  enum class Stage { kIdentify, kDownload };
   struct Job {
+    Stage stage = Stage::kDownload;
+    /** Identified: page is the file's own link, post its facts and tags. */
+    bool identified = false;
     int id = 0;
     Engine engine = Engine::kYtDlp;
     int run = 0;
@@ -354,7 +369,31 @@ class DownloadManager : public QAbstractListModel {
 
   /** Queues entry (its page an http(s) link); its id. */
   int add(Entry entry);
-  void run(); /**< The download thread. */
+  /** A thread of stage: takes the next job of that stage, until quit_. */
+  void run(Stage stage);
+  /** What identify() found of a post, or why nothing. */
+  struct Identified {
+    std::optional<owl::library::post::PostInfo> info;
+    QString error;
+  };
+  /**
+   * The post's file and tags without the file: rule34's API with the
+   * user's key (typed tags), else gallery-dl's metadata only.
+   */
+  Identified identify(const Job& job);
+  /**
+   * A post's first stage: its outcome when nothing is to be downloaded (the
+   * database has the post, or its file by md5); else none, and job made
+   * ready for the download stage (identified when its file was found).
+   */
+  std::optional<Outcome> identifyPost(Job& job);
+  /** An identified post: its file by its link, then imported with its tags. */
+  Outcome fetchIdentified(const Job& job);
+  /**
+   * fetchFile() and the import with job.post's tags, downloaded again,
+   * untagged, when writing them may have damaged the file.
+   */
+  Outcome fetchAndImport(const Job& job);
   Outcome fetch(const Job& job);
   /**
    * A picture's download, by libcurl (filefetch): into the work folder's
@@ -388,6 +427,11 @@ class DownloadManager : public QAbstractListModel {
    */
   void post(const Job& job, std::function<void(Entry&)> change);
   void finish(const Job& job, const Outcome& outcome);
+  /**
+   * A run over: its marks cleared, stopped or paused as asked, logged, and
+   * finish() (finishFill()) on the GUI thread.
+   */
+  void finishRun(const Job& job, Outcome outcome, qint64 ms);
   /** fillTags()' end: the post kept on the entry, or why not. */
   void finishFill(const Job& job, const Outcome& outcome);
   /**
@@ -408,6 +452,11 @@ class DownloadManager : public QAbstractListModel {
    */
   void dropGalleryLeftovers();
   int rowOf(int id) const;
+  /**
+   * The download of post (canonicalPost()) on its way or saved, its file
+   * still there; 0 for none.
+   */
+  int downloadOfPost(const QUrl& post) const;
   /** Hands entry to the download thread. */
   void enqueue(const Entry& entry);
   /** The list, for the next run. */

@@ -15,15 +15,13 @@
 #
 # owl::qt-core (the user, 2026-12-14: "A owl-stl que ja existe", "Ja tem a
 # pasta external/qt"): owl's Qt part, which never comes through vcpkg (moc
-# must be this app's Qt), so it is built here from owl-stl's source, its
+# must be this app's Qt), so cmake/ownlibs builds it from owl-stl's source, its
 # folder src/external/qt, at the very commit of ports/owl's REF: one commit
 # for both halves. To try an owl-stl change before it is pushed:
 #   -DFETCHCONTENT_SOURCE_DIR_OWLQT=$HOME/projects/owl-stl
 function(owl_add_owl)
-    find_package(owl CONFIG REQUIRED)
-    owl_add_owl_qt()
-    owl_add_owl_image()
-    owl_add_owl_texture()
+    owl_find_packages()
+    owl_import_ownlibs()
     if(NOT TARGET owl::fileinfo)
         message(FATAL_ERROR "vcpkg's owl came without owl::fileinfo: "
             "ask for owl's feature fileinfo (vcpkg.json, tests/vcpkg.json)")
@@ -64,8 +62,117 @@ function(owl_add_owl)
     endif()
 endfunction()
 
-# owl_add_owl_qt(): owl::qt-core from owl-stl's source (see above), called by
-# owl_add_owl() right after find_package(owl), whose version it checks.
+# owl_find_packages(): owl from vcpkg and the libraries owl::image and
+# owl::texture link, which the .a files leave for the app's link to bring. A
+# macro: some of these packages leave variables their targets need.
+macro(owl_find_packages)
+    find_package(owl CONFIG REQUIRED)
+    find_package(JPEG REQUIRED)
+    find_package(PNG REQUIRED)
+    find_package(GIF REQUIRED)
+    find_package(WebP CONFIG REQUIRED)
+    find_package(libavif CONFIG REQUIRED)
+    find_package(libraw CONFIG REQUIRED)
+    find_package(lunasvg CONFIG REQUIRED)
+    find_package(Ktx CONFIG REQUIRED)
+    # libEGL, for the ASTC encoder's own context (GpuAstc): owl::gl links
+    # no GL library, and the encoder makes its context apart from Qt's. Here,
+    # where the app and the tests look too, not only cmake/ownlibs.
+    find_library(OWL_EGL_LIBRARY EGL REQUIRED)
+endmacro()
+
+# owl_import_ownlibs(): owl-stl's and the vkl's libraries, compiled by a
+# project of their own (cmake/ownlibs) into build/ownlibs/<this build dir's
+# name>/ and imported as .a files (the user, 2026-12-22: "a STL e o VKL
+# compilarem por conta própria e deixarem uma biblioteca .a"). Beside the
+# build dir, not in it: a clean build (the maestro's -c) keeps them. They are
+# made at the configure, and only when what goes into them changed (the key
+# below); another key starts that folder over. One folder per build dir: each
+# has flags of its own, and libjxl's folder in its vcpkg_installed is named
+# in the libraries' link.
+function(owl_import_ownlibs)
+    set(files ${CMAKE_CURRENT_FUNCTION_LIST_DIR}/owl.cmake
+        ${CMAKE_CURRENT_FUNCTION_LIST_DIR}/ownlibs/CMakeLists.txt
+        ${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../ports/owl/portfile.cmake)
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${files})
+    cmake_path(GET CMAKE_BINARY_DIR FILENAME name)
+    cmake_path(GET CMAKE_BINARY_DIR PARENT_PATH beside)
+    set(dir ${beside}/ownlibs/${name})
+
+    # The cache variables that shape the compile, handed on as they are.
+    set(settings "")
+    set(local_source OFF)
+    get_cmake_property(cached CACHE_VARIABLES)
+    list(SORT cached)
+    foreach(var IN LISTS cached)
+        if(var MATCHES "^(CMAKE_(TOOLCHAIN_FILE|BUILD_TYPE|SYSTEM_NAME|PREFIX_PATH|FIND_ROOT_PATH|MAKE_PROGRAM|INTERPROCEDURAL_OPTIMIZATION|POSITION_INDEPENDENT_CODE|CXX_SCAN_FOR_MODULES|(C|CXX)_(COMPILER|COMPILER_LAUNCHER|FLAGS.*))|ANDROID_.*|QT_(HOST_PATH.*|DIR)|Qt6_DIR|VCPKG_(CHAINLOAD_TOOLCHAIN_FILE|TARGET_TRIPLET|HOST_TRIPLET|INSTALLED_DIR)|FETCHCONTENT_SOURCE_DIR_.+)$")
+            set(value "$CACHE{${var}}")
+            if(value STREQUAL "")
+                continue()
+            endif()
+            string(APPEND settings "set(${var} [==[${value}]==] CACHE STRING \"\")\n")
+            if(var MATCHES "^FETCHCONTENT_SOURCE_DIR_")
+                set(local_source ON)
+            endif()
+        endif()
+    endforeach()
+    # vcpkg already installed the app's manifest: only its folder is read.
+    string(APPEND settings "set(VCPKG_MANIFEST_MODE OFF CACHE BOOL \"\")\n")
+
+    # The key: those settings, the compiler and Qt behind them, the commit
+    # (ports/owl's REF, in files) and the libraries whose headers they read.
+    set(key "${settings}\n${CMAKE_CXX_COMPILER_ID} ${CMAKE_CXX_COMPILER_VERSION}\nQt ${Qt6_VERSION}\n")
+    foreach(port IN ITEMS libjpeg-turbo libpng giflib libwebp libavif libraw
+            libjxl lunasvg ktx)
+        list(APPEND files
+            ${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/share/${port}/vcpkg_abi_info.txt)
+    endforeach()
+    foreach(file IN LISTS files)
+        if(EXISTS "${file}")
+            file(SHA256 "${file}" hash)
+            string(APPEND key "${hash}\n")
+        endif()
+    endforeach()
+    set(made "")
+    if(EXISTS ${dir}/key.txt AND EXISTS ${dir}/ownlibs.cmake)
+        file(READ ${dir}/key.txt made)
+    endif()
+
+    if(NOT made STREQUAL key)
+        message(STATUS "owl-stl and vkl: compiling their .a files in ${dir}")
+        file(REMOVE_RECURSE ${dir})
+    endif()
+    # A local owl-stl (FETCHCONTENT_SOURCE_DIR_*) may change at any time:
+    # its ninja looks at each configure.
+    if(NOT made STREQUAL key OR local_source)
+        file(WRITE ${dir}/settings.cmake "${settings}")
+        # As few jobs as the phone's memory takes, unless told otherwise.
+        set(jobs 3)
+        if(DEFINED ENV{CMAKE_BUILD_PARALLEL_LEVEL})
+            set(jobs $ENV{CMAKE_BUILD_PARALLEL_LEVEL})
+        endif()
+        execute_process(
+            COMMAND ${CMAKE_COMMAND} -G Ninja -C ${dir}/settings.cmake
+                -S ${CMAKE_CURRENT_FUNCTION_LIST_DIR}/ownlibs -B ${dir}
+            COMMAND_ERROR_IS_FATAL ANY)
+        execute_process(
+            COMMAND ${CMAKE_COMMAND} --build ${dir} --target ownlibs -j ${jobs}
+            COMMAND_ERROR_IS_FATAL ANY)
+        # Last: a build that stopped halfway has no key.
+        file(WRITE ${dir}/key.txt "${key}")
+    else()
+        message(STATUS "owl-stl and vkl: ${dir} (their .a files, unchanged)")
+    endif()
+    include(${dir}/ownlibs.cmake)
+    foreach(lib IN ITEMS qt-core qt-image image texture gl)
+        add_library(owl::${lib} ALIAS ownlibs::${lib})
+    endforeach()
+endfunction()
+
+# The three functions below run in cmake/ownlibs only.
+#
+# owl_add_owl_qt(): owl::qt-core from owl-stl's source (see above), at
+# find_package(owl)'s version, which it checks.
 function(owl_add_owl_qt)
     # The REF, read from the port itself: nothing to keep in step by hand.
     file(STRINGS ${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../ports/owl/portfile.cmake
@@ -145,10 +252,6 @@ function(owl_add_owl_texture)
         GIT_REPOSITORY https://github.com/JoaoRoch4/owl-stl.git
         GIT_TAG ${owl_ref}
         SOURCE_SUBDIR src/texture)
-    # libEGL, for the ASTC encoder's own context (GpuAstc): owl::gl links
-    # no GL library, and the encoder makes its context apart from Qt's. In
-    # the cache, so the app and the tests see it.
-    find_library(OWL_EGL_LIBRARY EGL REQUIRED)
     # owl::texture checks that owl::image and owl::gl are already there
     FetchContent_MakeAvailable(owlvkl)
     FetchContent_MakeAvailable(owltexture)

@@ -76,6 +76,42 @@ class TestKnownPosts : public QObject {
              QStringLiteral("queued"));
   }
 
+  // A post kept under its listing's link (before 2026-12-22 the queue kept
+  // the page as the script sent it, its search with it): the same post.
+  void aPostKeptUnderASearchIsKnown() {
+    QTemporaryDir dir;
+    owl::library::database::MediaDb db(
+        dir.filePath(QStringLiteral("media.db")));
+    QUrl searched = page(12);
+    searched.setQuery(searched.query() + QStringLiteral("&tags=cat"));
+    QVERIFY(db.putPost(kept(QStringLiteral("/m/a.jpg"), searched)));
+    owl::connection::bridge::KnownPosts known;
+    known.flush();
+    QCOMPARE(known.of(page(12), std::nullopt), QStringLiteral("saved"));
+  }
+
+  // The file's md5 the script sends (the thumbnail's name): a file the app
+  // has under another post, or another address, is saved (the user,
+  // 2026-12-22: "mandar um ping pro app para ver se o MD5 já foi baixado").
+  void aFileKeptIsKnownByItsMd5() {
+    QTemporaryDir dir;
+    owl::library::database::MediaDb db(
+        dir.filePath(QStringLiteral("media.db")));
+    owl::library::database::MediaDb::KeptPost post =
+        kept(QStringLiteral("/m/a.jpg"), page(12));
+    post.info.md5 = QStringLiteral("0123456789abcdef0123456789abcdef");
+    QVERIFY(db.putPost(post));
+    owl::connection::bridge::KnownPosts known;
+    known.flush();
+    QCOMPARE(known.of(page(99), std::nullopt, post.info.md5),
+             QStringLiteral("saved"));
+    QCOMPARE(known.of(page(99), std::nullopt,
+                      QStringLiteral("ffffffffffffffffffffffffffffffff")),
+             QStringLiteral("none"));
+    QCOMPARE(known.of(page(99), std::nullopt, QString()),
+             QStringLiteral("none"));
+  }
+
   // A post kept later is seen once the copy is stale and read again.
   void aStaleCopyIsReadAgain() {
     QTemporaryDir dir;

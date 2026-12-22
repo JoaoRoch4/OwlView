@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-# A stand-in for gallery-dl in the tests (tst_gallerydl): FAKE_MODE says what
+# A stand-in for gallery-dl in the tests (tst_gallerydl, tst_downloadmanager):
+# FAKE_MODE says what
 # it does (ok: a.jpg and its .json; two: two files; fail: an error; hang:
 # sleeps), FAKE_ARGS a file it records its arguments in, and what its -c and
 # --cookies files held, with their permissions, to prove the secrets never
@@ -36,5 +37,12 @@ for name in names:
         with open(os.path.join(out, name), "wb") as f:
             f.write(b"\xff\xd8\xff\xd9")
     with open(os.path.join(out, name + ".json"), "w", encoding="utf-8") as f:
-        json.dump({"category": "rule34", "id": "1", "tags": "landscape"}, f)
+        meta = {"category": "rule34", "id": "1", "tags": "landscape"}
+        # The file's link and md5 as a board's metadata has them, when the
+        # test serves the file (FAKE_FILE_URL) or names it (FAKE_MD5).
+        if os.environ.get("FAKE_FILE_URL"):
+            meta["file_url"] = os.environ["FAKE_FILE_URL"]
+        if os.environ.get("FAKE_MD5"):
+            meta["md5"] = os.environ["FAKE_MD5"]
+        json.dump(meta, f)
     print(os.path.join(out, name))

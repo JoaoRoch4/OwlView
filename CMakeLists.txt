@@ -266,6 +266,10 @@ qt_add_executable(MediaPlayerApp
     src/android/app/openwith.cpp
     src/media/playback/playersession.h
     src/media/playback/playersession.cpp
+    src/media/playback/neighbours.h
+    src/media/playback/neighbours.cpp
+    src/media/playback/videocover.h
+    src/media/playback/videocover.cpp
     src/media/playback/playerrest.h
     src/media/playback/playerrest.cpp
     src/library/playlist/playlistmodel.h
@@ -1000,6 +1004,7 @@ if(ANDROID)
     if(NOT Python3_Interpreter_FOUND)
         message(FATAL_ERROR "gallery-dl's and yt-dlp's zips need Python 3")
     endif()
+    set(gallerydl_zip "${CMAKE_BINARY_DIR}/android-build/gallerydl-assets/gallerydl.zip")
     set(MEDIAPLAYER_GALLERYDL_REF "master" CACHE STRING
         "gallery-dl's ref on GitHub for the APK: a branch, a tag, a commit, or latest (the newest release)")
     add_custom_target(gallerydl_zip ALL
@@ -1008,10 +1013,10 @@ if(ANDROID)
             --ref "${MEDIAPLAYER_GALLERYDL_REF}"
             --requirements "${CMAKE_CURRENT_SOURCE_DIR}/android/gallerydl/requirements.txt"
             --work "${CMAKE_BINARY_DIR}/gallerydl"
-            --out "${CMAKE_BINARY_DIR}/android-build/gallerydl-assets/gallerydl.zip"
+            --out "${gallerydl_zip}"
+        BYPRODUCTS "${gallerydl_zip}"
         COMMENT "gallery-dl from GitHub (${MEDIAPLAYER_GALLERYDL_REF}) for the APK"
         VERBATIM)
-    add_dependencies(MediaPlayerApp gallerydl_zip)
 
     # yt-dlp from GitHub, built into the APK at every build (the user,
     # 2026-12-12: "que seja o github como fonte e seja compilado durante a
@@ -1019,21 +1024,50 @@ if(ANDROID)
     # ref, has yt-dlp's own Makefile make the zipapp (make yt-dlp-extra; since
     # 2026-12-20, "compilar o gallerydl e ytpdl com o make"), writes it again
     # (bytecode at -OO, stored)
-    # into android-build/res/raw/ytdlp, which Gradle prefers to
-    # youtubedl-android's own; the app never updates it at run time
+    # into android-build/ytdlp-res/raw/ytdlp, which Gradle prefers to
+    # youtubedl-android's own (a folder of its own, which build.gradle.kts
+    # reads: androiddeployqt deletes from android-build/res/ what android/res/
+    # doesn't have, so until 2026-12-22 the file was gone before Gradle ran); the app never updates it at run time
     # (ytdlp.cpp). Every build, since the ref may have moved: with the same
     # commit it only fetches; offline the last one stays.
     set(MEDIAPLAYER_YTDLP_REF "master" CACHE STRING
         "yt-dlp's ref on GitHub for the APK: a branch, a tag, a commit, or latest (the newest release)")
+    set(ytdlp_zip "${CMAKE_BINARY_DIR}/android-build/ytdlp-res/raw/ytdlp")
     add_custom_target(ytdlp_zipapp ALL
         COMMAND "${Python3_EXECUTABLE}"
             "${CMAKE_CURRENT_SOURCE_DIR}/cmake/ytdlp_zipapp.py"
             --ref "${MEDIAPLAYER_YTDLP_REF}"
             --work "${CMAKE_BINARY_DIR}/ytdlp"
-            --out "${CMAKE_BINARY_DIR}/android-build/res/raw/ytdlp"
+            --out "${ytdlp_zip}"
+        BYPRODUCTS "${ytdlp_zip}"
         COMMENT "yt-dlp from GitHub (${MEDIAPLAYER_YTDLP_REF}) for the APK"
         VERBATIM)
-    add_dependencies(MediaPlayerApp ytdlp_zipapp)
+    # Before the APK's step, not before the app's sources: as dependencies of
+    # MediaPlayerApp, its PCH and every block waited for both fetches (the
+    # user, 2026-12-22: "PCH ele só é compilado lá na frente"). The APK's
+    # command waits for this target, which Qt makes in a deferred call when
+    # this file ends. Qt puts that call back at the end of the queue while it
+    # waits for another of its own, so this one queues itself again too,
+    # until the target is there. The APK's command also depends on both files:
+    # a new yt-dlp or gallery-dl makes the APK again, the same one doesn't
+    # (the scripts leave the file alone then).
+    function(mediaplayer_zips_before_apk tries)
+        if(TARGET MediaPlayerApp_prepare_apk_dir)
+            add_dependencies(MediaPlayerApp_prepare_apk_dir
+                gallerydl_zip ytdlp_zipapp)
+            add_custom_command(
+                OUTPUT "${CMAKE_BINARY_DIR}/android-build/MediaPlayerApp.apk"
+                APPEND DEPENDS "${gallerydl_zip}" "${ytdlp_zip}")
+        elseif(tries GREATER 0)
+            math(EXPR tries "${tries} - 1")
+            cmake_language(EVAL CODE
+                "cmake_language(DEFER CALL mediaplayer_zips_before_apk ${tries})")
+        else()
+            message(FATAL_ERROR "Qt made no MediaPlayerApp_prepare_apk_dir: "
+                "yt-dlp's and gallery-dl's zips must come before the APK's step")
+        endif()
+    endfunction()
+    cmake_language(DEFER CALL mediaplayer_zips_before_apk 10)
 endif()
 find_package(Git QUIET)
 find_program(CLANG_FORMAT clang-format)

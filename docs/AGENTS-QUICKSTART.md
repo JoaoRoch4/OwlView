@@ -125,7 +125,7 @@ Build folders live in `build/`: `build/build-no-op` for the everyday preset
 
 - Skills (`.claude/skills/`): `brainstorming` (before any new feature),
   `cloud-builds` (anything about the Actions runs), `cloud-tests` (a red or
-  new test in the cloud), `build-optimization` (a slow build or a cache miss),
+  new test in the cloud), `build-optimization` (a slow build or a cache miss), `build-engineering` (a step that reruns with nothing edited),
   `pc-build` (build/sign/install from the PC).
 - Plugins (`.claude/settings.json`): design, frontend-design, superpowers,
   feature-dev, code-modernization, clangd-lsp, qt-development-skills.

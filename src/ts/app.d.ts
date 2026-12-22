@@ -46,8 +46,10 @@ interface BridgeApp {
    * checked): 'saved' (its file is in the app's database, or downloaded in
    * this run), 'queued' (waiting, downloading or paused), 'failed' (its
    * last download in this run failed) or 'none'. Absent: /v1/known is 404.
+   * md5 is the file's (lowercase), '' when the script didn't send one:
+   * a file the app has under any post is 'saved' too.
    */
-  knownPost?(site: string, id: string): AppPostKnown
+  knownPost?(site: string, id: string, md5: string): AppPostKnown
   /**
    * Stops the download id (from /v1/download or /v1/posts), waiting,
    * running or paused: whether it stopped (one done, failed, cancelled or

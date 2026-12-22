@@ -105,6 +105,13 @@ MAESTRO_REPO = f"{GITHUB_OWNER}/maestro-build"
 MAESTRO_WORKFLOW = "maestro.yml"
 MAESTRO_ARTIFACT = "maestro-linux-aarch64"
 PATH_LINE = 'case ":$PATH:" in *":$HOME/.local/bin:"*) ;; *) PATH="$HOME/.local/bin:$PATH" ;; esac'
+# Emscripten's SDK (the user, 2026-12-22: "instala o emsdk"), for C/C++ made
+# into WebAssembly in the container (ImageBoardHelper's wasm/). Its tools are
+# glibc builds, so the line loads it only outside native Termux, which has its
+# own emcc (setup-termux.py's emscripten package).
+EMSDK_REPO = "https://github.com/emscripten-core/emsdk.git"
+EMSDK_LINE = ('if [ -z "$TERMUX_VERSION" ] && [ -s "$HOME/emsdk/emsdk_env.sh" ]; then '
+              'export EMSDK_QUIET=1; source "$HOME/emsdk/emsdk_env.sh" > /dev/null; fi')
 
 
 @dataclasses.dataclass
@@ -212,26 +219,39 @@ def python_run(ctx: Context) -> None:
 
 
 def path_files(ctx: Context) -> list[Path]:
-    """The shells' startup files that get `~/.local/bin` on the PATH."""
+    """The shells' startup files: bash's and zsh's, the login shell."""
     return [ctx.home / ".bashrc", ctx.home / ".zshrc"]
 
 
-def path_done(ctx: Context) -> bool:
-    return all(f.exists() and PATH_LINE in f.read_text(errors="replace")
+def has_line(ctx: Context, line: str) -> bool:
+    """Whether every startup file already holds line."""
+    return all(f.exists() and line in f.read_text(errors="replace")
                for f in path_files(ctx))
 
 
-def path_run(ctx: Context) -> None:
+def add_line(ctx: Context, comment: str, line: str) -> None:
+    """Appends line, under a comment, to the startup files that lack it.
+
+    Each file is read first, so a line the user moved elsewhere in it is not
+    added again; a file that doesn't end in a newline gets one before.
+    """
     for startup in path_files(ctx):
         text = startup.read_text(errors="replace") if startup.exists() else ""
-        if PATH_LINE in text:
+        if line in text:
             continue
-        print(f"  ~/.local/bin on the PATH in {startup}")
+        print(f"  {comment} in {startup}")
         if not ctx.dry_run:
             with startup.open("a") as out:
                 out.write(("\n" if text and not text.endswith("\n") else "")
-                          + "# ~/.local/bin (setup-fedora.py): the maestro, Claude Code\n"
-                          + PATH_LINE + "\n")
+                          + f"# {comment}\n" + line + "\n")
+
+
+def path_done(ctx: Context) -> bool:
+    return has_line(ctx, PATH_LINE)
+
+
+def path_run(ctx: Context) -> None:
+    add_line(ctx, "~/.local/bin (setup-fedora.py): the maestro, Claude Code", PATH_LINE)
     if not ctx.dry_run:
         ctx.bin.mkdir(parents=True, exist_ok=True)
 
@@ -328,6 +348,27 @@ def claude_run(ctx: Context) -> None:
              "curl -fsSL https://claude.ai/install.sh | bash"])
 
 
+def emsdk_dir(ctx: Context) -> Path:
+    """`~/emsdk`, where the SDK's own script keeps every version it installs."""
+    return ctx.home / "emsdk"
+
+
+def emsdk_done(ctx: Context) -> bool:
+    emcc = emsdk_dir(ctx) / "upstream" / "emscripten" / "emcc"
+    return emcc.exists() and has_line(ctx, EMSDK_LINE)
+
+
+def emsdk_run(ctx: Context) -> None:
+    sdk = emsdk_dir(ctx)
+    if not (sdk / "emsdk").exists():
+        ctx.run(["git", "clone", "--depth", "1", EMSDK_REPO, str(sdk)])
+    # latest: the newest release Emscripten tags (emsdk's own name for it).
+    ctx.run(["./emsdk", "install", "latest"], cwd=sdk)
+    ctx.run(["./emsdk", "activate", "latest"], cwd=sdk)
+    add_line(ctx, "Emscripten's SDK (~/emsdk, setup-fedora.py) only in the container: "
+             "its tools are glibc builds", EMSDK_LINE)
+
+
 @dataclasses.dataclass(frozen=True)
 class Step:
     """One part of the setup: whether it is done, and how to do it."""
@@ -346,6 +387,8 @@ STEPS: tuple[Step, ...] = (
     Step("repos", f"{', '.join(REPOSITORIES)} in the projects folder",
          repos_done, repos_run),
     Step("npm", "the TypeScript packages (npm ci)", npm_done, npm_run),
+    Step("emsdk", "Emscripten's SDK in ~/emsdk, loaded by bash and zsh",
+         emsdk_done, emsdk_run),
     Step("maestro", "the cloud's Linux maestro in ~/.local/bin", maestro_done,
          maestro_run),
     Step("claude", "Claude Code", claude_done, claude_run),

@@ -143,6 +143,13 @@ add_qt_test(gallerydl ${APP_SRC}/connection/gallery/gallerydl.h ${APP_SRC}/conne
 # a local repository and a folder of wheels stand for GitHub and PyPI.
 find_package(Python3 COMPONENTS Interpreter)
 find_package(Git)
+if(Python3_Interpreter_FOUND)
+    # The app's unity blocks stay from one build to the next.
+    add_test(NAME unity_blocks
+        COMMAND ${Python3_EXECUTABLE}
+            ${CMAKE_CURRENT_SOURCE_DIR}/tst_unity_blocks.py
+            ${CMAKE_CURRENT_SOURCE_DIR}/../cmake/unity_blocks.py)
+endif()
 if(Python3_Interpreter_FOUND AND Git_FOUND)
     add_test(NAME gallerydl_zipapp
         COMMAND ${Python3_EXECUTABLE}
@@ -433,6 +440,12 @@ add_qt_test(foldermedia
 add_qt_test(imageinfo ${PLAYLIST_SOURCES} ${APP_SRC}/presentation/ui/inforows.h
     ${APP_SRC}/media/playback/imageinfo.h ${APP_SRC}/media/playback/imageinfo.cpp)
 add_qt_test(playlistmodel ${PLAYLIST_SOURCES})
+# What the player warms up around the entry on show (the swipe's next and
+# previous picture or cover).
+add_qt_test(neighbours ${PLAYLIST_SOURCES}
+    ${APP_SRC}/media/playback/neighbours.h ${APP_SRC}/media/playback/neighbours.cpp)
+# A video's thumbnail over the frame until its first frame.
+add_qt_test(videocover ${APP_SRC}/media/playback/videocover.h ${APP_SRC}/media/playback/videocover.cpp)
 add_qt_test(mediaentry ${PLAYLIST_SOURCES})
 add_qt_test(historylist ${PLAYLIST_SOURCES} ${APP_SRC}/library/seendata.h
     ${APP_SRC}/library/historylist.h ${APP_SRC}/library/historylist.cpp)
@@ -599,6 +612,8 @@ qt_add_qml_module(AppTypes
         ${APP_SRC}/presentation/ui/backstack.h ${APP_SRC}/presentation/ui/backstack.cpp
         ${APP_SRC}/library/onlinelist.h ${APP_SRC}/library/onlinelist.cpp
         ${APP_SRC}/library/playlist/snapshotqueue.h ${APP_SRC}/library/playlist/snapshotqueue.cpp
+        # The player's Preloader (tst_ui_preload): what it warms up.
+        ${APP_SRC}/media/playback/neighbours.h ${APP_SRC}/media/playback/neighbours.cpp
         ${APP_SRC}/library/seedlists.h ${APP_SRC}/library/seedlists.cpp
         # The home screen's (tst_ui_hometitles): the feed and its tiles.
         ${APP_SRC}/library/home/homefeed.h ${APP_SRC}/library/home/homefeed.cpp
@@ -780,6 +795,7 @@ add_ui_test(homeshade)
 # A comic in the masonry shows its file in strips at the tile's width
 # (2026-12-20).
 add_ui_test(longpicture)
+add_ui_test(preload)
 # The search by tags on screen: the Home's suggestions and filters, and a
 # playlist's (2026-12-08).
 add_ui_test(homesearch)

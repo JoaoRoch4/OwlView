@@ -570,6 +570,11 @@ std::optional<MediaDb::KeptPost> MediaDb::postByUrl(const QUrl& post) const {
   return postWhere("origin", post.toString(QUrl::FullyEncoded));
 }
 
+std::optional<MediaDb::KeptPost> MediaDb::postByMd5(const QString& md5) const {
+  if (md5.isEmpty()) return std::nullopt;
+  return postWhere("lower(md5)", md5.toLower());
+}
+
 std::optional<MediaDb::KeptPost> MediaDb::postOfFile(
     const QString& path) const {
   return postWhere("path", path);
@@ -583,6 +588,18 @@ QSet<QString> MediaDb::postOrigins() const {
   if (!rows) return origins;
   while (sqlite3_step(rows.get()) == SQLITE_ROW) origins.insert(rows.text(0));
   return origins;
+}
+
+QSet<QString> MediaDb::postMd5s() const {
+  QSet<QString> md5s;
+  const QMutexLocker lock(&mutex_);
+  if (!db_) return md5s;
+  Statement rows(db_, "SELECT md5 FROM media WHERE md5 IS NOT NULL");
+  if (!rows) return md5s;
+  while (sqlite3_step(rows.get()) == SQLITE_ROW) {
+    md5s.insert(rows.text(0).toLower());
+  }
+  return md5s;
 }
 
 void MediaDb::movePath(const QString& from, const QString& to) {
