@@ -81,6 +81,7 @@ Pedido do usuário de 2026-11-28, da tarefa mais rápida à mais difícil:
 ## Testar no celular
 
 - [ ] **O `facts.bin` gravado a cada 10 s** (0.1.85-beta, 2026-12-22): com uma pasta grande ainda por analisar, as linhas `state: facts.bin` do log vêm a cada 10 s ou mais (vinham a cada segundo, 90 MB em 3 minutos), com `snapshot` perto de 0 ms (era 35 ms em média, 134 no máximo, na thread da interface). Sair do app grava na hora.
+- [ ] **A pasta do `facts.bin` refeita ao gravar** (0.1.86-beta, 2026-12-22): numa instalação sem `facts.bin`, ou depois do "Limpar cache" do Android, o log tem linhas `state: facts.bin` e nenhuma `couldn't write …/thumbs/v3/facts.bin` (na 0.1.85-beta, a limpeza dos 15 s apagava a pasta vazia antes da primeira gravação, e nenhuma dava certo).
 - [ ] **O log, os modais e as threads** (0.1.83-beta, 2026-12-22):
   - Configurações → Log → Abrir o log: rolar com muitas linhas. Exportar diz onde salvou, e o arquivo em Download termina com a parte `---- logcat ----`.
   - Linhas `owl.android.logcat` aparecem com o log ligado, sem repetir as do próprio app, e somem com "Capturar o log do Android" desligado.
