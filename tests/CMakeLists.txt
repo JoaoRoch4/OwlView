@@ -191,6 +191,9 @@ add_qt_test(devoptions ${APP_SRC}/core/devoptions.h ${APP_SRC}/core/devoptions.c
 add_qt_test(threadpriority ${APP_SRC}/core/threadpriority.h)
 # The lock clang's thread-safety analysis knows (threadsafety.h).
 add_qt_test(threadsafety ${APP_SRC}/core/threadsafety.h)
+# Which thumbnails are made before a frame asks, and when.
+add_qt_test(aheadplan
+    ${APP_SRC}/media/thumbs/aheadplan.h ${APP_SRC}/media/thumbs/aheadplan.cpp)
 # The media notification's picture, made off the GUI thread.
 add_qt_test(notificationart
     ${APP_SRC}/media/thumbs/notificationart.h ${APP_SRC}/media/thumbs/notificationart.cpp)

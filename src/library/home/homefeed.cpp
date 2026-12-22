@@ -575,6 +575,15 @@ void HomeFeed::indexChanged() {
       if (rows.isEmpty()) folder_order_.append(media_.at(row).folder);
       rows.append(row);
     }
+    if (owl::media::thumbs::ThumbService* thumbs =
+            owl::media::thumbs::ThumbService::instance()) {
+      QList<QUrl> sources;
+      sources.reserve(media_.size());
+      for (const auto& medium : std::as_const(media_)) {
+        sources.append(medium.source);
+      }
+      thumbs->setGallery(sources);
+    }
   }
   // The lists first: what reads them once the walk is over finds them done.
   rebuild();
