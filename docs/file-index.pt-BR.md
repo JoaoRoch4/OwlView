@@ -1106,6 +1106,7 @@ Projeto CMake separado: um Qt Test por tst_<name>.cpp; os tst_ui_* testam a tela
 - `tests/tst_gallerydl_zipapp.py`
 - `tests/tst_gifxmp.cpp`
 - `tests/tst_gpuastc.cpp`
+- `tests/tst_gputexture.cpp`
 - `tests/tst_hdelegate.cpp`
 - `tests/tst_historylist.cpp`
 - `tests/tst_homefeed.cpp`

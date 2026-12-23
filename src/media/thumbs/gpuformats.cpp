@@ -2,6 +2,7 @@
 
 #include "gpuformats.h"
 
+#include <GLES3/gl32.h>
 #include <owl/gl/gl.h>
 
 #include <QOpenGLContext>
@@ -27,7 +28,10 @@ std::atomic<bool> told{false};
 /** Whether gl() loaded the vkg's functions; two at once would do no harm. */
 std::atomic<bool> loaded{false};
 
-/** The vkg's loader: the current context's own (vkg links no libGLES). */
+/**
+ * The vkg's loader. The context is Qt's, so Qt names its functions: GLES's
+ * on Android (eglGetProcAddress), GLX's on a desktop's X server.
+ */
 owl::gl::Proc proc(const char* name) {
   QOpenGLContext* context = QOpenGLContext::currentContext();
   return context != nullptr ? context->getProcAddress(name) : nullptr;
