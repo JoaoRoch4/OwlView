@@ -24,9 +24,9 @@ qt_add_qml_module(MediaControls
         "CustomSlider.qml"
         "BarButton.qml"
     RESOURCES
-        # The playback bar's: Lucide (ISC, LICENSES/ISC.txt), but play, pause,
-        # previous, next, files, playlist, shuffle and the repeats, drawn for the
-        # app after the user's own (2026-12-23).
+        # Phosphor Duotone (MIT, from SVG Repo; Settings, Credits): full-screen
+        # and the ones outside bar/, but Error (the Qt demo's). The rest of
+        # bar/ is drawn for the app after the user's own (2026-12-23).
         "icons/bar/full-screen.svg"
         "icons/bar/files.svg"
         "icons/bar/next.svg"
@@ -39,7 +39,6 @@ qt_add_qml_module(MediaControls
         "icons/bar/shuffle.svg"
         "icons/Loop_Icon.svg"
         "icons/Info_Icon.svg"
-        "icons/Loop_Playlist.svg"
         "icons/Single_Loop.svg"
         "icons/Add_file.svg"
         "icons/Add_folder.svg"

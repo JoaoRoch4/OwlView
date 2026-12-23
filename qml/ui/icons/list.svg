@@ -1,20 +1,4 @@
-<!-- @license lucide-static v0.460.0 - ISC -->
-<svg
-  class="lucide lucide-list"
-  xmlns="http://www.w3.org/2000/svg"
-  width="24"
-  height="24"
-  viewBox="0 0 24 24"
-  fill="none"
-  stroke="#FFFFFF"
-  stroke-width="2"
-  stroke-linecap="round"
-  stroke-linejoin="round"
->
-  <path d="M3 12h.01" />
-  <path d="M3 18h.01" />
-  <path d="M3 6h.01" />
-  <path d="M8 12h13" />
-  <path d="M8 18h13" />
-  <path d="M8 6h13" />
+<!-- list of Phosphor Duotone, MIT, Copyright (c) 2023 Phosphor Icons: https://github.com/phosphor-icons/core (via svgrepo.com/svg/363732) -->
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 256 256" fill="#FFFFFF">
+<path d="M224,128.00037a8.00039,8.00039,0,0,1-8,8H40a8,8,0,0,1,0-16H216A8.00039,8.00039,0,0,1,224,128.00037Zm-184-56H216a8,8,0,0,0,0-16H40a8,8,0,1,0,0,16Zm176,112H40a8,8,0,0,0,0,16H216a8,8,0,0,0,0-16Z"/>
 </svg>

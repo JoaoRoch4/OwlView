@@ -330,4 +330,16 @@ TabWindow {
             commands: root.commands
         }
     }
+
+    ColumnLayout {
+        objectName: "page-credits"
+        width: parent.width
+        visible: root.tabs.current === "credits"
+        spacing: 2
+
+        // The icons' creators and licences (2026-12-23).
+        CreditsSettings {
+            Layout.fillWidth: true
+        }
+    }
 }

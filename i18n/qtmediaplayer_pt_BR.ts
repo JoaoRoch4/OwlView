@@ -273,6 +273,14 @@
     </message>
 </context>
 <context>
+    <name>CreditsSettings</name>
+    <message>
+        <location filename="../qml/ui/settings/CreditsSettings.qml" line="+16"/>
+        <source>Icons</source>
+        <translation>Ícones</translation>
+    </message>
+</context>
+<context>
     <name>DownloadFolders</name>
     <message>
         <location filename="../qml/ui/drawers/DownloadFolders.qml" line="+43"/>
@@ -1748,7 +1756,7 @@
         <translation>%1 (%2)</translation>
     </message>
     <message>
-        <location line="+48"/>
+        <location line="+47"/>
         <source>Save results as a playlist</source>
         <translation>Salvar resultados como playlist</translation>
     </message>
@@ -1819,7 +1827,7 @@
         <translation>Buscar em %1</translation>
     </message>
     <message>
-        <location line="-229"/>
+        <location line="-228"/>
         <source>Nothing to play yet</source>
         <translation>Nada para tocar ainda</translation>
     </message>
@@ -3165,7 +3173,7 @@
 <context>
     <name>owl::presentation::ui::FileTabs</name>
     <message>
-        <location filename="../src/presentation/ui/tabs.cpp" line="+135"/>
+        <location filename="../src/presentation/ui/tabs.cpp" line="+137"/>
         <source>Files</source>
         <translation>Arquivos</translation>
     </message>
@@ -3201,7 +3209,7 @@
 <context>
     <name>owl::presentation::ui::SettingsTabs</name>
     <message>
-        <location line="-80"/>
+        <location line="-82"/>
         <source>Playback</source>
         <translation>Reprodução</translation>
     </message>
@@ -3244,6 +3252,11 @@
         <location line="+2"/>
         <source>Log</source>
         <translation>Log</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Credits</source>
+        <translation>Créditos</translation>
     </message>
 </context>
 <context>

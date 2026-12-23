@@ -315,6 +315,10 @@
  * their types (tagapi.h).
  */
 #define OWL_RULE34_API_URL "https://api." OWL_RULE34_HOST "/index.php"
+/** Where the icons come from (Settings, Credits), and their creators'. */
+#define OWL_SVG_REPO_URL "https://www.svgrepo.com"
+/** Phosphor Icons' repository, with the licence. */
+#define OWL_PHOSPHOR_URL "https://github.com/phosphor-icons/core"
 
 /** @} */
 

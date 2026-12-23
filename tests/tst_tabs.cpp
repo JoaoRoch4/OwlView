@@ -32,13 +32,13 @@ class TestTabs : public QObject {
   // The settings' sections, in the panel's order; the first one open.
   void theSettingsSections() {
     owl::presentation::ui::SettingsTabs tabs;
-    QCOMPARE(
-        keysOf(tabs),
-        QStringList({QStringLiteral("playback"), QStringLiteral("files"),
-                     QStringLiteral("downloads"), QStringLiteral("conversions"),
-                     QStringLiteral("bridge"), QStringLiteral("language"),
-                     QStringLiteral("appearance"),
-                     QStringLiteral("permissions"), QStringLiteral("log")}));
+    QCOMPARE(keysOf(tabs),
+             QStringList(
+                 {QStringLiteral("playback"), QStringLiteral("files"),
+                  QStringLiteral("downloads"), QStringLiteral("conversions"),
+                  QStringLiteral("bridge"), QStringLiteral("language"),
+                  QStringLiteral("appearance"), QStringLiteral("permissions"),
+                  QStringLiteral("log"), QStringLiteral("credits")}));
     QCOMPARE(tabs.current(), QStringLiteral("playback"));
     QCOMPARE(tabs.currentIndex(), 0);
     QCOMPARE(tabs.first(), QStringLiteral("playback"));

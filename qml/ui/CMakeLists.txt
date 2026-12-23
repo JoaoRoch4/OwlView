@@ -77,6 +77,7 @@ qt_add_qml_module(Ui
         "player/IdleHide.qml"
         "settings/AppearanceSettings.qml"
         "settings/LogSettings.qml"
+        "settings/CreditsSettings.qml"
         "windows/LogView.qml"
         "windows/LogWindow.qml"
         "windows/BridgeLogWindow.qml"
@@ -130,12 +131,14 @@ qt_add_qml_module(Ui
         "home/HomeTileMenu.qml"
     RESOURCES
         "icons/Shadow.png"
-        # Material Icons (Apache-2.0), white, for the item menu (ItemActions.qml).
+        # Phosphor Duotone (MIT, from SVG Repo; Settings, Credits), drawn white
+        # and painted by the theme (the user, 2026-12-23: "Usa o Phosphor
+        # Duotone Icons"), but where a comment says otherwise. The item menu's:
         "icons/cut.svg"
         "icons/copy.svg"
         "icons/paste.svg"
         "icons/download.svg"
-        # Its own (BSD-3-Clause), Lucide's grid: the aspect submenu's row.
+        # The aspect submenu's row.
         "icons/aspect-ratio.svg"
         "icons/more_vert.svg"
         "icons/Shadow@2x.png"
@@ -155,13 +158,49 @@ qt_add_qml_module(Ui
         "icons/types/vector.svg"
         "icons/types/video.svg"
         "icons/types/wave.svg"
-        # From Qt's File System Explorer example (BSD-3-Clause), drawn in
-        # currentColor and colored in FileBrowserPanel.qml.
+        # The app's own, after the user's.
         "icons/file_drawer.svg"
+        # A folder by its name (FolderIcons, C++), else the plain one.
+        "icons/folders/airplane.svg"
+        "icons/folders/alarm.svg"
+        "icons/folders/android-logo.svg"
+        "icons/folders/archive-box.svg"
+        "icons/folders/bell.svg"
+        "icons/folders/bluetooth.svg"
+        "icons/folders/book-open.svg"
+        "icons/folders/camera.svg"
+        "icons/folders/device-mobile-camera.svg"
+        "icons/folders/discord-logo.svg"
+        "icons/folders/download-simple.svg"
+        "icons/folders/facebook-logo.svg"
+        "icons/folders/file-text.svg"
+        "icons/folders/film-strip.svg"
+        "icons/folders/game-controller.svg"
+        "icons/folders/gif.svg"
+        "icons/folders/headphones.svg"
+        "icons/folders/heart.svg"
+        "icons/folders/image.svg"
+        "icons/folders/instagram-logo.svg"
+        "icons/folders/messenger-logo.svg"
+        "icons/folders/microphone.svg"
+        "icons/folders/monitor-play.svg"
+        "icons/folders/music-notes.svg"
+        "icons/folders/palette.svg"
+        "icons/folders/phone.svg"
+        "icons/folders/pinterest-logo.svg"
+        "icons/folders/reddit-logo.svg"
+        "icons/folders/sticker.svg"
+        "icons/folders/telegram-logo.svg"
+        "icons/folders/tiktok-logo.svg"
+        "icons/folders/trash.svg"
+        "icons/folders/tree.svg"
+        "icons/folders/twitter-logo.svg"
+        "icons/folders/users.svg"
+        "icons/folders/whatsapp-logo.svg"
+        "icons/folders/youtube-logo.svg"
         "icons/folder_closed.svg"
         "icons/folder_open.svg"
-        # Lucide (ISC, LICENSES/ISC.txt), drawn white: the drawers' headers
-        # and the view button.
+        # The drawers' headers and the view button.
         "icons/arrow-left.svg"
         "icons/arrow-up.svg"
         "icons/shrink.svg"

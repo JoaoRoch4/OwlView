@@ -441,9 +441,8 @@ MediaDrawer {
                 HeaderButton {
                     source: root.loopMode === PlayerSession.LoopOne
                             ? ControlImages.plainIconSource("Single_Loop")
-                            : root.loopMode === PlayerSession.LoopAll
-                              ? ControlImages.plainIconSource("Loop_Playlist")
-                              : ControlImages.plainIconSource("Loop_Icon")
+                            : ControlImages.plainIconSource("Loop_Icon")
+                    active: root.loopMode !== PlayerSession.LoopOff
                     onClicked: root.loopTapped()
                 }
 

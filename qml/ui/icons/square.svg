@@ -1,15 +1,7 @@
-<!-- @license lucide-static v0.460.0 - ISC -->
-<svg
-  class="lucide lucide-square"
-  xmlns="http://www.w3.org/2000/svg"
-  width="24"
-  height="24"
-  viewBox="0 0 24 24"
-  fill="none"
-  stroke="#FFFFFF"
-  stroke-width="2"
-  stroke-linecap="round"
-  stroke-linejoin="round"
->
-  <rect width="18" height="18" x="3" y="3" rx="2" />
+<!-- square of Phosphor Duotone, MIT, Copyright (c) 2023 Phosphor Icons: https://github.com/phosphor-icons/core (via svgrepo.com/svg/363974) -->
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 256 256" fill="#FFFFFF">
+<g opacity="0.2">
+<rect x="40" y="40" width="176" height="176" rx="8"/>
+</g>
+<path d="M208,224H48a16.018,16.018,0,0,1-16-16V48A16.0181,16.0181,0,0,1,48,32H208a16.0181,16.0181,0,0,1,16,16V208A16.018,16.018,0,0,1,208,224ZM48,48V208H208l.01-.00049L208,48Z"/>
 </svg>

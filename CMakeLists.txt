@@ -185,6 +185,8 @@ qt_add_executable(MediaPlayerApp
     src/presentation/style/staticvalues.h
     src/presentation/ui/tabs.h
     src/presentation/ui/tabs.cpp
+    src/presentation/ui/credits.h
+    src/presentation/ui/credits.cpp
     src/presentation/style/animations.h
     src/presentation/style/animations.cpp
     src/connection/link/linkresolver.h
@@ -256,6 +258,8 @@ qt_add_executable(MediaPlayerApp
     src/presentation/ui/info.cpp
     src/media/formats/fileicons.h
     src/media/formats/fileicons.cpp
+    src/media/formats/foldericons.h
+    src/media/formats/foldericons.cpp
     src/media/formats/mediakind.h
     src/media/formats/rawformats.h
     src/media/formats/mediakind.cpp

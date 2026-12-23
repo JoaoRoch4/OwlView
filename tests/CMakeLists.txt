@@ -441,6 +441,9 @@ add_qt_test(masonrylayout ${APP_SRC}/library/reorderable.h ${APP_SRC}/presentati
 add_qt_test(fileicons
     ${APP_SRC}/media/formats/fileicons.h ${APP_SRC}/media/formats/fileicons.cpp ${APP_SRC}/media/formats/rawformats.h
     ${APP_SRC}/media/formats/mediakind.h ${APP_SRC}/media/formats/mediakind.cpp)
+# A folder's icon, by its name (2026-12-23).
+add_qt_test(foldericons
+    ${APP_SRC}/media/formats/foldericons.h ${APP_SRC}/media/formats/foldericons.cpp)
 add_qt_test(mediakind ${APP_SRC}/media/formats/mediakind.h ${APP_SRC}/media/formats/mediakind.cpp)
 add_qt_test(preferences ${APP_SRC}/core/preferences.h ${APP_SRC}/core/preferences.cpp
     ${APP_SRC}/android/app/applocale.h ${APP_SRC}/android/app/applocale.cpp)
@@ -675,7 +678,8 @@ qt_add_qml_module(AppTypes
     OUTPUT_DIRECTORY app/io/qt/filenameprovider
     SOURCES
         ${LIBRARY_SOURCES} ${APP_SRC}/library/seendata.h
-        # The files' icons (Images.fileIcon).
+        # The folders' icons, and the files' (Images.fileIcon).
+        ${APP_SRC}/media/formats/foldericons.h ${APP_SRC}/media/formats/foldericons.cpp
         ${APP_SRC}/media/formats/fileicons.h ${APP_SRC}/media/formats/fileicons.cpp ${APP_SRC}/media/formats/rawformats.h
         ${APP_SRC}/library/home/positionbook.h ${APP_SRC}/library/home/positionbook.cpp
         ${APP_SRC}/library/historylist.h ${APP_SRC}/library/historylist.cpp
@@ -717,6 +721,7 @@ qt_add_qml_module(AppTypes
         ${APP_SRC}/presentation/style/render.h ${APP_SRC}/presentation/style/render.cpp ${APP_SRC}/presentation/style/staticvalues.h
         # Every tab bar's state (SettingsPanel's SettingsTabs).
         ${APP_SRC}/presentation/ui/tabs.h ${APP_SRC}/presentation/ui/tabs.cpp
+        ${APP_SRC}/presentation/ui/credits.h ${APP_SRC}/presentation/ui/credits.cpp
         # Every movement's timing (the drawers, the bars, the tabs…).
         ${APP_SRC}/presentation/style/animations.h ${APP_SRC}/presentation/style/animations.cpp
         ${APP_SRC}/library/medialists.h ${APP_SRC}/library/medialists.cpp
@@ -889,6 +894,9 @@ add_ui_test(sounds)
 add_ui_test(ratemenu)
 # The same icons, drawn, over what is behind them.
 add_ui_test(fileicons)
+# A folder's icon by its name, and the credits.
+add_ui_test(foldericons)
+add_ui_test(credits)
 add_ui_test(playlistsearch)
 add_ui_test(appearance)
 add_ui_test(infowindow)

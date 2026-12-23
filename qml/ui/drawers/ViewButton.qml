@@ -4,7 +4,7 @@ import QtQuick
 import QtQuick.Controls.Material
 import io.qt.filenameprovider
 
-// A drawer's view button, after Sort, with Lucide's icon for the view on
+// A drawer's view button, after Sort, with the icon for the view on
 // show: a tap moves its list to the next view (ViewModes.next: Masonry,
 // Square, Double row, List), a hold offers them in the view menu.
 HeaderButton {

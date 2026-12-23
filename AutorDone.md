@@ -146,3 +146,7 @@ O que já foi concluído do `AutorTodo.md`, recortado de lá ao terminar (marcad
   *(0.1.114-beta; falta conferir no celular.)* O desenho, refeito no código, é o do botão de repetir da barra do player, nas cores do usuário e com o contorno azul dos vizinhos; repetindo um arquivo só, leva um 1 no meio. O tema troca as cores dele como nos outros.
 - [✓] (o SVG das duas setas cruzadas)
   *(0.1.114-beta; falta conferir no celular.)* O desenho, refeito no código, é o do botão de aleatório da barra do player, no azul e roxo dos vizinhos em vez dos tons do arquivo, para os temas trocarem as cores dele também.
+- [✓] "Usa o Phosphor Duotone Icons"
+  *(0.1.115-beta; falta conferir no celular.)* Os ícones dos botões, menus, abas e gavetas são os do Phosphor Duotone, nas cores do tema. Os desenhos do usuário ficam: a barra do player, os tipos de arquivo e os botões das gavetas. Configurações ganhou a aba Créditos, com "Icons from SVG Repo — https://www.svgrepo.com", o autor e a licença MIT.
+- [✓] "cada pasta você pega um SVG que representa ela (…) DCMI você pega uma câmera, galeria você pega tipo uma montanha, aí vídeos você pega tipo um filme"
+  *(0.1.115-beta; falta conferir no celular.)* O app escolhe o ícone pelo nome da pasta, em português ou inglês: câmera, montanha, filme, música, download, capturas de tela, quadrinhos, WhatsApp, Telegram e outros, 37 ao todo. Uma pasta de nome desconhecido continua com o ícone de pasta. Vale na Home e na gaveta de arquivos.

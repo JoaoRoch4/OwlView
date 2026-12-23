@@ -12,7 +12,7 @@ QtObject {
     }
 
     // The playback bar's own set (icons/bar/), white or blue and purple:
-    // Lucide's strokes (ISC), and play, pause, previous and next drawn here.
+    // drawn here, but full-screen (Phosphor Duotone, MIT).
     function barIcon(name: string): url {
         return Qt.resolvedUrl("icons/bar/" + name + ".svg")
     }

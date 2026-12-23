@@ -1,16 +1,10 @@
-<!-- @license lucide-static v0.460.0 - ISC -->
-<svg
-  class="lucide lucide-pause"
-  xmlns="http://www.w3.org/2000/svg"
-  width="24"
-  height="24"
-  viewBox="0 0 24 24"
-  fill="none"
-  stroke="#FFFFFF"
-  stroke-width="2"
-  stroke-linecap="round"
-  stroke-linejoin="round"
->
-  <rect x="14" y="4" width="4" height="16" rx="1" />
-  <rect x="6" y="4" width="4" height="16" rx="1" />
+<!-- pause of Phosphor Duotone, MIT, Copyright (c) 2023 Phosphor Icons: https://github.com/phosphor-icons/core (via svgrepo.com/svg/363831) -->
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 256 256" fill="#FFFFFF">
+<g opacity="0.2">
+<rect x="156" y="40" width="52" height="176" rx="8"/>
+</g>
+<g opacity="0.2">
+<rect x="48" y="40" width="52" height="176" rx="8"/>
+</g>
+<path d="M200,32H164a16.01833,16.01833,0,0,0-16,16V208a16.01833,16.01833,0,0,0,16,16h36a16.01833,16.01833,0,0,0,16-16V48A16.01833,16.01833,0,0,0,200,32Zm0,176H164V48h36ZM92,32H56A16.01833,16.01833,0,0,0,40,48V208a16.01833,16.01833,0,0,0,16,16H92a16.01833,16.01833,0,0,0,16-16V48A16.01833,16.01833,0,0,0,92,32Zm0,176H56V48H92Z"/>
 </svg>

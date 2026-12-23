@@ -13,7 +13,7 @@
 
 namespace owl::presentation::ui {
 
-/** One view a list offers: its mode, its name and Lucide's icon for it. */
+/** One view a list offers: its mode, its name and the icon for it. */
 struct ViewOption {
   Q_GADGET
   QML_VALUE_TYPE(viewOption)
@@ -50,7 +50,7 @@ class ViewModes : public QObject {
                  NOTIFY optionsChanged FINAL)
   Q_PROPERTY(owl::presentation::ui::TileLayout::ViewMode mode READ mode NOTIFY
                  modeChanged FINAL)
-  /** Lucide's icon for the mode on show, for the view button. */
+  /** The icon for the mode on show, for the view button. */
   Q_PROPERTY(QString icon READ icon NOTIFY modeChanged FINAL)
   /**
    * The masonry's column counts offered (0 is Auto: as many as the width

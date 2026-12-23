@@ -127,7 +127,7 @@ ListView {
 
             Icon {
                 size: root.iconSize
-                source: "../icons/folder_closed.svg"
+                source: "../icons/" + FolderIcons.nameOf(row.folder.name, false) + ".svg"
                 tint: Config.highlightColor
             }
 

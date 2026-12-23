@@ -7,8 +7,8 @@ import QtQuick.Shapes
 import Config
 import io.qt.filenameprovider
 
-// A folder in the file browser: its icon (open while its files show under it,
-// in place), its name, how many media files it holds, and + to add them all.
+// A folder in the file browser: its icon (what its name says, FolderIcons;
+// else a folder, open while its files show under it, in place), its name, how many media files it holds, and + to add them all.
 // 64 dp with a big icon in the portrait feed; a 40 dp header over the rows of
 // frames elsewhere. A tap opens or closes it; a hold asks for the item menu.
 Item {
@@ -45,9 +45,10 @@ Item {
             Layout.preferredHeight: root.feed ? 54 : 28
 
             Icon {
+                objectName: "folderIcon"
                 anchors.centerIn: parent
                 size: root.feed ? 40 : 28
-                source: root.opened ? "../icons/folder_open.svg" : "../icons/folder_closed.svg"
+                source: "../icons/" + FolderIcons.nameOf(root.label, root.opened) + ".svg"
                 tint: root.opened ? Config.secondaryColor : Config.highlightColor
             }
         }

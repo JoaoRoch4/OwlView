@@ -96,6 +96,8 @@ QList<TabEntry> SettingsTabs::entriesNow() const {
       {.key = QStringLiteral("permissions"), .title = tr("Permissions")});
   // The log window and the log's level (2026-12-14, the log window's design).
   entries.append({.key = QStringLiteral("log"), .title = tr("Log")});
+  // The icons' creators and licences (2026-12-23).
+  entries.append({.key = QStringLiteral("credits"), .title = tr("Credits")});
   return entries;
 }
 

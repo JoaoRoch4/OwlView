@@ -101,7 +101,6 @@ Configurações do VS Code.
 Textos das licenças.
 
 - `LICENSES/BSD-3-Clause.txt`
-- `LICENSES/ISC.txt`
 - `LICENSES/LGPL-2.1-only.txt`
 - `LICENSES/LGPL-2.1-or-later.txt`
 - `LICENSES/MIT.txt`
@@ -503,7 +502,6 @@ Módulo QML `MediaControls`: barra de reprodução (posição, velocidade, botõ
 - `qml/controls/icons/Error.svg`
 - `qml/controls/icons/Info_Icon.svg`
 - `qml/controls/icons/Loop_Icon.svg`
-- `qml/controls/icons/Loop_Playlist.svg`
 - `qml/controls/icons/Menu_Icon.svg`
 - `qml/controls/icons/Single_Loop.svg`
 - `qml/controls/icons/Sort_Icon.svg`
@@ -545,6 +543,43 @@ Módulo QML `Ui` (antes `MediaPlayer`), com os arquivos em pastas por papel; o C
 - `qml/ui/icons/file_drawer.svg`
 - `qml/ui/icons/folder_closed.svg`
 - `qml/ui/icons/folder_open.svg`
+- `qml/ui/icons/folders/airplane.svg`
+- `qml/ui/icons/folders/alarm.svg`
+- `qml/ui/icons/folders/android-logo.svg`
+- `qml/ui/icons/folders/archive-box.svg`
+- `qml/ui/icons/folders/bell.svg`
+- `qml/ui/icons/folders/bluetooth.svg`
+- `qml/ui/icons/folders/book-open.svg`
+- `qml/ui/icons/folders/camera.svg`
+- `qml/ui/icons/folders/device-mobile-camera.svg`
+- `qml/ui/icons/folders/discord-logo.svg`
+- `qml/ui/icons/folders/download-simple.svg`
+- `qml/ui/icons/folders/facebook-logo.svg`
+- `qml/ui/icons/folders/file-text.svg`
+- `qml/ui/icons/folders/film-strip.svg`
+- `qml/ui/icons/folders/game-controller.svg`
+- `qml/ui/icons/folders/gif.svg`
+- `qml/ui/icons/folders/headphones.svg`
+- `qml/ui/icons/folders/heart.svg`
+- `qml/ui/icons/folders/image.svg`
+- `qml/ui/icons/folders/instagram-logo.svg`
+- `qml/ui/icons/folders/messenger-logo.svg`
+- `qml/ui/icons/folders/microphone.svg`
+- `qml/ui/icons/folders/monitor-play.svg`
+- `qml/ui/icons/folders/music-notes.svg`
+- `qml/ui/icons/folders/palette.svg`
+- `qml/ui/icons/folders/phone.svg`
+- `qml/ui/icons/folders/pinterest-logo.svg`
+- `qml/ui/icons/folders/reddit-logo.svg`
+- `qml/ui/icons/folders/sticker.svg`
+- `qml/ui/icons/folders/telegram-logo.svg`
+- `qml/ui/icons/folders/tiktok-logo.svg`
+- `qml/ui/icons/folders/trash.svg`
+- `qml/ui/icons/folders/tree.svg`
+- `qml/ui/icons/folders/twitter-logo.svg`
+- `qml/ui/icons/folders/users.svg`
+- `qml/ui/icons/folders/whatsapp-logo.svg`
+- `qml/ui/icons/folders/youtube-logo.svg`
 - `qml/ui/icons/glass-grain.svg`
 - `qml/ui/icons/globe.svg`
 - `qml/ui/icons/grid-2x2.svg`
@@ -705,6 +740,7 @@ O palco do vídeo, os controles e os gestos sobre ele.
 O painel de configurações e as páginas dele.
 
 - `qml/ui/settings/AppearanceSettings.qml`
+- `qml/ui/settings/CreditsSettings.qml`
 - `qml/ui/settings/LanguageSettings.qml`
 - `qml/ui/settings/LogSettings.qml`
 - `qml/ui/settings/ScriptBridgeSettings.qml`
@@ -820,6 +856,7 @@ Os plugins de formato de imagem (AVIF, JPEG XL, RAW, HEIF) e o que um arquivo é
 - `avif` {json}
 - `avifhandler` {cpp, h}
 - `fileicons` {cpp, h}
+- `foldericons` {cpp, h}
 - `heif` {json}
 - `heifhandler` {cpp, h}
 - `jxl` {json}
@@ -1002,6 +1039,7 @@ O estado da tela: as abas, o Voltar, os layouts, os hit tests, a info dos painé
 - `apptranslator` {cpp, h}
 - `backstack` {cpp, h}
 - `clipboard` {cpp, h}
+- `credits` {cpp, h}
 - `hittest` {cpp, h}
 - `info` {cpp, h}
 - `inforows` {h}
@@ -1129,6 +1167,7 @@ Projeto CMake separado: um Qt Test por tst_<name>.cpp; os tst_ui_* testam a tela
 - `tests/tst_filebrowser.cpp`
 - `tests/tst_filefetch.cpp`
 - `tests/tst_fileicons.cpp`
+- `tests/tst_foldericons.cpp`
 - `tests/tst_fileinfokind.cpp`
 - `tests/tst_fileinfolibraries.cpp`
 - `tests/tst_fileinfomodel.cpp`
@@ -1163,7 +1202,9 @@ Projeto CMake separado: um Qt Test por tst_<name>.cpp; os tst_ui_* testam a tela
 - `tests/tst_owlsync.cpp`
 - `tests/tst_owlwatchdog.cpp`
 - `tests/tst_threadwatch.cpp`
+- `tests/tst_ui_credits.cpp`
 - `tests/tst_ui_fileicons.cpp`
+- `tests/tst_ui_foldericons.cpp`
 - `tests/tst_ui_modal.cpp`
 - `tests/tst_m3ufile.cpp`
 - `tests/tst_masonrylayout.cpp`
