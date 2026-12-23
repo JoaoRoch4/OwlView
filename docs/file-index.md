@@ -837,6 +837,7 @@ Thumbnails and previews: ThumbService and its queue and pages, frames of a video
 - `framegrabber` {cpp, h}
 - `gpuastc` {cpp, h}
 - `gpuformats` {cpp, h}
+- `halve.comp.gles`
 - `previewrub` {cpp, h}
 - `scenepreview` {cpp, h}
 - `scrubplace` {h}

@@ -732,12 +732,13 @@ qt_add_resources(MediaPlayerApp "bridge_protocol"
     FILES "src/ts/dist/bridge.mjs" "src/ts/dist/debug.mjs"
 )
 
-# The ASTC 4x4 encoder's compute shader (GpuAstc), read at run time and
-# translated by owl::gl (the vkl's vkg): GLSL ES 3.10 with vkg's header.
+# The ASTC 4x4 encoder's compute shaders (GpuAstc: the blocks, and each level
+# of a pyramid from the one before), read at run time and translated by
+# owl::gl (the vkl's vkg): GLSL ES 3.10 with vkg's header.
 qt_add_resources(MediaPlayerApp "shaders"
     PREFIX "/shaders"
     BASE "src/media/thumbs"
-    FILES "src/media/thumbs/astc4x4.comp.gles"
+    FILES "src/media/thumbs/astc4x4.comp.gles" "src/media/thumbs/halve.comp.gles"
 )
 
 # The translations (AppTranslator): each i18n/qtmediaplayer_<lang>.ts made into

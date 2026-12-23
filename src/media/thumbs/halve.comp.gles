@@ -1,0 +1,82 @@
+// vkg 1
+// vkg stage compute
+// vkg local_size 8 8 1
+// vkg binding wide storage_buffer 0 Wide
+// vkg binding halved storage_buffer 1 Halved
+// vkg push Push 23 16
+// vkg member width 0 4
+// vkg member height 4 4
+// vkg member columns 8 4
+// vkg member rows 12 4
+//
+// SPDX-License-Identifier: BSD-3-Clause
+//
+// A mip pyramid's next level: RGBA8 pixels averaged down to half the size,
+// one output pixel per invocation (the user, 2026-12-23: "passa mais código
+// do owlview para glesk"). The same integers as the CPU's
+// owl::image::RowScaler, so the level is the same to the last bit
+// (tst_gpuastc): each output pixel covers width/columns input pixels, 2 of
+// them or, from an odd side, 2 and a bit; the shares are 16-bit fractions
+// that sum to 65536, first across (8.8 fixed point), then down.
+#version 310 es
+precision highp float;
+precision highp int;
+
+layout(local_size_x = 8, local_size_y = 8, local_size_z = 1) in;
+
+layout(std430, binding = 0) readonly buffer Wide { uint wide[]; };
+layout(std430, binding = 1) writeonly buffer Halved { uint halved[]; };
+layout(std140, binding = 23) uniform Push {
+  uint width;
+  uint height;
+  uint columns;
+  uint rows;
+} push;
+
+/** The input pixels an output one covers, and their shares of it. */
+struct Taps {
+  uint first;
+  uint count;
+  uint shares[3];
+};
+
+/**
+ * Those of output pixel at, from a side of from pixels to one of to. In units
+ * of 1/to of an input pixel, input i spans [i*to, (i+1)*to) and the output
+ * [at*from, (at+1)*from). The last share takes what rounding left.
+ */
+Taps tapsOf(uint at, uint from, uint to) {
+  uint begin = at * from;
+  uint end = begin + from;
+  Taps taps;
+  taps.first = begin / to;
+  taps.count = min((end - 1u) / to - taps.first + 1u, 3u);
+  uint given = 0u;
+  for (uint k = 0u; k < taps.count; ++k) {
+    uint i = taps.first + k;
+    uint overlap = min(end, (i + 1u) * to) - max(begin, i * to);
+    uint share = k + 1u == taps.count ? 65536u - given : overlap * 65536u / from;
+    taps.shares[k] = share;
+    given += share;
+  }
+  return taps;
+}
+
+void main() {
+  uvec2 at = gl_GlobalInvocationID.xy;
+  if (at.x >= push.columns || at.y >= push.rows) return;
+  Taps across = tapsOf(at.x, push.width, push.columns);
+  Taps down = tapsOf(at.y, push.height, push.rows);
+  uvec4 sum = uvec4(1u << 23);  // half, for the rounding
+  for (uint y = 0u; y < down.count; ++y) {
+    uvec4 line = uvec4(128u);
+    for (uint x = 0u; x < across.count; ++x) {
+      uint p = wide[(down.first + y) * push.width + across.first + x];
+      line += uvec4(p & 255u, (p >> 8) & 255u, (p >> 16) & 255u, p >> 24) *
+              across.shares[x];
+    }
+    sum += (line >> 8) * down.shares[y];
+  }
+  uvec4 c = min(sum >> 24, uvec4(255u));
+  halved[at.y * push.columns + at.x] = c.r | (c.g << 8) | (c.b << 16) | (c.a << 24);
+}
