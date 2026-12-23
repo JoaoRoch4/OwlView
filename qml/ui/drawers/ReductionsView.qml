@@ -86,7 +86,7 @@ Item {
                     thumbnail: line.thumbnail
                     previewEnabled: false
                     icon: Images.fileIcon("", ItemKind.Video)
-                    iconSize: 24
+                    iconSize: 36
                 }
 
                 ColumnLayout {

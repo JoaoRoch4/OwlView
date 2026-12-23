@@ -12,8 +12,8 @@
 
 namespace {
 
-// Every icon a file of the lists can have, 48 dp as in a feed's tile, over a
-// colour of no icon.
+// Every icon a file of the lists can have, 72 dp as in a feed's tile, over a
+// colour of no icon; the last with no extension to write.
 const QByteArray kScene =
     "import QtQuick\n"
     "import Ui\n"
@@ -28,15 +28,15 @@ const QByteArray kScene =
     "        Repeater {\n"
     "            model: [\"mp4\", \"wmv\", \"mkv\", \"mp3\", \"wav\", "
     "\"jpg\",\n"
-    "                \"png\", \"gif\", \"dng\", \"svg\", \"tif\", \"ico\"]\n"
-    "            Image {\n"
+    "                \"png\", \"gif\", \"dng\", \"svg\", \"tif\", \"ico\", "
+    "\"webm\"]\n"
+    "            FileIcon {\n"
     "                required property int index\n"
     "                required property string modelData\n"
     "                objectName: \"icon\" + index\n"
-    "                width: 48\n"
-    "                height: 48\n"
-    "                sourceSize: Qt.size(48, 48)\n"
+    "                size: 72\n"
     "                source: Images.fileIcon(modelData, ItemKind.None)\n"
+    "                extension: index < 12 ? modelData : \"\"\n"
     "            }\n"
     "        }\n"
     "    }\n"
@@ -48,7 +48,7 @@ constexpr int kReady = 1;  // Image.Ready
 }  // namespace
 
 // The icon of a file with no picture (the user, 2026-12-23: "Deixa
-// transparente e no estilo").
+// transparente e no estilo", "Escreve o nome da extensão topo assim").
 class TestUiFileIcons : public QObject {
   Q_OBJECT
 
@@ -56,10 +56,10 @@ class TestUiFileIcons : public QObject {
   void everyIconLoadsAndItsPageIsClear() {
     UiHarness ui;
     QVERIFY(ui.loadInline(kScene, {}));
-    for (int i = 0; i < kIcons; ++i) {
-      const QQuickItem* icon = ui.find(QStringLiteral("icon%1").arg(i));
-      QVERIFY(icon);
-      QTRY_COMPARE(icon->property("status").toInt(), kReady);
+    for (int i = 0; i <= kIcons; ++i) {
+      const QQuickItem* page = part(ui, i, "filePage");
+      QVERIFY(page);
+      QTRY_COMPARE(page->property("status").toInt(), kReady);
     }
     ui.shot(QStringLiteral("all"));
     const QImage image = ui.view().grabWindow();
@@ -71,11 +71,34 @@ class TestUiFileIcons : public QObject {
         const QPointF point = icon->mapToScene(QPointF(x, y)) * ratio;
         return image.pixelColor(point.toPoint());
       };
-      // Inside the page, above its symbol: what is behind shows.
-      QCOMPARE(at(17, 14), ground);
-      // On the page's left side: drawn.
-      QVERIFY2(at(9, 30) != ground, qPrintable(icon->objectName()));
+      // Inside the page, above its label: what is behind shows.
+      QCOMPARE(at(24, 12), ground);
+      // On the page's left side, below the label: drawn.
+      QVERIFY2(at(13.5, 55) != ground, qPrintable(icon->objectName()));
     }
+  }
+
+  void theLabelSaysTheExtension() {
+    UiHarness ui;
+    QVERIFY(ui.loadInline(kScene, {}));
+    const QQuickItem* mp4 = part(ui, 0, "fileLabelText");
+    QVERIFY(mp4);
+    QCOMPARE(mp4->property("text").toString(), QStringLiteral("MP4"));
+    // It sticks out of the page on the left, and stays on the icon.
+    const QQuickItem* label = part(ui, 0, "fileLabel");
+    QVERIFY(label->isVisible());
+    QVERIFY(label->x() >= 0 && label->x() < 9);
+    QVERIFY(label->x() + label->width() <= 72);
+    // The text fits in it.
+    QVERIFY(mp4->property("contentWidth").toReal() < label->width());
+    // No extension: no label.
+    QVERIFY(!part(ui, kIcons, "fileLabel")->isVisible());
+  }
+
+ private:
+  static QQuickItem* part(const UiHarness& ui, int icon, const char* name) {
+    return UiHarness::inside(ui.find(QStringLiteral("icon%1").arg(icon)),
+                             QString::fromLatin1(name));
   }
 };
 

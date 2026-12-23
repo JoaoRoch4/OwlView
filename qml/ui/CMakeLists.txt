@@ -50,7 +50,7 @@ qt_add_qml_module(Ui
         "drawers/ViewMenu.qml"
         "home/FeedNav.qml"
         "look/EqualizerBars.qml"
-        "drawers/ExtBadge.qml"
+        "drawers/FileIcon.qml"
         "drawers/MediaTile.qml"
         "drawers/MediaLine.qml"
         "drawers/FolderRow.qml"

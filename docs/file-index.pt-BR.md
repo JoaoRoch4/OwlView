@@ -637,8 +637,8 @@ As gavetas (playlist, arquivos, downloads) e as listas e quadros delas.
 
 - `qml/ui/drawers/DownloadFolders.qml`
 - `qml/ui/drawers/DownloadsView.qml`
-- `qml/ui/drawers/ExtBadge.qml`
 - `qml/ui/drawers/FileBrowserPanel.qml`
+- `qml/ui/drawers/FileIcon.qml`
 - `qml/ui/drawers/FolderRow.qml`
 - `qml/ui/drawers/ItemActions.qml`
 - `qml/ui/drawers/MediaDrawer.qml`

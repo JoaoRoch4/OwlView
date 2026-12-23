@@ -147,8 +147,8 @@ class TestHomeFeed : public QObject {
     QCOMPARE(recent.at(0).kind, owl::media::formats::ItemKind::Video);
     QCOMPARE(recent.at(0).ext, QStringLiteral("mp4"));
     QCOMPARE(recent.at(0).progress, -1.0);
-    // No length known (no ThumbService here): the file type.
-    QCOMPARE(recent.at(0).chip, QStringLiteral("MP4"));
+    // No length known (no ThumbService here): nothing over the picture.
+    QCOMPARE(recent.at(0).chip, QString());
   }
 
   void dayTextNamesTheDayInEnglish() {

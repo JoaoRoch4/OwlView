@@ -16,7 +16,8 @@ namespace owl::library::home {
 
 /**
  * A medium on the home screen, as QML reads it (homeItem), already worded:
- * chip is the length, else the file type ("MP4"); progress is 0–1, or -1
+ * chip is the length, empty with none (until 2026-12-23 the file type,
+ * which only the icon of a file with no picture says now); progress is 0–1, or -1
  * with no position; kind is ItemKind's Video, Audio, Image or Link.
  */
 struct HomeItem {

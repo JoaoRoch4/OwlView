@@ -784,8 +784,7 @@ HomeItem HomeFeed::withFacts(const HomeItem& entry) {
   HomeItem next = entry;
   next.aspect = facts.aspect;
   next.duration_ms = facts.duration_ms;
-  next.chip =
-      facts.duration_ms > 0 ? clock(facts.duration_ms) : next.ext.toUpper();
+  next.chip = facts.duration_ms > 0 ? clock(facts.duration_ms) : QString();
   return next;
 }
 

@@ -123,7 +123,8 @@ Item {
             // A rub spans the line, not the 64 dp picture.
             rubArea: root
             icon: root.icon
-            iconSize: 20
+            iconSize: 36
+            extension: root.fileType
             fillMode: Image.PreserveAspectFit
         }
 

@@ -79,6 +79,8 @@ Item {
             color: "transparent"
             source: root.item.source
             thumbnail: root.item.thumbnail
+            icon: Images.fileIcon(root.item.ext, root.item.kind)
+            extension: root.item.ext
             level: picture.levelFor(Math.max(root.width, root.height))
             preview: root.preview
             previewEnabled: root.previewable && !root.pressOnMenu

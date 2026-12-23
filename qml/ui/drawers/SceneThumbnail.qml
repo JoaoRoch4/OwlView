@@ -31,6 +31,8 @@ Rectangle {
     // Shown while there is no thumbnail, at iconSize.
     property url icon
     property int iconSize: 48
+    // The file's, written on the icon.
+    property string extension
     // Only a video has scenes; the others leave the hold to their row.
     property bool previewEnabled: true
     // What covers the frame's bottom (a tile's name bar): the preview's
@@ -156,14 +158,12 @@ Rectangle {
         onTriggered: root.checkScreen()
     }
 
-    Image {
+    FileIcon {
         anchors.centerIn: parent
         visible: !root.ready
-        width: root.iconSize
-        height: root.iconSize
-        sourceSize.width: root.iconSize
-        sourceSize.height: root.iconSize
+        size: root.iconSize
         source: root.icon
+        extension: root.extension
     }
 
     readonly property bool playingPreview: root.previewing && root.preview.playing

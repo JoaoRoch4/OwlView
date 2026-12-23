@@ -462,24 +462,13 @@ ColumnLayout {
                 visible: status === Image.Ready
             }
 
-            Image {
+            FileIcon {
                 anchors.centerIn: parent
                 anchors.verticalCenterOffset: -tile.barHeight / 2
                 visible: picture.status !== Image.Ready
-                width: tile.feed ? 48 : 32
-                height: width
-                sourceSize.width: width
-                sourceSize.height: height
+                size: tile.feed ? 72 : 52
                 source: Images.fileIcon(tile.ext, ItemKind.None)
-            }
-
-            ExtBadge {
-                anchors.top: parent.top
-                anchors.right: parent.right
-                anchors.topMargin: 6
-                anchors.rightMargin: tile.feed ? 10 : 8
-                large: tile.feed
-                text: tile.ext
+                extension: tile.ext
             }
 
             Rectangle {

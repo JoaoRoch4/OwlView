@@ -28,6 +28,8 @@ Item {
     property ScenePreview preview: null
     property bool previewable: false
     property url icon
+    // Its extension, on the icon of a file with no picture only (the user,
+    // 2026-12-23: "tira o nome da extensão do app na thumb").
     property string fileType
     // "04:12", shown after a play icon; empty: none.
     property string durationText
@@ -78,23 +80,12 @@ Item {
         preview: root.preview
         previewEnabled: root.previewable
         icon: root.icon
-        iconSize: root.feed ? 48 : 32
+        iconSize: root.feed ? 72 : 52
+        extension: root.fileType
         barInset: root.barHeight
     }
 
-    ExtBadge {
-        id: badge
-
-        visible: root.fileType !== ""
-        anchors.top: parent.top
-        anchors.right: parent.right
-        anchors.topMargin: 6
-        anchors.rightMargin: root.feed ? 10 : 8
-        large: root.feed
-        text: root.fileType
-    }
-
-    // A link, in the history: the corner opposite the extension's.
+    // A link, in the history: the corner opposite the length's.
     Rectangle {
         objectName: "onlineBadge"
         visible: root.online
@@ -122,7 +113,7 @@ Item {
         visible: root.roomForDuration && root.durationText !== ""
         anchors.top: parent.top
         anchors.right: parent.right
-        anchors.topMargin: root.feed ? 46 : 36
+        anchors.topMargin: 6
         anchors.rightMargin: root.feed ? 10 : 8
         width: duration.implicitWidth + 8
         height: duration.implicitHeight + 2
