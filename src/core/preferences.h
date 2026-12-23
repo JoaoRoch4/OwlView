@@ -117,6 +117,14 @@ class Preferences : public QObject {
    * 2026-11-23: "cria um modo claro"; Settings → Appearance → Theme).
    */
   Q_PROPERTY(Theme theme READ theme WRITE setTheme NOTIFY themeChanged FINAL)
+  /**
+   * How much louder than the file the player plays, in dB, from 0 (as it
+   * is) to kMaxSoundBoost, by whole ones (the user, 2026-12-23: "faz o app
+   * amplificar um pouco o som", "uma barrinha de amplificação nas
+   * configurações"); a limiter keeps it from clipping (soundboost.h).
+   */
+  Q_PROPERTY(double soundBoost READ soundBoost WRITE setSoundBoost NOTIFY
+                 soundBoostChanged FINAL)
   Q_PROPERTY(ControlsStyle controlsStyle READ controlsStyle WRITE
                  setControlsStyle NOTIFY controlsStyleChanged FINAL)
   /**
@@ -277,6 +285,9 @@ class Preferences : public QObject {
   void setGlassTransparency(double transparency);
   Theme theme() const { return theme_; }
   void setTheme(Theme theme);
+  static constexpr double kMaxSoundBoost = 12;
+  double soundBoost() const { return sound_boost_; }
+  void setSoundBoost(double decibels);
   ControlsStyle controlsStyle() const { return controls_style_; }
   void setControlsStyle(ControlsStyle style);
   bool compressThumbs() const { return compress_thumbs_; }
@@ -339,6 +350,7 @@ class Preferences : public QObject {
   void uiSoundsChanged();
   void glassTransparencyChanged();
   void themeChanged();
+  void soundBoostChanged();
   void controlsStyleChanged();
   void compressThumbsChanged();
   void languageChanged();
@@ -395,6 +407,7 @@ class Preferences : public QObject {
   bool ui_sounds_ = true;
   double glass_transparency_ = 0.2;
   Theme theme_ = Dark;
+  double sound_boost_ = 6;
   ControlsStyle controls_style_ = Bar;
   bool compress_thumbs_ = true;
   QString language_;

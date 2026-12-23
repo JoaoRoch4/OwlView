@@ -38,6 +38,9 @@ class TestPreferences : public QObject {
     QCOMPARE(prefs.fullScreenFill(), owl::core::Preferences::NearShape);
     QVERIFY(prefs.immersive());
     QVERIFY(!prefs.previewSound());
+    // Louder than the file, by some (the user, 2026-12-23: "acho o som no
+    // app muito baixo").
+    QCOMPARE(prefs.soundBoost(), 6.0);
     QCOMPARE(prefs.controlsStyle(), owl::core::Preferences::Bar);
     // Thumbnails as compressed WebP (2026-11-18, after a benchmark on the
     // phone: about 15 KB a thumbnail against BMP's 880).
@@ -166,6 +169,21 @@ class TestPreferences : public QObject {
     QSettings settings;
     QCOMPARE(settings.value(QStringLiteral("prefs/reduceDestination")).toInt(),
              3);
+  }
+
+  // The slider's whole decibels, from none to the most.
+  void theSoundBoostKeepsToItsSteps() {
+    owl::core::Preferences prefs(nullptr);
+    QSignalSpy changed(&prefs, &owl::core::Preferences::soundBoostChanged);
+    prefs.setSoundBoost(3.4);
+    QCOMPARE(prefs.soundBoost(), 3.0);
+    prefs.setSoundBoost(100);
+    QCOMPARE(prefs.soundBoost(), owl::core::Preferences::kMaxSoundBoost);
+    prefs.setSoundBoost(-1);
+    QCOMPARE(prefs.soundBoost(), 0.0);
+    QCOMPARE(changed.count(), 3);
+    prefs.flushSettings();
+    QCOMPARE(owl::core::Preferences(nullptr).soundBoost(), 0.0);
   }
 
   // The settings are written on Preferences' own worker, not the GUI

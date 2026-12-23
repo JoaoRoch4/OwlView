@@ -470,6 +470,7 @@ vcpkg overlay ports (FFmpeg with mbedTLS; ktx with a strnstr that Android's FORT
 - `ports/ffmpeg/0050-fix-test-ld-absolute-lib-paths.patch`
 - `ports/ffmpeg/0051-fix-msvc-undef-flags.patch`
 - `ports/ffmpeg/0052-fix-disable-unstable-swscale-link.patch`
+- `ports/ffmpeg/0060-swresample-output-tap.patch`
 - `ports/ffmpeg/FindFFMPEG.cmake.in`
 - `ports/ffmpeg/build.sh.in`
 - `ports/ffmpeg/portfile.cmake`
@@ -764,6 +765,7 @@ The settings panel and its pages.
 - `qml/ui/settings/SettingsPanel.qml`
 - `qml/ui/settings/SettingsToggle.qml`
 - `qml/ui/settings/TagScanSettings.qml`
+- `qml/ui/settings/SoundBoost.qml`
 - `qml/ui/settings/ThumbSettings.qml`
 
 ## qml/ui/widgets/
@@ -847,6 +849,7 @@ The app's commands (AppCommands): one table that the log window's box, the debug
 ### src/media/playback/
 What plays: PlayerSession, the video's aspect, frame pacing, the screen's rate, the info tab's sections.
 
+- `boostlimiter` {cpp, h}
 - `framepacing` {cpp, h}
 - `imageinfo` {cpp, h}
 - `mediainfo` {cpp, h}
@@ -854,6 +857,7 @@ What plays: PlayerSession, the video's aspect, frame pacing, the screen's rate, 
 - `playerrest` {cpp, h}
 - `playersession` {cpp, h}
 - `screenrate` {cpp, h}
+- `soundboost` {cpp, h}
 - `videoaspect` {cpp, h}
 - `videocover` {cpp, h}
 
@@ -1203,6 +1207,7 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/tst_applog.cpp`
 - `tests/tst_appversion.cpp`
 - `tests/tst_backstack.cpp`
+- `tests/tst_boostlimiter.cpp`
 - `tests/tst_boardlogins.cpp`
 - `tests/tst_colors.cpp`
 - `tests/tst_debugbridge.cpp`
@@ -1360,6 +1365,7 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/tst_ui_statusnotice.cpp`
 - `tests/tst_ui_tabwindow.cpp`
 - `tests/tst_ui_tagscansettings.cpp`
+- `tests/tst_ui_soundboost.cpp`
 - `tests/tst_ui_thumbsettings.cpp`
 - `tests/tst_ui_tileview.cpp`
 - `tests/tst_ui_toast.cpp`

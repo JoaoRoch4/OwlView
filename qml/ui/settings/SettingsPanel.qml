@@ -78,6 +78,10 @@ TabWindow {
         visible: root.tabs.current === "playback"
         spacing: 2
 
+        SoundBoost {
+            Layout.fillWidth: true
+        }
+
         FullScreenFillChoice {
             Layout.fillWidth: true
         }

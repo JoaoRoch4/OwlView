@@ -2300,7 +2300,7 @@
         <translation>Configurações</translation>
     </message>
     <message>
-        <location line="+30"/>
+        <location line="+34"/>
         <source>Speed</source>
         <translation>Velocidade</translation>
     </message>
@@ -2468,6 +2468,29 @@
         <location line="+1"/>
         <source>In %1</source>
         <translation>Em %1</translation>
+    </message>
+</context>
+<context>
+    <name>SoundBoost</name>
+    <message>
+        <location filename="../qml/ui/settings/SoundBoost.qml" line="+26"/>
+        <source>Sound boost</source>
+        <translation>Amplificação do som</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>+%1 dB</source>
+        <translation>+%1 dB</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Off</source>
+        <translation>Desligada</translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Louder than the video itself, without distorting. High up, loud and quiet parts get closer.</source>
+        <translation>Mais alto que o próprio vídeo, sem distorcer. Perto do máximo, as partes altas e as baixas ficam mais parecidas.</translation>
     </message>
 </context>
 <context>

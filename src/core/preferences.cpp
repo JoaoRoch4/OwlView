@@ -52,6 +52,13 @@ double glassTransparencyStep(double transparency) {
   return std::round(clamped * 20) / 20;
 }
 
+/** Twice the samples: louder to the ear, with little for the limiter. */
+constexpr double kDefaultSoundBoost = 6;
+
+double soundBoostStep(double decibels) {
+  return std::round(std::clamp(decibels, 0.0, Preferences::kMaxSoundBoost));
+}
+
 /**
  * "system": the phone's language, the default (the user's request of
  * 2026-11-28).
@@ -107,6 +114,8 @@ Preferences::Preferences(QObject* parent) : QObject(parent) {
       settings_.value("glassTransparency", kDefaultGlassTransparency)
           .toDouble());
   theme_ = enumOr(settings_.value("theme", Dark).toInt(), Dark);
+  sound_boost_ = soundBoostStep(
+      settings_.value("soundBoost", kDefaultSoundBoost).toDouble());
   controls_style_ = enumOr(settings_.value("controlsStyle", Bar).toInt(), Bar);
   compress_thumbs_ = settings_.value("compressThumbs", true).toBool();
   const QString language = settings_.value("language", kSystem).toString();
@@ -197,6 +206,12 @@ void Preferences::setReduceDestination(ReduceDestination destination) {
 void Preferences::setTheme(Theme theme) {
   if (enumOr(theme, Dark) != theme) return;
   if (store(theme_, theme, "theme")) emit themeChanged();
+}
+
+void Preferences::setSoundBoost(double decibels) {
+  if (store(sound_boost_, soundBoostStep(decibels), "soundBoost")) {
+    emit soundBoostChanged();
+  }
 }
 
 void Preferences::setControlsStyle(ControlsStyle style) {

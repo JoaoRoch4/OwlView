@@ -470,6 +470,7 @@ Ports de overlay do vcpkg (FFmpeg com mbedTLS; ktx com um strnstr que o FORTIFY 
 - `ports/ffmpeg/0050-fix-test-ld-absolute-lib-paths.patch`
 - `ports/ffmpeg/0051-fix-msvc-undef-flags.patch`
 - `ports/ffmpeg/0052-fix-disable-unstable-swscale-link.patch`
+- `ports/ffmpeg/0060-swresample-output-tap.patch`
 - `ports/ffmpeg/FindFFMPEG.cmake.in`
 - `ports/ffmpeg/build.sh.in`
 - `ports/ffmpeg/portfile.cmake`
@@ -764,6 +765,7 @@ O painel de configurações e as páginas dele.
 - `qml/ui/settings/SettingsPanel.qml`
 - `qml/ui/settings/SettingsToggle.qml`
 - `qml/ui/settings/TagScanSettings.qml`
+- `qml/ui/settings/SoundBoost.qml`
 - `qml/ui/settings/ThumbSettings.qml`
 
 ## qml/ui/widgets/
@@ -847,6 +849,7 @@ Os comandos do app (AppCommands): uma tabela só, que a caixa da janela de log, 
 ### src/media/playback/
 O que toca: o PlayerSession, a proporção do vídeo, o ritmo dos quadros, a taxa da tela, as seções da aba de info.
 
+- `boostlimiter` {cpp, h}
 - `framepacing` {cpp, h}
 - `imageinfo` {cpp, h}
 - `mediainfo` {cpp, h}
@@ -854,6 +857,7 @@ O que toca: o PlayerSession, a proporção do vídeo, o ritmo dos quadros, a tax
 - `playerrest` {cpp, h}
 - `playersession` {cpp, h}
 - `screenrate` {cpp, h}
+- `soundboost` {cpp, h}
 - `videoaspect` {cpp, h}
 - `videocover` {cpp, h}
 
@@ -1201,6 +1205,7 @@ Projeto CMake separado: um Qt Test por tst_<name>.cpp; os tst_ui_* testam a tela
 - `tests/tst_applog.cpp`
 - `tests/tst_appversion.cpp`
 - `tests/tst_backstack.cpp`
+- `tests/tst_boostlimiter.cpp`
 - `tests/tst_boardlogins.cpp`
 - `tests/tst_colors.cpp`
 - `tests/tst_debugbridge.cpp`
@@ -1357,6 +1362,7 @@ Projeto CMake separado: um Qt Test por tst_<name>.cpp; os tst_ui_* testam a tela
 - `tests/tst_ui_statusnotice.cpp`
 - `tests/tst_ui_tabwindow.cpp`
 - `tests/tst_ui_tagscansettings.cpp`
+- `tests/tst_ui_soundboost.cpp`
 - `tests/tst_ui_thumbsettings.cpp`
 - `tests/tst_ui_toast.cpp`
 - `tests/tst_ui_topcorner.cpp`

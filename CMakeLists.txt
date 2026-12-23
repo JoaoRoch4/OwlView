@@ -304,6 +304,10 @@ qt_add_executable(MediaPlayerApp
     src/media/playback/videocover.cpp
     src/media/playback/playerrest.h
     src/media/playback/playerrest.cpp
+    src/media/playback/boostlimiter.h
+    src/media/playback/boostlimiter.cpp
+    src/media/playback/soundboost.h
+    src/media/playback/soundboost.cpp
     src/library/playlist/playlistmodel.h
     src/library/playlist/playlistmodel.cpp
     src/library/playlist/playqueue.h
