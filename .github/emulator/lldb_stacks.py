@@ -19,6 +19,7 @@ follow: both show as an address and its library.
 
 from __future__ import annotations
 
+import faulthandler
 import os
 import time
 from collections import Counter
@@ -55,19 +56,19 @@ def stack_of(thread: lldb.SBThread) -> tuple[str, ...]:
 
 
 def attach(debugger: lldb.SBDebugger, pid: int, remote: str) -> lldb.SBProcess:
-    target = debugger.CreateTarget("")
+    # By lldb's own commands, each said before it runs: the NDK's lldb died
+    # inside the same steps taken by its API (2026-12-23), without a word.
+    steps = [f"process attach --pid {pid}"]
     if remote:
-        platform = lldb.SBPlatform("remote-android")
-        debugger.SetSelectedPlatform(platform)
-        done = platform.ConnectRemote(lldb.SBPlatformConnectOptions(remote))
-        if done.Fail():
-            raise RuntimeError(f"no lldb-server at {remote}: {done}")
-        target = debugger.CreateTarget("", "", "remote-android", False,
-                                       lldb.SBError())
-    error = lldb.SBError()
-    process = target.AttachToProcessWithID(debugger.GetListener(), pid, error)
-    if error.Fail():
-        raise RuntimeError(f"can't attach to {pid}: {error}")
+        steps = ["platform select remote-android",
+                 f"platform connect {remote}", *steps]
+    for step in steps:
+        print(f"lldb: {step}", flush=True)
+        answer = lldb.SBCommandReturnObject()
+        debugger.GetCommandInterpreter().HandleCommand(step, answer)
+        if not answer.Succeeded():
+            raise RuntimeError(f"{step}: {(answer.GetError() or '').strip()}")
+    process = debugger.GetSelectedTarget().GetProcess()
     signals = process.GetUnixSignals()
     for name in OWN_SIGNALS:
         number = signals.GetSignalNumberFromName(name)
@@ -78,6 +79,7 @@ def attach(debugger: lldb.SBDebugger, pid: int, remote: str) -> lldb.SBProcess:
 
 
 def sample(debugger: lldb.SBDebugger) -> str:
+    faulthandler.enable()  # Where in this script, if lldb itself falls.
     pid = int(os.environ["OWL_PID"])
     wanted = os.environ.get("OWL_THREADS", "qtMainLoopThrea").split(",")
     samples = int(os.environ.get("OWL_SAMPLES", "150"))

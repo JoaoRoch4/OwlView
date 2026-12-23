@@ -120,7 +120,7 @@ class TestUiCredits : public QObject {
     for (const auto name :
          {u"mutagen", u"PyCryptodome", u"QuickJS", u"Apache Commons Compress",
           u"XZ for Java", u"gallery-dl", u"Shizuku", u"Jackson",
-          u"kotlinx.coroutines", u"OpenSSL", u"GnuTLS"}) {
+          u"kotlinx.coroutines", u"OpenSSL"}) {
       QVERIFY2(text.contains(QStringView(name)),
                qPrintable(QString::fromUtf16(name)));
     }

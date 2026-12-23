@@ -1109,6 +1109,11 @@ The app on Android: its accesses, its language, Open with, closing it.
 - `mainthread` {cpp, h}
 - `openwith` {cpp, h}
 
+### src/android/ffmpeg/
+The program yt-dlp runs as its ffmpeg and ffprobe: it starts FFmpeg's own on the player's libraries.
+
+- `ffmpeglauncher` {cpp}
+
 ### src/android/screen/
 The screen and touch: frame rate hints, immersive mode, system gestures, haptics.
 

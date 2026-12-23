@@ -33,10 +33,6 @@
 -keep class com.yausername.youtubedl_android.YoutubeDLResponse {
     java.lang.String getOut();
 }
--keep class com.yausername.ffmpeg.FFmpeg {
-    com.yausername.ffmpeg.FFmpeg getInstance();
-    void init(android.content.Context);
-}
 
 # YoutubeDL makes a JSON reader when its class loads. With nobody to read
 # from it, R8 may leave it out, and Jackson with it.

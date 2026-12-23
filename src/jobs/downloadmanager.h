@@ -38,7 +38,7 @@ namespace owl::jobs {
  * yt-dlp knows) saved as files in the folders chosen for videos and for
  * pictures (Movies and Pictures of the storage until then), through
  * yt-dlp (ytdlp.h), in the quality chosen (HD video and audio joined into an
- * MP4 by youtubedl-android's FFmpeg). Up to kMaxRunning at once, each on a
+ * MP4 by the player's FFmpeg). Up to kMaxRunning at once, each on a
  * thread of its own: playing a link (LinkResolver, on another) never waits
  * for one. An image board's post is identified first (its file's link, md5
  * and tags), by kMaxIdentifying threads of their own, then downloaded. A

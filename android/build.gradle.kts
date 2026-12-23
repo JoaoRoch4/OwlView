@@ -91,10 +91,6 @@ dependencies {
     // libpython.so as a process, so the native libraries must be extracted
     // (QT_ANDROID_LEGACY_PACKAGING in CMakeLists.txt).
     "implementation"("io.github.junkfood02.youtubedl-android:library:0.18.1")
-    // FFmpeg for yt-dlp, to join HD video and audio into one MP4 (the
-    // downloads; ytdlp::prepare calls FFmpeg.init). About 36 MB in the APK:
-    // the user's choice, 2026-10-17.
-    "implementation"("io.github.junkfood02.youtubedl-android:ffmpeg:0.18.1")
     // It asks for kotlin-stdlib-jdk8 1.7, AndroidX for a newer kotlin-stdlib,
     // which since 1.8 holds the jdk8 classes: one version for all, the latest.
     "implementation"(platform("org.jetbrains.kotlin:kotlin-bom:2.4.21"))
@@ -147,7 +143,9 @@ configure<com.android.build.api.dsl.ApplicationExtension> {
             resources.only("resources")
             // gallery-dl from GitHub (cmake/gallerydl_zipapp.py).
             assets.only("assets", "gallerydl-assets")
-            jniLibs.only("libs")
+            // ffmpeg-libs: the ffmpeg and ffprobe yt-dlp runs (the root's
+            // CMakeLists.txt).
+            jniLibs.only("libs", "ffmpeg-libs")
         }
         // The debuggable APKs' resources override main's by name (see
         // buildTypes): res-debug/ for .debug, res-reldbg/ for .reldebug, both
@@ -224,7 +222,7 @@ configure<com.android.build.api.dsl.ApplicationExtension> {
         jniLibs {
             useLegacyPackaging = legacyPackaging.toBoolean()
             // youtubedl-android's lib*.zip.so are zip archives named as
-            // libraries (Python's and FFmpeg's files, unpacked at run time),
+            // libraries (Python's files, unpacked at run time),
             // not ELF: stripReleaseDebugSymbols ran llvm-strip on each and
             // failed eight times a build ("The file was not recognized as a
             // valid object file").

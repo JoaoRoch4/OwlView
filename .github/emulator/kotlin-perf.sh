@@ -101,7 +101,7 @@ stacks() {
     --listen unix-abstract:///owl-lldb > "$out/lldb-server.txt" 2>&1 &
   sleep 2
   OWL_PID=$pid OWL_OUT=$out/stacks.txt OWL_SAMPLES=120 \
-    OWL_REMOTE=unix-abstract-connect:///owl-lldb timeout 240 \
+    OWL_REMOTE="unix-abstract-connect://[$(adb get-serialno | tr -d '\r')]/owl-lldb" timeout 240 \
     "$tools/bin/lldb.sh" -b -o "command script import $here/lldb_stacks.py" \
     > "$out/lldb.txt" 2>&1 &
   lldb=$!
@@ -135,6 +135,30 @@ ytdlp() {
   api "http://127.0.0.1:$port/debug/log" > "$out/app-log.txt" || true
   api "http://127.0.0.1:$port/debug/state" > "$out/app-state.txt" || true
   shot yt-dlp
+}
+
+# yt-dlp's ffmpeg, as yt-dlp runs it: the video of one file and the audio of
+# another into an MP4, with the Python's folder in LD_LIBRARY_PATH, whose
+# libc++ isn't the app's. An APK from before 0.1.124 has another one there.
+joined() {
+  local lib python=/data/local/tmp/owl-python
+  local in=$python/in.mp4
+  lib=$(adb shell dumpsys package "$pkg" | tr -d '\r' |
+    sed -n 's/^ *legacyNativeLibraryDir=//p' | head -n 1)
+  lib=$(adb shell "ls -d $lib/*" | tr -d '\r' | head -n 1)
+  if ! adb shell "ls $lib" | grep -q libffmpeg_tool.so; then return 0; fi
+  adb shell "mkdir -p $python && rm -f $python/*.mp4"
+  adb push -q "$here/../../tests/data/media/h264_sdr.mp4" "$in"
+  adb shell "echo no library > $python/libc++_shared.so"
+  adb shell "LD_LIBRARY_PATH=$python $lib/libffprobe.so -hide_banner $in" \
+    > "$out/ffmpeg.txt" 2>&1 || true
+  adb shell "LD_LIBRARY_PATH=$python $lib/libffmpeg.so -hide_banner -y \
+    -i $in -i $in -map 0:v:0 -map 1:a:0 -c copy -movflags +faststart \
+    $python/joined.mp4 < /dev/null; echo code \$?" >> "$out/ffmpeg.txt" 2>&1 || true
+  adb shell "LD_LIBRARY_PATH=$python $lib/libffprobe.so -hide_banner \
+    $python/joined.mp4" >> "$out/ffmpeg.txt" 2>&1 || true
+  cat "$out/ffmpeg.txt"
+  tr -d '\r' < "$out/ffmpeg.txt" | grep -qx 'code 0'
 }
 
 # A class or a method that isn't in the APK fails only when it is called.
@@ -179,6 +203,7 @@ for apk in "$@"; do
     echo "::warning::not every trace could be read ($apk)"
   cat "$out/report.txt"
   cat "$out/stacks.txt" 2> /dev/null || tail -n 20 "$out/lldb.txt" || true
+  joined || { echo "::error::yt-dlp's ffmpeg doesn't join ($apk)"; bad=1; }
   gone || { echo "::error::a class or method is missing ($apk)"; bad=1; }
   grep -q ' ms ' "$out/report.txt" ||
     { echo "::error::no call traced ($apk)"; bad=1; }

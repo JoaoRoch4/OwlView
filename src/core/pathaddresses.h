@@ -68,5 +68,11 @@
  * built by `cmake/ytdlp_zipapp.py`), only when it is missing (ytdlp.cpp).
  */
 #define OWL_YTDLP_UNPACKED "youtubedl-android/yt-dlp/yt-dlp"
+/**
+ * The FFmpeg youtubedl-android unpacked there for yt-dlp until 0.1.123, some
+ * 78 MB: yt-dlp uses the player's now (ffmpeglauncher.cpp), and a phone that
+ * had the older app drops it (ytdlp.cpp).
+ */
+#define OWL_OLD_FFMPEG_UNPACKED "youtubedl-android/packages/ffmpeg"
 
 #endif  // PATHADDRESSES_H

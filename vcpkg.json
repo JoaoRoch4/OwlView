@@ -37,6 +37,8 @@
         "avcodec",
         "avformat",
         "dav1d",
+        "ffmpeg",
+        "ffprobe",
         "mbedtls",
         "mp3lame",
         "opencl",

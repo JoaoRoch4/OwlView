@@ -38,7 +38,7 @@ Android Studio: `docs/android-studio.md` (debug variant only).
   (`QT_ANDROID_LEGACY_PACKAGING TRUE`: youtubedl-android runs `libpython.so` as a
   process). The SDK numbers come from `CMakeLists.txt`'s `QT_ANDROID_*` properties.
 - Dependencies (`dependencies {}`): `libs/` (Qt's jars/aars), androidx.core,
-  youtubedl-android (library + ffmpeg), the Kotlin BOM, Shizuku api + provider. Repos:
+  youtubedl-android (its library alone: yt-dlp's ffmpeg is the player's, `ffmpeg-libs/`), the Kotlin BOM, Shizuku api + provider. Repos:
   `google()` and `mavenCentral()` only.
 
 ## The phone (native Termux)

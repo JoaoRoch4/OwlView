@@ -13,6 +13,8 @@
 #include "applogcalls.h"
 
 #ifdef Q_OS_ANDROID
+#include <QDir>
+#include <QFileInfo>
 #include <QJniEnvironment>
 #include <QJniObject>
 #include <ranges>
@@ -94,35 +96,25 @@ void useAppClassLoader() {
                         loader.object());
 }
 
-/**
- * Extracts Python, yt-dlp and FFmpeg the first time (seconds); the error, if
- * any.
- */
+/** Extracts Python and yt-dlp the first time (seconds); the error, if any. */
 QString init() {
   QString error;
   callThrowing(youtubeDL(), "init", "(Landroid/content/Context;)V", error,
-               context().object());
-  if (!error.isEmpty()) return error;
-  // The FFmpeg yt-dlp joins HD video and audio with (the downloads).
-  const QJniObject ffmpeg = QJniObject::callStaticObjectMethod(
-      "com/yausername/ffmpeg/FFmpeg", "getInstance",
-      "()Lcom/yausername/ffmpeg/FFmpeg;");
-  callThrowing(ffmpeg, "init", "(Landroid/content/Context;)V", error,
                context().object());
   return error;
 }
 
 /**
- * The yt-dlp youtubedl-android extracted, in the app's no-backup folder
- * (OWL_YTDLP_UNPACKED); empty without one.
+ * What youtubedl-android extracted at path (OWL_YTDLP_UNPACKED), in the app's
+ * no-backup folder; empty without one.
  */
-QString unpackedYtdlp() {
+QString unpacked(QLatin1StringView path) {
   const QJniObject dir =
       context().callObjectMethod("getNoBackupFilesDir", "()Ljava/io/File;");
   if (!dir.isValid()) return {};
   return dir.callObjectMethod("getAbsolutePath", "()Ljava/lang/String;")
              .toString() +
-         u'/' + QLatin1StringView(OWL_YTDLP_UNPACKED);
+         u'/' + path;
 }
 
 /**
@@ -185,11 +177,19 @@ QString prepare(const StatusHandler& status) {
   // on a worker thread. No update from GitHub any more (the user,
   // 2026-12-12: "desliga essa função"): the yt-dlp is the APK's.
   QSettings settings;
-  if (dropStaleBundle(unpackedYtdlp(), QCoreApplication::applicationVersion(),
-                      settings)) {
+  if (dropStaleBundle(unpacked(QLatin1StringView(OWL_YTDLP_UNPACKED)),
+                      QCoreApplication::applicationVersion(), settings)) {
     owl::core::applog::info(
         owl::core::applog::kWeb,
         "yt-dlp: the APK's replaces the one extracted for an older build");
+  }
+  // Its libraries have the player's names, too.
+  if (const QString old = unpacked(QLatin1StringView(OWL_OLD_FFMPEG_UNPACKED));
+      !old.isEmpty() && QFileInfo::exists(old)) {
+    const bool dropped = QDir(old).removeRecursively();
+    owl::core::applog::info(owl::core::applog::kWeb,
+                            "yt-dlp: the FFmpeg of its own dropped: {}",
+                            dropped);
   }
   QString error = init();
   if (!error.isEmpty()) return error;

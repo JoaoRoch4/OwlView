@@ -1107,6 +1107,11 @@ O app no Android: os acessos dele, o idioma dele, o Abrir com, o fechamento.
 - `mainthread` {cpp, h}
 - `openwith` {cpp, h}
 
+### src/android/ffmpeg/
+O programa que o yt-dlp chama como ffmpeg e ffprobe: ele inicia os do FFmpeg com as bibliotecas do player.
+
+- `ffmpeglauncher` {cpp}
+
 ### src/android/screen/
 A tela e o toque: as dicas de taxa de quadros, o modo imersivo, os gestos do sistema, a resposta tátil.
 

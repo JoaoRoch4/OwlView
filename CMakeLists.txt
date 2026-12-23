@@ -1102,6 +1102,43 @@ if(ANDROID)
         BYPRODUCTS "${ytdlp_zip}"
         COMMENT "yt-dlp from GitHub (${MEDIAPLAYER_YTDLP_REF}) for the APK"
         VERBATIM)
+    # The ffmpeg and ffprobe yt-dlp joins HD video and audio with: FFmpeg's
+    # own programs (vcpkg.json), on the player's libraries. Until 2026-12-23
+    # youtubedl-android brought a whole other FFmpeg for it, 35 MB of the APK
+    # (the user: "troca o FFmpeg do yt-dlp pelo do player"). A folder of
+    # their own, which build.gradle.kts reads as a second jniLibs:
+    # QT_ANDROID_EXTRA_LIBS would have Qt load each when the app starts.
+    add_executable(ffmpeg_launcher src/android/ffmpeg/ffmpeglauncher.cpp)
+    set_target_properties(ffmpeg_launcher PROPERTIES
+        AUTOMOC OFF AUTORCC OFF AUTOUIC OFF)
+    target_link_options(ffmpeg_launcher PRIVATE -static-libstdc++)
+    set(ffmpeg_tools_dir
+        "${CMAKE_BINARY_DIR}/android-build/ffmpeg-libs/${ANDROID_ABI}")
+    set(ffmpeg_tools)
+    set(ffmpeg_tools_from)
+    set(ffmpeg_tools_copies)
+    foreach(pair IN ITEMS
+            "${app_ffmpeg}/lib/libavdevice.so|libavdevice.so"
+            "${app_ffmpeg}/lib/libavfilter.so|libavfilter.so"
+            "${app_ffmpeg}/tools/ffmpeg/ffmpeg|libffmpeg_tool.so"
+            "${app_ffmpeg}/tools/ffmpeg/ffprobe|libffprobe_tool.so"
+            "$<TARGET_FILE:ffmpeg_launcher>|libffmpeg.so"
+            "$<TARGET_FILE:ffmpeg_launcher>|libffprobe.so")
+        string(REPLACE "|" ";" pair "${pair}")
+        list(GET pair 0 from)
+        list(GET pair 1 name)
+        list(APPEND ffmpeg_tools "${ffmpeg_tools_dir}/${name}")
+        list(APPEND ffmpeg_tools_from "${from}")
+        list(APPEND ffmpeg_tools_copies COMMAND
+            "${CMAKE_COMMAND}" -E copy "${from}" "${ffmpeg_tools_dir}/${name}")
+    endforeach()
+    add_custom_command(OUTPUT ${ffmpeg_tools}
+        COMMAND "${CMAKE_COMMAND}" -E make_directory "${ffmpeg_tools_dir}"
+        ${ffmpeg_tools_copies}
+        DEPENDS ${ffmpeg_tools_from} ffmpeg_launcher
+        COMMENT "yt-dlp's ffmpeg and ffprobe, on the player's libraries"
+        VERBATIM)
+    add_custom_target(ffmpeg_tools DEPENDS ${ffmpeg_tools})
     # Before the APK's step, not before the app's sources: as dependencies of
     # MediaPlayerApp, its PCH and every block waited for both fetches (the
     # user, 2026-12-22: "PCH ele só é compilado lá na frente"). The APK's
@@ -1109,15 +1146,15 @@ if(ANDROID)
     # this file ends. Qt puts that call back at the end of the queue while it
     # waits for another of its own, so this one queues itself again too,
     # until the target is there. The APK's command also depends on both files:
-    # a new yt-dlp or gallery-dl makes the APK again, the same one doesn't
+    # a new yt-dlp, gallery-dl or ffmpeg makes the APK again, the same one doesn't
     # (the scripts leave the file alone then).
     function(mediaplayer_zips_before_apk tries)
         if(TARGET MediaPlayerApp_prepare_apk_dir)
             add_dependencies(MediaPlayerApp_prepare_apk_dir
-                gallerydl_zip ytdlp_zipapp)
+                ffmpeg_tools gallerydl_zip ytdlp_zipapp)
             add_custom_command(
                 OUTPUT "${CMAKE_BINARY_DIR}/android-build/MediaPlayerApp.apk"
-                APPEND DEPENDS "${gallerydl_zip}" "${ytdlp_zip}")
+                APPEND DEPENDS "${gallerydl_zip}" "${ytdlp_zip}" ${ffmpeg_tools})
         elseif(tries GREATER 0)
             math(EXPR tries "${tries} - 1")
             cmake_language(EVAL CODE

@@ -90,21 +90,8 @@ constexpr auto kPrograms = std::to_array<Line>({
     {.text = "QuickJS, for yt-dlp — Fabrice Bellard and Charlie Gordon (MIT)",
      .url = OWL_QUICKJS_URL,
      .licence = "quickjs"},
-    {.text = "FFmpeg for yt-dlp, a build of Termux's (GPL-3.0-or-later)",
-     .url = OWL_TERMUX_PACKAGES_URL,
-     .licence = "gpl-3.0"},
-    // What libffmpeg.zip.so and libpython.zip.so hold, each with its own
-    // licence: Termux's recipes name it and the sources.
-    {.text = "With that FFmpeg, from Termux: libaom, dav1d, rav1e, SVT-AV1, "
-             "x264, x265, Xvid, libvpx, Theora, Vorbis, Ogg, Opus, LAME, "
-             "mpg123, OpenCORE AMR, VisualOn AMR-WB, SoX Resampler, "
-             "libsamplerate, Rubber Band, FFTW, Game Music Emu, libopenmpt, "
-             "libass, FriBidi, HarfBuzz, FreeType, Fontconfig, Graphite2, "
-             "libbluray, libudfread, vid.stab, VMAF, zimg, Little CMS, "
-             "libwebp, libpng, GnuTLS, Nettle, GMP, libidn2, libunistring, "
-             "libsodium, libssh, SRT, ZeroMQ, libxml2, GLib, PCRE2, Brotli, "
-             "OpenCL ICD loader, v4l-utils, libiconv, libffi, bzip2, XZ, zlib",
-     .url = OWL_TERMUX_PACKAGES_URL},
+    // What libpython.zip.so holds: Termux's recipes name each licence and
+    // the sources.
     {.text = "With Python, from Termux: OpenSSL, SQLite, ncurses, Readline, "
              "GDBM, Expat, libffi, bzip2, XZ, zlib",
      .url = OWL_TERMUX_PACKAGES_URL},
