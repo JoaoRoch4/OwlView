@@ -428,7 +428,8 @@ add_qt_test(gpuastc ${APP_SRC}/media/thumbs/gpuastc.h
 qt_add_resources(tst_gpuastc "shaders"
     PREFIX "/shaders"
     BASE "${APP_SRC}/media/thumbs"
-    FILES "${APP_SRC}/media/thumbs/astc4x4.comp.gles")
+    FILES "${APP_SRC}/media/thumbs/astc4x4.comp.gles"
+        "${APP_SRC}/media/thumbs/halve.comp.gles")
 # A long picture read in blocks of 256 rows, top to bottom in one pass
 # (StripReader, 2026-12-20: "faz um leitor em c++ que constroi em blocos de
 # 256").

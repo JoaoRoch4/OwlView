@@ -20,12 +20,13 @@ namespace owl::media::thumbs {
  * Pictures to ASTC 4x4 on the GPU, by a compute shader (the user,
  * 2026-12-20: "usar as threads da gpu com o opengl para o transcode"):
  * a long picture's blocks and the thumbnails' pages, in place of the CPU's
- * UASTC encoder. The shader (:/shaders/astc4x4.comp.gles) runs through
- * owl::gl on an owl::glesk::GpuThread, a thread with an OpenGL ES context of
- * its own and no window (2026-12-22), so any thread may call this, and what
- * is current on the caller's is never touched. The caller waits for its
- * blocks, 15 s at most (a GPU that hangs is an error, not a wait forever);
- * encodes run in the order they come.
+ * UASTC encoder. The shaders (:/shaders/, astc4x4.comp.gles and, for a
+ * pyramid's levels, halve.comp.gles) run through owl::gl on an
+ * owl::glesk::GpuThread, a thread with an OpenGL ES context of its own and no
+ * window (2026-12-22), so any thread may call this, and what is current on the
+ * caller's is never touched. The caller waits for its blocks, 15 s at most (a
+ * GPU that hangs is an error, not a wait forever); encodes run in the order
+ * they come.
  */
 class GpuAstc {
  public:
@@ -56,7 +57,10 @@ class GpuAstc {
   std::expected<owl::texture::KtxTex, QString> encode(const QImage& image)
       OWL_EXCLUDES(mutex_);
 
-  /** pixels' whole mip pyramid (owl::texture::pyramid) as ASTC 4x4. */
+  /**
+   * pixels' whole mip pyramid as ASTC 4x4. The GPU makes the levels too, the
+   * same to the bit as owl::texture::pyramid's: only pixels go up to it.
+   */
   std::expected<owl::texture::KtxTex, QString> encodePyramid(
       owl::image::Pixels pixels) OWL_EXCLUDES(mutex_);
 
@@ -68,18 +72,18 @@ class GpuAstc {
     std::span<const std::byte> pixels;
     int width = 0;
     int height = 0;
+    bool pyramid = false; /**< Its smaller levels too, down to 1x1. */
   };
 
   /** The encoder, made on the first call; null when it can't be. */
   Gl* gl() OWL_EXCLUDES(mutex_);
   /**
-   * The pictures' blocks, in their order: every dispatch first, then one
-   * wait for all of them. owner keeps the pixels alive for as long as the
+   * picture's levels in blocks, the largest first: every dispatch first, then
+   * one wait for all of them. owner keeps the pixels alive for as long as the
    * job may read them, past the caller's patience too.
    */
-  std::expected<std::vector<std::vector<std::byte>>, QString> run(
-      std::vector<Picture> pictures, std::shared_ptr<const void> owner)
-      OWL_EXCLUDES(mutex_);
+  std::expected<std::vector<owl::texture::Level>, QString> run(
+      Picture picture, std::shared_ptr<const void> owner) OWL_EXCLUDES(mutex_);
 
   owl::core::Mutex mutex_; /**< Only while the encoder is made. */
   std::unique_ptr<Gl> gl_ OWL_GUARDED_BY(mutex_);
