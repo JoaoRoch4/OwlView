@@ -121,7 +121,8 @@ add_qt_test(filebrowser ${APP_SRC}/storage/viewtops.h ${APP_SRC}/storage/viewtop
 target_sources(tst_filebrowser PRIVATE
     ${APP_SRC}/storage/filebrowser.h ${APP_SRC}/storage/filebrowser.cpp
     ${APP_SRC}/storage/volumes.h ${APP_SRC}/storage/volumes.cpp
-    ${APP_SRC}/storage/documents.h ${APP_SRC}/storage/documents.cpp)
+    ${APP_SRC}/storage/documents.h ${APP_SRC}/storage/documents.cpp
+    ${APP_SRC}/android/app/appexit.h ${APP_SRC}/android/app/appexit.cpp)
 # The tags suggested as a word is typed (the database's, or a scope's).
 add_qt_test(tagsuggestions ${APP_SRC}/library/search/tagsuggestions.h ${APP_SRC}/library/search/tagsuggestions.cpp
     ${APP_SRC}/library/search/searchquery.h ${APP_SRC}/library/search/searchquery.cpp
@@ -871,6 +872,7 @@ endfunction()
 add_ui_test(playlisttabs)
 add_ui_test(drawer)
 add_ui_test(tileview)
+add_ui_test(fileaccess)
 add_ui_test(playlistsdialog)
 add_ui_test(statusnotice)
 add_ui_test(scenethumbnail)

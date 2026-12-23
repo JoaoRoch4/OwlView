@@ -311,39 +311,15 @@ MediaDrawer {
 
             // Until the gallery's permissions are given (Android), or "All
             // files access" for a card or a drive; Termux needs none.
-            ColumnLayout {
+            FileAccessNotice {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 Layout.topMargin: root.headerRoom
                 visible: !browser.hasAccess
-                spacing: 16
-
-                Item {
-                    Layout.fillHeight: true
-                }
-
-                Label {
-                    Layout.fillWidth: true
-                    text: browser.needsRestart
-                          ? qsTr("The access is given, but Android only opens a USB drive to an app that starts with it. Close the app and open it again.")
-                          : qsTr("To show your videos, music and pictures, the app needs permission to read them.")
-                    color: NameText.color
-                    font: NameText.font
-                    wrapMode: Text.Wrap
-                    horizontalAlignment: Text.AlignHCenter
-                }
-
-                Button {
-                    Layout.alignment: Qt.AlignHCenter
-                    visible: !browser.needsRestart
-                    text: qsTr("Allow access")
-                    highlighted: true
-                    onClicked: browser.requestAccess()
-                }
-
-                Item {
-                    Layout.fillHeight: true
-                }
+                needsRestart: browser.needsRestart
+                driveRefused: browser.driveRefused
+                onAccessTapped: browser.requestAccess()
+                onRestartTapped: browser.restartApp()
             }
 
             TileView {

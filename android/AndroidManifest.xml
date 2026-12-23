@@ -542,6 +542,17 @@
             android:theme="@android:style/Theme.Translucent.NoTitleBar"
             android:exported="false" />
 
+        <!-- Starts the app again in a new process, which Android asks for
+             before it opens a USB drive (RestartActivity.kt). In a process
+             and a task of its own: it ends the app's. -->
+        <activity
+            android:name="${OWL_JAVA_PACKAGE}.RestartActivity"
+            android:process=":restart"
+            android:taskAffinity=""
+            android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            android:exported="false" />
+
         <!-- Shizuku's binder reaches the app through this provider; the
              permission is asked at start (PlayerActivity), for the debug
              bridge's system reports (ShizukuReports.kt). -->

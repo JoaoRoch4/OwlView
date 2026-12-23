@@ -159,6 +159,7 @@ Gradle project (Kotlin DSL, `build.gradle.kts`), Kotlin sources (activity, foreg
 - `android/src/com/rocha/owlview/PlayerActivity.kt`
 - `android/src/com/rocha/owlview/ReduceService.kt`
 - `android/src/com/rocha/owlview/RefreshRate.kt`
+- `android/src/com/rocha/owlview/RestartActivity.kt`
 - `android/src/com/rocha/owlview/ShellService.kt`
 - `android/src/com/rocha/owlview/ShizukuReports.kt`
 - `android/src/com/rocha/owlview/TreePicker.kt`
@@ -666,6 +667,7 @@ The drawers (playlist, files, downloads) and their lists and tiles.
 
 - `qml/ui/drawers/DownloadFolders.qml`
 - `qml/ui/drawers/DownloadsView.qml`
+- `qml/ui/drawers/FileAccessNotice.qml`
 - `qml/ui/drawers/FileBrowserPanel.qml`
 - `qml/ui/drawers/FileIcon.qml`
 - `qml/ui/drawers/FolderRow.qml`
@@ -1230,6 +1232,7 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/tst_owlwatchdog.cpp`
 - `tests/tst_threadwatch.cpp`
 - `tests/tst_ui_credits.cpp`
+- `tests/tst_ui_fileaccess.cpp`
 - `tests/tst_ui_fileicons.cpp`
 - `tests/tst_ui_foldericons.cpp`
 - `tests/tst_ui_modal.cpp`

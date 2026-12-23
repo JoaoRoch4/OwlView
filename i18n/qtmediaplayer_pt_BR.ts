@@ -607,6 +607,34 @@
     </message>
 </context>
 <context>
+    <name>FileAccessNotice</name>
+    <message>
+        <location filename="../qml/ui/drawers/FileAccessNotice.qml" line="+33"/>
+        <source>The access is given, but Android still keeps this drive closed to the app. Unplug it and plug it in again.</source>
+        <translation>O acesso já foi dado, mas o Android ainda mantém este dispositivo fechado para o app. Desconecte-o e conecte de novo.</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>The access is given, but Android only opens a USB drive to an app that starts with it. Restart the app to open the drive.</source>
+        <translation>O acesso já foi dado, mas o Android só abre um pendrive para um app que já inicia com ele. Reinicie o app para abrir o pendrive.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>To show your videos, music and pictures, the app needs permission to read them.</source>
+        <translation>Para mostrar seus vídeos, músicas e fotos, o app precisa de permissão para lê-los.</translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <source>Restart the app</source>
+        <translation>Reiniciar o app</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Allow access</source>
+        <translation>Permitir acesso</translation>
+    </message>
+</context>
+<context>
     <name>FileBrowserPanel</name>
     <message>
         <location filename="../qml/ui/drawers/FileBrowserPanel.qml" line="+151"/>
@@ -624,12 +652,7 @@
         <translation>Toque no + de uma pasta para adicioná-la a “%1”</translation>
     </message>
     <message>
-        <location line="+169"/>
-        <source>The access is given, but Android only opens a USB drive to an app that starts with it. Close the app and open it again.</source>
-        <translation>O acesso já foi dado, mas o Android só abre um pendrive para um app que já inicia com ele. Feche o app e abra de novo.</translation>
-    </message>
-    <message>
-        <location line="+252"/>
+        <location line="+397"/>
         <source>Name, A to Z</source>
         <translation>Nome, de A a Z</translation>
     </message>
@@ -689,17 +712,7 @@
         <translation>Buscar nos arquivos</translation>
     </message>
     <message>
-        <location line="-424"/>
-        <source>To show your videos, music and pictures, the app needs permission to read them.</source>
-        <translation>Para mostrar seus vídeos, músicas e fotos, o app precisa de permissão para lê-los.</translation>
-    </message>
-    <message>
-        <location line="+10"/>
-        <source>Allow access</source>
-        <translation>Permitir acesso</translation>
-    </message>
-    <message>
-        <location line="+142"/>
+        <location line="-272"/>
         <source>Nothing matches</source>
         <translation>Nada encontrado</translation>
     </message>
@@ -3687,7 +3700,7 @@
 <context>
     <name>owl::storage::FileBrowser</name>
     <message>
-        <location filename="../src/storage/filebrowser.cpp" line="+456"/>
+        <location filename="../src/storage/filebrowser.cpp" line="+458"/>
         <location line="+50"/>
         <source>Storage</source>
         <translation>Armazenamento</translation>

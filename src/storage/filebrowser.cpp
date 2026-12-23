@@ -19,6 +19,8 @@
 #include <utility>
 
 #include "addresses.h"
+#include "appexit.h"
+#include "applogcalls.h"
 #include "owl/external/qt/core/naturalorder.h"
 
 #ifdef Q_OS_ANDROID
@@ -542,10 +544,21 @@ bool FileBrowser::updateAccess() {
   // A drive answers for itself: the permission alone may not open it yet.
   const bool access = volume != nullptr ? QFileInfo(volume->path).isReadable()
                                         : !folder_.isLocalFile() || has_access_;
-  const bool restart = !access && volume != nullptr && allFilesAccess();
-  const bool changed = access != folder_access_ || restart != needs_restart_;
+  const bool closed = !access && volume != nullptr && allFilesAccess();
+  const bool refused = closed && volumes::processOpensDrives();
+  const bool restart = closed && !refused;
+  const bool changed = access != folder_access_ || restart != needs_restart_ ||
+                       refused != drive_refused_;
   folder_access_ = access;
   needs_restart_ = restart;
+  drive_refused_ = refused;
+  if (changed && closed) {
+    owl::core::applog::warning(owl::core::applog::kStorage,
+                               "volumes: {} is closed: {}",
+                               volume->path.toStdString(),
+                               refused ? "refused with every access given"
+                                       : "the app must start again");
+  }
   return changed;
 }
 
@@ -722,6 +735,8 @@ void FileBrowser::requestAccess() {
 #endif
   openAllFilesAccess();
 }
+
+void FileBrowser::restartApp() { owl::android::app::restartApp(); }
 
 bool FileBrowser::hasAllFilesAccess() { return allFilesAccess(); }
 

@@ -159,6 +159,7 @@ Projeto Gradle (Kotlin DSL, `build.gradle.kts`), fontes Kotlin (activity, servi√
 - `android/src/com/rocha/owlview/PlayerActivity.kt`
 - `android/src/com/rocha/owlview/ReduceService.kt`
 - `android/src/com/rocha/owlview/RefreshRate.kt`
+- `android/src/com/rocha/owlview/RestartActivity.kt`
 - `android/src/com/rocha/owlview/ShellService.kt`
 - `android/src/com/rocha/owlview/ShizukuReports.kt`
 - `android/src/com/rocha/owlview/TreePicker.kt`
@@ -666,6 +667,7 @@ As gavetas (playlist, arquivos, downloads) e as listas e quadros delas.
 
 - `qml/ui/drawers/DownloadFolders.qml`
 - `qml/ui/drawers/DownloadsView.qml`
+- `qml/ui/drawers/FileAccessNotice.qml`
 - `qml/ui/drawers/FileBrowserPanel.qml`
 - `qml/ui/drawers/FileIcon.qml`
 - `qml/ui/drawers/FolderRow.qml`
@@ -1228,6 +1230,7 @@ Projeto CMake separado: um Qt Test por tst_<name>.cpp; os tst_ui_* testam a tela
 - `tests/tst_owlwatchdog.cpp`
 - `tests/tst_threadwatch.cpp`
 - `tests/tst_ui_credits.cpp`
+- `tests/tst_ui_fileaccess.cpp`
 - `tests/tst_ui_fileicons.cpp`
 - `tests/tst_ui_foldericons.cpp`
 - `tests/tst_ui_modal.cpp`

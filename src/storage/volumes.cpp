@@ -6,12 +6,15 @@
 
 #ifdef Q_OS_ANDROID
 #include <jni.h>
+#include <unistd.h>
 
 #include <QCoreApplication>
 #include <QJniEnvironment>
 #include <QJniObject>
 #include <QMetaObject>
+#include <algorithm>
 #include <bit>
+#include <vector>
 
 #include "addresses.h"
 #endif
@@ -23,6 +26,12 @@ namespace {
 
 /** android/src/com/rocha/owlview/ExternalVolumes.kt. */
 constexpr char kVolumes[] = OWL_JNI_CLASS("ExternalVolumes");
+
+/**
+ * AID_EXTERNAL_STORAGE (Process.EXTERNAL_STORAGE_GID), the group of the
+ * folders in /mnt/media_rw.
+ */
+constexpr gid_t kExternalStorageGroup = 1077;
 
 /** ExternalVolumes.changed(), on Android's main thread. */
 void onChanged(JNIEnv* /*env*/, jclass /*volumes*/) {
@@ -59,6 +68,18 @@ QList<Volume> mounted() {
   return parse(said);
 #else
   return {};
+#endif
+}
+
+bool processOpensDrives() {
+#ifdef Q_OS_ANDROID
+  const int count = getgroups(0, nullptr);
+  if (count <= 0) return false;
+  std::vector<gid_t> groups(static_cast<size_t>(count));
+  return getgroups(count, groups.data()) == count &&
+         std::ranges::contains(groups, kExternalStorageGroup);
+#else
+  return false;
 #endif
 }
 

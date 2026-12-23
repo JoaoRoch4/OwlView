@@ -23,6 +23,14 @@ namespace owl::android::app {
 void closeApp();
 
 /**
+ * Ends the app as closeApp() does and starts it again in a new process
+ * (RestartActivity.kt): Android opens a USB drive only to a process that
+ * started with "All files access" (the user, 2026-12-23). Off Android it only
+ * quits. On the GUI thread, with the app on screen.
+ */
+void restartApp();
+
+/**
  * Lets Android's side ask for closeApp(): registers AppExit.kt's native
  * quitApp(), which posts closeApp() to Qt's thread. Once is enough, and
  * again does nothing. Nothing off Android.

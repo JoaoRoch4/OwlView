@@ -33,6 +33,9 @@ constexpr char kAppExit[] = OWL_JNI_CLASS("AppExit");
  */
 jobject g_context = nullptr;
 
+/** restartApp() asked: the app starts again after its end. GUI thread. */
+bool g_restart = false;
+
 /**
  * A post routine, the last thing ~QCoreApplication does: every object of
  * main() is gone by now, the lists written. Without it, a process whose
@@ -49,8 +52,9 @@ void endProcess() {
   // The log's last lines: its writer would write them in a static
   // destructor, which a killed process never runs.
   owl::core::logfile::flush();
-  QJniObject::callStaticMethod<void>(kAppExit, "endProcess",
-                                     "(Landroid/content/Context;)V", g_context);
+  QJniObject::callStaticMethod<void>(
+      kAppExit, g_restart ? "restartProcess" : "endProcess",
+      "(Landroid/content/Context;)V", g_context);
 }
 
 /** AppExit.kt's quitApp(), on Android's main thread: posted to Qt's. */
@@ -75,6 +79,13 @@ void closeApp() {
 #endif
   owl::core::applog::info(owl::core::applog::kAndroid, "app: closing");
   QCoreApplication::quit();
+}
+
+void restartApp() {
+#ifdef Q_OS_ANDROID
+  g_restart = true;
+#endif
+  closeApp();
 }
 
 void registerAppExit() {

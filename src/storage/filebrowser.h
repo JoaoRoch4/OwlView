@@ -99,6 +99,11 @@ class FileBrowser : public QAbstractListModel {
    * only to a process that starts with the access.
    */
   Q_PROPERTY(bool needsRestart READ needsRestart NOTIFY hasAccessChanged FINAL)
+  /**
+   * The card or drive on show stays closed though the app has all it can
+   * have: neither the access nor a restart would open it.
+   */
+  Q_PROPERTY(bool driveRefused READ driveRefused NOTIFY hasAccessChanged FINAL)
   /** The folder on show is being listed. */
   Q_PROPERTY(bool busy READ busy NOTIFY busyChanged FINAL)
   /**
@@ -173,6 +178,7 @@ class FileBrowser : public QAbstractListModel {
   int place() const;
   bool hasAccess() const { return folder_access_; }
   bool needsRestart() const { return needs_restart_; }
+  bool driveRefused() const { return drive_refused_; }
   bool busy() const { return busy_; }
   QString search() const { return search_; }
   void setSearch(const QString& search);
@@ -205,6 +211,8 @@ class FileBrowser : public QAbstractListModel {
    * a card or a drive takes.
    */
   Q_INVOKABLE void requestAccess();
+  /** Ends the app, all saved, and starts it again (needsRestart). */
+  Q_INVOKABLE void restartApp();
   /**
    * "All files access" (MANAGE_EXTERNAL_STORAGE), and its switch in Settings.
    */
@@ -284,7 +292,10 @@ class FileBrowser : public QAbstractListModel {
   void setBusy(bool busy);
   void watch();
   void checkAccess();
-  /** folder_access_ and needs_restart_ again; whether either changed. */
+  /**
+   * folder_access_, needs_restart_ and drive_refused_ again; whether any
+   * changed.
+   */
   bool updateAccess();
   /** The card or drive path is on; null on the phone's own storage. */
   const volumes::Volume* volumeOf(const QString& path) const;
@@ -305,6 +316,7 @@ class FileBrowser : public QAbstractListModel {
   bool has_access_ = false;    /**< To the phone's own storage. */
   bool folder_access_ = false; /**< hasAccess(). */
   bool needs_restart_ = false;
+  bool drive_refused_ = false;
   bool busy_ = false;
   bool termux_asked_ = false; /**< The picker is up for Termux's home. */
   QString search_;

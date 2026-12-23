@@ -178,6 +178,7 @@ class TestFileBrowser : public QObject {
     QCOMPARE(browser.folderName(), QStringLiteral("USB drive"));
     QVERIFY(!browser.hasAccess());
     QVERIFY(browser.needsRestart());
+    QVERIFY(!browser.driveRefused());  // The restart is still to try.
     QVERIFY(QFile::setPermissions(
         root, QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner));
     browser.setVolumes(volumes);  // Read again: now it opens.

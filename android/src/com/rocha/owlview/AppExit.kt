@@ -22,6 +22,10 @@ object AppExit {
     // same: a save stuck for good must not keep the app alive.
     private const val GRACE_MS = 10_000L
 
+    // How long RestartActivity gets to end this process before it ends
+    // itself.
+    private const val RESTART_MS = 5_000L
+
     // Registered by src/android/app/appexit.cpp: posts closeApp() to Qt's
     // thread.
     @JvmStatic
@@ -52,6 +56,30 @@ object AppExit {
     // On Qt's thread, or on close()'s own.
     @JvmStatic
     fun endProcess(context: Context) {
+        stopServices(context)
+        context.getSystemService(ActivityManager::class.java)?.appTasks?.forEach {
+            it.finishAndRemoveTask()
+        }
+        Process.killProcess(Process.myPid())
+    }
+
+    // The same end, and the app again in a new process (RestartActivity.kt),
+    // which ends this one. The task stays until then: Android opens an
+    // activity only for an app on screen.
+    @JvmStatic
+    fun restartProcess(context: Context) {
+        stopServices(context)
+        try {
+            RestartActivity.open(context)
+            Thread.sleep(RESTART_MS)
+            Log.w(TAG, "RestartActivity didn't end the process")
+        } catch (e: RuntimeException) {
+            Log.w(TAG, "The app can't start again by itself", e)
+        }
+        endProcess(context)
+    }
+
+    private fun stopServices(context: Context) {
         for (service in listOf(
             BridgeService::class.java,
             PlaybackService::class.java,
@@ -60,9 +88,5 @@ object AppExit {
         )) {
             context.stopService(Intent(context, service))
         }
-        context.getSystemService(ActivityManager::class.java)?.appTasks?.forEach {
-            it.finishAndRemoveTask()
-        }
-        Process.killProcess(Process.myPid())
     }
 }

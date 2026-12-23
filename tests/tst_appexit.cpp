@@ -38,6 +38,15 @@ class TestAppExit : public QObject {
     QCOMPARE(quitting.count(), 1);
   }
 
+  // The file browser's "Restart the app": the same end, the new process is
+  // Android's (RestartActivity.kt).
+  void restartingQuitsToo() {
+    QSignalSpy quitting(qApp, &QCoreApplication::aboutToQuit);
+    QTimer::singleShot(0, qApp, [] { owl::android::app::restartApp(); });
+    QCOMPARE(QCoreApplication::exec(), 0);
+    QCOMPARE(quitting.count(), 1);
+  }
+
   // Off Android there is nothing to register: no crash, no warning needed.
   void registeringOffAndroidDoesNothing() {
     owl::android::app::registerAppExit();

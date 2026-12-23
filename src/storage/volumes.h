@@ -29,6 +29,13 @@ QList<Volume> parse(const QString& said);
 /** What is plugged in now. It waits for Android: never on the GUI thread. */
 QList<Volume> mounted();
 
+/**
+ * Whether this process has the group that opens a USB drive's folder. Android
+ * gives it only to a process that starts with "All files access", never to
+ * one already running when the user gives it. False off Android.
+ */
+bool processOpensDrives();
+
 /** Says when a card or a drive may have come or gone. Of the GUI thread. */
 class Watcher : public QObject {
   Q_OBJECT

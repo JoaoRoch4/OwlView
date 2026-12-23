@@ -29,6 +29,7 @@ qt_add_qml_module(Ui
         "app/UrlPopup.qml"
         "app/ErrorPopup.qml"
         "player/VideoGestures.qml"
+        "drawers/FileAccessNotice.qml"
         "drawers/FileBrowserPanel.qml"
         "drawers/SceneThumbnail.qml"
         "widgets/LongPicture.qml"
