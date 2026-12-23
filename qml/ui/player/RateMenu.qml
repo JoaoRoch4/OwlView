@@ -24,9 +24,15 @@ Popup {
 
     // Opens it above button, the one of the bar that was tapped.
     function openAt(button: Item): void {
-        const at = button.mapToItem(root.parent, 0, 0)
-        root.x = root.bar.compact ? at.x + (button.width - root.width) / 2 : at.x
-        root.y = at.y - root.height - 8
+        // Through a typed function: what mapToItem returns can't be read in
+        // compiled code (PlaybackSeekControl's bubble).
+        root.openAbove(button.mapToItem(root.parent, 0, 0), button.width)
+    }
+
+    // Above corner, a button's top left, over a button of that width.
+    function openAbove(corner: point, width: real): void {
+        root.x = root.bar.compact ? corner.x + (width - root.width) / 2 : corner.x
+        root.y = corner.y - root.height - 8
         root.open()
     }
 

@@ -1873,7 +1873,7 @@
 <context>
     <name>RateMenu</name>
     <message>
-        <location filename="../qml/ui/player/RateMenu.qml" line="+57"/>
+        <location filename="../qml/ui/player/RateMenu.qml" line="+63"/>
         <source>Speed</source>
         <translation>Velocidade</translation>
     </message>
