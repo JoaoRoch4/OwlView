@@ -609,7 +609,7 @@
 <context>
     <name>FileAccessNotice</name>
     <message>
-        <location filename="../qml/ui/drawers/FileAccessNotice.qml" line="+33"/>
+        <location filename="../qml/ui/drawers/FileAccessNotice.qml" line="+34"/>
         <source>The access is given, but Android still keeps this drive closed to the app. Unplug it and plug it in again.</source>
         <translation>O acesso já foi dado, mas o Android ainda mantém este dispositivo fechado para o app. Desconecte-o e conecte de novo.</translation>
     </message>

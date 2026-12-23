@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Controls.Material
 import QtQuick.Layouts
 import Config
+import io.qt.filenameprovider
 
 // In place of the file browser's list while the folder on show can't be read
 // (FileBrowser.hasAccess): why, and the button that opens it. The gallery's
