@@ -14,8 +14,10 @@
 # from the run. A delete that fails (a race with another run) is skipped.
 set -euo pipefail
 
+# An empty key to keep deleted every one of them, after a configure that
+# failed (2026-12-23: 40 min of libraries built again), so it is refused.
 prefix=$1
-keep=$2
+keep=${2:?the key to keep: with none, every cache of the prefix would go}
 gh cache list -R "$GITHUB_REPOSITORY" --ref "$GITHUB_REF" --key "$prefix" \
   --limit 100 --json id,key --jq ".[] | select(.key != \"$keep\") | .id" |
   while read -r id; do

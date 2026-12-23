@@ -56,6 +56,7 @@ still needs a green rerun. Chain it after the poll above, and notify.
 | `cancelled` with no error and no timeout annotation | a newer run of the same group | expected; check what replaced it |
 | vcpkg rebuilds every port in a later step (`A suitable version of cmake was not found`, `Restored 0 package(s)`) | a configure without the preset lost `VCPKG_FORCE_SYSTEM_BINARIES`, vcpkg fetched its own cmake, every ABI hash changed | the job's `env:` sets it (Build APK); X11 and Tests should too if they ever reconfigure |
 | A cold run cancelled by a push saves nothing (its vcpkg ports are lost) | the save steps run only when not cancelled | don't push while a cold run builds vcpkg; `warm-caches.yml` after clearing |
+| Every vcpkg cache of the branch gone after a red configure | the prune step ran with an empty key to keep and deleted them all (until 2026-12-23) | fixed: the prune needs the key, and a failed configure saves its libraries as `…-failed-<run>` |
 | `maestro B -g`: "no adb and no Shizuku to install with" | the wireless-debugging port changed | `native --adb` (or the port the user gives: `-P <port>`), then `-g` again |
 | `[0/1] Re-running CMake...` in a later step | a CMake-watched file changed after the build | nothing a build writes may be in `CMAKE_CONFIGURE_DEPENDS` |
 | qmllint red, APK uploaded | a QML finding (`gh run view <id> --log \| grep "to fix"`) | fix the QML; `-g` refuses the run until then |
