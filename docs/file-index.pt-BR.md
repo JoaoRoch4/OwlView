@@ -751,6 +751,7 @@ O palco do vídeo, os controles e os gestos sobre ele.
 ## qml/ui/settings/
 O painel de configurações e as páginas dele.
 
+- `qml/ui/settings/AccessSettings.qml`
 - `qml/ui/settings/AppearanceSettings.qml`
 - `qml/ui/settings/CreditGroup.qml`
 - `qml/ui/settings/CreditsSettings.qml`
@@ -1249,6 +1250,7 @@ Projeto CMake separado: um Qt Test por tst_<name>.cpp; os tst_ui_* testam a tela
 - `tests/tst_owlwatchdog.cpp`
 - `tests/tst_threadwatch.cpp`
 - `tests/tst_loopbeat.cpp`
+- `tests/tst_ui_accesssettings.cpp`
 - `tests/tst_ui_credits.cpp`
 - `tests/tst_ui_fileicons.cpp`
 - `tests/tst_ui_foldericons.cpp`

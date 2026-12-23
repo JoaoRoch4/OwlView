@@ -44,6 +44,12 @@ struct AccessItem {
  * picture-in-picture and Wi-Fi control, which Android only grants on its own
  * Settings screens, opened by request(). Off Android every one is granted.
  *
+ * Since 2026-12-23 also bubbles, live updates (the progress notifications as
+ * live alerts), nearby devices and external storage with USB drives, which is
+ * "All files access" under the name a card's owner looks for. The user:
+ * "Pede a permissao no menu de permissões", so these are asked only here,
+ * never at start.
+ *
  * Their state is asked only while the Permissions screen is up (watched):
  * as it opens and each time the app comes back to it. Never on the GUI
  * thread, which until 0.1.120 waited for all eleven answers, each from
@@ -64,9 +70,12 @@ class AppAccess : public QObject {
   /** Whether Android grants the access named key; it may take its time. */
   using Reader = bool (*)(const char* key);
 
+  /** Has Android ask the user for the access named key. */
+  using Asker = void (*)(const QString& key);
+
   explicit AppAccess(QObject* parent = nullptr);
-  /** reader answers in Android's place (the tests). */
-  explicit AppAccess(Reader reader, QObject* parent = nullptr);
+  /** reader and asker stand in for Android (the tests). */
+  AppAccess(Reader reader, Asker asker, QObject* parent = nullptr);
 
   QList<AccessItem> items() const { return items_; }
   bool watched() const { return watched_; }
@@ -97,6 +106,7 @@ class AppAccess : public QObject {
   void read(owl::async::Errand& errand, qsizetype first, qsizetype end);
 
   Reader reader_;
+  Asker asker_;
   bool watched_ = false;
   QList<AccessItem> items_;
   // Last: destroyed first, each waits for the answer it is out for.

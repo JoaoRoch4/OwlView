@@ -828,6 +828,27 @@ if(ANDROID)
         qt_add_android_permission(MediaPlayerApp
             NAME android.permission.${permission})
     endforeach()
+    # Live updates: the progress notifications above asking Android 16 to
+    # keep them on top (Notices.kt; the user, 2026-12-23: "E mostrar
+    # atualizações ao vivo em alertas"). Declared is enough; the user's
+    # switch is in the settings panel (AppAccess).
+    qt_add_android_permission(MediaPlayerApp
+        NAME android.permission.POST_PROMOTED_NOTIFICATIONS)
+    # Nearby devices (the user, 2026-12-23: "dispositivos por perto"), one
+    # question of Android's asked from the settings panel (AppAccess.kt).
+    # Neither scan is used to learn where the phone is, so no location
+    # permission is needed. The local network is Android 17's, which refuses
+    # an app without it any address of the phone's own network.
+    foreach(permission BLUETOOTH_CONNECT BLUETOOTH_ADVERTISE
+            ACCESS_LOCAL_NETWORK)
+        qt_add_android_permission(MediaPlayerApp
+            NAME android.permission.${permission})
+    endforeach()
+    foreach(permission BLUETOOTH_SCAN NEARBY_WIFI_DEVICES)
+        qt_add_android_permission(MediaPlayerApp
+            NAME android.permission.${permission}
+            ATTRIBUTES usesPermissionFlags neverForLocation)
+    endforeach()
     # DUMP (the user, 2026-12-14: "Pede a permissao de dump no manifesto"),
     # for the debug bridge that agents find by dumpsys (BridgeService.kt).
     # The app needs none to be dumped: the shell running dumpsys holds it.

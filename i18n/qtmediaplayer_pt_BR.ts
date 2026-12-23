@@ -4,7 +4,7 @@
 <context>
     <name>AppAccess</name>
     <message>
-        <location filename="../src/android/app/appaccess.cpp" line="+29"/>
+        <location filename="../src/android/app/appaccess.cpp" line="+33"/>
         <source>Videos, music and pictures</source>
         <translation>Vídeos, músicas e fotos</translation>
     </message>
@@ -42,6 +42,16 @@
         <location line="+1"/>
         <source>To rename, hide, paste and delete other apps&apos; files. Asked when one of those needs it.</source>
         <translation>Para renomear, ocultar, colar e apagar arquivos de outros apps. Pedida quando uma dessas ações precisa dela.</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>External storage and OTG</source>
+        <translation>Armazenamento externo e OTG</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>For the files on memory cards and USB drives. The same access as All files.</source>
+        <translation>Para os arquivos de cartões de memória e pendrives. É a mesma permissão de Todos os arquivos.</translation>
     </message>
     <message>
         <location line="+3"/>
@@ -95,6 +105,26 @@
     </message>
     <message>
         <location line="+2"/>
+        <source>Bubbles</source>
+        <translation>Bolhas</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>For notifications that float over other apps (later).</source>
+        <translation>Para notificações que flutuam sobre outros apps (futuramente).</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Live updates</source>
+        <translation>Atualizações ao vivo</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>To show the progress of downloads and conversions as a live alert.</source>
+        <translation>Para mostrar o progresso dos downloads e das conversões como um alerta ao vivo.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
         <source>Wi-Fi control</source>
         <translation>Controle do Wi-Fi</translation>
     </message>
@@ -105,6 +135,16 @@
     </message>
     <message>
         <location line="+1"/>
+        <source>Nearby devices</source>
+        <translation>Dispositivos por perto</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>For Bluetooth and Wi-Fi devices around (later) and, from Android 17 on, links on the local network.</source>
+        <translation>Para dispositivos Bluetooth e Wi-Fi por perto (futuramente) e, a partir do Android 17, links da rede local.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
         <source>Shizuku</source>
         <translation>Shizuku</translation>
     </message>
@@ -2770,7 +2810,7 @@
 <context>
     <name>owl::connection::bridge::BridgeServer</name>
     <message>
-        <location filename="../src/connection/bridge/bridgeserver.cpp" line="+504"/>
+        <location filename="../src/connection/bridge/bridgeserver.cpp" line="+508"/>
         <source>Debug bridge</source>
         <translation>Ponte de debug</translation>
     </message>
@@ -2860,12 +2900,12 @@
         <translation>Token %1</translation>
     </message>
     <message>
-        <location line="+26"/>
+        <location line="+23"/>
         <source>Image Board Helper server</source>
         <translation>Servidor do Image Board Helper</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+4"/>
         <source>Open the script</source>
         <translation>Abrir o script</translation>
     </message>
@@ -2887,7 +2927,7 @@
 <context>
     <name>owl::jobs::DownloadManager</name>
     <message>
-        <location filename="../src/jobs/downloadmanager.cpp" line="+219"/>
+        <location filename="../src/jobs/downloadmanager.cpp" line="+220"/>
         <source>%1% of %2</source>
         <translation>%1% de %2</translation>
     </message>
@@ -3687,7 +3727,7 @@
 <context>
     <name>owl::storage::FileBrowser</name>
     <message>
-        <location filename="../src/storage/filebrowser.cpp" line="+456"/>
+        <location filename="../src/storage/filebrowser.cpp" line="+457"/>
         <location line="+50"/>
         <source>Storage</source>
         <translation>Armazenamento</translation>

@@ -19,7 +19,8 @@ namespace owl::media::playback {
  * from the notification. Audio alone never counts as holding
  * (PlayerSession::updateHolding). Back on screen and in the foreground, it
  * wakes. PlayerSession obeys: restNow() notes the place and empties the
- * player, wakeNow() loads the entry paused at it.
+ * player, wakeNow() loads the entry paused at it. The notification stays
+ * through the rest (PlayerSession::updateNotification).
  */
 class PlayerRest : public QObject {
   Q_OBJECT
@@ -39,8 +40,12 @@ class PlayerRest : public QObject {
   void setHolding(bool holding);
   /** Tests: a shorter wait than kCoveredMs. */
   void setCoveredDelay(int ms) { timer_.setInterval(ms); }
-  /** The session loaded the media back itself (to play it). */
-  void woke();
+  /**
+   * The session loads the media itself, to_play or only to be there. To
+   * play in the background (the notification's play), it is kept as if it
+   * played already: it is loaded a moment before.
+   */
+  void woke(bool to_play);
   bool rested() const { return rested_; }
 
  signals:

@@ -46,15 +46,12 @@ class DownloadService : Service() {
         }
 
         private fun build(context: Context, title: String?, text: String?, percent: Int): Notification {
-            return Notification.Builder(context, Notices.channel(context, CHANNEL, "Downloads"))
+            val builder = Notification.Builder(context, Notices.channel(context, CHANNEL, "Downloads"))
                 .setSmallIcon(android.R.drawable.stat_sys_download)
                 .setContentTitle(title)
                 .setContentText(text)
-                .setProgress(100, maxOf(percent, 0), percent < 0)
                 .setContentIntent(Notices.tap(context))
-                .setOngoing(true)
-                .setOnlyAlertOnce(true)
-                .build()
+            return Notices.live(builder, percent).build()
         }
     }
 

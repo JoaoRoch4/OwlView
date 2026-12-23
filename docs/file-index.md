@@ -751,6 +751,7 @@ The video stage, the playback controls and the gestures over it.
 ## qml/ui/settings/
 The settings panel and its pages.
 
+- `qml/ui/settings/AccessSettings.qml`
 - `qml/ui/settings/AppearanceSettings.qml`
 - `qml/ui/settings/CreditGroup.qml`
 - `qml/ui/settings/CreditsSettings.qml`
@@ -1251,6 +1252,7 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/tst_owlwatchdog.cpp`
 - `tests/tst_threadwatch.cpp`
 - `tests/tst_loopbeat.cpp`
+- `tests/tst_ui_accesssettings.cpp`
 - `tests/tst_ui_credits.cpp`
 - `tests/tst_ui_fileicons.cpp`
 - `tests/tst_ui_foldericons.cpp`

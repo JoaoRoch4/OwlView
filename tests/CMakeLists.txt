@@ -711,6 +711,8 @@ qt_add_qml_module(AppTypes
         ${APP_SRC}/library/home/positionbook.h ${APP_SRC}/library/home/positionbook.cpp
         ${APP_SRC}/library/historylist.h ${APP_SRC}/library/historylist.cpp
         ${APP_SRC}/presentation/ui/backstack.h ${APP_SRC}/presentation/ui/backstack.cpp
+        # The settings' Permissions rows (tst_ui_accesssettings).
+        ${APP_SRC}/android/app/appaccess.h ${APP_SRC}/android/app/appaccess.cpp
         ${APP_SRC}/presentation/ui/uisounds.h ${APP_SRC}/presentation/ui/uisounds.cpp
         ${APP_SRC}/library/onlinelist.h ${APP_SRC}/library/onlinelist.cpp
         ${APP_SRC}/library/playlist/snapshotqueue.h ${APP_SRC}/library/playlist/snapshotqueue.cpp
@@ -954,6 +956,8 @@ add_ui_test(scrolltop)
 add_ui_test(idlehide)
 add_ui_test(backscope)
 add_ui_test(thumbsettings)
+# A tap on a Permissions row asks for that access (2026-12-23).
+add_ui_test(accesssettings)
 # Settings → Files' tags: a folder every level down and Redo all
 # (2026-12-14).
 add_ui_test(tagscansettings)
@@ -989,8 +993,7 @@ set_tests_properties(gputexture PROPERTIES
 # lrelease and built in at the app's resource path, :/i18n/ (the root
 # CMakeLists.txt), and the Language section switching the texts live.
 find_package(Qt6 REQUIRED COMPONENTS LinguistTools)
-add_ui_test(translation ${APP_SRC}/presentation/ui/apptranslator.h ${APP_SRC}/presentation/ui/apptranslator.cpp
-    ${APP_SRC}/android/app/appaccess.h ${APP_SRC}/android/app/appaccess.cpp)
+add_ui_test(translation ${APP_SRC}/presentation/ui/apptranslator.h ${APP_SRC}/presentation/ui/apptranslator.cpp)
 qt_add_lrelease(
     TS_FILES "${APP_SRC}/../i18n/qtmediaplayer_pt_BR.ts"
     QM_FILES_OUTPUT_VARIABLE translation_qm_files)

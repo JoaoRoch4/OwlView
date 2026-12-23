@@ -6,10 +6,12 @@ import android.Manifest
 import android.app.Activity
 import android.app.ActivityManager
 import android.app.AppOpsManager
+import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import android.os.Environment
 import android.os.PowerManager
 import android.os.Process
@@ -25,6 +27,12 @@ import rikka.shizuku.Shizuku
 // screen, opened here for this app (checked on the phone, 2026-11-16: each
 // action answers on ColorOS, but Wi-Fi control has no screen of its own, so
 // it opens the app's details).
+//
+// Bubbles, live updates, nearby devices and external storage came on
+// 2026-12-23 (the user: "Adicione a permissao das bolhas, dispositivos por
+// perto e armazenamento externo e otg", "E mostrar atualizações ao vivo em
+// alertas"), asked only from the panel ("Pede a permissao no menu de
+// permissões"), never at start.
 object AppAccess {
     // The gallery's permissions (the user's request of 2026-11-16): videos,
     // music and pictures, asked at start; "All files access" when an action
@@ -36,9 +44,26 @@ object AppAccess {
         Manifest.permission.READ_MEDIA_IMAGES,
         Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED,
     )
+    // Android's one question for "Nearby devices". The local network joined
+    // it on Android 17, which knows the name; an older one would answer it
+    // as refused for good.
+    private val NEARBY_PERMISSIONS = buildList {
+        add(Manifest.permission.BLUETOOTH_CONNECT)
+        add(Manifest.permission.BLUETOOTH_SCAN)
+        add(Manifest.permission.BLUETOOTH_ADVERTISE)
+        add(Manifest.permission.NEARBY_WIFI_DEVICES)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN) {
+            add(Manifest.permission.ACCESS_LOCAL_NETWORK)
+        }
+    }.toTypedArray()
     private const val REQUEST_MEDIA = 4201
     private const val REQUEST_SHIZUKU = 4202
     private const val REQUEST_SHIZUKU_FROM_SETTINGS = 4203
+    private const val REQUEST_NEARBY = 4204
+
+    // Whether Android would have explained the nearby question as it was
+    // asked: only after a first refusal (answered()).
+    private var nearbyExplained = false
 
     // Whether the app holds the access key names (src/appaccess.cpp's keys).
     @JvmStatic
@@ -48,7 +73,8 @@ object AppAccess {
             .isIgnoringBatteryOptimizations(context.packageName)
         "background" -> !context.getSystemService(ActivityManager::class.java)
             .isBackgroundRestricted
-        "allFiles" -> Environment.isExternalStorageManager()
+        // A card's and a USB drive's files are behind the same access.
+        "allFiles", "externalStorage" -> Environment.isExternalStorageManager()
         "manageMedia" -> MediaStore.canManageMedia(context)
         "writeSettings" -> Settings.System.canWrite(context)
         "usage" -> opAllowed(context, AppOpsManager.OPSTR_GET_USAGE_STATS,
@@ -56,6 +82,15 @@ object AppAccess {
         "overlay" -> Settings.canDrawOverlays(context)
         "pictureInPicture" ->
             opAllowed(context, AppOpsManager.OPSTR_PICTURE_IN_PICTURE, null)
+        "bubbles" -> context.getSystemService(NotificationManager::class.java).run {
+            areBubblesEnabled() &&
+                bubblePreference != NotificationManager.BUBBLE_PREFERENCE_NONE
+        }
+        "liveUpdates" -> context.getSystemService(NotificationManager::class.java)
+            .canPostPromotedNotifications()
+        "nearby" -> NEARBY_PERMISSIONS.all {
+            context.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED
+        }
         "wifi" -> opAllowed(context, "android:change_wifi_state",
                             Manifest.permission.CHANGE_WIFI_STATE)
         "shizuku" -> try {
@@ -94,7 +129,7 @@ object AppAccess {
             // No screen of its own: the app's page, its battery usage.
             "background" ->
                 openForApp(activity, Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
-            "allFiles" -> openForApp(
+            "allFiles", "externalStorage" -> openForApp(
                 activity, Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION)
             "manageMedia" -> openForApp(activity, Settings.ACTION_REQUEST_MANAGE_MEDIA)
             "writeSettings" -> openForApp(activity, Settings.ACTION_MANAGE_WRITE_SETTINGS)
@@ -102,6 +137,11 @@ object AppAccess {
             "overlay" -> openForApp(activity, Settings.ACTION_MANAGE_OVERLAY_PERMISSION)
             "pictureInPicture" ->
                 openForApp(activity, "android.settings.PICTURE_IN_PICTURE_SETTINGS")
+            "bubbles" ->
+                openNotices(activity, Settings.ACTION_APP_NOTIFICATION_BUBBLE_SETTINGS)
+            "liveUpdates" ->
+                openNotices(activity, Settings.ACTION_APP_NOTIFICATION_PROMOTION_SETTINGS)
+            "nearby" -> askNearby(activity)
             "wifi" -> openForApp(activity, Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
             "shizuku" -> requestShizuku(activity)
         }
@@ -136,8 +176,31 @@ object AppAccess {
     // the others after the gallery's.
     @JvmStatic
     fun answered(activity: Activity, requestCode: Int) {
-        if (requestCode == REQUEST_MEDIA) askNext(activity)
+        when (requestCode) {
+            REQUEST_MEDIA -> askNext(activity)
+            // Refused with nothing to explain, before or after: Android no
+            // longer shows the question, so the app's page has the switch.
+            REQUEST_NEARBY -> if (!granted(activity, "nearby") &&
+                !nearbyExplained && !explainsNearby(activity)
+            ) {
+                openForApp(activity, Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+            }
+        }
     }
+
+    // Settings' nearby row: Android's question; once granted, the app's page,
+    // where it can be switched back.
+    private fun askNearby(activity: Activity) {
+        if (granted(activity, "nearby")) {
+            openForApp(activity, Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+            return
+        }
+        nearbyExplained = explainsNearby(activity)
+        activity.requestPermissions(NEARBY_PERMISSIONS, REQUEST_NEARBY)
+    }
+
+    private fun explainsNearby(activity: Activity): Boolean =
+        NEARBY_PERMISSIONS.any { activity.shouldShowRequestPermissionRationale(it) }
 
     // What is asked after the gallery's permissions: Shizuku's, then "All
     // files access" while a card or a USB drive is plugged in (the user,
@@ -214,6 +277,22 @@ object AppAccess {
                 PackageManager.PERMISSION_GRANTED
         }
         return mode == AppOpsManager.MODE_ALLOWED
+    }
+
+    // One of the notifications' screens, which take the app's name as an
+    // extra, not as the address; the app's notifications when this phone
+    // doesn't have it, and its details as the last resort.
+    private fun openNotices(activity: Activity, action: String) {
+        for (screen in arrayOf(action, Settings.ACTION_APP_NOTIFICATION_SETTINGS)) {
+            try {
+                activity.startActivity(
+                    Intent(screen).putExtra(Settings.EXTRA_APP_PACKAGE, activity.packageName))
+                return
+            } catch (e: RuntimeException) {
+                // The next one.
+            }
+        }
+        openForApp(activity, Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
     }
 
     // action's Settings screen, for this app; the app's details, where every

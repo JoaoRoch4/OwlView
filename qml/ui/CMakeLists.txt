@@ -119,6 +119,7 @@ qt_add_qml_module(Ui
         "settings/ScriptBridgeSettings.qml"
         "settings/TagScanSettings.qml"
         "settings/ThumbSettings.qml"
+        "settings/AccessSettings.qml"
         "settings/LanguageSettings.qml"
         "settings/SettingsChoice.qml"
         "settings/SettingsOption.qml"
