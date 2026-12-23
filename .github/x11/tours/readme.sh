@@ -65,8 +65,7 @@ shot abrir-link
 key Escape
 rail $SETTINGS
 shot configuracoes
-swipe 360 1300 360 400
-sleep 1
+tap 350 156 2 # Its Files tab.
 shot configuracoes-2
 key XF86Back
 
@@ -75,9 +74,10 @@ rail $FILES
 shot arquivos
 tap 270 504 2 # Movies
 shot arquivos-movies
-tap 270 230 2 # Fractais
+# The folder opens in place, and the drawer's header goes up out of the way.
+tap 270 471 2 # Fractais
 shot arquivos-fractais
-tap 270 367 4
+tap 520 638 4
 shot player
 tap 360 791 1
 shot player-controles
