@@ -34,7 +34,7 @@ Main.qml → UiMain.qml (o centro: o único MediaPlayer + VideoOutput, barra, ga
   ├─ TileLayout / HomeFeed / HomeStream / MasonryLayout   layouts de lista como modelos de linhas
   ├─ MediaIndex / FileBrowser             varredura do armazenamento, listagem de pastas (threads)
   ├─ DownloadManager (yt-dlp) / ReduceManager (+ src/reduce)  downloads, conversão para 1080p
-  ├─ ScriptBridge + BridgeServer (+ src/ts)  HTTP 127.0.0.1:8745 para o userscript
+  ├─ ScriptBridge + BridgeServer (+ src/ts)  HTTP num 127.x.y.z:porta sorteado, em threads próprias, para o userscript
   └─ DebugBridge                          rotas /debug/*, só nos builds depuráveis
 Kotlin (android/src/com/rocha/owlview): PlayerActivity, Playback/Download/
 Reduce/BridgeService, TreePicker, HeifDecoder…; o C++ os chama pelo QJniObject ou pelo

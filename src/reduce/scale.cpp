@@ -93,12 +93,25 @@ std::expected<void, Error> Scaler::scale(const AVFrame& src, std::uint8_t* dst,
     return std::unexpected(
         Error{Stage::scale, "encoder buffer too small for the picture"});
   }
-  std::uint8_t* planes[4] = {dst, dst + luma, nullptr, nullptr};
-  int strides[4] = {layout.stride, layout.stride, 0, 0};
-  const int rows = sws_scale(ctx_.get(), src.data, src.linesize, 0, src.height,
-                             planes, strides);
-  if (rows != out_h_) {
-    return std::unexpected(Error{Stage::scale, "scaling failed"});
+  // Only sws_scale_frame() splits a picture among the threads: sws_scale()
+  // took "threads" and used one (measured 2026-12-23). It wants a frame that
+  // owns its bytes: these stay the encoder's.
+  Frame out = make_frame();
+  out->width = out_w_;
+  out->height = out_h_;
+  out->format = AV_PIX_FMT_NV12;
+  out->data[0] = dst;
+  out->data[1] = dst + luma;
+  out->linesize[0] = layout.stride;
+  out->linesize[1] = layout.stride;
+  out->buf[0] =
+      av_buffer_create(dst, dst_size, [](void*, std::uint8_t*) {}, nullptr, 0);
+  if (!out->buf[0]) {
+    return std::unexpected(Error{Stage::scale, "no memory"});
+  }
+  if (const int r = sws_scale_frame(ctx_.get(), out.get(), &src); r < 0) {
+    return std::unexpected(
+        Error{Stage::scale, "scaling failed: " + av_error_text(r)});
   }
   return {};
 }

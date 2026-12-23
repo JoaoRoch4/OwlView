@@ -38,8 +38,9 @@ void PlayerRest::setHolding(bool holding) {
   decide();
 }
 
-void PlayerRest::woke() {
+void PlayerRest::woke(bool to_play) {
   rested_ = false;
+  if (to_play && !foreground_) played_away_ = true;
   timer_.stop();
 }
 

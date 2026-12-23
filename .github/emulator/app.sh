@@ -6,20 +6,20 @@
 # permissions, gives it the real pack, and talks to its debug bridge.
 
 activity=com.rocha.owlview.PlayerActivity
-token=emulator-run-$RANDOM$RANDOM$RANDOM
+# Where this machine reaches the bridge; the app draws its own port and token.
+port=8746
+token=
 dir=/sdcard/Pictures/OwlEmu
 real="$(dirname "${BASH_SOURCE[0]}")/../x11/media/real"
 
-# The APK's package, and where its debug bridge listens
-# (src/core/serveraddresses.h). debuggable is empty for the release.
+# The APK's package. debuggable is empty for the release.
 use_app() {
   local tools=("$ANDROID_HOME"/build-tools/*/)
   pkg=$("${tools[-1]}aapt2" dump packagename "$1")
   debuggable=yes
   case $pkg in
-    *.debug) port=8746 ;;
-    *.reldebug) port=8747 ;;
-    *) port=8748 debuggable='' ;;
+    *.debug | *.reldebug) ;;
+    *) debuggable='' ;;
   esac
 }
 
@@ -93,20 +93,15 @@ push_pack() {
   adb shell ls "$dir" | tee "$out/folder.txt"
 }
 
-# The bridge's token, where the debuggable app reads it (run-as). The release
-# draws its own at each start, and only the shell can ask for it (dumpsys).
-write_token() {
-  if [ -z "$debuggable" ]; then return 0; fi
-  adb shell "run-as $pkg sh -c 'mkdir -p files && echo $token > files/debug-bridge.token'"
-}
-
+# The bridge's port and token are drawn at each start, and only the shell can
+# ask for them (dumpsys).
 wait_for_bridge() {
-  adb forward "tcp:$port" "tcp:$port"
+  local line
   for _ in $(seq 1 90); do
-    if [ -z "$debuggable" ]; then
-      token=$(adb shell dumpsys activity service "$pkg/com.rocha.owlview.BridgeService" |
-        tr -d '\r' | sed -n 's/.*agent .* token=\([^ ]*\).*/\1/p' | head -n 1)
-    fi
+    line=$(adb shell dumpsys activity service "$pkg/com.rocha.owlview.BridgeService" |
+      tr -d '\r' | sed -n 's/.*agent [0-9.]*:\([0-9]*\) token=\([^ ]*\).*/\1 \2/p' | head -n 1)
+    token=${line#* }
+    if [ -n "$line" ]; then adb forward "tcp:$port" "tcp:${line% *}"; fi
     if [ -n "$token" ] && api -f "http://127.0.0.1:$port/debug/state" > "$out/state-start.json" &&
        [ -s "$out/state-start.json" ]; then
       return 0

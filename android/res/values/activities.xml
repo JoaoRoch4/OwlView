@@ -7,4 +7,6 @@
     <string name="activity_play_music">Play music</string>
     <string name="activity_gallery">Gallery</string>
     <string name="activity_files">Manage files</string>
+    <!-- The tile in the quick settings (BridgeTile.kt). -->
+    <string name="tile_bridge">IBH server</string>
 </resources>

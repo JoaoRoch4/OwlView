@@ -137,6 +137,11 @@ Q_DECL_EXPORT int main(int argc, char* argv[]) {
   QObject::connect(
       &preferences, &owl::Preferences::immersiveChanged, &preferences,
       [&preferences] { owl::applyImmersive(preferences.immersive()); });
+  // The player's sound, as loud as Settings → Playback says.
+  owl::applySoundBoost(preferences.soundBoost());
+  QObject::connect(
+      &preferences, &owl::Preferences::soundBoostChanged, &preferences,
+      [&preferences] { owl::applySoundBoost(preferences.soundBoost()); });
   const auto thumbs = std::make_shared<owl::ThumbService>();
   // Its pages compressed or plain, as the settings say, switched live.
   thumbs->setCompress(preferences.compressThumbs());

@@ -18,6 +18,7 @@
 #include <variant>
 
 #include "decode.hpp"
+#include "deinterlace.hpp"
 #include "encode_mediacodec.hpp"
 #include "input.hpp"
 #include "mux.hpp"
@@ -25,6 +26,7 @@
 #include "probe.hpp"
 #include "queue.hpp"
 #include "scale.hpp"
+#include "scenecut.hpp"
 
 namespace vreduce {
 
@@ -89,9 +91,13 @@ std::expected<Summary, Error> reduce(Job job, const PlanFn& on_plan,
     return stop.stop_requested() ? cancelled() : std::unexpected(in.error());
   }
   const VideoInfo info = in->video();
-  const OutputPlan plan = plan_output(info.w, info.h, info.fps, job.max_short);
+  // Both moments of an interlaced frame, when twice its rate is within what
+  // comes out (25 and 29.97 frames: 50 and 59.94).
+  const bool every_field = info.interlaced && 2 * info.fps <= max_fps + 0.5;
+  const OutputPlan plan = plan_output(
+      info.w, info.h, every_field ? 2 * info.fps : info.fps, job.max_short);
   if (on_plan) on_plan(info, plan);
-  if (fits(info.w, info.h, info.fps)) {
+  if (!info.interlaced && fits(info.w, info.h, info.fps)) {
     return std::unexpected(Error{Stage::input, "fits", false, true});
   }
   auto dec = Decoder::open(in->video_params(), job.decode_threads);
@@ -114,6 +120,7 @@ std::expected<Summary, Error> reduce(Job job, const PlanFn& on_plan,
   std::atomic<double> first_video_s =
       0;  // set by the scale thread before its first submit
   const AVRational video_tb = in->video_time_base();
+  Timing timing;  // Each field its thread's alone, read once they ended.
 
   auto input_thread =
       owl::async::thread<std::jthread>::create("reduce-read", [&] {
@@ -149,28 +156,73 @@ std::expected<Summary, Error> reduce(Job job, const PlanFn& on_plan,
             const double t =
                 f->best_effort_timestamp != AV_NOPTS_VALUE
                     ? static_cast<double>(f->best_effort_timestamp) *
-                          av_q2d(video_tb)
+                          av_q2d(f->time_base)
                     : static_cast<double>(index) /
-                          (info.fps > 0 ? info.fps : 30.0);
+                          (plan.fps > 0 ? plan.fps : 30.0);
             ++index;
             if (cap.keep(t) && !frames.push(std::move(f), tok)) return false;
           }
           return true;
         };
+        // Made at the first interlaced frame; every frame goes through it
+        // from there, to keep their order.
+        std::optional<Deinterlacer> whole;
+        const auto deinterlace = [&](const AVFrame* f) {
+          const auto from = Clock::now();
+          auto out = whole->run(f);
+          timing.deinterlace += seconds_since(from);
+          if (!out) {
+            failure.set(out.error());
+            return false;
+          }
+          return forward(*out);
+        };
+        const auto pass = [&](std::vector<Frame>& decoded) {
+          for (Frame& f : decoded) {
+            f->time_base = video_tb;
+            // Another size mid-way: what the old one held, then a new one.
+            if (whole && !whole->takes(*f)) {
+              if (!deinterlace(nullptr)) return false;
+              whole.reset();
+            }
+            if (!whole && (f->flags & AV_FRAME_FLAG_INTERLACED) != 0) {
+              auto made = Deinterlacer::open(*f, video_tb, every_field);
+              if (!made) {
+                failure.set(made.error());
+                return false;
+              }
+              whole = std::move(*made);
+            }
+            if (whole) {
+              if (!deinterlace(f.get())) return false;
+              continue;
+            }
+            std::vector<Frame> one;
+            one.push_back(std::move(f));
+            if (!forward(one)) return false;
+          }
+          return true;
+        };
+        const auto decode = [&](const AVPacket* packet) {
+          const auto from = Clock::now();
+          auto out = dec->decode(packet);
+          timing.decode += seconds_since(from);
+          return out;
+        };
         while (auto p = packets.pop(tok)) {
           owl::async::heartbeat();
-          auto out = dec->decode(p->get());
+          auto out = decode(p->get());
           if (!out) {
             failure.set(out.error());
             break;
           }
-          if (!forward(*out)) break;
+          if (!pass(*out)) break;
         }
         if (!tok.stop_requested()) {
-          if (auto out = dec->decode(nullptr); !out) {
+          if (auto out = decode(nullptr); !out) {
             failure.set(out.error());
-          } else {
-            forward(*out);
+          } else if (pass(*out) && whole) {
+            deinterlace(nullptr);
           }
         }
         frames.close();
@@ -180,6 +232,7 @@ std::expected<Summary, Error> reduce(Job job, const PlanFn& on_plan,
       owl::async::thread<std::jthread>::create("reduce-scale", [&] {
         const owl::async::Busy busy("scale the video", kStepLimit);
         std::optional<Scaler> scaler;
+        SceneCut scenes;
         int src_w = 0;
         int src_h = 0;
         int src_format = -1;  // AVPixelFormat as AVFrame keeps it (an int).
@@ -212,7 +265,7 @@ std::expected<Summary, Error> reduce(Job job, const PlanFn& on_plan,
           const double t =
               frame.best_effort_timestamp != AV_NOPTS_VALUE
                   ? static_cast<double>(frame.best_effort_timestamp) *
-                        av_q2d(video_tb)
+                        av_q2d(frame.time_base)
                   : 0;
           if (!t0) {
             t0 = t;
@@ -222,17 +275,26 @@ std::expected<Summary, Error> reduce(Job job, const PlanFn& on_plan,
           std::int64_t pts = std::llround((t - *t0) * 1e6);
           if (pts <= last_pts) pts = last_pts + 1;
           last_pts = pts;
+          auto from = Clock::now();
           auto slot = enc->acquire(tok);
+          timing.encoder += seconds_since(from);
           if (!slot) {
             failure.set(slot.error());
             return;
           }
           if (!*slot) return;  // stopped
-          if (auto r = scaler->scale(frame, (*slot)->data, (*slot)->size,
-                                     enc->layout());
-              !r) {
-            failure.set(r.error());
+          from = Clock::now();
+          auto scaled =
+              scaler->scale(frame, (*slot)->data, (*slot)->size, enc->layout());
+          timing.scale += seconds_since(from);
+          ++timing.frames;
+          if (!scaled) {
+            failure.set(scaled.error());
             return;
+          }
+          if (scenes.starts(frame, t)) {
+            // An encoder that won't leaves the scene as it was before.
+            if (enc->request_key()) ++timing.scenes;
           }
           if (auto r = enc->submit(**slot, pts); !r) {
             failure.set(r.error());
@@ -343,7 +405,7 @@ std::expected<Summary, Error> reduce(Job job, const PlanFn& on_plan,
   if (!finished) return std::unexpected(finished.error());
   if (early) return std::unexpected(*early);
   const double wall = seconds_since(started);
-  return Summary{job.out, pos, wall > 0 ? pos / wall : 0};
+  return Summary{job.out, pos, wall > 0 ? pos / wall : 0, timing};
 }
 
 }  // namespace vreduce

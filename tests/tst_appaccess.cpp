@@ -40,14 +40,17 @@ class TestAppAccess : public QObject {
     }
     // Battery optimization and the background restriction next: ColorOS
     // stops the app in the background while either is on.
-    QCOMPARE(keys,
-             QStringList(
-                 {QStringLiteral("media"), QStringLiteral("battery"),
-                  QStringLiteral("background"), QStringLiteral("allFiles"),
-                  QStringLiteral("manageMedia"),
-                  QStringLiteral("writeSettings"), QStringLiteral("usage"),
-                  QStringLiteral("overlay"), QStringLiteral("pictureInPicture"),
-                  QStringLiteral("wifi"), QStringLiteral("shizuku")}));
+    QCOMPARE(
+        keys,
+        QStringList(
+            {QStringLiteral("media"), QStringLiteral("battery"),
+             QStringLiteral("background"), QStringLiteral("allFiles"),
+             QStringLiteral("externalStorage"), QStringLiteral("manageMedia"),
+             QStringLiteral("writeSettings"), QStringLiteral("usage"),
+             QStringLiteral("overlay"), QStringLiteral("pictureInPicture"),
+             QStringLiteral("bubbles"), QStringLiteral("liveUpdates"),
+             QStringLiteral("wifi"), QStringLiteral("nearby"),
+             QStringLiteral("shizuku")}));
   }
 
   // Off Android every one is held, once the Permissions screen asks, and a
@@ -68,7 +71,7 @@ class TestAppAccess : public QObject {
   // Android is asked only while the Permissions screen is up (the user,
   // 2026-12-23): not at the start, nor when the app comes back.
   void nobodyIsAskedUntilTheScreenIsUp() {
-    AppAccess access(&answer);
+    AppAccess access(&answer, &note);
     comeBack();
     QTest::qWait(50);
     QCOMPARE(asked.load(), 0);
@@ -86,10 +89,22 @@ class TestAppAccess : public QObject {
     QCOMPARE(asked.load(), 0);
   }
 
+  // A tap's request reaches Android with its key; a key the list doesn't
+  // have reaches nobody.
+  void onlyAListedAccessIsRequested() {
+    requested.clear();
+    AppAccess access(&answer, &note);
+    access.request(QStringLiteral("bubbles"));
+    access.request(QStringLiteral("no-such-access"));
+    access.request(QStringLiteral("nearby"));
+    QCOMPARE(requested, QStringList({QStringLiteral("bubbles"),
+                                     QStringLiteral("nearby")}));
+  }
+
   // An Android that takes its time holds neither the screen nor, when it is
   // Shizuku alone, the other answers.
   void aSlowAnswerHoldsNobody() {
-    AppAccess access(&answer);
+    AppAccess access(&answer, &note);
     const std::unique_lock held(shizuku);
     QElapsedTimer clock;
     clock.start();
@@ -103,14 +118,16 @@ class TestAppAccess : public QObject {
 
   // What was asked is answered on another thread, every one.
   void theAnswersComeFromAnotherThread() {
-    AppAccess access(&answer);
+    AppAccess access(&answer, &note);
     access.setWatched(true);
     QTRY_VERIFY(allGranted(access));
     QVERIFY(!on_gui);
   }
 
  private:
-  static constexpr int kAll = 11;
+  static constexpr int kAll = 15;
+  static inline QStringList requested;
+  static void note(const QString& key) { requested << key; }
   static inline std::atomic<int> asked = 0;
   static inline std::atomic<bool> grant = true;
   static inline std::atomic<bool> on_gui = false;

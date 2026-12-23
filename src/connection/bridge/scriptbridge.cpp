@@ -3,8 +3,6 @@
 #include "scriptbridge.h"
 
 #include <QCoreApplication>
-#include <QJSEngine>
-#include <QJSValue>
 #include <QSet>
 #include <QString>
 #include <QUrl>
@@ -94,8 +92,7 @@ QString conversionStatus(
 
 /**
  * What the protocol asks (src/ts/app.d.ts), answered from the managers the
- * bridge holds. No Q_OBJECT of its own: its invokables are BridgeApp's,
- * called through the virtual table.
+ * bridge holds.
  */
 class ManagerApp : public BridgeApp {
  public:
@@ -154,47 +151,34 @@ class ManagerApp : public BridgeApp {
     return downloads && downloads->cancelById(id);
   }
 
-  QJSValue downloadState(int id) const override {
+  std::optional<BridgeDownload> downloadState(int id) const override {
     const owl::jobs::DownloadManager* downloads = bridge_->downloads();
     const std::optional<owl::jobs::DownloadManager::State> download =
         downloads ? downloads->state(id) : std::nullopt;
-    if (!download) return QJSValue(QJSValue::NullValue);
-    QJSEngine* engine = qjsEngine(this);
-    QJSValue state = engine->newObject();
-    state.setProperty(QStringLiteral("status"), jobStatus(download->status));
-    state.setProperty(QStringLiteral("progress"), download->progress);
-    state.setProperty(QStringLiteral("file"),
-                      download->status == owl::jobs::DownloadManager::Done
-                          ? download->file.toLocalFile()
-                          : QString());
-    state.setProperty(QStringLiteral("error"),
-                      download->status == owl::jobs::DownloadManager::Failed
-                          ? download->detail
-                          : QString());
-    QJSValue reduce(QJSValue::NullValue);
+    if (!download) return std::nullopt;
+    BridgeDownload state{.status = jobStatus(download->status),
+                         .progress = download->progress,
+                         .file = {},
+                         .error = {},
+                         .reduce = {}};
+    if (download->status == owl::jobs::DownloadManager::Failed) {
+      state.error = download->detail;
+    }
+    if (download->status != owl::jobs::DownloadManager::Done) return state;
+    state.file = download->file.toLocalFile();
     // The client follows a download asked to be converted until its
     // conversion ends: once saved, it always gets one, waiting at first.
-    if (download->status == owl::jobs::DownloadManager::Done &&
-        download->reduce) {
-      reduce = engine->newObject();
-      const owl::jobs::ReduceManager* reducer = bridge_->reducer();
-      if (reducer) {
-        const owl::jobs::ReduceManager::Conversion conversion =
-            reducer->conversionOf(download->file);
-        reduce.setProperty(QStringLiteral("status"),
-                           conversionStatus(conversion));
-        reduce.setProperty(
-            QStringLiteral("progress"),
-            conversion.stage ==
-                    owl::jobs::ReduceManager::Conversion::kConverting
-                ? conversion.progress
-                : -1.0);
-      } else {
-        reduce.setProperty(QStringLiteral("status"), QStringLiteral("failed"));
-        reduce.setProperty(QStringLiteral("progress"), -1.0);
+    if (!download->reduce) return state;
+    state.reduce = {.status = QStringLiteral("failed"), .progress = -1};
+    if (const owl::jobs::ReduceManager* reducer = bridge_->reducer()) {
+      const owl::jobs::ReduceManager::Conversion conversion =
+          reducer->conversionOf(download->file);
+      state.reduce->status = conversionStatus(conversion);
+      if (conversion.stage ==
+          owl::jobs::ReduceManager::Conversion::kConverting) {
+        state.reduce->progress = conversion.progress;
       }
     }
-    state.setProperty(QStringLiteral("reduce"), reduce);
     return state;
   }
 
@@ -257,10 +241,7 @@ void ScriptBridge::setReducer(owl::jobs::ReduceManager* reducer) {
 void ScriptBridge::setDebug(DebugBridge* debug) {
   if (debug == debug_) return;
   debug_ = debug;
-  // The protocol's engine must never collect it: QML made it.
-  if (debug) QJSEngine::setObjectOwnership(debug, QJSEngine::CppOwnership);
   emit debugChanged();
-  emit app_->debugChanged();
 }
 
 }  // namespace owl::connection::bridge

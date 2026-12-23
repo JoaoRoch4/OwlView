@@ -993,6 +993,26 @@ describe('respond', () => {
     assert.equal(answer(wire(`GET /v1/status HTTP/1.1\r\n${auth}`)).log, 'GET /v1/status: 200')
   })
 
+  // The page the app opens for the script to learn the address from: no
+  // bearer yet, and on the script's listener alone.
+  test('GET /connect is a page, without the token', () => {
+    const page = answer(wire('GET /connect HTTP/1.1\r\n'), TOKEN, null)
+    assert.equal(page.status, 200)
+    assert.equal(page.event, 'connect')
+    assert.ok(page.http.includes('\r\nContent-Type: text/html; charset=utf-8\r\n'))
+    assert.ok(page.http.includes('\r\nX-Frame-Options: DENY\r\n'))
+    assert.ok(page.http.includes('<p id="ibh">'))
+    assert.ok(!page.http.includes(TOKEN))
+    assert.ok(!page.http.toLowerCase().includes('access-control-'))
+    const body = page.http.slice(page.http.indexOf('\r\n\r\n') + 4)
+    assert.ok(page.http.includes(`\r\nContent-Length: ${body.length}\r\n`))
+    // eslint-disable-next-line no-control-regex
+    assert.ok(!/[^\x00-\x7f]/.test(body))
+    assert.equal(answer(wire('POST /connect HTTP/1.1\r\n')).status, 401)
+    assert.equal(answer(wire('GET /connect/x HTTP/1.1\r\n')).status, 401)
+    assert.equal(answer(wire('GET /connect HTTP/1.1\r\n'), TOKEN, withDebug(), 'debug').status, 401)
+  })
+
   // Each listener answers its own routes alone (routeOn()).
   test('the surface picks the routes', () => {
     const auth = `Authorization: ${AUTH}\r\n`

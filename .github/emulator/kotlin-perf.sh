@@ -209,7 +209,6 @@ for apk in "$@"; do
   sign_app "$apk"
   install_app "$apk"
   adb shell dumpsys package "$pkg" | sed -n '/versionName/p' | tee -a "$out/apk.txt"
-  write_token
   adb logcat -c
   adb logcat -v time > "$out/logcat.txt" 2>&1 &
   logcat=$!

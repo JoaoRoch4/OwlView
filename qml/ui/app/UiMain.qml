@@ -592,6 +592,28 @@ BackScope {
         onComicNext: controls.bar.playNextFile()
         onComicPrevious: controls.bar.playPreviousFile()
 
+        // Two fingers up or down: the screen's brightness, the badge saying
+        // how much (ScreenBrightness).
+        Connections {
+            target: videoOutput.zoom
+
+            function onSlideStarted(): void {
+                ScreenBrightness.begin()
+            }
+
+            function onSlid(heights: real): void {
+                ScreenBrightness.slide(heights * 1.25)
+            }
+        }
+
+        Connections {
+            target: ScreenBrightness
+
+            function onLevelChanged(): void {
+                gestures.showBadge(qsTr("Brightness %1 %").arg(Math.round(ScreenBrightness.level * 100)), false)
+            }
+        }
+
         VideoGestures {
             id: gestures
 
@@ -874,7 +896,7 @@ BackScope {
         }
     }
 
-    // Image Board Helper's server (C++, 127.0.0.1:8745), while the settings
+    // Image Board Helper's server (C++, on the phone alone), while the settings
     // switch it on: downloads the userscript queues land in the managers
     // above.
     ScriptBridge {

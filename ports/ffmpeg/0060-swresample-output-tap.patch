@@ -1,0 +1,137 @@
+--- a/libswresample/swresample.c
++++ b/libswresample/swresample.c
+@@ -27,6 +27,8 @@
+ #include "libavutil/internal.h"
+ 
+ #include <float.h>
++#include <stdatomic.h>
++#include <stdint.h>
+ 
+ #define ALIGN 32
+ 
+@@ -108,7 +110,33 @@
+     memset(a, 0, sizeof(*a));
+ }
+ 
++/* OwlView's tap (swresample.h), a const SwrOutputTap *. */
++static atomic_uintptr_t output_tap;
++
++void swr_set_output_tap(const SwrOutputTap *tap)
++{
++    atomic_store(&output_tap, (uintptr_t)tap);
++}
++
++static void tap_output(SwrContext *s, uint8_t * const *out, int samples)
++{
++    if (!s->tap) {
++        s->tap = (const SwrOutputTap *)atomic_load(&output_tap);
++        if (!s->tap)
++            return;
++        s->tap_state = s->tap->open(s->in_sample_fmt, s->out_sample_fmt,
++                                    s->out_ch_layout.nb_channels,
++                                    s->out_sample_rate);
++    }
++    if (s->tap_state)
++        s->tap->process(s->tap_state, out, samples);
++}
++
+ static void clear_context(SwrContext *s){
++    if (s->tap_state)
++        s->tap->close(s->tap_state);
++    s->tap       = NULL;
++    s->tap_state = NULL;
+     s->in_buffer_index= 0;
+     s->in_buffer_count= 0;
+     s->resample_in_constraint= 0;
+@@ -722,7 +750,7 @@
+     return !!s->in_buffer.ch_count;
+ }
+ 
+-int attribute_align_arg swr_convert(struct SwrContext *s,
++static int convert_samples(struct SwrContext *s,
+                                           uint8_t * const *out_arg, int out_count,
+                                     const uint8_t * const *in_arg,  int in_count)
+ {
+@@ -746,7 +774,7 @@
+ 
+         reversefill_audiodata(&s->drop_temp, tmp_arg);
+         s->drop_output *= -1; //FIXME find a less hackish solution
+-        ret = swr_convert(s, tmp_arg, FFMIN(-s->drop_output, MAX_DROP_STEP), in_arg, in_count); //FIXME optimize but this is as good as never called so maybe it doesn't matter
++        ret = convert_samples(s, tmp_arg, FFMIN(-s->drop_output, MAX_DROP_STEP), in_arg, in_count); //FIXME optimize but this is as good as never called so maybe it doesn't matter
+         s->drop_output *= -1;
+         in_count = 0;
+         if(ret>0) {
+@@ -837,6 +865,16 @@
+     }
+ }
+ 
++int attribute_align_arg swr_convert(struct SwrContext *s,
++                                          uint8_t * const *out_arg, int out_count,
++                                    const uint8_t * const *in_arg,  int in_count)
++{
++    int ret = convert_samples(s, out_arg, out_count, in_arg, in_count);
++    if (ret > 0 && out_arg && !s->in_convert_frame)
++        tap_output(s, out_arg, ret);
++    return ret;
++}
++
+ int swr_drop_output(struct SwrContext *s, int count){
+     const uint8_t *tmp_arg[SWR_CH_MAX];
+     s->drop_output += count;
+--- a/libswresample/swresample.h
++++ b/libswresample/swresample.h
+@@ -315,6 +315,29 @@
+                                 const uint8_t * const *in , int in_count);
+ 
+ /**
++ * OwlView's: what sees, and may change in place, the samples every
++ * swr_convert() gives its caller. swr_convert_frame() is left alone.
++ */
++typedef struct SwrOutputTap {
++    /**
++     * Before the first samples of a context: the state for the other two, or
++     * NULL to leave this context alone.
++     */
++    void *(*open)(enum AVSampleFormat in_fmt, enum AVSampleFormat out_fmt,
++                  int out_channels, int out_sample_rate);
++    /** samples per channel, in swr_convert()'s out. */
++    void (*process)(void *state, uint8_t * const *out, int samples);
++    /** The context closed, freed or initialized again. */
++    void (*close)(void *state);
++} SwrOutputTap;
++
++/**
++ * OwlView's: sets the process's tap, NULL for none, for the contexts that
++ * haven't given a sample yet. Any thread; tap must outlive them.
++ */
++void swr_set_output_tap(const SwrOutputTap *tap);
++
++/**
+  * Convert the next timestamp from input to output
+  * timestamps are in 1/(in_sample_rate * out_sample_rate) units.
+  *
+--- a/libswresample/swresample_frame.c
++++ b/libswresample/swresample_frame.c
+@@ -109,7 +109,9 @@
+         in_nb_samples = in->nb_samples;
+     }
+ 
++    s->in_convert_frame = 1;
+     ret = swr_convert(s, out_data, out_nb_samples, in_data, in_nb_samples);
++    s->in_convert_frame = 0;
+ 
+     if (ret < 0) {
+         if (out)
+--- a/libswresample/swresample_internal.h
++++ b/libswresample/swresample_internal.h
+@@ -194,6 +194,10 @@
+     mix_any_func_type *mix_any_f;
+ 
+     /* TODO: callbacks for ASM optimizations */
++
++    const SwrOutputTap *tap;                        ///< OwlView's: the one tap_state is of, NULL before the first samples
++    void *tap_state;                                ///< NULL: this context is left alone
++    int in_convert_frame;                           ///< called by swr_convert_frame(), which has no tap
+ };
+ 
+ av_warn_unused_result

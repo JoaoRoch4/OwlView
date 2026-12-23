@@ -30,7 +30,7 @@ struct Nv12Layout {
  * Bilinear scaling to limited-range BT.709 NV12, written straight into a
  * buffer laid out as the encoder asks. The source's matrix comes from its
  * colorspace (by its height when unspecified); HDR transfers aren't tone
- * mapped.
+ * mapped. Each picture is split among `threads`.
  */
 class Scaler {
  public:
@@ -38,7 +38,7 @@ class Scaler {
                                            AVPixelFormat src_fmt,
                                            AVColorRange src_range,
                                            AVColorSpace src_space, int out_w,
-                                           int out_h, int threads = 2);
+                                           int out_h, int threads = 4);
 
   std::expected<void, Error> scale(const AVFrame& src, std::uint8_t* dst,
                                    std::size_t dst_size, Nv12Layout layout);

@@ -47,15 +47,12 @@ class ReduceService : Service() {
         }
 
         private fun build(context: Context, title: String?, text: String?, percent: Int): Notification {
-            return Notification.Builder(context, Notices.channel(context, CHANNEL, "Conversions"))
+            val builder = Notification.Builder(context, Notices.channel(context, CHANNEL, "Conversions"))
                 .setSmallIcon(android.R.drawable.ic_popup_sync)
                 .setContentTitle(title)
                 .setContentText(text)
-                .setProgress(100, maxOf(percent, 0), percent < 0)
                 .setContentIntent(Notices.tap(context))
-                .setOngoing(true)
-                .setOnlyAlertOnce(true)
-                .build()
+            return Notices.live(builder, percent).build()
         }
     }
 

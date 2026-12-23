@@ -416,9 +416,14 @@ class PlayerSession : public QObject {
   void follow(owl::library::playlist::PlayQueue* queue);
   /** The queue that played was deleted (a playlist deleted): nothing plays. */
   void queueGone();
-  /** Lets go of what was loaded: nothing on show. */
+  /** Lets go of what was loaded: nothing on show, its notification gone. */
   void unload();
-  /** PlayerRest::restNow: the place noted, the player emptied. */
+  /** unload()'s first half, and all of rest()'s: the notification stays. */
+  void letGo();
+  /**
+   * PlayerRest::restNow: the place noted, the player emptied, the
+   * notification left as it is, to play it again.
+   */
   void rest();
   /** PlayerRest::wakeNow, or a play at rest: the entry loaded back. */
   void wake(bool play);
@@ -454,9 +459,14 @@ class PlayerSession : public QObject {
   void updateKeepScreenOn();
   /**
    * The notification (and the service that keeps playback going in the
-   * background) from what the player holds: hidden when it holds nothing.
+   * background) from what the player holds: hidden when it holds nothing,
+   * and left as it was, paused, while it rests (the user, 2026-12-23: "faz o
+   * app segurar a notificação").
    */
   void updateNotification();
+  /** A seek on the notification's bar while at rest: the place it plays from.
+   */
+  void seekAtRest(qint64 position_ms);
   /**
    * Hands loop_mode_ to the player (LoopOne) and the playlist (LoopAll), and
    * shuffle_ to the playlist.
@@ -533,6 +543,15 @@ class PlayerSession : public QObject {
    * Android projects from notified_position_ and the clock.
    */
   QString notified_;
+  /** What it was last told, to tell it again at rest, the player empty. */
+  struct Notice {
+    QString title;
+    QString artist;
+    QByteArray art;
+    qint64 duration_ms = 0;
+    double speed = 1;
+  };
+  Notice notice_;
   qint64 notified_position_ = 0;
   QElapsedTimer notified_clock_;
   LoopMode loop_mode_ = LoopOff;
