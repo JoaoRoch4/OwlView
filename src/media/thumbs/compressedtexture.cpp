@@ -2,12 +2,11 @@
 
 #include "compressedtexture.h"
 
+#include <GLES3/gl32.h>
 #include <QtQuick/qsgtexture_platform.h>
 #include <owl/gl/gl.h>
 
 #include <QObject>
-#include <QOpenGLContext>
-#include <QOpenGLFunctions>
 #include <QQuickWindow>
 #include <QSGTexture>
 #include <atomic>
@@ -46,14 +45,12 @@ std::atomic<bool> told_stale{false};
  * Qt runs glGenerateMipmap on each new texture handed over with mipmaps (the
  * thumbnails' Image has mipmap: true), and GLES refuses it on ASTC with
  * GL_INVALID_OPERATION (0x0502), leaving the levels as they were. At most 8
- * reads: a lost context answers forever.
+ * reads: a lost context answers forever. GLES's own glGetError answers for
+ * the context current on this thread, Qt's here.
  */
 void clearStaleErrors() {
-  QOpenGLContext* context = QOpenGLContext::currentContext();
-  if (context == nullptr) return;
-  QOpenGLFunctions* functions = context->functions();
   for (int read = 0; read < 8; ++read) {
-    const GLenum error = functions->glGetError();
+    const GLenum error = glGetError();
     if (error == GL_NO_ERROR) return;
     if (!told_stale.exchange(true)) {
       owl::core::applog::info(owl::core::applog::kMedia,

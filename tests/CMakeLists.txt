@@ -213,6 +213,9 @@ add_qt_test(thumbpages ${APP_SRC}/media/thumbs/thumbpages.h ${APP_SRC}/media/thu
 add_qt_test(compressedtexture ${APP_SRC}/media/thumbs/compressedtexture.h
     ${APP_SRC}/media/thumbs/compressedtexture.cpp
     ${APP_SRC}/media/thumbs/gpuformats.h ${APP_SRC}/media/thumbs/gpuformats.cpp)
+# The same factory in a window drawn with OpenGL, where GLES's own functions
+# answer for Qt's context (2026-12-23). On UI_GPU_PLATFORM, below.
+add_qt_test(gputexture)
 # The app's log on disk, a file per run (2026-11-28).
 add_qt_test(logfile ${APP_SRC}/core/logfile.h ${APP_SRC}/core/logfile.cpp)
 # The log handed to the user as a file, with Android's (2026-12-22), and the
@@ -898,6 +901,8 @@ foreach(name glass homerail controlssurface)
     set_tests_properties(ui_${name} PROPERTIES
         ENVIRONMENT "QT_QPA_PLATFORM=${UI_GPU_PLATFORM};QML_IMPORT_TRACE=1")
 endforeach()
+set_tests_properties(gputexture PROPERTIES
+    ENVIRONMENT "QT_QPA_PLATFORM=${UI_GPU_PLATFORM}")
 # The translations (AppTranslator): the app's own .ts, made into a .qm by
 # lrelease and built in at the app's resource path, :/i18n/ (the root
 # CMakeLists.txt), and the Language section switching the texts live.
