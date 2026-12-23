@@ -63,6 +63,8 @@ class Credits : public QObject {
                  CONSTANT FINAL)
   Q_PROPERTY(QList<owl::presentation::ui::Credit> libraries READ libraries
                  CONSTANT FINAL)
+  Q_PROPERTY(
+      QList<owl::presentation::ui::Credit> owners READ owners CONSTANT FINAL)
 
  public:
   using QObject::QObject;
@@ -74,6 +76,13 @@ class Credits : public QObject {
   /** Qt, and what the APK carries beside the libraries. */
   static QList<Credit> programs();
   static QList<Credit> libraries();
+  /**
+   * The tools, languages and formats the app is made with, by whose they are
+   * (the user, 2026-12-23: "Android, gtest, adress sanitizer é propriedade
+   * da google. Github, vcpkg, vscode, wmv, typescript, webp da
+   * Microsoft…"; WebP is Google's).
+   */
+  static QList<Credit> owners();
   /** The libraries as vcpkg names them, for the technical info. */
   static QList<Library> built();
 

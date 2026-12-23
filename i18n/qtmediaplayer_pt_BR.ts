@@ -437,6 +437,16 @@
         <translation>Bibliotecas</translation>
     </message>
     <message>
+        <location line="+7"/>
+        <source>Tools, languages and trademarks</source>
+        <translation>Ferramentas, linguagens e marcas</translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Each name and trademark belongs to its owner. None of them made this app or endorses it.</source>
+        <translation>Cada nome e marca pertence ao seu dono. Nenhum deles fez este app nem o endossa.</translation>
+    </message>
+    <message>
         <location line="+13"/>
         <source>This app was developed with the help of AI. However, all of its content was reviewed and supervised by the author. Any error the AI may have caused is the author&apos;s responsibility.</source>
         <translation>Este app foi desenvolvido com a ajuda de IA. Porém, todo o conteúdo foi revisado e supervisionado pelo autor. Qualquer erro que possa ser causado pela IA é responsabilidade do autor.</translation>

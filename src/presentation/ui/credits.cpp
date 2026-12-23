@@ -91,6 +91,26 @@ constexpr auto kPrograms = std::to_array<Line>({
      .licence = "shizuku-api"},
 });
 
+constexpr auto kOwners = std::to_array<Line>({
+    {.text = "Google — Android, GoogleTest, AddressSanitizer, WebP",
+     .url = OWL_GOOGLE_OPEN_URL},
+    {.text = "Microsoft — GitHub, vcpkg, Visual Studio Code, TypeScript, "
+             "Windows Media Video (WMV)",
+     .url = OWL_MICROSOFT_OPEN_URL},
+    {.text = "LLVM Project — LLVM, Clang, clang-tools, compiler-rt, the "
+             "SPIR-V compiler",
+     .url = OWL_LLVM_URL},
+    {.text = "The Qt Company — Qt, QML", .url = OWL_QT_URL},
+    {.text = "Oracle — Java, JavaScript", .url = OWL_JAVA_URL},
+    {.text = "Kotlin Foundation and JetBrains — Kotlin",
+     .url = OWL_KOTLIN_FOUNDATION_URL},
+    {.text = "Python Software Foundation — Python", .url = OWL_PYTHON_URL},
+    {.text = "ISO/IEC — C, by Dennis Ritchie, and C++, by Bjarne Stroustrup",
+     .url = OWL_ISOCPP_URL},
+    {.text = "The Khronos Group — OpenGL ES, Vulkan, SPIR-V, KTX",
+     .url = OWL_KHRONOS_URL},
+});
+
 QList<Credit> creditsOf(std::span<const Line> lines) {
   QList<Credit> credits;
   credits.reserve(std::ssize(lines));
@@ -133,6 +153,8 @@ QList<Credit> Credits::icons() { return creditsOf(kIcons); }
 QList<Credit> Credits::sounds() { return creditsOf(kSounds); }
 
 QList<Credit> Credits::programs() { return creditsOf(kPrograms); }
+
+QList<Credit> Credits::owners() { return creditsOf(kOwners); }
 
 QList<Library> Credits::built() {
   return librariesOf(builtIn(QStringLiteral("libraries.tsv")));

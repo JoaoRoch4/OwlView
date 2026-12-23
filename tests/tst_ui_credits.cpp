@@ -93,7 +93,7 @@ class TestUiCredits : public QObject {
     using owl::presentation::ui::Credits;
     const QList<Credit> all = Credits::app() + Credits::icons() +
                               Credits::sounds() + Credits::programs() +
-                              Credits::libraries();
+                              Credits::libraries() + Credits::owners();
     for (const Credit& credit : all) {
       QVERIFY(!credit.text.isEmpty());
       QVERIFY2(credit.licence.isEmpty() ||
@@ -101,6 +101,19 @@ class TestUiCredits : public QObject {
                qPrintable(credit.text));
     }
     QVERIFY(Credits::notice(QStringLiteral("nobody")).isEmpty());
+  }
+
+  // The tools, languages and formats, each with whose it is.
+  void theOwnersOfTheNames() {
+    UiHarness ui;
+    QVERIFY(page(ui));
+    const QString google = textOf(ui, QStringLiteral("credit-owners-0"));
+    QVERIFY(google.contains(QStringLiteral("Google — Android")));
+    QVERIFY(google.contains(QStringLiteral("WebP")));
+    QVERIFY(textOf(ui, QStringLiteral("credit-owners-1"))
+                .contains(QStringLiteral("Microsoft — GitHub")));
+    QVERIFY(textOf(ui, QStringLiteral("creditsOwners"))
+                .contains(QStringLiteral("belongs to its owner")));
   }
 
   // vcpkg's own list of what this build has: opus from its GitHub.
@@ -126,8 +139,7 @@ class TestUiCredits : public QObject {
     QVERIFY(notice && notice->isVisible());
     QVERIFY(notice->property("text").toString().contains(
         QStringLiteral("with the help of AI")));
-    const QQuickItem* last =
-        ui.find(QStringLiteral("credit-libraries-%1").arg(all.size() - 1));
+    const QQuickItem* last = ui.find(QStringLiteral("creditsOwners"));
     QVERIFY(last);
     QVERIFY(notice->mapToScene({}).y() > last->mapToScene({}).y());
   }

@@ -49,6 +49,23 @@ ColumnLayout {
         credits: root.visible ? Credits.libraries : root.none
     }
 
+    CreditGroup {
+        Layout.fillWidth: true
+        name: "owners"
+        title: qsTr("Tools, languages and trademarks")
+        credits: root.visible ? Credits.owners : root.none
+    }
+
+    DrawnText {
+        objectName: "creditsOwners"
+        Layout.fillWidth: true
+        Layout.leftMargin: 4
+        Layout.rightMargin: 4
+        look: DetailText
+        text: qsTr("Each name and trademark belongs to its owner. None of them made this app or endorses it.")
+        wrapMode: Text.Wrap
+    }
+
     // The author's own notice (the user, 2026-12-23).
     DrawnText {
         objectName: "creditsAi"

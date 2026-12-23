@@ -343,6 +343,16 @@
 #define OWL_ANDROIDX_SOURCE_URL "https://github.com/androidx/androidx"
 #define OWL_KOTLIN_SOURCE_URL "https://github.com/JetBrains/kotlin"
 #define OWL_SHIZUKU_SOURCE_URL "https://github.com/RikkaApps/Shizuku-API"
+/** Whose the tools, the languages and the formats are (Credits::owners()). */
+#define OWL_GOOGLE_OPEN_URL "https://opensource.google"
+#define OWL_MICROSOFT_OPEN_URL "https://opensource.microsoft.com"
+#define OWL_LLVM_URL "https://github.com/llvm/llvm-project"
+#define OWL_QT_URL "https://www.qt.io"
+#define OWL_JAVA_URL "https://www.oracle.com/java/"
+#define OWL_KOTLIN_FOUNDATION_URL "https://kotlinfoundation.org"
+#define OWL_PYTHON_URL "https://www.python.org"
+#define OWL_ISOCPP_URL "https://isocpp.org"
+#define OWL_KHRONOS_URL "https://www.khronos.org"
 /** Where the credits and the licences are built in (cmake/credits.cmake). */
 #define OWL_CREDITS_FOLDER ":/credits/"
 
