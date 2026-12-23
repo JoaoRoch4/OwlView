@@ -386,6 +386,17 @@ target_sources(tst_softframes PRIVATE
     ${APP_SRC}/media/thumbs/softframes.h ${APP_SRC}/media/thumbs/softframes.cpp
     ${APP_SRC}/reduce/av.hpp ${APP_SRC}/reduce/av.cpp)
 target_link_libraries(tst_softframes PRIVATE PkgConfig::soft_libav)
+# The 1080p conversion's frames: scaled by several threads, and whole ones
+# out of interlaced ones (2026-12-23).
+pkg_check_modules(reduce_libav REQUIRED IMPORTED_TARGET
+    libavfilter libavformat libavcodec libavutil libswscale)
+add_qt_test(reduceframes)
+target_sources(tst_reduceframes PRIVATE
+    ${APP_SRC}/reduce/scale.hpp ${APP_SRC}/reduce/scale.cpp
+    ${APP_SRC}/reduce/deinterlace.hpp ${APP_SRC}/reduce/deinterlace.cpp
+    ${APP_SRC}/reduce/av.hpp ${APP_SRC}/reduce/av.cpp)
+target_include_directories(tst_reduceframes PRIVATE ${APP_SRC}/reduce)
+target_link_libraries(tst_reduceframes PRIVATE PkgConfig::reduce_libav)
 # The info window's page: what the models show, worded (owl::media::info).
 add_qt_test(infopage ${APP_SRC}/media/info/infopage.h
     ${APP_SRC}/media/info/infowriter.h ${APP_SRC}/media/info/infowriter.cpp

@@ -17,7 +17,7 @@ extern "C" {
 #include <libswresample/swresample.h>
 }
 
-#include "applog.h"
+#include "applogcalls.h"
 #include "boostlimiter.h"
 #endif
 

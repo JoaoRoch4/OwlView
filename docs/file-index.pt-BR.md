@@ -1143,6 +1143,8 @@ Motor do VideoReducer (MIT, snake_case): converte vídeos pesados para 1080p H.2
 - `src/reduce/av.hpp`
 - `src/reduce/decode.cpp`
 - `src/reduce/decode.hpp`
+- `src/reduce/deinterlace.cpp`
+- `src/reduce/deinterlace.hpp`
 - `src/reduce/encode_mediacodec.cpp`
 - `src/reduce/encode_mediacodec.hpp`
 - `src/reduce/input.cpp`
@@ -1255,6 +1257,7 @@ Projeto CMake separado: um Qt Test por tst_<name>.cpp; os tst_ui_* testam a tela
 - `tests/tst_modalthread.cpp`
 - `tests/tst_owlsync.cpp`
 - `tests/tst_owlwatchdog.cpp`
+- `tests/tst_reduceframes.cpp`
 - `tests/tst_threadwatch.cpp`
 - `tests/tst_loopbeat.cpp`
 - `tests/tst_ui_accesssettings.cpp`

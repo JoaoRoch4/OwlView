@@ -37,13 +37,27 @@ struct Error {
 };
 
 /**
- * A finished conversion: the output path, seconds converted and the average
- * speed against real time.
+ * Where a conversion's time went, in seconds: each stage at work, waits for
+ * the others left out, and the scaler waiting for the encoder. The stages
+ * run at once: the longest is what the whole waits for.
+ */
+struct Timing {
+  double decode = 0;
+  double deinterlace = 0;
+  double scale = 0;
+  double encoder = 0;
+  std::int64_t frames = 0;
+};
+
+/**
+ * A finished conversion: the output path, seconds converted, the average
+ * speed against real time and where the time went.
  */
 struct Summary {
   std::string out;
   double dur;
   double speed;
+  Timing timing{};
 };
 
 std::string_view name(Stage s);

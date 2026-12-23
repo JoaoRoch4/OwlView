@@ -19,6 +19,8 @@ struct VideoInfo {
   double fps = 0;
   double dur = 0;
   std::string codec;
+  /** Two moments in alternate lines of each frame, as its stream says. */
+  bool interlaced = false;
 };
 
 /** What a reduced video will be. */
