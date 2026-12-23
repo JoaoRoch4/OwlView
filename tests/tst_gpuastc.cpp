@@ -8,6 +8,7 @@
 #include <owl/glesk/glesk.h>
 
 #include <QImage>
+#include <QRandomGenerator>
 #include <QtTest>
 #include <algorithm>
 #include <array>
@@ -60,6 +61,21 @@ QImage discs(int width, int height) {
       color.setAlphaF(static_cast<float>(inside));
       image.setPixelColor(x, y, color);
     }
+  }
+  return image;
+}
+
+/**
+ * Noise in the four channels, the same on every run: neighbours far apart
+ * show any rounding of a level's averages that isn't the CPU's.
+ */
+QImage noise(int width, int height) {
+  QImage image(width, height, QImage::Format_RGBA8888_Premultiplied);
+  QRandomGenerator random(20261223);
+  for (int y = 0; y < height; ++y) {
+    const std::span line(image.scanLine(y),
+                         static_cast<std::size_t>(width) * 4);
+    for (uchar& byte : line) byte = static_cast<uchar>(random.bounded(256));
   }
   return image;
 }
@@ -215,12 +231,23 @@ class TestGpuAstc : public QObject {
     QVERIFY(astc->levels().front().bytes == levels.front().bytes);
   }
 
-  // Sent to the GPU together and read back after the last one, each level is
-  // still its own picture's blocks (sizes no multiple of 4 included).
+  void aPyramidIsItsLevelsOneByOne_data() {
+    QTest::addColumn<QImage>("source");
+    QTest::newRow("soft edges") << discs(150, 94);
+    QTest::newRow("even sides") << noise(256, 192);
+    QTest::newRow("odd sides") << noise(333, 77);
+    QTest::newRow("a side above a power of two") << noise(257, 129);
+    QTest::newRow("one row") << noise(301, 1);
+    QTest::newRow("one column") << noise(1, 203);
+    QTest::newRow("one pixel") << noise(1, 1);
+  }
+
+  // The GPU makes the smaller levels itself, from the largest: each is the
+  // CPU's pyramid's to the bit, so its blocks are that level's alone.
   void aPyramidIsItsLevelsOneByOne() {
-    const auto pyramid = owl::texture::pyramid(pixelsOf(discs(150, 94)));
-    const auto texture =
-        GpuAstc::shared().encodePyramid(pixelsOf(discs(150, 94)));
+    QFETCH(const QImage, source);
+    const auto pyramid = owl::texture::pyramid(pixelsOf(source));
+    const auto texture = GpuAstc::shared().encodePyramid(pixelsOf(source));
     QVERIFY2(texture.has_value(),
              qPrintable(texture ? QString() : texture.error()));
     QCOMPARE(texture->levels().size(), pyramid.size());

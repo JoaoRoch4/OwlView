@@ -874,6 +874,7 @@ Miniaturas e prévias: o ThumbService com a fila e as páginas dele, os quadros 
 - `framegrabber` {cpp, h}
 - `gpuastc` {cpp, h}
 - `gpuformats` {cpp, h}
+- `halve.comp.gles`
 - `previewrub` {cpp, h}
 - `scenepreview` {cpp, h}
 - `scrubplace` {h}
