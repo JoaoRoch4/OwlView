@@ -7,18 +7,22 @@
 #include <QString>
 #include <QStringList>
 #include <QTest>
+#include <QThread>
 #include <algorithm>
+#include <atomic>
 #include <bit>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
 #include <span>
+#include <string_view>
 #include <vector>
 
 #include "addresses.h"
 #include "loudness.h"
 #include "opusfile.h"
+#include "owl/async/registry.h"
 #include "sounds.h"
 
 using owl::presentation::sounds::decodeOpusFile;
@@ -141,14 +145,48 @@ class TestSounds : public QObject {
                                     .entryList(QDir::Files, QDir::Name);
       QCOMPARE(sounds_.has(folder.sound), !files.isEmpty());
       for (int turn = 0; turn <= files.size(); ++turn) {
-        const auto started = sounds_.play(folder.sound);
-        QCOMPARE(started.has_value(), !files.isEmpty());
+        QCOMPARE(sounds_.play(folder.sound), !files.isEmpty());
       }
     }
     named.sort();
     QCOMPARE(QDir(QStringLiteral(SOUNDS_SOURCE_DIR))
                  .entryList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name),
              named);
+  }
+
+  // "Coloca os soms na própria thread": one thread, "sounds", there from the
+  // first sound until the Sounds goes; it does the playing, none fails, and
+  // what is still waiting when it goes is no trouble.
+  void inTheirOwnThread() {
+    static std::atomic<int> played;
+    static std::atomic<int> failed;
+    static std::atomic<bool> on_this_thread;
+    played = 0;
+    failed = 0;
+    on_this_thread = false;
+    const auto running = [] {
+      return std::ranges::count(owl::async::threads(), "sounds",
+                                &owl::async::ThreadInfo::name);
+    };
+    const auto before = running();  // sounds_'s own, once it has played.
+    {
+      owl::presentation::sounds::Sounds sounds(
+          [](owl::presentation::sounds::Sound, std::string_view error) {
+            ++(error.empty() ? played : failed);
+            if (QThread::isMainThread()) on_this_thread = true;
+          });
+      QCOMPARE(running(), before);
+      for (int i = 0; i < 2; ++i) {
+        QVERIFY(sounds.play(owl::presentation::sounds::Sound::kAdvance));
+        QVERIFY(sounds.play(owl::presentation::sounds::Sound::kClick));
+      }
+      QTRY_COMPARE(played.load(), 4);
+      QCOMPARE(running(), before + 1);
+      QVERIFY(sounds.play(owl::presentation::sounds::Sound::kBack));
+    }
+    QCOMPARE(running(), before);
+    QCOMPARE(failed.load(), 0);
+    QVERIFY(!on_this_thread);
   }
 };
 

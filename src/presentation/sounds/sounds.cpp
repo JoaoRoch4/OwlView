@@ -5,20 +5,31 @@
 #include <QByteArray>
 #include <QDataStream>
 #include <QDir>
+#include <QEventLoop>
 #include <QFile>
 #include <QIODevice>
+#include <QMetaObject>
+#include <QObject>
 #include <QSoundEffect>
 #include <QString>
 #include <QStringList>
+#include <QThread>
 #include <QUrl>
 #include <array>
 #include <bit>
+#include <cstdint>
+#include <expected>
+#include <map>
+#include <memory>
 #include <span>
+#include <string>
 #include <utility>
 
 #include "addresses.h"
 #include "loudness.h"
 #include "opusfile.h"
+#include "owl/async/registry.h"
+#include "owl/external/qt/async/thread.h"
 
 /** The sounds' resource, which a static library must ask for by name; the
  * macro only works outside every namespace. */
@@ -91,17 +102,67 @@ std::expected<std::unique_ptr<QSoundEffect>, std::string> load(
 
 }  // namespace
 
+/**
+ * The thread and what lives in it. A QSoundEffect belongs to the thread that
+ * made it, so they are made, played and destroyed there; desk_ is only where
+ * the requests are posted.
+ */
+class Sounds::Voice {
+ public:
+  explicit Voice(Report report)
+      : report_(report),
+        thread_(owl::async::thread<QThread>::create("sounds", [this] {
+          // Returns at once if the thread was already asked to die.
+          QEventLoop().exec();
+          effects_.clear();
+        })) {
+    desk_.moveToThread(thread_.get());
+    thread_->start();
+  }
+
+  void play(Sound sound, const std::string& address) {
+    QMetaObject::invokeMethod(
+        &desk_, [this, sound, address] { playHere(sound, address); },
+        Qt::QueuedConnection);
+  }
+
+ private:
+  void playHere(Sound sound, const std::string& address) {
+    const owl::async::Busy busy("playing a sound");
+    auto& effect = effects_[address];
+    std::string error;
+    if (!effect) {
+      auto loaded = load(address);
+      if (loaded) {
+        effect = std::move(*loaded);
+      } else {
+        error = address + ": " + loaded.error();
+      }
+    }
+    // Still loading, it plays as soon as it is ready.
+    if (effect) effect->play();
+    if (report_ != nullptr) report_(sound, error);
+  }
+
+  Report report_;
+  QObject desk_;
+  /** By address; the thread's alone. */
+  std::map<std::string, std::unique_ptr<QSoundEffect>> effects_;
+  /** Last: it ends before what it uses. */
+  std::unique_ptr<owl::async::thread<QThread>> thread_;
+};
+
 std::span<const SoundFolder> soundFolders() { return kFolders; }
 
-Sounds::Sounds() {
+Sounds::Sounds(Report report) : report_(report) {
   initSoundsResource();
   for (const SoundFolder& folder : kFolders) {
     const QDir files(QStringLiteral(OWL_SOUNDS) +
                      QString::fromLatin1(folder.name));
     const QStringList names = files.entryList(QDir::Files, QDir::Name);
     for (const QString& name : names) {
-      folders_[folder.sound].clips.push_back(
-          {files.filePath(name).toStdString(), nullptr});
+      folders_[folder.sound].files.push_back(
+          files.filePath(name).toStdString());
     }
   }
 }
@@ -110,20 +171,14 @@ Sounds::~Sounds() = default;
 
 bool Sounds::has(Sound sound) const { return folders_.contains(sound); }
 
-std::expected<void, std::string> Sounds::play(Sound sound) {
+bool Sounds::play(Sound sound) {
   const auto found = folders_.find(sound);
-  if (found == folders_.end()) return std::unexpected("no file for it");
+  if (found == folders_.end()) return false;
   Folder& folder = found->second;
-  Clip& clip = folder.clips[folder.next];
-  folder.next = (folder.next + 1) % folder.clips.size();
-  if (!clip.effect) {
-    auto loaded = load(clip.address);
-    if (!loaded) return std::unexpected(clip.address + ": " + loaded.error());
-    clip.effect = std::move(*loaded);
-  }
-  // Still loading, it plays as soon as it is ready.
-  clip.effect->play();
-  return {};
+  if (!voice_) voice_ = std::make_unique<Voice>(report_);
+  voice_->play(sound, folder.files[folder.next]);
+  folder.next = (folder.next + 1) % folder.files.size();
+  return true;
 }
 
 }  // namespace owl::presentation::sounds

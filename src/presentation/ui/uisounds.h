@@ -71,7 +71,7 @@ class UiSounds : public QObject {
   bool eventFilter(QObject* watched, QEvent* event) override;
 
  signals:
-  /** A sound started. */
+  /** A sound was handed to the sounds' thread. */
   void played(owl::presentation::ui::UiSounds::Situation situation);
 
  private slots:

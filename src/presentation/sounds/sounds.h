@@ -5,14 +5,12 @@
 
 #include <cstddef>
 #include <cstdint>
-#include <expected>
 #include <map>
 #include <memory>
 #include <span>
 #include <string>
+#include <string_view>
 #include <vector>
-
-class QSoundEffect;
 
 namespace owl::presentation::sounds {
 
@@ -46,35 +44,45 @@ std::span<const SoundFolder> soundFolders();
 
 /**
  * Plays the sounds built into libsounds.a: every .opus of a sound's folder,
- * one at each time in their names' order. Each is decoded once, the first
- * time it plays, and kept in a QSoundEffect: its audio stream rests while
- * nothing sounds, and it takes no audio focus, so what plays goes on. For the
- * GUI thread.
+ * one at each time in their names' order. In a thread of their own (the user,
+ * 2026-12-23: "Coloca os soms na própria thread"), "sounds", which the first
+ * play() starts: reading, decoding, leveling and the phone's audio stream all
+ * happen there, and the caller only hands the request over. Each file is
+ * decoded once and kept in a QSoundEffect: its stream rests while nothing
+ * sounds, and it takes no audio focus, so what plays goes on.
+ *
+ * Its own calls are for one thread, the GUI's.
  */
 class Sounds {
  public:
-  Sounds();
+  /**
+   * Told, on the sounds' thread, how each play() went: error is empty when
+   * the sound started. A plain function, as it may outlive its caller's
+   * interest.
+   */
+  using Report = void (*)(Sound sound, std::string_view error);
+
+  explicit Sounds(Report report = nullptr);
+  /** Waits for the thread, which ends after the file it is at. */
   ~Sounds();
   Sounds(const Sounds&) = delete;
   Sounds& operator=(const Sounds&) = delete;
 
   /** Whether sound's folder has any file. */
   bool has(Sound sound) const;
-  /** Starts sound; why not, when it has no file or it can't be decoded. */
-  [[nodiscard]] std::expected<void, std::string> play(Sound sound);
+  /** Hands sound to the thread; false when it has no file. */
+  bool play(Sound sound);
 
  private:
-  /** One file, decoded when it first plays. */
-  struct Clip {
-    std::string address;
-    std::unique_ptr<QSoundEffect> effect;
-  };
+  class Voice;
   struct Folder {
-    std::vector<Clip> clips;
+    std::vector<std::string> files; /**< Their addresses. */
     std::size_t next = 0;
   };
 
+  Report report_;
   std::map<Sound, Folder> folders_; /**< Those with a file. */
+  std::unique_ptr<Voice> voice_;    /**< Since the first play(). */
 };
 
 }  // namespace owl::presentation::sounds

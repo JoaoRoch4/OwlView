@@ -375,7 +375,7 @@ add_qt_test(appaccess ${APP_SRC}/android/app/appaccess.h ${APP_SRC}/android/app/
 # libsounds.a, as in the app: its Opus file and libopus's decoding of it.
 add_subdirectory(${APP_SRC}/presentation/sounds sounds)
 add_qt_test(sounds)
-target_link_libraries(tst_sounds PRIVATE sounds)
+target_link_libraries(tst_sounds PRIVATE sounds owl::owl)
 target_compile_definitions(tst_sounds PRIVATE
     SOUNDS_SOURCE_DIR="${APP_SRC}/presentation/sounds")
 # Android's Back through the places the app went (BackStack).

@@ -8,6 +8,7 @@
 #include <QPointerEvent>
 #include <QQuickItem>
 #include <QQuickWindow>
+#include <string_view>
 
 #include "applogcalls.h"
 #include "categories.h"
@@ -16,7 +17,13 @@
 
 namespace owl::presentation::ui {
 
-UiSounds::UiSounds(QObject* parent) : QObject(parent) {
+UiSounds::UiSounds(QObject* parent)
+    : QObject(parent), sounds_([](Sound, std::string_view error) {
+        // On the sounds' thread, where the log may be written too.
+        if (!error.empty())
+          owl::core::applog::warning(owl::core::applog::kUi, "sounds: {}",
+                                     error);
+      }) {
   waiting_.setSingleShot(true);
   waiting_.setInterval(kWaitMs);
   connect(&waiting_, &QTimer::timeout, this, [this] {
@@ -91,13 +98,7 @@ void UiSounds::wait(Situation situation) {
 }
 
 void UiSounds::start(Situation situation) {
-  if (const auto started = sounds_.play(static_cast<Sound>(situation));
-      !started) {
-    owl::core::applog::warning(owl::core::applog::kUi, "sounds: {}",
-                               started.error());
-    return;
-  }
-  emit played(situation);
+  if (sounds_.play(static_cast<Sound>(situation))) emit played(situation);
 }
 
 }  // namespace owl::presentation::ui

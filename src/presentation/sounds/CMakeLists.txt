@@ -43,4 +43,5 @@ add_library(sounds STATIC
 )
 target_include_directories(sounds PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}
     PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../../core)
-target_link_libraries(sounds PUBLIC Qt6::Core PRIVATE Qt6::Multimedia Opus::opus)
+target_link_libraries(sounds PUBLIC Qt6::Core PRIVATE Qt6::Multimedia Opus::opus
+    owl::owl owl::qt-async)
