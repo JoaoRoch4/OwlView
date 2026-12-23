@@ -18,6 +18,7 @@ all=$1
 shift
 here=$(dirname "$0")
 out=$all
+mkdir -p "$out"
 # shellcheck source=app.sh
 . "$here/app.sh"
 remote=/data/local/tmp/owl-perf
@@ -101,6 +102,7 @@ adb wait-for-device
 push_pack
 video=$(adb shell ls "$dir" | tr -d '\r' | grep '\.mp4$' | head -n 1)
 number=0
+bad=0
 for apk in "$@"; do
   number=$((number + 1))
   out=$all/$number
@@ -111,7 +113,7 @@ for apk in "$@"; do
   adb uninstall "$pkg" > /dev/null 2>&1 || true
   adb shell "rm -rf $remote && mkdir -p $remote && chmod 777 $remote"
   install_app "$apk"
-  adb shell dumpsys package "$pkg" | grep -m 1 versionName | tee -a "$out/apk.txt"
+  adb shell dumpsys package "$pkg" | sed -n '/versionName/p' | tee -a "$out/apk.txt"
   write_token
   adb logcat -c
   adb logcat -v time > "$out/logcat.txt" 2>&1 &
@@ -127,5 +129,6 @@ for apk in "$@"; do
     echo "::warning::not every trace could be read ($apk)"
   cat "$out/report.txt"
   grep -q ' ms ' "$out/report.txt" ||
-    { echo "::error::no call traced ($apk)"; exit 1; }
+    { echo "::error::no call traced ($apk)"; bad=1; }
 done
+exit "$bad"

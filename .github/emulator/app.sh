@@ -36,7 +36,12 @@ install_app() {
 # n is how many.
 push_pack() {
   local pictures videos i
-  adb shell mkdir -p "$dir"
+  # Booted isn't ready: for some seconds the storage refuses a new file
+  # ("Operation not permitted", 2026-12-23).
+  for _ in $(seq 1 60); do
+    if adb shell "mkdir -p $dir && touch $dir/.ready && rm $dir/.ready" 2> /dev/null; then break; fi
+    sleep 2
+  done
   pictures=("$real"/*.jpg)
   videos=("$real"/*.mp4)
   n=0
