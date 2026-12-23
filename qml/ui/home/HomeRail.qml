@@ -307,7 +307,7 @@ Rectangle {
             // The app and the phone it runs on (AppInfo).
             RailItem {
                 key: "info"
-                label: qsTr("Technical info")
+                label: qsTr("Info")
                 glyph: Qt.resolvedUrl("../icons/info.svg")
             }
 

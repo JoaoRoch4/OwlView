@@ -228,7 +228,7 @@
         <translation>Depuração</translation>
     </message>
     <message>
-        <location line="+35"/>
+        <location line="+43"/>
         <source>Libraries</source>
         <translation>Bibliotecas</translation>
     </message>
@@ -404,7 +404,7 @@
 <context>
     <name>CreditGroup</name>
     <message>
-        <location filename="../qml/ui/settings/CreditGroup.qml" line="+63"/>
+        <location filename="../qml/ui/settings/CreditGroup.qml" line="+65"/>
         <source>Licence</source>
         <translation>Licença</translation>
     </message>
@@ -881,8 +881,8 @@
     </message>
     <message>
         <location line="+7"/>
-        <source>Technical info</source>
-        <translation>Informações técnicas</translation>
+        <source>Info</source>
+        <translation>Info</translation>
     </message>
     <message>
         <location line="+7"/>

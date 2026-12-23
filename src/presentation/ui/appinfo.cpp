@@ -72,7 +72,15 @@ QString built() {
 #else
   const char* const kind = QT_TRANSLATE_NOOP("AppInfo", "Debug");
 #endif
-  return words(kind) + QStringLiteral(", ") + QStringLiteral(__VERSION__);
+#ifdef __clang__
+  const QString compiler = QStringLiteral("Clang %1.%2.%3")
+                               .arg(__clang_major__)
+                               .arg(__clang_minor__)
+                               .arg(__clang_patchlevel__);
+#else
+  const QString compiler = QStringLiteral(__VERSION__);
+#endif
+  return words(kind) + QStringLiteral(", ") + compiler;
 }
 
 }  // namespace

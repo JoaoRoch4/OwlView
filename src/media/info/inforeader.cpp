@@ -237,7 +237,10 @@ void InfoReader::word() {
       if (extra.rows.isEmpty()) continue;
       page_.sections.append({.section = kExtraSection + static_cast<int>(i),
                              .title = extra.title,
-                             .peek = extra.rows.front().value,
+                             // A folded one's rows are a list: how many.
+                             .peek = extra.folded && extra.rows.size() > 1
+                                         ? QString::number(extra.rows.size())
+                                         : extra.rows.front().value,
                              .open = alone_ && !extra.folded,
                              .rows = extra.rows,
                              .chips = {}});

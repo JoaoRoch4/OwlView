@@ -47,6 +47,8 @@ ColumnLayout {
                 DrawnText {
                     objectName: "credit-" + entry.place
                     Layout.fillWidth: true
+                    Layout.topMargin: 6
+                    Layout.bottomMargin: 6
                     look: LinkText
                     textFormat: Text.StyledText
                     text: entry.modelData.url === "" ? entry.modelData.text

@@ -372,8 +372,9 @@ AppDialog {
                                                 renderType: Text.NativeRendering
                                                 color: BodyText.color
                                                 font: BodyText.font
-                                                // Paths and codecs have long words.
-                                                wrapMode: Text.WrapAnywhere
+                                                // Between words; a path or a codec
+                                                // too long for a line, anywhere.
+                                                wrapMode: Text.Wrap
                                             }
                                         }
                                     }

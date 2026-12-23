@@ -57,6 +57,11 @@ function(owl_add_credits target)
         _owl_spdx(version "${json}" packages 0 versionInfo)
         string(REGEX REPLACE "#.*$" "" version "${version}") # The port's own number.
         _owl_spdx(licence "${json}" packages 0 licenseConcluded)
+        # vcpkg's own word for "none declared", and the whole in brackets.
+        if(licence MATCHES "^LicenseRef-vcpkg-null$")
+            set(licence "")
+        endif()
+        string(REGEX REPLACE "^\\(([^()]*)\\)$" "\\1" licence "${licence}")
         _owl_port_page(page "${json}")
         string(APPEND index "${port}\t${version}\t${licence}\t${page}\n")
         configure_file("${folder}/copyright" "${dir}/licences/${port}.txt" COPYONLY)

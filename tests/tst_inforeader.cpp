@@ -314,12 +314,16 @@ class TestInfoReader : public QObject {
                                 .value = QStringLiteral("CPH2727")}}},
                      {.title = QStringLiteral("Libraries"),
                       .rows = {{.label = QStringLiteral("opus"),
-                                .value = QStringLiteral("1.6.1")}},
+                                .value = QStringLiteral("1.6.1")},
+                               {.label = QStringLiteral("zlib"),
+                                .value = QStringLiteral("1.3.2")}},
                       .folded = true}});
     QVERIFY(!reader.busy());
     QCOMPARE(reader.page().sections.size(), 2);
     QVERIFY(reader.page().sections.at(0).open);
     QVERIFY(!reader.page().sections.at(1).open);
+    // Closed, a list says how many it has.
+    QCOMPARE(reader.page().sections.at(1).peek, QStringLiteral("2"));
     QVERIFY(reader.text().contains(QStringLiteral("Model: CPH2727")));
   }
 
