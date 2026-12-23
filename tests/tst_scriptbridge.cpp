@@ -21,6 +21,7 @@
 
 #include "applog.h"
 #include "bridgeserver.h"
+#include "bridgetile.h"
 #include "preferences.h"
 
 // No raw string literals in this file: moc 6.12 then finds no Q_OBJECT
@@ -180,6 +181,22 @@ class TestScriptBridge : public QObject {
   }
 
   // The protocol from the resources answers, in Qt's engine.
+  // The tile in the quick settings (BridgeTile.kt): a tap switches the server
+  // as the settings do, and the settings say so.
+  void aTapOnTheTileSwitchesIt() {
+    owl::core::Preferences prefs(nullptr);
+    FakeApp app;
+    owl::connection::bridge::BridgeServer server(&app, nullptr, 0);
+    QTest::qWait(0);
+    QVERIFY(!server.listening());
+    owl::android::app::BridgeTile::tap(true);
+    QTRY_VERIFY(server.listening());
+    QVERIFY(prefs.scriptBridge());
+    owl::android::app::BridgeTile::tap(false);
+    QTRY_VERIFY(!server.listening());
+    QVERIFY(!prefs.scriptBridge());
+  }
+
   void answersTheStatus() {
     owl::core::Preferences prefs(nullptr);
     prefs.setScriptBridge(true);

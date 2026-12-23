@@ -51,6 +51,10 @@ class BridgeService : Service() {
         @Volatile
         private var shown = false
 
+        // For the tile's (BridgeTile.kt) opening of the app, which goes back
+        // once this runs.
+        val running: Boolean get() = shown
+
         // The notification start() made, for onStartCommand(), which runs on
         // the main thread: made there, it asked Android four things in the
         // middle of the app's return, 27 ms of it (the perf of 2026-12-23).
@@ -238,6 +242,7 @@ class BridgeService : Service() {
                 ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE,
             )
             shown = true
+            BridgeTile.serviceRuns()
         } catch (e: RuntimeException) {
             // The app went to the background between start() and here:
             // Android refuses, and an exception here would end the app.

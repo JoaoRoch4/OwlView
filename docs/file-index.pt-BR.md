@@ -142,6 +142,7 @@ Projeto Gradle (Kotlin DSL, `build.gradle.kts`), fontes Kotlin (activity, servi√
 - `android/res/drawable-xxhdpi/ic_launcher_monochrome.png`
 - `android/res/drawable-xxxhdpi/ic_launcher_foreground.png`
 - `android/res/drawable-xxxhdpi/ic_launcher_monochrome.png`
+- `android/res/drawable/ic_tile_bridge.xml`
 - `android/res/mipmap-anydpi/ic_launcher.xml`
 - `android/res/raw/keep_owlview.xml`
 - `android/res/values-pt-rBR/activities.xml`
@@ -154,6 +155,7 @@ Projeto Gradle (Kotlin DSL, `build.gradle.kts`), fontes Kotlin (activity, servi√
 - `android/src/com/rocha/owlview/AppExit.kt`
 - `android/src/com/rocha/owlview/AppLocale.kt`
 - `android/src/com/rocha/owlview/BridgeService.kt`
+- `android/src/com/rocha/owlview/BridgeTile.kt`
 - `android/src/com/rocha/owlview/DeviceInfo.kt`
 - `android/src/com/rocha/owlview/DownloadService.kt`
 - `android/src/com/rocha/owlview/ExternalVolumes.kt`
@@ -1110,6 +1112,7 @@ O app no Android: os acessos dele, o idioma dele, o Abrir com, o fechamento.
 - `appaccess` {cpp, h}
 - `appexit` {cpp, h}
 - `applocale` {cpp, h}
+- `bridgetile` {cpp, h}
 - `logcat` {cpp, h}
 - `mainthread` {cpp, h}
 - `openwith` {cpp, h}

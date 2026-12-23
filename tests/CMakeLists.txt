@@ -527,6 +527,7 @@ add_qt_test(scriptbridge
     ${APP_SRC}/connection/bridge/bridgeserver.h ${APP_SRC}/connection/bridge/bridgeserver.cpp
     ${APP_SRC}/connection/bridge/systemreports.h ${APP_SRC}/connection/bridge/systemreports.cpp
     ${APP_SRC}/android/app/appexit.h ${APP_SRC}/android/app/appexit.cpp
+    ${APP_SRC}/android/app/bridgetile.h ${APP_SRC}/android/app/bridgetile.cpp
     ${APP_SRC}/core/preferences.h ${APP_SRC}/core/preferences.cpp
     ${APP_SRC}/android/notify/notifications.h ${APP_SRC}/android/notify/notifications.cpp)
 # The protocol at the app's own resource path (the root CMakeLists.txt).
@@ -540,6 +541,7 @@ add_qt_test(debugbridge
     ${APP_SRC}/connection/bridge/bridgeserver.h ${APP_SRC}/connection/bridge/bridgeserver.cpp
     ${APP_SRC}/connection/bridge/systemreports.h ${APP_SRC}/connection/bridge/systemreports.cpp
     ${APP_SRC}/android/app/appexit.h ${APP_SRC}/android/app/appexit.cpp
+    ${APP_SRC}/android/app/bridgetile.h ${APP_SRC}/android/app/bridgetile.cpp
     ${APP_SRC}/core/preferences.h ${APP_SRC}/core/preferences.cpp
     ${APP_SRC}/android/notify/notifications.h ${APP_SRC}/android/notify/notifications.cpp)
 qt_add_resources(tst_debugbridge "debug_protocol"
@@ -847,6 +849,7 @@ qt_add_qml_module(AppTypes
         # with the protocol below.
         ${APP_SRC}/connection/bridge/bridgeserver.h ${APP_SRC}/connection/bridge/bridgeserver.cpp
         ${APP_SRC}/android/app/appexit.h ${APP_SRC}/android/app/appexit.cpp
+        ${APP_SRC}/android/app/bridgetile.h ${APP_SRC}/android/app/bridgetile.cpp
         # The debug bridge, built as in the debug app (tst_ui_debugbridge).
         ${APP_SRC}/connection/bridge/debugbridge.h ${APP_SRC}/connection/bridge/debugbridge.cpp
         # The app's commands, which the debug bridge's command() calls.

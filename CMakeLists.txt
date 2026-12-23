@@ -144,6 +144,8 @@ qt_add_executable(MediaPlayerApp
     src/connection/bridge/bridgeserver.cpp
     src/android/app/appexit.h
     src/android/app/appexit.cpp
+    src/android/app/bridgetile.h
+    src/android/app/bridgetile.cpp
     src/android/app/powerstate.h
     src/android/app/powerstate.cpp
     src/jobs/downloadmanager.h

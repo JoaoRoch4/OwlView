@@ -20,6 +20,7 @@
 #include <QJniObject>
 #endif
 
+#include "bridgetile.h"
 #include "serveraddresses.h"
 
 class QJSEngine;
@@ -255,7 +256,10 @@ class BridgeServer : public QObject {
   /** The notification again, with its newest text, at most once a second. */
   void schedulePush();
   void pushNotification();
+  /** The service with the listeners; after a tap, from the background too. */
   void updateService();
+  /** A tap on the quick settings' tile (BridgeTile). */
+  void switchFromTile(bool on);
   void setError(const QString& error);
 #ifdef Q_OS_ANDROID
   /** What BridgeService.kt's start() and update() show. */
@@ -299,6 +303,12 @@ class BridgeServer : public QObject {
   bool authorized_ = false;
   QTimer notify_timer_; /**< The next push, while one is due. */
   QElapsedTimer last_push_;
+  /** The tile in the quick settings, lit while the script's listens. */
+  owl::android::app::BridgeTile tile_;
+  /** It was tapped: the service may start from the background. */
+  bool from_tile_ = false;
+  /** It opened the app, which goes back once the service runs. */
+  bool opened_by_tile_ = false;
   /** Asked of Android, and not refused as far as it has said. */
   bool service_on_ = false;
   /**

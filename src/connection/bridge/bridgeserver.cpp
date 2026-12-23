@@ -17,6 +17,7 @@
 #include <array>
 #include <cstdint>
 #include <memory>
+#include <utility>
 
 #include "addresses.h"
 #include "appexit.h"
@@ -154,6 +155,11 @@ BridgeServer::BridgeServer(BridgeApp* app, QObject* parent, quint16 port)
       schedulePush();
     });
   }
+  // The tile in the quick settings: what it shows, and its taps.
+  connect(this, &BridgeServer::stateChanged, this,
+          [this] { tile_.show(listening()); });
+  connect(&tile_, &owl::android::app::BridgeTile::asked, this,
+          &BridgeServer::switchFromTile);
   // The notification's Close (BridgeService.kt, AppExit.kt).
   owl::android::app::registerAppExit();
   if (qGuiApp) {
@@ -167,6 +173,7 @@ BridgeServer::BridgeServer(BridgeApp* app, QObject* parent, quint16 port)
 }
 
 BridgeServer::~BridgeServer() {
+  tile_.show(false);
   // The sockets, and the parsers they hold, before the engine goes.
   delete server_;
   server_ = nullptr;
@@ -188,7 +195,26 @@ int BridgeServer::debugPort() const {
   return debugOverrideState().port;
 }
 
+void BridgeServer::switchFromTile(bool on) {
+  owl::core::Preferences* const prefs = owl::core::Preferences::instance();
+  if (!prefs) return;
+  from_tile_ = on;
+  prefs->setScriptBridge(on);
+  // Switched on already in the settings, without a server (the port was
+  // taken): another try.
+  update();
+  from_tile_ = false;
+}
+
 void BridgeServer::update() {
+  // The app is here because the tile was tapped, with none to answer it.
+  if (tile_.takeOpened()) {
+    opened_by_tile_ = true;
+    if (owl::core::Preferences* const prefs =
+            owl::core::Preferences::instance()) {
+      prefs->setScriptBridge(true);
+    }
+  }
   // Each listener on its own: the script's as the settings say, the debug
   // bridge's while its token is set (the user, 2026-12-08: "independente").
   const owl::core::Preferences* prefs = owl::core::Preferences::instance();
@@ -572,13 +598,15 @@ void BridgeServer::updateService() {
     }
     return;
   }
-  // Android refuses a foreground service started from the background: the
-  // next time the app is on screen (update()). Asked again each time, in
+  // Android refuses a foreground service started from the background (unless
+  // the tile was tapped, BridgeTile.kt): the next time the app is on screen
+  // (update()). Asked again each time, in
   // case Android stopped it: running, it only gets its notification with the
   // text as it is now (BridgeService.kt).
-  if (qGuiApp->applicationState() != Qt::ApplicationActive) return;
+  const bool active = qGuiApp->applicationState() == Qt::ApplicationActive;
+  if (!active && !from_tile_) return;
   // Its notification needs POST_NOTIFICATIONS (Android 13+).
-  owl::android::notify::askForNotifications();
+  if (active) owl::android::notify::askForNotifications();
   service_on_ = true;  // Until Android says otherwise.
   owl::external::qt::async::run(
       service_errand_, this,
@@ -588,6 +616,9 @@ void BridgeServer::updateService() {
       [this](bool started) {
         // Both listeners may have stopped meanwhile, and the service after.
         service_on_ = started && (server_ || debug_server_);
+        if (std::exchange(opened_by_tile_, false) && started && server_) {
+          tile_.leave();
+        }
         if (started) return;
         owl::core::applog::warning(
             owl::core::applog::kBridge,

@@ -189,6 +189,8 @@ configure<com.android.build.api.dsl.ApplicationExtension> {
         val rules = arrayOf(getDefaultProguardFile("proguard-android-optimize.txt"), file("proguard-rules.pro"))
         getByName("release") {
             manifestPlaceholders["appLabel"] = "OwlView"
+            // The server's tile (BridgeTile.kt), in this app alone.
+            manifestPlaceholders["bridgeTile"] = "true"
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(*rules)
@@ -197,6 +199,7 @@ configure<com.android.build.api.dsl.ApplicationExtension> {
             applicationIdSuffix = flavour.getProperty("debugSuffix", ".debug")
             manifestPlaceholders["appLabel"] =
                 flavour.getProperty("debugLabel", "OwlView (debug)")
+            manifestPlaceholders["bridgeTile"] = "false"
             if (flavour.getProperty("debugSuffix") == ".reldebug") {
                 isMinifyEnabled = true
                 isShrinkResources = true
