@@ -35,7 +35,7 @@ object ShizukuReports {
     fun missing(): String =
         try {
             when {
-                !Shizuku.pingBinder() -> "Shizuku is not running: start it in its app"
+                !AppAccess.shizukuRuns() -> "Shizuku is not running: start it in its app"
                 Shizuku.checkSelfPermission() != PackageManager.PERMISSION_GRANTED ->
                     "the app may not use Shizuku: allow it in Settings, Permissions"
                 else -> ""

@@ -154,6 +154,7 @@ Projeto Gradle (Kotlin DSL, `build.gradle.kts`), fontes Kotlin (activity, servi�
 - `android/src/com/rocha/owlview/FullScreen.kt`
 - `android/src/com/rocha/owlview/GalleryDl.kt`
 - `android/src/com/rocha/owlview/HeifDecoder.kt`
+- `android/src/com/rocha/owlview/MainThread.kt`
 - `android/src/com/rocha/owlview/Notices.kt`
 - `android/src/com/rocha/owlview/PlaybackService.kt`
 - `android/src/com/rocha/owlview/PlayerActivity.kt`
@@ -804,6 +805,7 @@ Os utilitários próprios do app: todos os endereços (addresses.h, e ao lado um
 - `enumor` {h}
 - `logexport` {cpp, h}
 - `logfile` {cpp, h}
+- `loopbeat` {cpp, h}
 - `modalthread` {cpp, h}
 - `threadwatch` {cpp, h}
 - `memorydump` {cpp, h}
@@ -1095,6 +1097,7 @@ O app no Android: os acessos dele, o idioma dele, o Abrir com, o fechamento.
 - `appexit` {cpp, h}
 - `applocale` {cpp, h}
 - `logcat` {cpp, h}
+- `mainthread` {cpp, h}
 - `openwith` {cpp, h}
 
 ### src/android/screen/
@@ -1232,6 +1235,7 @@ Projeto CMake separado: um Qt Test por tst_<name>.cpp; os tst_ui_* testam a tela
 - `tests/tst_owlsync.cpp`
 - `tests/tst_owlwatchdog.cpp`
 - `tests/tst_threadwatch.cpp`
+- `tests/tst_loopbeat.cpp`
 - `tests/tst_ui_credits.cpp`
 - `tests/tst_ui_fileicons.cpp`
 - `tests/tst_ui_foldericons.cpp`
@@ -1249,6 +1253,7 @@ Projeto CMake separado: um Qt Test por tst_<name>.cpp; os tst_ui_* testam a tela
 - `tests/tst_neighbours.cpp`
 - `tests/tst_onlinelist.cpp`
 - `tests/tst_owlasync.cpp`
+- `tests/tst_owlfront.cpp`
 - `tests/tst_owlqtlog.cpp`
 - `tests/tst_owlserial.cpp`
 - `tests/tst_playerrest.cpp`

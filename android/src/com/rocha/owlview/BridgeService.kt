@@ -10,9 +10,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
-import android.os.Handler
 import android.os.IBinder
-import android.os.Looper
 import android.util.Log
 import java.io.FileDescriptor
 import java.io.PrintWriter
@@ -47,9 +45,9 @@ class BridgeService : Service() {
         // src/core/addresses.h), the text until the app says what it did.
         private val ADDRESS = "${BuildConfig.OWL_BRIDGE_HOST}:${BuildConfig.OWL_BRIDGE_PORT}"
 
-        // In the foreground with its notification. Read and written on the
-        // main thread only (update() posts there), so a late update can't
-        // post the notification again after the service went.
+        // In the foreground with its notification. Written on the main
+        // thread, read by update() on the app's.
+        @Volatile
         private var shown = false
 
         // What dumpsys prints while the debug bridge listens, set by the app
@@ -63,7 +61,8 @@ class BridgeService : Service() {
         @Volatile
         private var agentLine = ""
 
-        // Firefox's, once it was found: main thread only, like shown.
+        // Firefox's, once it was found.
+        @Volatile
         private var firefox: PendingIntent? = null
 
         @JvmStatic
@@ -103,7 +102,11 @@ class BridgeService : Service() {
 
         // The notification's new text, from any thread and with the app in
         // the background (where a new start() would be refused): the same
-        // id, so it replaces the old one. Nothing once the service is gone.
+        // id, so it replaces the old one. Nothing once the service is gone,
+        // and one that went meanwhile takes this notification with it. The
+        // calls to Android are the caller's to wait for (an Errand's thread,
+        // bridgeserver.cpp), not the main thread's, as they were until
+        // 0.1.120.
         @JvmStatic
         fun update(
             context: Context,
@@ -114,11 +117,10 @@ class BridgeService : Service() {
             close: String?,
         ) {
             val app = context.applicationContext
-            Handler(Looper.getMainLooper()).post {
-                if (!shown) return@post
-                app.getSystemService(NotificationManager::class.java)
-                    ?.notify(NOTIFICATION, build(app, title, text, `when`, open, close))
-            }
+            if (!shown) return
+            val notifications = app.getSystemService(NotificationManager::class.java) ?: return
+            notifications.notify(NOTIFICATION, build(app, title, text, `when`, open, close))
+            if (!shown) notifications.cancel(NOTIFICATION)
         }
 
         @JvmStatic

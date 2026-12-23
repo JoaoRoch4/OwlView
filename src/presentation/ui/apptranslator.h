@@ -3,7 +3,10 @@
 #ifndef APPTRANSLATOR_H
 #define APPTRANSLATOR_H
 
+#include <owl/async/errand.h>
+
 #include <QMetaObject>
+#include <QObject>
 #include <QString>
 #include <QTranslator>
 
@@ -45,13 +48,18 @@ class AppTranslator {
   static QString catalogOf(const QString& language);
 
  private:
+  /** The language again; "system" once Android has said which it is. */
+  void follow();
   void apply(const QString& language);
 
+  owl::core::Preferences& preferences_;
   QQmlEngine& engine_;
   QTranslator translator_;
   QString language_ = QStringLiteral("en");
   QMetaObject::Connection connection_;
   QMetaObject::Connection active_;
+  QObject context_;                              /**< The answers' thread. */
+  owl::async::Errand errand_{"device-language"}; /**< Last: joined first. */
 };
 
 }  // namespace owl::presentation::ui

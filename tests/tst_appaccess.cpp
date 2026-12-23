@@ -1,22 +1,39 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
+#include <QElapsedTimer>
+#include <QGuiApplication>
+#include <QList>
 #include <QSignalSpy>
 #include <QString>
 #include <QStringList>
 #include <QTest>
+#include <QThread>
+#include <algorithm>
+#include <atomic>
+#include <mutex>
+#include <string_view>
 
 #include "appaccess.h"
+
+using owl::android::app::AccessItem;
+using owl::android::app::AppAccess;
 
 class TestAppAccess : public QObject {
   Q_OBJECT
 
  private slots:
+  void init() {
+    asked = 0;
+    grant = true;
+    on_gui = false;
+  }
+
   // Every access the user asked for, the gallery's first, each named and
   // explained.
   void listsEveryAccess() {
-    const owl::android::app::AppAccess access;
+    const AppAccess access;
     QStringList keys;
-    for (const owl::android::app::AccessItem& item : access.items()) {
+    for (const AccessItem& item : access.items()) {
       keys << item.key;
       QVERIFY2(!item.title.isEmpty(), qPrintable(item.key));
       QVERIFY2(!item.detail.isEmpty(), qPrintable(item.key));
@@ -33,19 +50,95 @@ class TestAppAccess : public QObject {
                   QStringLiteral("wifi"), QStringLiteral("shizuku")}));
   }
 
-  // Off Android every one is held, and asking changes nothing.
+  // Off Android every one is held, once the Permissions screen asks, and a
+  // request changes nothing.
   void offAndroidAllAreGranted() {
-    owl::android::app::AppAccess access;
-    for (const owl::android::app::AccessItem& item : access.items()) {
-      QVERIFY2(item.granted, qPrintable(item.key));
-    }
-    QSignalSpy changed(&access, &owl::android::app::AppAccess::itemsChanged);
+    AppAccess access;
+    QSignalSpy changed(&access, &AppAccess::itemsChanged);
+    access.setWatched(true);
+    QTRY_VERIFY(allGranted(access));
+    changed.clear();
     access.request(QStringLiteral("overlay"));
     access.request(QStringLiteral("no-such-access"));
     access.refresh();
+    QTest::qWait(50);
     QCOMPARE(changed.count(), 0);  // Nothing changed: no signal.
+  }
+
+  // Android is asked only while the Permissions screen is up (the user,
+  // 2026-12-23): not at the start, nor when the app comes back.
+  void nobodyIsAskedUntilTheScreenIsUp() {
+    AppAccess access(&answer);
+    comeBack();
+    QTest::qWait(50);
+    QCOMPARE(asked.load(), 0);
+    access.setWatched(true);
+    QTRY_VERIFY(allGranted(access));
+    QCOMPARE(asked.load(), kAll);
+    // Back from a Settings screen: the state may be another.
+    grant = false;
+    comeBack();
+    QTRY_VERIFY(noneGranted(access));
+    access.setWatched(false);
+    asked = 0;
+    comeBack();
+    QTest::qWait(50);
+    QCOMPARE(asked.load(), 0);
+  }
+
+  // An Android that takes its time holds neither the screen nor, when it is
+  // Shizuku alone, the other answers.
+  void aSlowAnswerHoldsNobody() {
+    AppAccess access(&answer);
+    const std::unique_lock held(shizuku);
+    QElapsedTimer clock;
+    clock.start();
+    access.setWatched(true);
+    QVERIFY(clock.elapsed() < 500);
+    QTRY_VERIFY(access.items().first().granted);
+    for (const AccessItem& item : access.items()) {
+      QCOMPARE(item.granted, item.key != QStringLiteral("shizuku"));
+    }
+  }
+
+  // What was asked is answered on another thread, every one.
+  void theAnswersComeFromAnotherThread() {
+    AppAccess access(&answer);
+    access.setWatched(true);
+    QTRY_VERIFY(allGranted(access));
+    QVERIFY(!on_gui);
+  }
+
+ private:
+  static constexpr int kAll = 11;
+  static inline std::atomic<int> asked = 0;
+  static inline std::atomic<bool> grant = true;
+  static inline std::atomic<bool> on_gui = false;
+  /** Held: Shizuku's service doesn't answer. */
+  static inline std::mutex shizuku;
+
+  static bool answer(const char* key) {
+    if (QThread::currentThread() == qApp->thread()) on_gui = true;
+    if (std::string_view(key) == "shizuku") {
+      const std::scoped_lock wait(shizuku);
+    }
+    ++asked;
+    return grant;
+  }
+
+  static bool allGranted(const AppAccess& access) {
+    const QList<AccessItem> items = access.items();
+    return std::ranges::all_of(items, &AccessItem::granted);
+  }
+  static bool noneGranted(const AppAccess& access) {
+    const QList<AccessItem> items = access.items();
+    return std::ranges::none_of(items, &AccessItem::granted);
+  }
+  static void comeBack() {
+    emit qGuiApp->applicationStateChanged(Qt::ApplicationInactive);
+    emit qGuiApp->applicationStateChanged(Qt::ApplicationActive);
   }
 };
 
-QTEST_GUILESS_MAIN(TestAppAccess)
+QTEST_MAIN(TestAppAccess)
 #include "tst_appaccess.moc"

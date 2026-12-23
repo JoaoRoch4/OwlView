@@ -3,6 +3,7 @@
 #ifndef BRIDGESERVER_H
 #define BRIDGESERVER_H
 
+#include <owl/async/errand.h>
 #include <qqmlregistration.h>
 
 #include <QElapsedTimer>
@@ -257,14 +258,19 @@ class BridgeServer : public QObject {
   void updateService();
   void setError(const QString& error);
 #ifdef Q_OS_ANDROID
-  /** What BridgeService.kt's start() and update() show, as Java strings. */
+  /** What BridgeService.kt's start() and update() show. */
   struct NotificationTexts {
-    QJniObject title;
-    QJniObject text;  /**< notificationText(). */
-    QJniObject open;  /**< The action that opens Firefox. */
-    QJniObject close; /**< The action that ends the app (AppExit.kt). */
+    QString title;
+    QString text; /**< notificationText(). */
+    qint64 contact_ms = 0;
+    QString open;  /**< The action that opens Firefox. */
+    QString close; /**< The action that ends the app (AppExit.kt). */
   };
-  NotificationTexts notificationTexts() const;
+  std::unique_ptr<const NotificationTexts> notificationTexts() const;
+  /** BridgeService.kt's method with texts; waits for Android. */
+  template <typename T>
+  static T tell(const char* method, const char* signature,
+                const NotificationTexts& texts);
 #endif
 
   BridgeApp* app_;
@@ -293,7 +299,14 @@ class BridgeServer : public QObject {
   bool authorized_ = false;
   QTimer notify_timer_; /**< The next push, while one is due. */
   QElapsedTimer last_push_;
+  /** Asked of Android, and not refused as far as it has said. */
   bool service_on_ = false;
+  /**
+   * The service's calls, in order: each is another process's to answer, and
+   * the app coming back to the front made one on the GUI thread. Last:
+   * destroyed first.
+   */
+  owl::async::Errand service_errand_{"bridge-service"};
 };
 
 }  // namespace owl::connection::bridge

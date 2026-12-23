@@ -3,6 +3,7 @@
 #ifndef APPACCESS_H
 #define APPACCESS_H
 
+#include <owl/async/errand.h>
 #include <qqmlregistration.h>
 
 #include <QList>
@@ -41,30 +42,47 @@ struct AccessItem {
  * (AppAccess.kt); "All files access", media management,
  * modifying system settings, usage access, drawing over other apps,
  * picture-in-picture and Wi-Fi control, which Android only grants on its own
- * Settings screens, opened by request(). Their state is read again whenever
- * the app comes back on screen. Off Android every one is granted.
+ * Settings screens, opened by request(). Off Android every one is granted.
+ *
+ * Their state is asked only while the Permissions screen is up (watched):
+ * as it opens and each time the app comes back to it. Never on the GUI
+ * thread, which until 0.1.120 waited for all eleven answers, each from
+ * another process, every time the app came back (the user, 2026-12-23:
+ * "essas chamadas de JNI elas dão uma travada"). Shizuku's is asked apart:
+ * its service may be frozen, and only its own row waits for it.
  */
 class AppAccess : public QObject {
   Q_OBJECT
   QML_ELEMENT
   Q_PROPERTY(QList<owl::android::app::AccessItem> items READ items NOTIFY
                  itemsChanged FINAL)
+  /** The Permissions screen is up: the states are read, and kept fresh. */
+  Q_PROPERTY(
+      bool watched READ watched WRITE setWatched NOTIFY watchedChanged FINAL)
 
  public:
+  /** Whether Android grants the access named key; it may take its time. */
+  using Reader = bool (*)(const char* key);
+
   explicit AppAccess(QObject* parent = nullptr);
+  /** reader answers in Android's place (the tests). */
+  explicit AppAccess(Reader reader, QObject* parent = nullptr);
 
   QList<AccessItem> items() const { return items_; }
+  bool watched() const { return watched_; }
+  void setWatched(bool watched);
 
   /**
    * Asks for the access named key, in the app or on its Settings screen; an
    * unknown key does nothing.
    */
   Q_INVOKABLE void request(const QString& key);
-  /** Reads every access's state again. */
+  /** Asks every access's state again; the answers come later. */
   Q_INVOKABLE void refresh();
 
  signals:
   void itemsChanged();
+  void watchedChanged();
 
  protected:
   /**
@@ -75,7 +93,15 @@ class AppAccess : public QObject {
   bool eventFilter(QObject* watched, QEvent* event) override;
 
  private:
+  /** Reads the items from first up to (not including) end on errand. */
+  void read(owl::async::Errand& errand, qsizetype first, qsizetype end);
+
+  Reader reader_;
+  bool watched_ = false;
   QList<AccessItem> items_;
+  // Last: destroyed first, each waits for the answer it is out for.
+  owl::async::Errand errand_{"access"};
+  owl::async::Errand shizuku_{"shizuku-access"};
 };
 
 }  // namespace owl::android::app

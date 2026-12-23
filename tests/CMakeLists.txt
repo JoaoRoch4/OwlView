@@ -225,6 +225,9 @@ add_qt_test(logcat ${APP_SRC}/android/app/logcat.h ${APP_SRC}/android/app/logcat
 # A modal's own thread, and the watch over every thread (2026-12-22).
 add_qt_test(modalthread ${APP_SRC}/core/modalthread.h ${APP_SRC}/core/modalthread.cpp)
 add_qt_test(threadwatch ${APP_SRC}/core/threadwatch.h ${APP_SRC}/core/threadwatch.cpp)
+# A loop that isn't ours, Android's main thread's, asked now and then
+# (2026-12-23).
+add_qt_test(loopbeat ${APP_SRC}/core/loopbeat.h ${APP_SRC}/core/loopbeat.cpp)
 # owl-stl's threads, locks and atomics by type, their registry, the watchdog.
 add_qt_test(owlwatchdog)
 # Its locks, waits and results, for std::jthread and QThread alike.
@@ -323,8 +326,14 @@ add_qt_test(memorycare ${APP_SRC}/presentation/ui/memorycare.h ${APP_SRC}/presen
 # macros), its categories, the Qt types in a format, the bridge and the ring.
 add_qt_test(owlqtlog)
 # owl::async: the Worker (one thread, started by the first task), the Task
-# that holds its capture inline, and run() back to a QObject's thread.
+# that holds its capture inline, run() back to a QObject's thread, and the
+# Errand, whose thread lasts as long as the call it serves.
 add_qt_test(owlasync)
+# The return to the front, which Qt says outside of any event, is work the
+# watchdog sees (2026-12-23). QWindowSystemInterface plays Android's part.
+find_package(Qt6 REQUIRED COMPONENTS GuiPrivate)
+add_qt_test(owlfront)
+target_link_libraries(tst_owlfront PRIVATE Qt6::GuiPrivate)
 # owl::thread: sptr (a shared pointer any thread reads or swaps) and signal
 # (an HTalk whose slots run on a chosen worker's thread).
 add_qt_test(owlthread)

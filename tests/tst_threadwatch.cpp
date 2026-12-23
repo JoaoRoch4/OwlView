@@ -9,6 +9,7 @@
 #include <atomic>
 #include <chrono>
 #include <memory>
+#include <string_view>
 #include <thread>
 
 #include "applog.h"
@@ -46,6 +47,16 @@ class TestThreadWatch : public QObject {
     QTest::qWait(1700);
     QVERIFY(logged(QStringLiteral("gui (loop")));
     QTRY_VERIFY(logged(QStringLiteral("gui goes on")));
+  }
+
+  // With whom to ask, the log also says where the thread is stuck.
+  void aStallSaysWhere() {
+    const ThreadWatch watch([](std::string_view name) {
+      return name == "gui" ? QStringLiteral("a slow call") : QString();
+    });
+    QTimer::singleShot(0, this, [] { std::this_thread::sleep_for(1500ms); });
+    QTest::qWait(1700);
+    QVERIFY(logged(QStringLiteral("gui is in\na slow call")));
   }
 
   void theListNamesThemAll() {

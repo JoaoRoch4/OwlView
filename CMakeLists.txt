@@ -412,8 +412,12 @@ qt_add_executable(MediaPlayerApp
     src/core/modalthread.cpp
     src/core/threadwatch.h
     src/core/threadwatch.cpp
+    src/core/loopbeat.h
+    src/core/loopbeat.cpp
     src/android/app/logcat.h
     src/android/app/logcat.cpp
+    src/android/app/mainthread.h
+    src/android/app/mainthread.cpp
     src/core/applog/applog.h
     src/core/applog/applog.cpp
     src/core/applog/applogcalls.h

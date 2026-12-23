@@ -2,6 +2,7 @@
 
 #include "filebrowser.h"
 
+#include <owl/external/qt/async/async.h>
 #include <owl/external/qt/async/thread.h>
 
 #include <QDateTime>
@@ -365,7 +366,7 @@ FileBrowser::FileBrowser(QObject* parent) : QAbstractListModel(parent) {
   connect(qGuiApp, &QGuiApplication::applicationStateChanged, this,
           [this](Qt::ApplicationState state) {
             if (state != Qt::ApplicationActive) return;
-            checkAccess();
+            readAccess();
             checkTermux();
             readVolumes();
           });
@@ -1000,8 +1001,14 @@ void FileBrowser::watch() {
   }
 }
 
+void FileBrowser::readAccess() {
+  owl::external::qt::async::run(errand_, this, &mediaAccess, [this](bool held) {
+    has_access_ = held;
+    checkAccess();
+  });
+}
+
 void FileBrowser::checkAccess() {
-  has_access_ = mediaAccess();
   if (!updateAccess()) return;
   emit hasAccessChanged();
   if (hasAccess()) refresh();

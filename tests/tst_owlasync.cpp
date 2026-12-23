@@ -5,24 +5,29 @@
 // blocks the main and UI threads). A Worker is one thread, started by the
 // first task, that runs its tasks in order; a Task holds what it calls
 // inline, never on the heap.
+#include <owl/async/errand.h>
 #include <owl/async/task.h>
 #include <owl/async/worker.h>
 #include <owl/external/qt/async/async.h>
 
+#include <QElapsedTimer>
 #include <QList>
 #include <QObject>
 #include <QSignalSpy>
 #include <QTest>
 #include <QThread>
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <memory>
 #include <mutex>
 #include <thread>
 #include <utility>
+#include <vector>
 
 namespace {
 
+using owl::async::Errand;
 using owl::async::Posted;
 using owl::async::Task;
 using owl::async::Worker;
@@ -272,6 +277,68 @@ class TestOwlAsync : public QObject {
     }
     QTest::qWait(20);
     QVERIFY(!done);
+  }
+
+  // An Errand (the user, 2026-12-23: "cria uma thread bem rapidinho e já
+  // deleta, que é para ela atender essas chamadas de JNI").
+  void anErrandsThreadGoesOnceItHasServed() {
+    Errand errand("errand");
+    QVERIFY(!errand.running());
+    std::atomic<std::thread::id> served;
+    errand.send([&served] { served = std::this_thread::get_id(); });
+    QTRY_VERIFY(!errand.running());  // By itself, nobody asked it to end.
+    QVERIFY(served.load() != std::thread::id());
+    QVERIFY(served.load() != std::this_thread::get_id());
+    // The next one has another thread, which works as the first.
+    std::atomic<int> calls = 0;
+    errand.send([&calls] { ++calls; });
+    QTRY_COMPARE(calls.load(), 1);
+    QTRY_VERIFY(!errand.running());
+  }
+
+  void whoSendsAnErrandNeverWaits() {
+    std::atomic<bool> let = false;
+    Errand errand("errand");
+    QElapsedTimer clock;
+    clock.start();
+    errand.send([&let] {
+      while (!let) std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    });
+    errand.send([] {});
+    QVERIFY(clock.elapsed() < 1000);
+    QVERIFY(errand.running());
+    let = true;
+  }
+
+  void anErrandKeepsTheOrder() {
+    std::vector<int> seen;
+    {
+      Errand errand("errand");
+      for (int i = 0; i < 200; ++i) {
+        errand.send([&seen, i] { seen.push_back(i); });
+        // Some find the thread at work, some gone, some leaving.
+        if (i % 3 == 0) std::this_thread::yield();
+        if (i % 50 == 0) errand.flush();
+      }
+    }  // The end waits for them all.
+    QCOMPARE(seen.size(), std::size_t{200});
+    QVERIFY(std::ranges::is_sorted(seen));
+  }
+
+  void anErrandsAnswerArrivesOnTheContextsThread() {
+    Errand errand("errand");
+    QObject context;
+    QThread* answered = nullptr;
+    int answer = 0;
+    owl::external::qt::async::run(
+        errand, &context, [] { return 42; },
+        [&answer, &answered](int value) {
+          answer = value;
+          answered = QThread::currentThread();
+        });
+    QCOMPARE(answer, 0);  // Never before the loop turns.
+    QTRY_COMPARE(answer, 42);
+    QCOMPARE(answered, context.thread());
   }
 };
 

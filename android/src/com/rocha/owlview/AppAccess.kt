@@ -59,13 +59,19 @@ object AppAccess {
         "wifi" -> opAllowed(context, "android:change_wifi_state",
                             Manifest.permission.CHANGE_WIFI_STATE)
         "shizuku" -> try {
-            Shizuku.pingBinder() &&
+            shizukuRuns() &&
                 Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED
         } catch (e: RuntimeException) {
             false
         }
         else -> false
     }
+
+    // Whether Shizuku's service is there, by what this process knows of it:
+    // the library lets go of the binder when the service dies. pingBinder()
+    // asks the service itself and waits, and ColorOS freezes an idle one.
+    @JvmStatic
+    fun shizukuRuns(): Boolean = Shizuku.getBinder()?.isBinderAlive == true
 
     // Asks for the access key names: Android's question where there is one,
     // else its Settings screen for this app.
@@ -183,7 +189,7 @@ object AppAccess {
     // Settings' Shizuku row: its question while it runs, else its app.
     private fun requestShizuku(activity: Activity) {
         try {
-            if (Shizuku.pingBinder()) {
+            if (shizukuRuns()) {
                 Shizuku.requestPermission(REQUEST_SHIZUKU_FROM_SETTINGS)
                 return
             }

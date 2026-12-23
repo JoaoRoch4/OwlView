@@ -10,6 +10,7 @@
 #include <QScopeGuard>
 #include <QtPlugin>
 #include <memory>
+#include <string_view>
 
 #include "applog.h"
 #include "apptranslator.h"
@@ -25,6 +26,7 @@
 #include "immersive.h"
 #include "logcat.h"
 #include "logfile.h"
+#include "mainthread.h"
 #include "mediadb.h"
 #include "mediaindex.h"
 #include "mediakind.h"
@@ -86,7 +88,11 @@ int main(int argc, char* argv[]) {
   options.apply();
   // The threads watched, to the very end: it is destroyed after everything
   // below, and names a thread still at work then.
-  const owl::core::ThreadWatch thread_watch;
+  const owl::core::ThreadWatch thread_watch([](std::string_view name) {
+    return name == owl::android::app::MainThread::kName
+               ? owl::android::app::MainThread::where()
+               : QString();
+  });
   // This run's log on disk, with each line's severity (logfile.h): on
   // Android in the app's folder of the shared storage
   // (Android/data/<package>/files/logs), which adb and a computer reach.
@@ -124,6 +130,8 @@ int main(int argc, char* argv[]) {
                    &preferences, captureLogcat);
   QObject::connect(&preferences, &owl::Preferences::captureLogcatChanged,
                    &preferences, captureLogcat);
+  // Android's own main thread under the same watch, while the log is on.
+  const owl::android::app::MainThread android_main(preferences);
   // The whole app on the whole screen, as Settings → Appearance says.
   owl::applyImmersive(preferences.immersive());
   QObject::connect(

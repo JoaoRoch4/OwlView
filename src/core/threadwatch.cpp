@@ -22,17 +22,22 @@ constexpr std::chrono::milliseconds kGuiLimit{1000};
 /** The threads that serve the watch itself, up to the end. */
 constexpr std::string_view kGui = "gui";
 constexpr std::string_view kLog = "log";
+/** Android's own main thread (MainThread), which outlives the app's main(). */
+constexpr std::string_view kAndroid = "android";
 
 }  // namespace
 
-ThreadWatch::ThreadWatch()
-    : gui_(kGui, kGuiLimit),
+ThreadWatch::ThreadWatch(Where where)
+    : where_(where),
+      gui_(kGui, kGuiLimit),
       dog_(owl::async::Watchdog::Listener::bind<&ThreadWatch::hear>(*this)) {}
 
 ThreadWatch::~ThreadWatch() {
   dog_.stop();
   for (const owl::async::ThreadInfo& thread : owl::async::threads()) {
-    if (thread.name == kGui || thread.name == kLog) continue;
+    if (thread.name == kGui || thread.name == kLog || thread.name == kAndroid) {
+      continue;
+    }
     applog::warning(applog::kCore, "threads: {} ({}) outlived the app{}",
                     thread.name, owl::async::kind_name(thread.kind),
                     thread.busy ? ", at: " + thread.what : std::string());
@@ -47,6 +52,10 @@ void ThreadWatch::hear(const owl::async::Report& report) {
                     "the last {} with no heartbeat",
                     thread.name, owl::async::kind_name(thread.kind), thread.id,
                     thread.what, thread.working.count(), thread.silent.count());
+    if (const QString at = where_ ? where_(thread.name) : QString();
+        !at.isEmpty()) {
+      applog::warning(applog::kCore, "threads: {} is in\n{}", thread.name, at);
+    }
   } else {
     applog::warning(applog::kCore,
                     "threads: {} goes on after \"{}\", {} ms or more",

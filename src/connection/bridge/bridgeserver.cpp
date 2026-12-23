@@ -2,6 +2,7 @@
 
 #include "bridgeserver.h"
 
+#include <owl/external/qt/async/async.h>
 #include <owl/external/qt/async/thread.h>
 
 #include <QByteArray>
@@ -15,6 +16,7 @@
 #include <algorithm>
 #include <array>
 #include <cstdint>
+#include <memory>
 
 #include "addresses.h"
 #include "appexit.h"
@@ -522,24 +524,36 @@ void BridgeServer::pushNotification() {
   // Stopped meanwhile: the notification went with the service.
   if ((!server_ && !debug_server_) || !service_on_) return;
 #ifdef Q_OS_ANDROID
-  const NotificationTexts texts = notificationTexts();
-  QJniObject::callStaticMethod<void>(
-      kService, "update", kUpdate, androidContext().object(),
-      texts.title.object<jstring>(), texts.text.object<jstring>(),
-      static_cast<jlong>(contact_ms_), texts.open.object<jstring>(),
-      texts.close.object<jstring>());
+  service_errand_.send(
+      [texts = notificationTexts()] { tell<void>("update", kUpdate, *texts); });
 #endif
 }
 
 #ifdef Q_OS_ANDROID
-BridgeServer::NotificationTexts BridgeServer::notificationTexts() const {
-  return {
-      .title = QJniObject::fromString(tr("Image Board Helper server")),
-      .text = QJniObject::fromString(notificationText()),
+std::unique_ptr<const BridgeServer::NotificationTexts>
+BridgeServer::notificationTexts() const {
+  return std::make_unique<const NotificationTexts>(NotificationTexts{
+      .title = tr("Image Board Helper server"),
+      .text = notificationText(),
+      .contact_ms = contact_ms_,
       // Firefox, where the script runs (BridgeService.kt).
-      .open = QJniObject::fromString(tr("Open the script")),
-      .close = QJniObject::fromString(tr("Close the app")),
-  };
+      .open = tr("Open the script"),
+      .close = tr("Close the app"),
+  });
+}
+
+template <typename T>
+T BridgeServer::tell(const char* method, const char* signature,
+                     const NotificationTexts& texts) {
+  const QJniObject title = QJniObject::fromString(texts.title);
+  const QJniObject text = QJniObject::fromString(texts.text);
+  const QJniObject open = QJniObject::fromString(texts.open);
+  const QJniObject close = QJniObject::fromString(texts.close);
+  return QJniObject::callStaticMethod<T>(
+      kService, method, signature, androidContext().object(),
+      title.object<jstring>(), text.object<jstring>(),
+      static_cast<jlong>(texts.contact_ms), open.object<jstring>(),
+      close.object<jstring>());
 }
 #endif
 
@@ -549,9 +563,11 @@ void BridgeServer::updateService() {
   // the background too.
   if (!server_ && !debug_server_) {
     if (service_on_) {
-      QJniObject::callStaticMethod<void>(kService, "stop",
-                                         "(Landroid/content/Context;)V",
-                                         androidContext().object());
+      service_errand_.send([] {
+        QJniObject::callStaticMethod<void>(kService, "stop",
+                                           "(Landroid/content/Context;)V",
+                                           androidContext().object());
+      });
       service_on_ = false;
     }
     return;
@@ -563,18 +579,21 @@ void BridgeServer::updateService() {
   if (qGuiApp->applicationState() != Qt::ApplicationActive) return;
   // Its notification needs POST_NOTIFICATIONS (Android 13+).
   owl::android::notify::askForNotifications();
-  const NotificationTexts texts = notificationTexts();
-  const jboolean started = QJniObject::callStaticMethod<jboolean>(
-      kService, "start", kStart, androidContext().object(),
-      texts.title.object<jstring>(), texts.text.object<jstring>(),
-      static_cast<jlong>(contact_ms_), texts.open.object<jstring>(),
-      texts.close.object<jstring>());
-  service_on_ = started != JNI_FALSE;
-  if (!service_on_) {
-    owl::core::applog::warning(owl::core::applog::kBridge,
-                               "bridge: Android refused the service; the port "
-                               "answers only while the app runs in front");
-  }
+  service_on_ = true;  // Until Android says otherwise.
+  owl::external::qt::async::run(
+      service_errand_, this,
+      [texts = notificationTexts()] {
+        return tell<jboolean>("start", kStart, *texts) != JNI_FALSE;
+      },
+      [this](bool started) {
+        // Both listeners may have stopped meanwhile, and the service after.
+        service_on_ = started && (server_ || debug_server_);
+        if (started) return;
+        owl::core::applog::warning(
+            owl::core::applog::kBridge,
+            "bridge: Android refused the service; the port answers only while "
+            "the app runs in front");
+      });
 #else
   // No service elsewhere.
   service_on_ = server_ != nullptr || debug_server_ != nullptr;

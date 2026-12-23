@@ -7,6 +7,7 @@
 #include <owl/external/qt/async/thread.h>
 
 #include <QString>
+#include <string_view>
 
 namespace owl::core {
 
@@ -20,7 +21,11 @@ namespace owl::core {
  */
 class ThreadWatch {
  public:
-  ThreadWatch();
+  /** What the thread of that name is stuck at, or nothing. */
+  using Where = QString (*)(std::string_view name);
+
+  /** where answers on the watchdog's thread, once for each stall. */
+  explicit ThreadWatch(Where where = nullptr);
   ~ThreadWatch();
   ThreadWatch(const ThreadWatch&) = delete;
   ThreadWatch& operator=(const ThreadWatch&) = delete;
@@ -31,6 +36,7 @@ class ThreadWatch {
  private:
   void hear(const owl::async::Report& report);
 
+  Where where_;
   owl::external::qt::async::LoopWatch gui_;
   owl::async::Watchdog dog_;
 };

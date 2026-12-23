@@ -156,10 +156,22 @@ class TestUiTranslation : public QObject {
     QVERIFY(scene.open());
     QVERIFY(scene.pick(QStringLiteral("Padrão do sistema")));
     QTRY_COMPARE(scene.prefs.language(), QStringLiteral("system"));
-    QCOMPARE(
+    // Asked off the GUI thread: a moment later.
+    QTRY_COMPARE(
         scene.translator.language(),
         owl::android::app::applocale::resolve(
             QStringLiteral("system"), owl::android::app::applocale::device()));
+  }
+
+  // The phone's language asked for "system" comes after the user picked
+  // another: the pick stands.
+  void aLateAnswerDoesNotUndoAPick() {
+    Scene scene;
+    scene.prefs.setLanguage(QStringLiteral("en"));
+    scene.prefs.setLanguage(QStringLiteral("system"));
+    scene.prefs.setLanguage(QStringLiteral("pt_BR"));
+    QTest::qWait(100);
+    QCOMPARE(scene.translator.language(), QStringLiteral("pt_BR"));
   }
 
   // A change made elsewhere (Android's "App languages", adopted when the app

@@ -3,6 +3,7 @@
 #ifndef PREFERENCES_H
 #define PREFERENCES_H
 
+#include <owl/async/errand.h>
 #include <owl/async/worker.h>
 #include <qqmlregistration.h>
 
@@ -11,6 +12,7 @@
 #include <QSettings>
 #include <QString>
 #include <QVariant>
+#include <optional>
 #include <type_traits>
 
 class QJSEngine;
@@ -348,10 +350,11 @@ class Preferences : public QObject {
 
  private:
   /**
-   * Takes the language from Android's "App languages", when one is chosen
-   * there.
+   * Takes the language from Android's "App languages", tag being
+   * applocale::chosen()'s: none (off Android) and a language the app doesn't
+   * have change nothing.
    */
-  void adoptAppLocale();
+  void adoptAppLocale(const std::optional<QString>& tag);
   /** field = value, kept under key; false when it was that already. */
   template <typename T>
   bool store(T& field, const T& value, QAnyStringView key) {
@@ -402,10 +405,15 @@ class Preferences : public QObject {
   bool script_bridge_ = false;
   QString bridge_token_;
   /**
-   * Writes the changes (store()). Last: destroyed first, it writes what is
-   * queued and joins.
+   * Writes the changes (store()). Destroyed before what is above, once it
+   * has written what is queued.
    */
   owl::async::Worker writer_{"preferences"};
+  /**
+   * What Android is told and asked of the language, in that order: each is
+   * another process's to answer.
+   */
+  owl::async::Errand locale_errand_{"app-language"};
 };
 
 // QML's singleton must be main()'s, through create() (the constructor above).

@@ -23,6 +23,7 @@ import android.os.IBinder
 import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
+import androidx.annotation.GuardedBy
 import java.io.IOException
 import java.nio.ByteBuffer
 import java.util.concurrent.ConcurrentHashMap
@@ -59,14 +60,18 @@ class PlaybackService : Service() {
         const val PREVIOUS = 4
         const val STOP = 5
 
-        // show(), hide() and focusChanged() change the state below from
-        // Qt's thread and Android's main thread: one lock for the three.
-        private val lock = Any()
+        // Who touches what (2026-12-23, the user: "investiga se o Kotlin em si
+        // não está agarrando alguma coisa"). show() and hide() come from one
+        // thread, the app's for notifications (LatestCall): the session, the
+        // art and the wake lock are that thread's alone. What it shows goes
+        // to Android's main thread whole, in `shown`. Only the focus belongs
+        // to both, under `focus`, a lock nobody holds while asking Android
+        // anything: one lock for it all was held through the picture's
+        // decoding and every call, and the main thread, which brings the
+        // touches, waited for it when another app took the focus meanwhile.
 
         private var session: MediaSession? = null
         private var wakeLock: PowerManager.WakeLock? = null
-        private var title = ""
-        private var artist = ""
 
         // The video's thumbnail (ThumbService's page as PNG, made in memory),
         // decoded once per picture: the session's art (the lock screen, the
@@ -81,22 +86,40 @@ class PlaybackService : Service() {
 
         private var told: Told? = null
 
+        // The notification as show() last made it, for onStartCommand();
+        // null while there is nothing to show.
+        @Volatile
+        private var shown: Notification? = null
+
         // The buttons' intents, by command.
         private val buttons = ConcurrentHashMap<Int, PendingIntent>()
-        private var playing = false
 
         // The service runs (in the foreground): an update is a notification.
+        @Volatile
         private var running = false
-        private var focusRequest: AudioFocusRequest? = null
+
+        // The audio focus, by what both threads know of it.
+        private val focus = Any()
+
+        // show()'s last word: something plays.
+        @GuardedBy("focus")
+        private var playing = false
+
+        @GuardedBy("focus")
         private var hasFocus = false
 
         // Paused by a passing loss of the focus (a call, a voice message):
         // it plays again when the focus comes back.
+        @GuardedBy("focus")
         private var resumeOnGain = false
 
         // Lost to another app, and the player hasn't said it paused yet: an
         // update that still says "playing" must not take the focus back.
+        @GuardedBy("focus")
         private var lostFocus = false
+
+        // Made once, by show()'s thread.
+        private var focusRequest: AudioFocusRequest? = null
 
         // Registered by MediaNotification (src/medianotification.cpp).
         @JvmStatic
@@ -140,27 +163,13 @@ class PlaybackService : Service() {
             durationMs: Long,
             speed: Float,
         ) {
-            synchronized(lock) { showLocked(context, newTitle, newArtist, newArt, isPlaying, positionMs, durationMs, speed) }
-        }
-
-        private fun showLocked(
-            context: Context,
-            newTitle: String?,
-            newArtist: String?,
-            newArt: ByteArray?,
-            isPlaying: Boolean,
-            positionMs: Long,
-            durationMs: Long,
-            speed: Float,
-        ) {
-            title = newTitle ?: ""
-            artist = newArtist ?: ""
+            val title = newTitle ?: ""
+            val artist = newArtist ?: ""
             val bytes = newArt ?: ByteArray(0)
             if (!bytes.contentEquals(artBytes)) {
                 artBytes = bytes
                 art = decode(context, bytes)
             }
-            playing = isPlaying
             val media = session(context)
             val now = Told(title, artist, durationMs, art)
             if (now != told) {
@@ -193,16 +202,14 @@ class PlaybackService : Service() {
             )
             media.isActive = true
             holdWakeLock(context, isPlaying)
-            if (!isPlaying) {
-                lostFocus = false
-            } else if (!lostFocus) {
-                takeFocus(context)
-            }
+            if (wantsFocus(isPlaying)) takeFocus(context)
+            val notification = build(context, title, artist, isPlaying, media.sessionToken)
+            shown = notification
             val notifications = context.getSystemService(NotificationManager::class.java)
             if (running) {
                 // From the background too (the next entry, the screen off):
                 // Android refuses to start a foreground service from there.
-                notifications?.notify(NOTIFICATION, build(context))
+                notifications?.notify(NOTIFICATION, notification)
                 return
             }
             try {
@@ -210,7 +217,7 @@ class PlaybackService : Service() {
             } catch (_: RuntimeException) {
                 // Not allowed from the background before it ever ran: the
                 // notification alone, without the service's protection.
-                notifications?.notify(NOTIFICATION, build(context))
+                notifications?.notify(NOTIFICATION, notification)
             }
         }
 
@@ -239,26 +246,33 @@ class PlaybackService : Service() {
         // notification go.
         @JvmStatic
         fun hide(context: Context) {
-            synchronized(lock) {
-                holdWakeLock(context, false)
-                dropFocus(context)
-                session?.let {
-                    it.isActive = false
-                    it.release()
-                }
-                session = null
-                told = null
-                context.stopService(Intent(context, PlaybackService::class.java))
-                context.getSystemService(NotificationManager::class.java)?.cancel(NOTIFICATION)
+            shown = null
+            holdWakeLock(context, false)
+            dropFocus(context)
+            session?.let {
+                it.isActive = false
+                it.release()
             }
+            session = null
+            told = null
+            context.stopService(Intent(context, PlaybackService::class.java))
+            context.getSystemService(NotificationManager::class.java)?.cancel(NOTIFICATION)
         }
+
+        // Whether show() has to ask for the focus: something plays, and it is
+        // neither here nor just lost to another app.
+        private fun wantsFocus(isPlaying: Boolean): Boolean =
+            synchronized(focus) {
+                playing = isPlaying
+                if (!isPlaying) lostFocus = false
+                isPlaying && !lostFocus && !hasFocus
+            }
 
         // Asked as it starts playing: the other apps pause (or lower their
         // sound, Android's choice for a short one). Refused (a call going
-        // on): this one pauses.
+        // on): this one pauses. Counted as ours before Android answers: a
+        // loss that comes with the answer is the later word and stands.
         private fun takeFocus(context: Context) {
-            if (hasFocus) return
-            resumeOnGain = false
             val audio = context.getSystemService(AudioManager::class.java) ?: return
             val request = focusRequest
                 ?: AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
@@ -274,17 +288,25 @@ class PlaybackService : Service() {
                     )
                     .build()
                     .also { focusRequest = it }
-            hasFocus = audio.requestAudioFocus(request) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
-            if (!hasFocus) send(PAUSE)
+            synchronized(focus) {
+                resumeOnGain = false
+                hasFocus = true
+            }
+            if (audio.requestAudioFocus(request) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED) return
+            synchronized(focus) { hasFocus = false }
+            send(PAUSE)
         }
 
         // Nothing loaded any more: the focus goes back.
         private fun dropFocus(context: Context) {
-            resumeOnGain = false
-            lostFocus = false
+            val held = synchronized(focus) {
+                playing = false
+                resumeOnGain = false
+                lostFocus = false
+                hasFocus.also { hasFocus = false }
+            }
             val request = focusRequest
-            if (!hasFocus || request == null) return
-            hasFocus = false
+            if (!held || request == null) return
             context.getSystemService(AudioManager::class.java)?.abandonAudioFocusRequest(request)
         }
 
@@ -292,31 +314,26 @@ class PlaybackService : Service() {
         // call, a voice message) or gave it back. A short sound that only
         // asks the others to lower theirs is left to Android, which lowers
         // this one.
+        // On Android's main thread: it changes its few words and goes.
         private fun focusChanged(change: Int) {
-            synchronized(lock) { focusChangedLocked(change) }
-        }
-
-        private fun focusChangedLocked(change: Int) {
-            when (change) {
-                AudioManager.AUDIOFOCUS_LOSS -> {
-                    hasFocus = false
-                    resumeOnGain = false
-                    lostFocus = playing
-                    if (playing) send(PAUSE)
+            val command = synchronized(focus) {
+                when (change) {
+                    AudioManager.AUDIOFOCUS_LOSS, AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> {
+                        hasFocus = false
+                        resumeOnGain = playing && change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT
+                        lostFocus = playing
+                        if (playing) PAUSE else null
+                    }
+                    AudioManager.AUDIOFOCUS_GAIN -> {
+                        hasFocus = true
+                        val resume = resumeOnGain
+                        resumeOnGain = false
+                        if (resume) PLAY else null
+                    }
+                    else -> null
                 }
-                AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> {
-                    hasFocus = false
-                    resumeOnGain = playing
-                    lostFocus = playing
-                    if (playing) send(PAUSE)
-                }
-                AudioManager.AUDIOFOCUS_GAIN -> {
-                    hasFocus = true
-                    if (resumeOnGain) send(PLAY)
-                    resumeOnGain = false
-                }
-                else -> {}
             }
+            command?.let(::send)
         }
 
         private fun session(context: Context): MediaSession {
@@ -373,10 +390,16 @@ class PlaybackService : Service() {
             Notification.Action.Builder(Icon.createWithResource(context, icon), label, pending(context, what))
                 .build()
 
-        private fun build(context: Context): Notification {
+        private fun build(
+            context: Context,
+            title: String,
+            artist: String,
+            isPlaying: Boolean,
+            token: MediaSession.Token,
+        ): Notification {
             val previous = action(context, android.R.drawable.ic_media_previous, "Previous", PREVIOUS)
             val toggle =
-                if (playing) {
+                if (isPlaying) {
                     action(context, android.R.drawable.ic_media_pause, "Pause", PAUSE)
                 } else {
                     action(context, android.R.drawable.ic_media_play, "Play", PLAY)
@@ -388,7 +411,7 @@ class PlaybackService : Service() {
                 .setContentText(artist)
                 .setLargeIcon(art)
                 .setContentIntent(Notices.tap(context))
-                .setOngoing(playing)
+                .setOngoing(isPlaying)
                 .setOnlyAlertOnce(true)
                 .setVisibility(Notification.VISIBILITY_PUBLIC)
                 .addAction(previous)
@@ -397,10 +420,15 @@ class PlaybackService : Service() {
                 .setStyle(
                     Notification.MediaStyle()
                         .setShowActionsInCompactView(0, 1, 2)
-                        .setMediaSession(session(context).sessionToken),
+                        .setMediaSession(token),
                 )
                 .build()
         }
+
+        private fun empty(context: Context): Notification =
+            Notification.Builder(context, Notices.channel(context, CHANNEL, "Playback"))
+                .setSmallIcon(android.R.drawable.ic_media_play)
+                .build()
 
         // A notification button: the same command as the session's, through
         // onStartCommand.
@@ -425,8 +453,17 @@ class PlaybackService : Service() {
             stopSelf()
             return START_NOT_STICKY
         }
-        startForeground(NOTIFICATION, build(this), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
-        running = true
+        // Made already, by show(). None when hide() came first: Android still
+        // wants a notification of a service it was asked to start, or it ends
+        // the app; an empty one, gone with the service.
+        val notification = shown
+        startForeground(
+            NOTIFICATION,
+            notification ?: empty(this),
+            ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK,
+        )
+        running = notification != null
+        if (notification == null) stopSelf()
         return START_NOT_STICKY
     }
 

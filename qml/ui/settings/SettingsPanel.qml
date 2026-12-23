@@ -294,10 +294,19 @@ TabWindow {
     }
 
     ColumnLayout {
+        id: permissions
+
         objectName: "page-permissions"
         width: parent.width
         visible: root.tabs.current === "permissions"
         spacing: 2
+
+        // Android is asked only while this page is up.
+        Binding {
+            target: root.access
+            property: "watched"
+            value: permissions.visible
+        }
 
         // On when Android grants it; a tap asks for it, in the app
         // or on its Settings screen (read again on return).

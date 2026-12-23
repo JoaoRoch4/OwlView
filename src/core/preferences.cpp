@@ -2,6 +2,8 @@
 
 #include "preferences.h"
 
+#include <owl/external/qt/async/async.h>
+
 #include <QCoreApplication>
 #include <QGuiApplication>
 #include <QJSEngine>
@@ -122,12 +124,19 @@ Preferences::Preferences(QObject* parent) : QObject(parent) {
   // Android's "App languages" (the system's App info) wins: it may have been
   // changed there while the app was closed, or while it was in the
   // background.
-  adoptAppLocale();
+  // Waited for only here, before the first screen, which is written in it.
+  adoptAppLocale(owl::android::app::applocale::chosen());
   if (const auto* app =
           qobject_cast<QGuiApplication*>(QCoreApplication::instance())) {
     connect(app, &QGuiApplication::applicationStateChanged, this,
             [this](Qt::ApplicationState state) {
-              if (state == Qt::ApplicationActive) adoptAppLocale();
+              if (state != Qt::ApplicationActive) return;
+              owl::external::qt::async::run(
+                  locale_errand_, this, &owl::android::app::applocale::chosen,
+                  [this, asked = language_](const std::optional<QString>& tag) {
+                    // One picked in the app since is the newer choice.
+                    if (language_ == asked) adoptAppLocale(tag);
+                  });
             });
   }
   script_bridge_ = settings_.value("scriptBridge", false).toBool();
@@ -262,10 +271,11 @@ void Preferences::setLanguage(const QString& language) {
   if (store(language_, language, "language")) {
     // The same choice in the system's App info, where "" is its System
     // default.
-    owl::android::app::applocale::choose(
-        language == kPortuguese ? QStringLiteral("pt-BR")
-        : language == kEnglish  ? QStringLiteral("en")
-                                : QString());
+    locale_errand_.send([tag = language == kPortuguese ? QStringLiteral("pt-BR")
+                               : language == kEnglish  ? QStringLiteral("en")
+                                                       : QString()] {
+      owl::android::app::applocale::choose(tag);
+    });
     emit languageChanged();
   }
 }
@@ -290,9 +300,7 @@ void Preferences::setScriptLog(bool on) {
   if (store(script_log_, on, "scriptLog")) emit scriptLogChanged();
 }
 
-void Preferences::adoptAppLocale() {
-  // None outside Android: the saved choice stays.
-  const std::optional<QString> tag = owl::android::app::applocale::chosen();
+void Preferences::adoptAppLocale(const std::optional<QString>& tag) {
   if (!tag) return;
   // Its System default is the app's "system"; a tag the app has no language
   // for changes nothing.

@@ -2,10 +2,14 @@
 
 #include "appaccess.h"
 
+#include <owl/external/qt/async/async.h>
+
 #include <QCoreApplication>
 #include <QEvent>
 #include <QGuiApplication>
 #include <algorithm>
+#include <iterator>
+#include <string_view>
 
 #include "addresses.h"
 
@@ -64,6 +68,10 @@ constexpr Access kAccesses[] = {
                        "Shizuku (later). Needs Shizuku running.")},
 };
 
+/** Where Shizuku's is in the list, the last. */
+constexpr qsizetype kShizuku = std::ssize(kAccesses) - 1;
+static_assert(std::string_view(kAccesses[kShizuku].key) == "shizuku");
+
 constexpr char kHelper[] = OWL_JNI_CLASS("AppAccess");
 
 bool granted(const char* key) {
@@ -83,12 +91,15 @@ bool granted(const char* key) {
 
 }  // namespace
 
-AppAccess::AppAccess(QObject* parent) : QObject(parent) {
+AppAccess::AppAccess(QObject* parent) : AppAccess(&granted, parent) {}
+
+AppAccess::AppAccess(Reader reader, QObject* parent)
+    : QObject(parent), reader_(reader) {
   for (const Access& access : kAccesses) {
     items_.append({QString::fromLatin1(access.key),
                    QCoreApplication::translate("AppAccess", access.title),
                    QCoreApplication::translate("AppAccess", access.detail),
-                   granted(access.key)});
+                   false});
   }
   // A language switch: the titles again (eventFilter).
   if (QCoreApplication* app = QCoreApplication::instance()) {
@@ -98,9 +109,16 @@ AppAccess::AppAccess(QObject* parent) : QObject(parent) {
   if (qGuiApp) {
     connect(qGuiApp, &QGuiApplication::applicationStateChanged, this,
             [this](Qt::ApplicationState state) {
-              if (state == Qt::ApplicationActive) refresh();
+              if (state == Qt::ApplicationActive && watched_) refresh();
             });
   }
+}
+
+void AppAccess::setWatched(bool watched) {
+  if (watched_ == watched) return;
+  watched_ = watched;
+  emit watchedChanged();
+  if (watched_) refresh();
 }
 
 void AppAccess::request(const QString& key) {
@@ -122,13 +140,30 @@ void AppAccess::request(const QString& key) {
 }
 
 void AppAccess::refresh() {
-  bool changed = false;
-  for (AccessItem& item : items_) {
-    const bool held = granted(qPrintable(item.key));
-    changed = changed || held != item.granted;
-    item.granted = held;
-  }
-  if (changed) emit itemsChanged();
+  read(errand_, 0, kShizuku);
+  read(shizuku_, kShizuku, items_.size());
+}
+
+void AppAccess::read(owl::async::Errand& errand, qsizetype first,
+                     qsizetype end) {
+  owl::external::qt::async::run(
+      errand, this,
+      [reader = reader_, first, end] {
+        QList<bool> held;
+        for (qsizetype i = first; i < end; ++i) {
+          held.append(reader(kAccesses[i].key));
+        }
+        return held;
+      },
+      [this, first](const QList<bool>& held) {
+        bool changed = false;
+        for (qsizetype i = 0; i < held.size(); ++i) {
+          bool& granted = items_[first + i].granted;
+          changed = changed || granted != held[i];
+          granted = held[i];
+        }
+        if (changed) emit itemsChanged();
+      });
 }
 
 bool AppAccess::eventFilter(QObject* watched, QEvent* event) {

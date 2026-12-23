@@ -3,6 +3,7 @@
 #ifndef FILEBROWSER_H
 #define FILEBROWSER_H
 
+#include <owl/async/errand.h>
 #include <qqmlregistration.h>
 
 #include <QAbstractListModel>
@@ -283,6 +284,9 @@ class FileBrowser : public QAbstractListModel {
   void setFolder(const QUrl& folder);
   void setBusy(bool busy);
   void watch();
+  /** Asks Android for the permission again, off the GUI thread. */
+  void readAccess();
+  /** hasAccess() again, by what is known now. */
   void checkAccess();
   /** folder_access_ and needs_restart_ again; whether either changed. */
   bool updateAccess();
@@ -325,6 +329,7 @@ class FileBrowser : public QAbstractListModel {
       0;               /**< A listing for an older folder on show is late. */
   QSet<QUrl> listing_; /**< Folders being listed. */
   QThreadPool pool_;
+  owl::async::Errand errand_{"media-access"}; /**< readAccess()'s. */
   QFileSystemWatcher watcher_;
   QSet<QUrl>
       changed_; /**< Folders the watcher saw change, listed in a moment. */
