@@ -23,7 +23,6 @@ qt_add_qml_module(MediaControls
         "PlaybackControl.qml"
         "CustomSlider.qml"
         "BarButton.qml"
-        "GreyEffect.qml"
     RESOURCES
         # The playback bar's: Lucide (ISC, LICENSES/ISC.txt), but play, pause,
         # previous and next, drawn for the app after the user's own
@@ -39,21 +38,14 @@ qt_add_qml_module(MediaControls
         "icons/bar/repeat-1.svg"
         "icons/bar/shuffle.svg"
         "icons/Loop_Icon.svg"
-        "icons/Loop_Icon_Dark.svg"
         "icons/Info_Icon.svg"
-        "icons/Info_Icon_Dark.svg"
         "icons/Loop_Playlist.svg"
         "icons/Single_Loop.svg"
         "icons/Add_file.svg"
-        "icons/Add_file_Dark.svg"
         "icons/Add_folder.svg"
-        "icons/Add_folder_Dark.svg"
         "icons/Menu_Icon.svg"
-        "icons/Menu_Icon_Dark.svg"
         "icons/Error.svg"
         "icons/Trash_Icon.svg"
-        "icons/Trash_Icon_Dark.svg"
         "icons/Sort_Icon.svg"
-        "icons/Sort_Icon_Dark.svg"
     DEPENDENCIES TARGET Config
 )

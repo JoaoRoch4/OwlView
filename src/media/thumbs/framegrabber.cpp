@@ -10,6 +10,7 @@
 #include <QJniEnvironment>
 #include <bit>
 
+#include "addresses.h"
 #include "softframes.h"
 #endif
 
@@ -29,6 +30,25 @@ constexpr jint kKeyVideoRotation = 24;
 constexpr jint kKeyVideoFrameCount = 32; /**< API 28. */
 constexpr jint kOptionClosestSync = 2;
 constexpr jint kJpegQuality = 80;
+
+/**
+ * Whether this phone has a hardware decoder for AV1 (asked once): one that
+ * does uses it, as for any other video (the user, 2026-12-23: "para outros
+ * celulares, se eles suportarem, é para usar o hardware no AV1"). Also when
+ * Android didn't say: the CPU still takes over from a decoder that gives
+ * nothing.
+ */
+bool hardwareTakesAv1() {
+  static const bool takes = [] {
+    QJniEnvironment env;
+    const bool said = QJniObject::callStaticMethod<jboolean>(
+        OWL_JNI_CLASS("DeviceInfo"), "decodesInHardware",
+        "(Ljava/lang/String;)Z",
+        QJniObject::fromString(QStringLiteral("video/av01")).object<jstring>());
+    return env.checkAndClearExceptions() || said;
+  }();
+  return takes;
+}
 
 }  // namespace
 
@@ -90,13 +110,17 @@ double FrameGrabber::frameRate() const {
 
 QImage FrameGrabber::frame(qint64 at_ms, int max_side) {
   if (!open_) return QImage();
+  const QSize room(max_side, max_side);
+  if (only_soft_) return soft_->keyFrame(at_ms, room);
   QJniEnvironment env;
   QJniObject bitmap = retriever_.callObjectMethod(
       "getScaledFrameAtTime", "(JIII)Landroid/graphics/Bitmap;",
       static_cast<jlong>(at_ms * 1000), kOptionClosestSync,
       static_cast<jint>(max_side), static_cast<jint>(max_side));
   if (env.checkAndClearExceptions() || !bitmap.isValid()) {
-    return softFrame(at_ms, max_side);
+    if (soft() == nullptr) return QImage();
+    only_soft_ = soft_->isOpen();
+    return soft_->keyFrame(at_ms, room);
   }
   // ARGB_8888 is RGBA in memory, premultiplied; anything else is copied to
   // it first.
@@ -128,10 +152,11 @@ QImage FrameGrabber::frame(qint64 at_ms, int max_side) {
   return image;
 }
 
-QImage FrameGrabber::softFrame(qint64 at_ms, int max_side) {
-  if (!source_.isLocalFile()) return QImage();
-  if (!soft_) soft_ = std::make_unique<SoftFrames>(source_.toLocalFile());
-  return soft_->keyFrame(at_ms, max_side);
+SoftFrames* FrameGrabber::soft() {
+  if (!soft_ && source_.isLocalFile()) {
+    soft_ = std::make_unique<SoftFrames>(source_.toLocalFile());
+  }
+  return soft_.get();
 }
 
 QImage FrameGrabber::coverArt() {
@@ -159,12 +184,23 @@ FrameGrabber::~FrameGrabber() {
 bool FrameGrabber::writeFrame(qint64 at_ms, const QString& file, int width,
                               int height) {
   if (!open_) return false;
+  const QSize room(width, height);
+  // The bubble's and the scenes' pictures of an AV1 video on a phone with no
+  // hardware decoder for it: straight to the CPU, on the preview's own thread.
+  if (!only_soft_ && !hardwareTakesAv1() && soft() != nullptr) {
+    only_soft_ = soft_->isAv1();
+  }
+  if (only_soft_) return soft_->writeKeyFrame(at_ms, file, room);
   QJniEnvironment env;
   QJniObject bitmap = retriever_.callObjectMethod(
       "getScaledFrameAtTime", "(JIII)Landroid/graphics/Bitmap;",
       static_cast<jlong>(at_ms * 1000), kOptionClosestSync,
       static_cast<jint>(width), static_cast<jint>(height));
-  if (env.checkAndClearExceptions() || !bitmap.isValid()) return false;
+  if (env.checkAndClearExceptions() || !bitmap.isValid()) {
+    if (soft() == nullptr) return false;
+    only_soft_ = soft_->isOpen();
+    return soft_->writeKeyFrame(at_ms, file, room);
+  }
 
   bool written = false;
   QJniObject out("java/io/FileOutputStream", "(Ljava/lang/String;)V",

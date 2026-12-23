@@ -497,27 +497,19 @@ Módulo QML `MediaControls`: barra de reprodução (posição, velocidade, botõ
 - `qml/controls/CMakeLists.txt`
 - `qml/controls/ControlImages.qml`
 - `qml/controls/CustomSlider.qml`
-- `qml/controls/GreyEffect.qml`
 - `qml/controls/PlaybackControl.qml`
 - `qml/controls/PlaybackRateControl.qml`
 - `qml/controls/PlaybackSeekControl.qml`
 - `qml/controls/icons/Add_file.svg`
-- `qml/controls/icons/Add_file_Dark.svg`
 - `qml/controls/icons/Add_folder.svg`
-- `qml/controls/icons/Add_folder_Dark.svg`
 - `qml/controls/icons/Error.svg`
 - `qml/controls/icons/Info_Icon.svg`
-- `qml/controls/icons/Info_Icon_Dark.svg`
 - `qml/controls/icons/Loop_Icon.svg`
-- `qml/controls/icons/Loop_Icon_Dark.svg`
 - `qml/controls/icons/Loop_Playlist.svg`
 - `qml/controls/icons/Menu_Icon.svg`
-- `qml/controls/icons/Menu_Icon_Dark.svg`
 - `qml/controls/icons/Single_Loop.svg`
 - `qml/controls/icons/Sort_Icon.svg`
-- `qml/controls/icons/Sort_Icon_Dark.svg`
 - `qml/controls/icons/Trash_Icon.svg`
-- `qml/controls/icons/Trash_Icon_Dark.svg`
 - `qml/controls/icons/bar/files.svg`
 - `qml/controls/icons/bar/full-screen.svg`
 - `qml/controls/icons/bar/next.svg`
@@ -995,6 +987,7 @@ A aparência das coisas: o Draw e as espécies dele, o DrawText, as janelas, luz
 - `draw` {cpp, h}
 - `drawtext` {cpp, h}
 - `drawwindows` {cpp, h}
+- `icons` {cpp, h}
 - `lamp` {cpp, h}
 - `render` {cpp, h}
 - `staticvalues` {h}
@@ -1114,6 +1107,8 @@ Projeto CMake separado: um Qt Test por tst_<name>.cpp; os tst_ui_* testam a tela
 - `tests/data/tags/sample.tiff`
 - `tests/data/tags/sample.webm`
 - `tests/data/tags/sample.webp`
+- `tests/data/video/av1-turned.mp4`
+- `tests/data/video/av1.mp4`
 - `tests/fakeytdlp.h`
 - `tests/httpstub.h`
 - `tests/tst_animations.cpp`
@@ -1153,6 +1148,7 @@ Projeto CMake separado: um Qt Test por tst_<name>.cpp; os tst_ui_* testam a tela
 - `tests/tst_historylist.cpp`
 - `tests/tst_homefeed.cpp`
 - `tests/tst_homestream.cpp`
+- `tests/tst_icons.cpp`
 - `tests/tst_imageinfo.cpp`
 - `tests/tst_infopage.cpp`
 - `tests/tst_inforeader.cpp`
@@ -1206,6 +1202,7 @@ Projeto CMake separado: um Qt Test por tst_<name>.cpp; os tst_ui_* testam a tela
 - `tests/tst_snapshotqueue.cpp`
 - `tests/tst_sqlrow.cpp`
 - `tests/tst_sounds.cpp`
+- `tests/tst_softframes.cpp`
 - `tests/tst_statefile.cpp`
 - `tests/tst_stripreader.cpp`
 - `tests/tst_tabs.cpp`

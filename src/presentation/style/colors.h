@@ -18,7 +18,7 @@ namespace owl::presentation::style {
  * só as listadas na paleta do vkashes", "põe as cores dentro de um enum"):
  * the Vulkanic Ashes palette and nothing else, as the design canvas lists it
  * (https://claude.ai/artifact/DNCjt3whAMbhijz7EWqdQn, "Paleta"), one Color
- * each: the ash ramp, the Vulkan tones and the app's 24 roles, each with its
+ * each: the ash ramp, the Vulkan tones and the app's 26 roles, each with its
  * dark and its light value in one table. The theme (Preferences::theme:
  * Dark, Light, or as the system) picks which; Vice City and Monochrome are
  * the dark one but for a few colours of their own (kNeon, kGreys); the player
@@ -82,8 +82,8 @@ class Colors : public QObject {
   Q_PROPERTY(QColor glowEndColor READ glowEndColor NOTIFY changed FINAL)
   /** Whether those shine around them too: Vice City. */
   Q_PROPERTY(bool neon READ neon NOTIFY changed FINAL)
-  /** Whether nothing has a colour, the player's icons included. */
-  Q_PROPERTY(bool monochrome READ monochrome NOTIFY changed FINAL)
+  Q_PROPERTY(QColor iconEdgeColor READ iconEdgeColor NOTIFY changed FINAL)
+  Q_PROPERTY(QColor iconFillColor READ iconFillColor NOTIFY changed FINAL)
   Q_PROPERTY(QColor videoColor READ videoColor CONSTANT FINAL)
 
  public:
@@ -156,6 +156,12 @@ class Colors : public QObject {
     GlowStartColor,
     GlowMiddleColor,
     GlowEndColor,
+    /**
+     * The player's and the file types' icons (Icons): the line around and
+     * the purple inside, as the SVGs are drawn; greys in Monochrome.
+     */
+    IconEdgeColor,
+    IconFillColor,
     /**
      * Behind the video: completely black, both themes (the user's request
      * of 2026-11-23: "deixa o fundo do vídeo completamente preto"), the one
@@ -249,7 +255,10 @@ class Colors : public QObject {
   QColor glowStartColor() const { return of(GlowStartColor); }
   QColor glowMiddleColor() const { return of(GlowMiddleColor); }
   QColor glowEndColor() const { return of(GlowEndColor); }
+  QColor iconEdgeColor() const { return of(IconEdgeColor); }
+  QColor iconFillColor() const { return of(IconFillColor); }
   static bool neon();
+  /** Nothing has a colour, the player's icons included. */
   static bool monochrome();
   QColor videoColor() const { return of(VideoColor); }
 

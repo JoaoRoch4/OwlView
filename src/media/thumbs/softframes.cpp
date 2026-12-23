@@ -2,6 +2,7 @@
 
 #include "softframes.h"
 
+#include <QFile>
 #include <QTransform>
 #include <algorithm>
 #include <bit>
@@ -24,6 +25,8 @@ namespace {
  * whose key frames are this far apart has no usable thumbnail anyway).
  */
 constexpr int kMaxPackets = 600;
+/** As FrameGrabber's own pictures. */
+constexpr int kJpegQuality = 80;
 
 struct InputClose {
   void operator()(AVFormatContext* format) const {
@@ -85,8 +88,12 @@ SoftFrames::SoftFrames(const QString& path) {
 
 SoftFrames::~SoftFrames() = default;
 
-QImage SoftFrames::keyFrame(qint64 at_ms, int max_side) {
-  if (!state_ || max_side <= 0) return QImage();
+bool SoftFrames::isAv1() const {
+  return state_ && state_->decoder->codec_id == AV_CODEC_ID_AV1;
+}
+
+QImage SoftFrames::keyFrame(qint64 at_ms, QSize room) {
+  if (!state_ || room.isEmpty()) return QImage();
   State& s = *state_;
   const AVStream* stream = s.format->streams[s.stream];
   const int64_t target =
@@ -115,9 +122,12 @@ QImage SoftFrames::keyFrame(qint64 at_ms, int max_side) {
   }
   if (!got || frame->width <= 0 || frame->height <= 0) return QImage();
 
-  // Scaled down to fit max_side (never up), then turned.
-  const double scale = std::min(1.0, static_cast<double>(max_side) /
-                                         std::max(frame->width, frame->height));
+  // Scaled down to fit the room (never up), then turned: on its side, the
+  // room is measured lying down too.
+  if (std::lround(s.turn / 90) % 2 != 0) room.transpose();
+  const double scale =
+      std::min({1.0, static_cast<double>(room.width()) / frame->width,
+                static_cast<double>(room.height()) / frame->height});
   const int width = std::max(1, static_cast<int>(frame->width * scale));
   const int height = std::max(1, static_cast<int>(frame->height * scale));
   s.scaler.reset(sws_getCachedContext(
@@ -135,6 +145,14 @@ QImage SoftFrames::keyFrame(qint64 at_ms, int max_side) {
   }
   if (s.turn != 0) image = image.transformed(QTransform().rotate(s.turn));
   return image;
+}
+
+bool SoftFrames::writeKeyFrame(qint64 at_ms, const QString& file, QSize room) {
+  const QImage image = keyFrame(at_ms, room);
+  if (image.isNull()) return false;
+  if (image.save(file, "JPEG", kJpegQuality)) return true;
+  QFile::remove(file);  // No half-written picture.
+  return false;
 }
 
 }  // namespace owl::media::thumbs

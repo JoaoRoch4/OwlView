@@ -570,7 +570,7 @@ MediaDrawer {
                 // next run); folders come first.
                 HeaderButton {
                     visible: root.tab === "files"
-                    source: ControlImages.iconSource("Sort_Icon")
+                    source: ControlImages.plainIconSource("Sort_Icon")
                     onClicked: sortMenu.popup()
 
                     SmoothMenu {
@@ -641,7 +641,7 @@ MediaDrawer {
                 HeaderButton {
                     visible: root.tab === "files"
                     enabled: browser.hasAccess
-                    source: ControlImages.iconSource("Add_folder")
+                    source: ControlImages.plainIconSource("Add_folder")
                     onClicked: root.addFolder(browser.folderUrl)
                 }
 
@@ -665,14 +665,14 @@ MediaDrawer {
                 // The downloads that are over leave the list (not their files).
                 HeaderButton {
                     visible: root.tab === "downloads" && root.downloads.hasFinished
-                    source: ControlImages.iconSource("Trash_Icon")
+                    source: ControlImages.plainIconSource("Trash_Icon")
                     onClicked: root.downloads.clearFinished()
                 }
 
                 // So do the conversions (not their copies).
                 HeaderButton {
                     visible: root.tab === "conversions" && root.reducer.hasFinished
-                    source: ControlImages.iconSource("Trash_Icon")
+                    source: ControlImages.plainIconSource("Trash_Icon")
                     onClicked: root.reducer.clearFinished()
                 }
             }

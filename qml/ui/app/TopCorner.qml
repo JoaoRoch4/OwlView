@@ -41,7 +41,7 @@ Row {
 
     CircleButton {
         objectName: "cornerInfo"
-        source: ControlImages.darkIconSource("Info_Icon")
+        source: ControlImages.plainIconSource("Info_Icon")
         tint: "transparent"
         active: root.infoOn
         Accessible.name: qsTr("Info")

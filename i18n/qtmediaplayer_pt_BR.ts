@@ -615,7 +615,7 @@
 <context>
     <name>HomePlaylists</name>
     <message>
-        <location filename="../qml/ui/home/HomePlaylists.qml" line="+302"/>
+        <location filename="../qml/ui/home/HomePlaylists.qml" line="+300"/>
         <source>More</source>
         <translation>Mais</translation>
     </message>

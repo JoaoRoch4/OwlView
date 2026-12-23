@@ -36,7 +36,7 @@ RowLayout {
 
         objectName: "sortButton"
         visible: root.listTools
-        source: ControlImages.iconSource("Sort_Icon")
+        source: ControlImages.plainIconSource("Sort_Icon")
         Accessible.name: qsTr("Sort")
         onClicked: sortMenu.popup(sortButton, 0, sortButton.height)
 
@@ -76,7 +76,7 @@ RowLayout {
     CircleButton {
         objectName: "namesButton"
         visible: root.listTools && root.feed.masonry
-        source: ControlImages.iconSource("Info_Icon")
+        source: ControlImages.plainIconSource("Info_Icon")
         active: root.feed.names
         Accessible.name: root.feed.names ? qsTr("Hide the titles") : qsTr("Show the titles")
         onClicked: root.feed.names = !root.feed.names
@@ -97,7 +97,7 @@ RowLayout {
     CircleButton {
         objectName: "addFolderButton"
         visible: root.inFolder
-        source: ControlImages.iconSource("Add_folder")
+        source: ControlImages.plainIconSource("Add_folder")
         Accessible.name: qsTr("Add this folder")
         onClicked: root.addFolder()
     }

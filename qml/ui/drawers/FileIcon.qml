@@ -2,7 +2,6 @@
 
 import QtQuick
 import Config
-import MediaControls
 
 // What stands for a file with no picture: its type's page (icons/types/) with
 // the extension on a label across its top, sticking out on the left (the
@@ -21,19 +20,16 @@ Item {
 
     implicitWidth: size
     implicitHeight: size
-    layer.enabled: Config.monochrome
-    layer.effect: GreyEffect {}
 
     Image {
         objectName: "filePage"
         anchors.fill: parent
-        source: root.source
+        source: Config.paintIcon(root.source, "transparent")
         sourceSize.width: root.size
         sourceSize.height: root.size
     }
 
-    // The two colours of the bar's icons (icons/bar/): the same in every
-    // theme but Monochrome (GreyEffect).
+    // The two colours of the page and of the bar's icons (icons/bar/).
     Rectangle {
         objectName: "fileLabel"
         visible: root.extension !== ""
@@ -42,9 +38,9 @@ Item {
         width: 17 * root.unit
         height: 7.6 * root.unit
         radius: root.unit
-        color: "#5B2067"
+        color: Config.iconFillColor
         border.width: Math.max(1, 0.6 * root.unit)
-        border.color: "#21A1DE"
+        border.color: Config.iconEdgeColor
 
         Text {
             objectName: "fileLabelText"

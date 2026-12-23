@@ -497,27 +497,19 @@ QML module `MediaControls`: playback bar (seek, rate, transport buttons).
 - `qml/controls/CMakeLists.txt`
 - `qml/controls/ControlImages.qml`
 - `qml/controls/CustomSlider.qml`
-- `qml/controls/GreyEffect.qml`
 - `qml/controls/PlaybackControl.qml`
 - `qml/controls/PlaybackRateControl.qml`
 - `qml/controls/PlaybackSeekControl.qml`
 - `qml/controls/icons/Add_file.svg`
-- `qml/controls/icons/Add_file_Dark.svg`
 - `qml/controls/icons/Add_folder.svg`
-- `qml/controls/icons/Add_folder_Dark.svg`
 - `qml/controls/icons/Error.svg`
 - `qml/controls/icons/Info_Icon.svg`
-- `qml/controls/icons/Info_Icon_Dark.svg`
 - `qml/controls/icons/Loop_Icon.svg`
-- `qml/controls/icons/Loop_Icon_Dark.svg`
 - `qml/controls/icons/Loop_Playlist.svg`
 - `qml/controls/icons/Menu_Icon.svg`
-- `qml/controls/icons/Menu_Icon_Dark.svg`
 - `qml/controls/icons/Single_Loop.svg`
 - `qml/controls/icons/Sort_Icon.svg`
-- `qml/controls/icons/Sort_Icon_Dark.svg`
 - `qml/controls/icons/Trash_Icon.svg`
-- `qml/controls/icons/Trash_Icon_Dark.svg`
 - `qml/controls/icons/bar/files.svg`
 - `qml/controls/icons/bar/full-screen.svg`
 - `qml/controls/icons/bar/next.svg`
@@ -997,6 +989,7 @@ How things look: Draw and its kinds, DrawText, the windows, light and shade, col
 - `draw` {cpp, h}
 - `drawtext` {cpp, h}
 - `drawwindows` {cpp, h}
+- `icons` {cpp, h}
 - `lamp` {cpp, h}
 - `render` {cpp, h}
 - `staticvalues` {h}
@@ -1116,6 +1109,8 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/data/tags/sample.tiff`
 - `tests/data/tags/sample.webm`
 - `tests/data/tags/sample.webp`
+- `tests/data/video/av1-turned.mp4`
+- `tests/data/video/av1.mp4`
 - `tests/fakeytdlp.h`
 - `tests/httpstub.h`
 - `tests/tst_animations.cpp`
@@ -1155,6 +1150,7 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/tst_historylist.cpp`
 - `tests/tst_homefeed.cpp`
 - `tests/tst_homestream.cpp`
+- `tests/tst_icons.cpp`
 - `tests/tst_imageinfo.cpp`
 - `tests/tst_infopage.cpp`
 - `tests/tst_inforeader.cpp`
@@ -1209,6 +1205,7 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/tst_snapshotqueue.cpp`
 - `tests/tst_sqlrow.cpp`
 - `tests/tst_sounds.cpp`
+- `tests/tst_softframes.cpp`
 - `tests/tst_statefile.cpp`
 - `tests/tst_stripreader.cpp`
 - `tests/tst_tabs.cpp`

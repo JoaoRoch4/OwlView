@@ -12,13 +12,12 @@ QtObject {
     }
 
     // The theme in use (Colors.light: Settings → Appearance → Theme, or the
-    // system's), for Material and the icons' _Dark variants.
+    // system's), for Material.
     readonly property int activeTheme : Colors.light ? Config.Theme.Light : Config.Theme.Dark
     // A white icon (icons/*.svg) on the theme's ground: its own white in
-    // dark (transparent: no colorizing effect), the ink in light, #09102b,
-    // the Vulkanic Ashes' black that the paired icons' light variants
-    // already are (the user's request of 2026-11-24: "deixa os svgs pretos
-    // no tema claro"). Icon's tint by default.
+    // dark (transparent), the ink in light, #09102b, the Vulkanic Ashes'
+    // black (the user's request of 2026-11-24: "deixa os svgs pretos no tema
+    // claro"). Icon's tint by default.
     readonly property color iconTint: activeTheme === Config.Theme.Dark ? "transparent" : secondaryColor
 
     readonly property bool isMobileTarget : Qt.platform.os === "android" || Qt.platform.os === "ios"
@@ -58,14 +57,15 @@ QtObject {
     readonly property color overlayColor : Colors.overlayColor
     // The player: dark in both themes.
     readonly property color playerColor : Colors.playerColor
+    // The player's and the file types' icons: their blue and their purple.
+    readonly property color iconEdgeColor : Colors.iconEdgeColor
+    readonly property color iconFillColor : Colors.iconFillColor
     // What has played, on the seek bar: the player's icons' blue to purple.
     readonly property color playedStartColor : Colors.playedStartColor
     readonly property color playedMiddleColor : Colors.playedMiddleColor
     readonly property color playedEndColor : Colors.playedEndColor
     // It shines around it too (the theme Vice City).
     readonly property bool neon : Colors.neon
-    // Nothing has a colour (the theme Monochrome).
-    readonly property bool monochrome : Colors.monochrome
     // gradient-edge's ends: the 2 dp glow on a drawer's top.
     readonly property color vulkanIndigo : Colors.vulkanIndigo
     readonly property color vulkanViolet : Colors.vulkanViolet
@@ -114,8 +114,11 @@ QtObject {
         return Math.round(width * 9 / 16) + 6 + Math.ceil(nameSize * 1.172) + 2 + 15
     }
 
-    // An icon's file for the theme: X_Dark.svg in the dark one, else X.svg.
-    function iconName(fileName: string): string {
-        return fileName + (activeTheme === Config.Theme.Dark ? "_Dark.svg" : ".svg")
+    // An SVG icon in the theme's colours (Icons, C++): all in ink; or, with
+    // no ink (transparent), as it is drawn, its blue and purple the theme's.
+    // An Image shows it like the SVG itself.
+    function paintIcon(source: url, ink: color): url {
+        return ink.a > 0 ? Icons.inked(source, ink)
+                         : Icons.painted(source, Colors.iconEdgeColor, Colors.iconFillColor)
     }
 }

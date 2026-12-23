@@ -30,14 +30,14 @@ class TestColors : public QObject {
     settings.sync();
   }
 
-  // The palette's 45: the ash ramp's 9, the Vulkan tones' 8, the two
-  // glasses, the light theme's ink, the 24 roles and the video's black; each
+  // The palette's 47: the ash ramp's 9, the Vulkan tones' 8, the two
+  // glasses, the light theme's ink, the 26 roles and the video's black; each
   // with both halves, none left invalid.
   void thePaletteIsTheEnum() {
     const QMetaEnum colors =
         QMetaEnum::fromType<owl::presentation::style::Colors::Color>();
-    QCOMPARE(colors.keyCount(), 45);
-    QCOMPARE(static_cast<int>(owl::presentation::style::Colors::kCount), 45);
+    QCOMPARE(colors.keyCount(), 47);
+    QCOMPARE(static_cast<int>(owl::presentation::style::Colors::kCount), 47);
     for (int i = 0; i < colors.keyCount(); ++i) {
       const auto color =
           static_cast<owl::presentation::style::Colors::Color>(colors.value(i));

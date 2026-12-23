@@ -443,7 +443,7 @@ MediaDrawer {
                             ? ControlImages.plainIconSource("Single_Loop")
                             : root.loopMode === PlayerSession.LoopAll
                               ? ControlImages.plainIconSource("Loop_Playlist")
-                              : ControlImages.iconSource("Loop_Icon")
+                              : ControlImages.plainIconSource("Loop_Icon")
                     onClicked: root.loopTapped()
                 }
 
@@ -467,7 +467,7 @@ MediaDrawer {
                 // (PlaylistSearch), until "Newest first" brings its own back.
                 HeaderButton {
                     objectName: "headerSort"
-                    source: ControlImages.iconSource("Sort_Icon")
+                    source: ControlImages.plainIconSource("Sort_Icon")
                     enabled: root.list.count > 1 || searchField.text !== ""
                     onClicked: sortMenu.popup()
 
@@ -580,21 +580,21 @@ MediaDrawer {
                 HeaderButton {
                     objectName: "headerBin"
                     visible: root.list.clearable
-                    source: ControlImages.iconSource("Trash_Icon")
+                    source: ControlImages.plainIconSource("Trash_Icon")
                     enabled: root.list.count > 0
                     onClicked: clearPopup.open()
                 }
 
                 HeaderButton {
                     visible: root.list.addable
-                    source: ControlImages.iconSource("Add_folder")
+                    source: ControlImages.plainIconSource("Add_folder")
                     onClicked: root.addFolderTapped()
                 }
 
                 HeaderButton {
                     objectName: "headerAdd"
                     visible: root.list.addable
-                    source: ControlImages.iconSource("Add_file")
+                    source: ControlImages.plainIconSource("Add_file")
                     onClicked: root.addTapped()
                 }
 

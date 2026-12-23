@@ -218,7 +218,7 @@ Rectangle {
 
             RailItem {
                 label: root.expanded ? qsTr("Hide the names") : qsTr("Show the names")
-                glyph: ControlImages.iconSource("Menu_Icon")
+                glyph: ControlImages.plainIconSource("Menu_Icon")
                 showLabel: false
                 onClicked: root.expanded = !root.expanded
             }

@@ -111,10 +111,21 @@ object DeviceInfo {
         return "OpenGL ES $gles, Vulkan $vulkan"
     }
 
-    // Each format the hardware decodes, up to which size.
-    private fun decoders(): String =
+    // Whether this phone has a hardware decoder for a format ("video/av01"):
+    // framegrabber.cpp.
+    @JvmStatic
+    fun decodesInHardware(type: String): Boolean =
+        hardwareDecoders().any { codec ->
+            codec.supportedTypes.any { it.equals(type, ignoreCase = true) }
+        }
+
+    private fun hardwareDecoders(): List<MediaCodecInfo> =
         MediaCodecList(MediaCodecList.REGULAR_CODECS).codecInfos
             .filter { !it.isEncoder && !it.isAlias && it.isHardwareAccelerated }
+
+    // Each format the hardware decodes, up to which size.
+    private fun decoders(): String =
+        hardwareDecoders()
             .flatMap(::sizes).distinct().joinToString().ifEmpty { "none" }
 
     private fun sizes(codec: MediaCodecInfo): List<String> =

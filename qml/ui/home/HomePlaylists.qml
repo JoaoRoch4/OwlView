@@ -240,8 +240,6 @@ ListView {
                                 // The player bar's, in its own colours.
                                 source: ControlImages.barIcon("playlist")
                                 tint: "transparent"
-                                layer.enabled: Config.monochrome
-                                layer.effect: GreyEffect {}
                             }
                         }
                     }

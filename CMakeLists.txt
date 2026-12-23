@@ -169,6 +169,8 @@ qt_add_executable(MediaPlayerApp
     src/presentation/ui/hittest.cpp
     src/presentation/style/colors.h
     src/presentation/style/colors.cpp
+    src/presentation/style/icons.h
+    src/presentation/style/icons.cpp
     src/presentation/style/draw.h
     src/presentation/style/draw.cpp
     src/presentation/style/drawwindows.h

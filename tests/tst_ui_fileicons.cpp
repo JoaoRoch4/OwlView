@@ -8,6 +8,7 @@
 #include <QString>
 #include <QTest>
 
+#include "preferences.h"
 #include "uiharness.h"
 
 namespace {
@@ -95,7 +96,37 @@ class TestUiFileIcons : public QObject {
     QVERIFY(!part(ui, kIcons, "fileLabel")->isVisible());
   }
 
+  // Painted for the theme in use, page and label, and again when it changes
+  // (Icons; the user, 2026-12-23: "faz a troca de cor dos ícones agora").
+  void theThemePaintsThem() {
+    owl::core::Preferences prefs(nullptr);
+    UiHarness ui;
+    QVERIFY(ui.loadInline(kScene, {}));
+    QVERIFY(coloured(ui));
+    prefs.setTheme(owl::core::Preferences::Monochrome);
+    QTRY_VERIFY(!coloured(ui));
+    const QQuickItem* page = part(ui, 0, "filePage");
+    QCOMPARE(page->property("status").toInt(), kReady);
+    ui.shot(QStringLiteral("monochrome"));
+    prefs.setTheme(owl::core::Preferences::Dark);
+    QTRY_VERIFY(coloured(ui));
+  }
+
  private:
+  /** Whether anything of the first icon but the ground has a colour. */
+  static bool coloured(UiHarness& ui) {
+    const QQuickItem* icon = ui.find(QStringLiteral("icon0"));
+    const QImage image = ui.view().grabWindow();
+    const qreal ratio = image.devicePixelRatio();
+    // Down the page's left side, and across the label.
+    for (qreal y = 20; y < 70; ++y) {
+      const QPointF point = icon->mapToScene(QPointF(13.5, y)) * ratio;
+      const QColor color = image.pixelColor(point.toPoint());
+      if (color.blue() > color.green() + 24) return true;
+    }
+    return false;
+  }
+
   static QQuickItem* part(const UiHarness& ui, int icon, const char* name) {
     return UiHarness::inside(ui.find(QStringLiteral("icon%1").arg(icon)),
                              QString::fromLatin1(name));

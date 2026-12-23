@@ -87,6 +87,9 @@ constexpr std::array<Pair, Colors::kCount> palette() {
   p[Colors::GlowStartColor] = p[Colors::VulkanIndigo];
   p[Colors::GlowMiddleColor] = both(QColor(0x49, 0x45, 0x87));
   p[Colors::GlowEndColor] = p[Colors::VulkanViolet];
+  // The blue and the purple the SVGs are drawn in.
+  p[Colors::IconEdgeColor] = both(QColor(0x21, 0xa1, 0xde));
+  p[Colors::IconFillColor] = both(QColor(0x5b, 0x20, 0x67));
   p[Colors::VideoColor] = both(QColor(0, 0, 0));
   return p;
 }
@@ -131,6 +134,8 @@ constexpr auto kGreys = std::to_array<OwnColor>({
     {Colors::GlowStartColor, grey(0x55)},
     {Colors::GlowMiddleColor, grey(0x80)},
     {Colors::GlowEndColor, grey(0xaa)},
+    {Colors::IconEdgeColor, grey(0xc0)},
+    {Colors::IconFillColor, grey(0x7a)},
 });
 
 /** The own colours of the theme in use: none for most. */

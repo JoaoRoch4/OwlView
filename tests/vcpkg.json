@@ -26,6 +26,7 @@
     {
       "name": "ffmpeg",
       "features": [
+        "dav1d",
         "ffmpeg",
         "ffprobe",
         "openh264",

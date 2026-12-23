@@ -23,9 +23,11 @@ class SoftFrames;
  * Still frames of one video (or an audio file's cover art), by Android's
  * MediaMetadataRetriever: it opens the source (a content:// or file URL, or an
  * https link) once for any number of frames. Where the retriever gives no
- * frame of a local file (past the hardware decoder), frame() decodes it in
- * software (SoftFrames). Elsewhere it opens nothing. Use it on one thread; it
- * blocks while it reads, so not on the UI thread.
+ * frame of a local file (past the hardware decoder), it is decoded on the CPU
+ * (SoftFrames), and so are all the next ones; on a phone with no hardware
+ * decoder for AV1, writeFrame(), the previews', goes straight to the CPU for
+ * such a video. Elsewhere it opens nothing. Use it on one thread; it blocks
+ * while it reads, so not on the UI thread.
  */
 class FrameGrabber {
  public:
@@ -68,9 +70,12 @@ class FrameGrabber {
 #ifdef Q_OS_ANDROID
   QJniObject retriever_;
   QUrl source_;
-  /** Opened the first time the retriever gives no frame of a local file. */
+  /** Opened the first time a local file's frame may need it. */
   std::unique_ptr<SoftFrames> soft_;
-  QImage softFrame(qint64 at_ms, int max_side);
+  /** The retriever gave no frame once: not asked again, it would only wait. */
+  bool only_soft_ = false;
+  /** soft_, opened if it wasn't; null for what is not a local file. */
+  SoftFrames* soft();
 #endif
 };
 
