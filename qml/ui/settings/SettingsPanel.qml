@@ -78,6 +78,10 @@ TabWindow {
         visible: root.tabs.current === "playback"
         spacing: 2
 
+        SoundBoost {
+            Layout.fillWidth: true
+        }
+
         FullScreenFillChoice {
             Layout.fillWidth: true
         }
@@ -294,35 +298,14 @@ TabWindow {
     }
 
     ColumnLayout {
-        id: permissions
-
         objectName: "page-permissions"
         width: parent.width
         visible: root.tabs.current === "permissions"
         spacing: 2
 
-        // Android is asked only while this page is up.
-        Binding {
-            target: root.access
-            property: "watched"
-            value: permissions.visible
-        }
-
-        // On when Android grants it; a tap asks for it, in the app
-        // or on its Settings screen (read again on return).
-        Repeater {
-            model: root.access.items
-
-            delegate: SettingsToggle {
-                required property accessItem modelData
-
-                Layout.fillWidth: true
-                objectName: "access-" + modelData.key
-                label: modelData.title
-                subtitle: modelData.detail
-                on: modelData.granted
-                onFlipped: root.access.request(modelData.key)
-            }
+        AccessSettings {
+            Layout.fillWidth: true
+            access: root.access
         }
     }
 

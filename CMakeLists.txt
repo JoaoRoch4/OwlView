@@ -144,6 +144,8 @@ qt_add_executable(MediaPlayerApp
     src/connection/bridge/bridgeserver.cpp
     src/android/app/appexit.h
     src/android/app/appexit.cpp
+    src/android/app/bridgetile.h
+    src/android/app/bridgetile.cpp
     src/android/app/powerstate.h
     src/android/app/powerstate.cpp
     src/jobs/downloadmanager.h
@@ -178,6 +180,8 @@ qt_add_executable(MediaPlayerApp
     src/android/jnicall.h
     src/presentation/ui/justify.h
     src/presentation/ui/justify.cpp
+    src/android/screen/screenbrightness.h
+    src/android/screen/screenbrightness.cpp
     src/android/screen/systemgestures.h
     src/android/screen/systemgestures.cpp
     src/presentation/ui/hittest.h
@@ -237,6 +241,8 @@ qt_add_executable(MediaPlayerApp
     src/connection/gallery/tagapi.cpp
     src/library/post/postimport.h
     src/library/post/postimport.cpp
+    src/core/localaddress.h
+    src/core/localaddress.cpp
     src/core/preferences.h
     src/core/preferences.cpp
     src/core/settingswriter.h
@@ -304,6 +310,10 @@ qt_add_executable(MediaPlayerApp
     src/media/playback/videocover.cpp
     src/media/playback/playerrest.h
     src/media/playback/playerrest.cpp
+    src/media/playback/boostlimiter.h
+    src/media/playback/boostlimiter.cpp
+    src/media/playback/soundboost.h
+    src/media/playback/soundboost.cpp
     src/library/playlist/playlistmodel.h
     src/library/playlist/playlistmodel.cpp
     src/library/playlist/playqueue.h
@@ -352,6 +362,14 @@ qt_add_executable(MediaPlayerApp
     src/connection/bridge/knownposts.cpp
     src/connection/bridge/scriptbridge.h
     src/connection/bridge/scriptbridge.cpp
+    src/connection/bridge/appline.h
+    src/connection/bridge/appline.cpp
+    src/connection/bridge/bridgeapp.h
+    src/connection/bridge/bridgeapp.cpp
+    src/connection/bridge/bridgehost.h
+    src/connection/bridge/bridgehost.cpp
+    src/connection/bridge/protocolapp.h
+    src/connection/bridge/protocolapp.cpp
     src/connection/bridge/logstream.h
     src/connection/bridge/logstream.cpp
     src/connection/bridge/systemreports.h
@@ -695,18 +713,6 @@ if(ANDROID)
         set(debug_suffix ".reldebug")
         set(debug_label "OwlView (reldebug)")
         set(debug_res "res-reldbg")
-        # Its debug bridge listens apart from the .debug app's
-        # (BridgeServer::kDebugPort, OWL_RELDEBUG_BRIDGE_PORT), so the two
-        # run side by side; the script's server stays on OWL_BRIDGE_PORT in
-        # every app (the user, 2026-12-08).
-        target_compile_definitions(MediaPlayerApp PRIVATE OWL_RELDEBUG_APP)
-    elseif(CMAKE_BUILD_TYPE MATCHES "^(Release|MinSizeRel)$")
-        # The release app: its debug bridge on a port of its own
-        # (OWL_RELEASE_BRIDGE_PORT), apart from the debuggable apps'.
-        target_compile_definitions(MediaPlayerApp PRIVATE OWL_RELEASE_APP)
-        set(debug_suffix ".debug")
-        set(debug_label "OwlView (debug)")
-        set(debug_res "res-debug")
     else()
         set(debug_suffix ".debug")
         set(debug_label "OwlView (debug)")
@@ -827,6 +833,27 @@ if(ANDROID)
             WAKE_LOCK POST_NOTIFICATIONS REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)
         qt_add_android_permission(MediaPlayerApp
             NAME android.permission.${permission})
+    endforeach()
+    # Live updates: the progress notifications above asking Android 16 to
+    # keep them on top (Notices.kt; the user, 2026-12-23: "E mostrar
+    # atualizações ao vivo em alertas"). Declared is enough; the user's
+    # switch is in the settings panel (AppAccess).
+    qt_add_android_permission(MediaPlayerApp
+        NAME android.permission.POST_PROMOTED_NOTIFICATIONS)
+    # Nearby devices (the user, 2026-12-23: "dispositivos por perto"), one
+    # question of Android's asked from the settings panel (AppAccess.kt).
+    # Neither scan is used to learn where the phone is, so no location
+    # permission is needed. The local network is Android 17's, which refuses
+    # an app without it any address of the phone's own network.
+    foreach(permission BLUETOOTH_CONNECT BLUETOOTH_ADVERTISE
+            ACCESS_LOCAL_NETWORK)
+        qt_add_android_permission(MediaPlayerApp
+            NAME android.permission.${permission})
+    endforeach()
+    foreach(permission BLUETOOTH_SCAN NEARBY_WIFI_DEVICES)
+        qt_add_android_permission(MediaPlayerApp
+            NAME android.permission.${permission}
+            ATTRIBUTES usesPermissionFlags neverForLocation)
     endforeach()
     # DUMP (the user, 2026-12-14: "Pede a permissao de dump no manifesto"),
     # for the debug bridge that agents find by dumpsys (BridgeService.kt).
@@ -989,6 +1016,10 @@ if(ANDROID)
         src/reduce/queue.hpp
         src/reduce/scale.hpp
         src/reduce/scale.cpp
+        src/reduce/deinterlace.hpp
+        src/reduce/deinterlace.cpp
+        src/reduce/scenecut.hpp
+        src/reduce/scenecut.cpp
     )
     # The app's own FFmpeg (2026-10-20): vcpkg's 9.0.2 (vcpkg.json, shared by
     # the triplet), in place of the one Qt Multimedia ships, which is built

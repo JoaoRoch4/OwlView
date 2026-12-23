@@ -7,17 +7,12 @@
 #include <QCoreApplication>
 #include <QDir>
 
-#include "applogcalls.h"
-
 #ifdef Q_OS_ANDROID
 #include <QJniObject>
 #endif
-#include <QFile>
-#include <QRandomGenerator>
-#include <QStandardPaths>
 
 #include "bridgeserver.h"
-#include "serveraddresses.h"
+#include "localaddress.h"
 
 namespace owl::core {
 
@@ -58,22 +53,15 @@ DevOptions DevOptions::parse(const QStringList& arguments) {
                      browse_option, a11y_option});
   // The debug bridge (docs/superpowers/specs/2026-11-18-ponte-de-debug-
   // design.md), in every app since 2026-12-14 (the user: "Coloca o server
-  // de debug em todas as versões"): its token is the file adb wrote into the
-  // app's own folder (run-as, the debuggable apps), which no other app can
-  // write, or else one the app draws, which the shell reads by dumpsys
-  // (BridgeService.kt): the activity is exported, so a token in the intent
-  // would let any app in. A listener of its own, on this app's port
-  // (BridgeServer::kDebugPort: each app's apart), whatever the settings say
-  // of the script's.
+  // de debug em todas as versões"), for this run; the settings have a switch
+  // that stays. Its token is drawn, and the shell reads it by dumpsys: the
+  // activity is exported, so one in the intent would let any app in.
   const QCommandLineOption debug_bridge_option(
       "debug-bridge",
       QCoreApplication::translate(
           "main",
-          "Answer /debug/* on %1, with the token in the app's "
-          "debug-bridge.token.")
-          .arg(QStringLiteral(OWL_BRIDGE_HOST ":") +
-               QString::number(
-                   owl::connection::bridge::BridgeServer::kDebugPort)));
+          "Answer /debug/* in this run; dumpsys gives the address and the "
+          "token."));
   parser.addOption(debug_bridge_option);
   parser.process(arguments);
 
@@ -123,47 +111,11 @@ void DevOptions::apply() const {
     QCoreApplication::setApplicationName("MediaPlayer Scratch");
   }
   if (debug_bridge) {
-    // files/ on Android ($XDG_DATA_HOME/Rocha/<name>/ elsewhere): after
-    // --scratch, which renames the app.
-    QFile file(
-        QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) +
-        QStringLiteral("/debug-bridge.token"));
-    const QString written = file.open(QIODevice::ReadOnly)
-                                ? QString::fromUtf8(file.readAll()).trimmed()
-                                : QString();
-    // None written (the release app has no run-as): a token of the app's
-    // own, kept in memory only (nothing written on the GUI thread), new each
-    // run; the shell reads it by dumpsys.
-    const QString token = written.isEmpty() ? drawToken() : written;
-    owl::connection::bridge::BridgeServer::setDebugOverride(
-        owl::connection::bridge::BridgeServer::kDebugPort, token);
-    if (owl::connection::bridge::BridgeServer::debugOverride()) {
-      owl::core::applog::info(
-          owl::core::applog::kCore, "bridge: debug bridge on {}:{}",
-          OWL_BRIDGE_HOST, owl::connection::bridge::BridgeServer::kDebugPort);
-    } else {
-      owl::core::applog::warning(
-          owl::core::applog::kCore, "bridge: debug bridge off: {} {}",
-          file.fileName(),
-          token.isEmpty() ? "is missing or empty"
-                          : "holds a token under 16 characters");
-    }
+    // At 127.0.0.1, which is all that adb forward reaches: this way of
+    // switching it on is a computer's. The port and the token are read by
+    // dumpsys (tools/debug-bridge.sh).
+    owl::connection::bridge::BridgeServer::setDebugOverride(drawSecret());
   }
-}
-
-QString DevOptions::drawToken() {
-  // Letters and digits, without the ones mistaken for each other (0 O 1 l
-  // I), as the script's token.
-  static constexpr char kAlphabet[] =
-      "abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-  constexpr int kLength = 24;
-  QString token;
-  token.reserve(kLength);
-  for (int i = 0; i < kLength; ++i) {
-    token.append(QLatin1Char(kAlphabet[QRandomGenerator::system()->bounded(
-        int(sizeof(kAlphabet) - 1))]));
-  }
-  return token;
 }
 
 }  // namespace owl::core

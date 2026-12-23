@@ -139,9 +139,39 @@ class TestPlayerRest : public QObject {
   void wokenByHandItRestsNoMore() {
     Rest r;
     r.rest.setForeground(false);
-    r.rest.woke();
+    r.rest.woke(true);
     QVERIFY(!r.rest.rested());
     QCOMPARE(r.woken.count(), 0);  // The session loads it itself.
+  }
+
+  // The notification stays while at rest (the user, 2026-12-23), so its play
+  // comes in the background: the video is there before it plays (it loads,
+  // then goes to its place), and must not be let go of in between.
+  void wokenToPlayInTheBackgroundItKeepsWhatItLoads() {
+    Rest r;
+    r.rest.setForeground(false);
+    QCOMPARE(r.rested.count(), 1);
+    r.rest.setHolding(false);  // Let go of.
+    r.rest.woke(true);
+    r.rest.setHolding(true);  // Loaded, not playing yet.
+    QCOMPARE(r.rested.count(), 1);
+    r.rest.setPlaying(true);
+    r.rest.setPlaying(false);  // Paused from the notification.
+    QCOMPARE(r.rested.count(), 1);
+    // Back, and gone again paused: another stay, and it rests.
+    r.rest.setForeground(true);
+    r.rest.setForeground(false);
+    QCOMPARE(r.rested.count(), 2);
+  }
+
+  // Loaded in the background only to be there, it rests again.
+  void loadedPausedInTheBackgroundItRestsAgain() {
+    Rest r;
+    r.rest.setForeground(false);
+    r.rest.setHolding(false);
+    r.rest.woke(false);
+    r.rest.setHolding(true);
+    QCOMPARE(r.rested.count(), 2);
   }
 };
 

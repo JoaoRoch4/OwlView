@@ -124,7 +124,6 @@ PlayerSession::PlayerSession(QObject* parent) : QObject(parent) {
           [this] {
             // At rest (let go of in the background): loaded back, to play.
             if (rest_.rested()) {
-              rest_.woke();
               wake(true);
             } else if (player_) {
               player_->play();
@@ -152,7 +151,11 @@ PlayerSession::PlayerSession(QObject* parent) : QObject(parent) {
   connect(&notification_,
           &owl::android::notify::MediaNotification::seekRequested, this,
           [this](qint64 position_ms) {
-            if (player_) player_->setPosition(position_ms);
+            if (rest_.rested()) {
+              seekAtRest(position_ms);
+            } else if (player_) {
+              player_->setPosition(position_ms);
+            }
           });
   requestOrientation();
 }
@@ -320,6 +323,13 @@ void PlayerSession::queueGone() {
 }
 
 void PlayerSession::unload() {
+  letGo();
+  // At rest the player was empty already, and says nothing of it.
+  rest_.woke(false);
+  updateNotification();
+}
+
+void PlayerSession::letGo() {
   setVideoFps(0);
   setVideoAspect(0, 0);
   key_.clear();
@@ -655,6 +665,7 @@ QString PlayerSession::currentLinkName() const {
 void PlayerSession::load(const QUrl& source, bool play, bool chosen) {
   if (!player_) return;
   notePosition();  // The entry being left.
+  rest_.woke(play);
   emit played(source, titles_.take(keyOf(source)));
   if (owl::media::formats::mediaKindOf(owl::library::database::sources::nameOf(
           source)) == owl::media::formats::MediaKind::kImage) {
@@ -791,6 +802,7 @@ void PlayerSession::showImage(const QUrl& source) {
   auto_full_screen_ = false;
   player_->stop();
   player_->setSource(QUrl());
+  updateNotification();  // Come from a rest, the player was empty already.
   key_ = keyOf(source);
   // Its shape turns the phone in full screen, as a video's does.
   QImageReader reader(source.isLocalFile() ? source.toLocalFile()
@@ -838,8 +850,7 @@ void PlayerSession::setShown(bool shown) {
 }
 
 void PlayerSession::updateHolding() {
-  // A video or a picture: audio alone holds little, and letting it go would
-  // take its notification (the lock screen's controls) away.
+  // A video or a picture: audio alone holds little.
   rest_.setHolding(!image_.isEmpty() || (player_ && player_->hasVideo()));
 }
 
@@ -852,7 +863,7 @@ void PlayerSession::rest() {
   key_.clear();
   loaded_key_.clear();
   player_->stop();
-  unload();
+  letGo();
   owl::core::applog::info(owl::core::applog::kMedia,
                           "player: at rest, its media let go of");
   emit rested();
@@ -1078,7 +1089,20 @@ void PlayerSession::requestOrientation() {
 #endif
 }
 
+void PlayerSession::seekAtRest(qint64 position_ms) {
+  if (!queue_ || queue_->currentIndex() < 0 || !notification_.shown()) return;
+  // Where load() starts it, as if it had been paused there.
+  positions_.note(keyOf(queue_->source(queue_->currentIndex())), position_ms,
+                  notice_.duration_ms);
+  notified_position_ = position_ms;
+  notification_.show(notice_.title, notice_.artist, notice_.art, false,
+                     position_ms, notice_.duration_ms, notice_.speed);
+}
+
 void PlayerSession::updateNotification() {
+  // The player empty, its entry a tap on play away: the notification keeps
+  // what it says, paused.
+  if (rest_.rested()) return;
   // Nothing on the player (a picture shows, or the X): no notification.
   if (!player_ || player_->source().isEmpty()) {
     notification_.hide();
@@ -1113,8 +1137,9 @@ void PlayerSession::updateNotification() {
   notified_ = shown;
   notified_position_ = player_->position();
   notified_clock_.start();
+  notice_ = {title, artist, art, player_->duration(), player_->playbackRate()};
   notification_.show(title, artist, art, playing, notified_position_,
-                     player_->duration(), player_->playbackRate());
+                     notice_.duration_ms, notice_.speed);
 }
 
 void PlayerSession::updateKeepScreenOn() {

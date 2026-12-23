@@ -5,4 +5,6 @@
     <string name="activity_play_music">Ouvir música</string>
     <string name="activity_gallery">Galeria</string>
     <string name="activity_files">Gerenciar arquivos</string>
+    <!-- The tile in the quick settings (BridgeTile.kt). -->
+    <string name="tile_bridge">Servidor do IBH</string>
 </resources>

@@ -142,6 +142,7 @@ Projeto Gradle (Kotlin DSL, `build.gradle.kts`), fontes Kotlin (activity, servi�
 - `android/res/drawable-xxhdpi/ic_launcher_monochrome.png`
 - `android/res/drawable-xxxhdpi/ic_launcher_foreground.png`
 - `android/res/drawable-xxxhdpi/ic_launcher_monochrome.png`
+- `android/res/drawable/ic_tile_bridge.xml`
 - `android/res/mipmap-anydpi/ic_launcher.xml`
 - `android/res/raw/keep_owlview.xml`
 - `android/res/values-pt-rBR/activities.xml`
@@ -154,6 +155,7 @@ Projeto Gradle (Kotlin DSL, `build.gradle.kts`), fontes Kotlin (activity, servi�
 - `android/src/com/rocha/owlview/AppExit.kt`
 - `android/src/com/rocha/owlview/AppLocale.kt`
 - `android/src/com/rocha/owlview/BridgeService.kt`
+- `android/src/com/rocha/owlview/BridgeTile.kt`
 - `android/src/com/rocha/owlview/DeviceInfo.kt`
 - `android/src/com/rocha/owlview/DownloadService.kt`
 - `android/src/com/rocha/owlview/ExternalVolumes.kt`
@@ -166,6 +168,7 @@ Projeto Gradle (Kotlin DSL, `build.gradle.kts`), fontes Kotlin (activity, servi�
 - `android/src/com/rocha/owlview/PlayerActivity.kt`
 - `android/src/com/rocha/owlview/ReduceService.kt`
 - `android/src/com/rocha/owlview/RefreshRate.kt`
+- `android/src/com/rocha/owlview/ScreenLight.kt`
 - `android/src/com/rocha/owlview/ShellService.kt`
 - `android/src/com/rocha/owlview/ShizukuReports.kt`
 - `android/src/com/rocha/owlview/TreePicker.kt`
@@ -470,6 +473,7 @@ Ports de overlay do vcpkg (FFmpeg com mbedTLS; ktx com um strnstr que o FORTIFY 
 - `ports/ffmpeg/0050-fix-test-ld-absolute-lib-paths.patch`
 - `ports/ffmpeg/0051-fix-msvc-undef-flags.patch`
 - `ports/ffmpeg/0052-fix-disable-unstable-swscale-link.patch`
+- `ports/ffmpeg/0060-swresample-output-tap.patch`
 - `ports/ffmpeg/FindFFMPEG.cmake.in`
 - `ports/ffmpeg/build.sh.in`
 - `ports/ffmpeg/portfile.cmake`
@@ -751,6 +755,7 @@ O palco do vídeo, os controles e os gestos sobre ele.
 ## qml/ui/settings/
 O painel de configurações e as páginas dele.
 
+- `qml/ui/settings/AccessSettings.qml`
 - `qml/ui/settings/AppearanceSettings.qml`
 - `qml/ui/settings/CreditGroup.qml`
 - `qml/ui/settings/CreditsSettings.qml`
@@ -763,6 +768,7 @@ O painel de configurações e as páginas dele.
 - `qml/ui/settings/SettingsPanel.qml`
 - `qml/ui/settings/SettingsToggle.qml`
 - `qml/ui/settings/TagScanSettings.qml`
+- `qml/ui/settings/SoundBoost.qml`
 - `qml/ui/settings/ThumbSettings.qml`
 
 ## qml/ui/widgets/
@@ -811,12 +817,12 @@ Os utilitários próprios do app: todos os endereços (addresses.h, e ao lado um
 - `deviceinfo` {cpp, h}
 - `devoptions` {cpp, h}
 - `enumor` {h}
+- `localaddress` {cpp, h}
 - `logexport` {cpp, h}
 - `logfile` {cpp, h}
 - `loopbeat` {cpp, h}
-- `modalthread` {cpp, h}
-- `threadwatch` {cpp, h}
 - `memorydump` {cpp, h}
+- `modalthread` {cpp, h}
 - `owl` {h}
 - `pathaddresses` {h}
 - `preferences` {cpp, h}
@@ -828,6 +834,7 @@ Os utilitários próprios do app: todos os endereços (addresses.h, e ao lado um
 - `statefile` {cpp, h}
 - `threadpriority` {h}
 - `threadsafety` {h}
+- `threadwatch` {cpp, h}
 - `webaddresses` {h}
 
 ### src/core/applog/
@@ -846,6 +853,7 @@ Os comandos do app (AppCommands): uma tabela só, que a caixa da janela de log, 
 ### src/media/playback/
 O que toca: o PlayerSession, a proporção do vídeo, o ritmo dos quadros, a taxa da tela, as seções da aba de info.
 
+- `boostlimiter` {cpp, h}
 - `framepacing` {cpp, h}
 - `imageinfo` {cpp, h}
 - `mediainfo` {cpp, h}
@@ -853,6 +861,7 @@ O que toca: o PlayerSession, a proporção do vídeo, o ritmo dos quadros, a tax
 - `playerrest` {cpp, h}
 - `playersession` {cpp, h}
 - `screenrate` {cpp, h}
+- `soundboost` {cpp, h}
 - `videoaspect` {cpp, h}
 - `videocover` {cpp, h}
 
@@ -1015,11 +1024,15 @@ O gallery-dl e os logins dos image boards.
 ### src/connection/bridge/
 O servidor local do app: a ponte do Image Board Helper e a ponte de depuração.
 
+- `appline` {cpp, h}
+- `bridgeapp` {cpp, h}
+- `bridgehost` {cpp, h}
 - `bridgeserver` {cpp, h}
 - `debugbridge` {cpp, h}
 - `logstream` {cpp, h}
-- `systemreports` {cpp, h}
+- `protocolapp` {cpp, h}
 - `scriptbridge` {cpp, h}
+- `systemreports` {cpp, h}
 
 ### src/presentation/sounds/
 A `libsounds.a`: os sons do app, arquivos Opus decodificados pelo libopus.
@@ -1104,6 +1117,7 @@ O app no Android: os acessos dele, o idioma dele, o Abrir com, o fechamento.
 - `appaccess` {cpp, h}
 - `appexit` {cpp, h}
 - `applocale` {cpp, h}
+- `bridgetile` {cpp, h}
 - `logcat` {cpp, h}
 - `mainthread` {cpp, h}
 - `openwith` {cpp, h}
@@ -1119,6 +1133,7 @@ A tela e o toque: as dicas de taxa de quadros, o modo imersivo, os gestos do sis
 - `framehint` {cpp, h}
 - `haptics` {cpp, h}
 - `immersive` {cpp, h}
+- `screenbrightness` {cpp, h}
 - `systemgestures` {cpp, h}
 
 ### src/android/notify/
@@ -1136,6 +1151,8 @@ Motor do VideoReducer (MIT, snake_case): converte vídeos pesados para 1080p H.2
 - `src/reduce/av.hpp`
 - `src/reduce/decode.cpp`
 - `src/reduce/decode.hpp`
+- `src/reduce/deinterlace.cpp`
+- `src/reduce/deinterlace.hpp`
 - `src/reduce/encode_mediacodec.cpp`
 - `src/reduce/encode_mediacodec.hpp`
 - `src/reduce/input.cpp`
@@ -1153,6 +1170,8 @@ Motor do VideoReducer (MIT, snake_case): converte vídeos pesados para 1080p H.2
 - `src/reduce/queue.hpp`
 - `src/reduce/scale.cpp`
 - `src/reduce/scale.hpp`
+- `src/reduce/scenecut.cpp`
+- `src/reduce/scenecut.hpp`
 
 ## src/ts/
 Protocolo em TypeScript para o servidor do Image Board Helper e a ponte de depuração; o dist/ fica versionado.
@@ -1200,6 +1219,7 @@ Projeto CMake separado: um Qt Test por tst_<name>.cpp; os tst_ui_* testam a tela
 - `tests/tst_applog.cpp`
 - `tests/tst_appversion.cpp`
 - `tests/tst_backstack.cpp`
+- `tests/tst_boostlimiter.cpp`
 - `tests/tst_boardlogins.cpp`
 - `tests/tst_colors.cpp`
 - `tests/tst_debugbridge.cpp`
@@ -1239,6 +1259,7 @@ Projeto CMake separado: um Qt Test por tst_<name>.cpp; os tst_ui_* testam a tela
 - `tests/tst_linkkinds.cpp`
 - `tests/tst_linkname.cpp`
 - `tests/tst_linkprompt.cpp`
+- `tests/tst_localaddress.cpp`
 - `tests/tst_logcat.cpp`
 - `tests/tst_logexport.cpp`
 - `tests/tst_logfile.cpp`
@@ -1247,8 +1268,10 @@ Projeto CMake separado: um Qt Test por tst_<name>.cpp; os tst_ui_* testam a tela
 - `tests/tst_modalthread.cpp`
 - `tests/tst_owlsync.cpp`
 - `tests/tst_owlwatchdog.cpp`
+- `tests/tst_reduceframes.cpp`
 - `tests/tst_threadwatch.cpp`
 - `tests/tst_loopbeat.cpp`
+- `tests/tst_ui_accesssettings.cpp`
 - `tests/tst_ui_credits.cpp`
 - `tests/tst_ui_fileicons.cpp`
 - `tests/tst_ui_foldericons.cpp`
@@ -1280,6 +1303,7 @@ Projeto CMake separado: um Qt Test por tst_<name>.cpp; os tst_ui_* testam a tela
 - `tests/tst_preferences.cpp`
 - `tests/tst_previewrub.cpp`
 - `tests/tst_savedsearches.cpp`
+- `tests/tst_screenbrightness.cpp`
 - `tests/tst_scriptbridge.cpp`
 - `tests/tst_scrubplace.cpp`
 - `tests/tst_searchquery.cpp`
@@ -1355,10 +1379,12 @@ Projeto CMake separado: um Qt Test por tst_<name>.cpp; os tst_ui_* testam a tela
 - `tests/tst_ui_statusnotice.cpp`
 - `tests/tst_ui_tabwindow.cpp`
 - `tests/tst_ui_tagscansettings.cpp`
+- `tests/tst_ui_soundboost.cpp`
 - `tests/tst_ui_thumbsettings.cpp`
 - `tests/tst_ui_toast.cpp`
 - `tests/tst_ui_topcorner.cpp`
 - `tests/tst_ui_translation.cpp`
+- `tests/tst_ui_twofingers.cpp`
 - `tests/tst_ui_videogestures.cpp`
 - `tests/tst_ui_viewmenu.cpp`
 - `tests/tst_videoaspect.cpp`
@@ -1408,6 +1434,7 @@ Arquivos de mídia pequenos que os testes do fileinfo leem (o make.sh os cria; o
 ## tools/termux/
 Montar um Termux novo do zero (2026-12-12): o `bootstrap.sh` (o primeiro comando, por `curl … | bash`) clona o OwlView e roda o `setup-termux.py`, cujos passos repõem os pacotes, o contêiner Fedora (pelo `setup-fedora.py`), o `native` (o `native/` do maestro), o LLVM, o vcpkg, o SDK e o NDK do Android (com patch do `termux-patch-ndk.sh`), o Qt para Android, o `androiddeployqt` (compilado a partir do qtbase pelo `androiddeployqt/CMakeLists.txt`), e compilam o maestro e o app.
 
+- `tools/debug-bridge.sh`
 - `tools/termux/androiddeployqt/CMakeLists.txt`
 - `tools/termux/bootstrap.sh`
 - `tools/termux/setup-termux.py`

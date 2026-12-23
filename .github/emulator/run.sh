@@ -25,7 +25,6 @@ install_app "$apk"
 push_pack
 first=$(adb shell ls "$dir" | head -n 1 | tr -d '\r')
 
-write_token
 adb logcat -c
 adb logcat -v time > "$out/logcat.txt" 2>&1 &
 logcat=$!

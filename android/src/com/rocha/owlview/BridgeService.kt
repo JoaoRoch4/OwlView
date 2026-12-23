@@ -6,10 +6,12 @@ import android.app.Notification
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
+import android.net.Uri
 import android.os.IBinder
 import android.util.Log
 import java.io.FileDescriptor
@@ -20,7 +22,7 @@ import java.io.PrintWriter
 // functions, static methods of BridgeService, through JNI): a foreground
 // service of type specialUse with an ongoing notification, so Android doesn't
 // kill the app (lmkd takes cached apps first) while the user is in Firefox
-// and the userscript calls 127.0.0.1:8745. On while the settings switch the
+// and the userscript calls the server. On while the settings switch the
 // server on. The notification says what the last request did and when
 // (update()), and the token while the script hasn't got past it. Two actions
 // (the user, 2026-12-07): Firefox, where the script runs and its panel takes
@@ -41,15 +43,15 @@ class BridgeService : Service() {
         private const val REQUEST_FIREFOX = 1
         private const val REQUEST_CLOSE = 2
 
-        // Where the server listens (OWL_BRIDGE_HOST and OWL_BRIDGE_PORT of
-        // src/core/addresses.h), the text until the app says what it did.
-        private val ADDRESS = "${BuildConfig.OWL_BRIDGE_HOST}:${BuildConfig.OWL_BRIDGE_PORT}"
-
         // In the foreground with its notification. The main thread says when
         // it is and when it is gone, stop() when it is about to be; start()
         // and update() read it on the app's.
         @Volatile
         private var shown = false
+
+        // For the tile's (BridgeTile.kt) opening of the app, which goes back
+        // once this runs.
+        val running: Boolean get() = shown
 
         // The notification start() made, for onStartCommand(), which runs on
         // the main thread: made there, it asked Android four things in the
@@ -148,6 +150,24 @@ class BridgeService : Service() {
             context.stopService(Intent(context, BridgeService::class.java))
         }
 
+        // The server's own page (bridgeserver.cpp's connectScript()), in
+        // Firefox, where the userscript is; in the phone's browser without
+        // it.
+        @JvmStatic
+        fun openPage(context: Context, page: String) {
+            val view = Intent(Intent.ACTION_VIEW, Uri.parse(page))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            try {
+                context.startActivity(Intent(view).setPackage(BuildConfig.OWL_FIREFOX_PACKAGE))
+            } catch (_: ActivityNotFoundException) {
+                try {
+                    context.startActivity(view)
+                } catch (e: ActivityNotFoundException) {
+                    Log.w(TAG, "no browser: $e")
+                }
+            }
+        }
+
         // The APK's version name, for the server's status; empty if unknown.
         @JvmStatic
         fun versionName(context: Context): String =
@@ -234,10 +254,11 @@ class BridgeService : Service() {
         try {
             startForeground(
                 NOTIFICATION,
-                made ?: build(this, "Image Board Helper", ADDRESS, 0, null, null),
+                made ?: build(this, "Image Board Helper", "", 0, null, null),
                 ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE,
             )
             shown = true
+            BridgeTile.serviceRuns()
         } catch (e: RuntimeException) {
             // The app went to the background between start() and here:
             // Android refuses, and an exception here would end the app.

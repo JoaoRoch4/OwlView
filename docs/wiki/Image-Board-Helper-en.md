@@ -18,27 +18,27 @@ The contract: `ACTION_VIEW` on the video link, `type=video/*`, `package=com.exam
 
 ## Through the local server
 
-In **Settings → Image Board Helper**, the app opens a server on `127.0.0.1:8745` only (off by default). The contract is the userscript's `types/qtmediaplayer.d.ts`, copied byte for byte into `src/ts/contract.d.ts`.
+In **Settings → Image Board Helper**, the app opens a server at an address only the phone reaches (off by default). The contract is the userscript's `types/qtmediaplayer.d.ts`, copied byte for byte into `src/ts/contract.d.ts`.
 
-- Every request carries `Authorization: Bearer <token>`. The token (8 letters and digits, leaving out the ones that are easy to confuse) is created the first time the server starts, with Copy and New token buttons in the panel. It's never read from the URL, and the comparison takes the same time for any token.
+- The address (`127.x.y.z:port`) is drawn the first time the server starts, with Copy and New address buttons. The **Connect the script** button hands it to the script: it opens a page of the app's own in Firefox, where the script asks and keeps it. Typing it into the panel works too. It is the password as well: every request carries `Authorization: Bearer <address>`. It's never read from the URL, and the comparison takes the same time for any value.
 - `GET /v1/status` → `{app, version, api: 1}`
 - `POST /v1/download {url, referer?, title?, reduce, post?}` → 202 `{id}` (`post` is the image board post, with the tags when the script read them; a post the app already has isn't downloaded again)
 - `GET /v1/download/<id>` → status, progress, file, error and, with `reduce`, the conversion
 - `POST /v1/login {site, apiKey?, cookie?}` → `{apiKey, cookie}`: the board's API key and cookie, for the app's own requests to it (gallery-dl and the tags API)
-- No CORS headers: a page can send the POST but can't read the response, and the token is the guard.
+- No CORS headers: a page can send the POST but can't read the response, and the address is the guard.
 
 The server passes the site as Referer to yt-dlp, which allows using the fast video host; the intent stays as a fallback when the server doesn't respond.
 
 ### How it's built
 
-- The protocol is TypeScript: `src/ts/bridge.mts`, compiled by `tsc` into `src/ts/dist/bridge.mjs` (committed, so the APK build doesn't need Node) and run in a `QJSEngine`.
-- The C++ is only transport: `src/connection/bridge/bridgeserver.{h,cpp}` (the `QTcpServer` and the JS engine) and `src/connection/bridge/scriptbridge.cpp` (the bridge to `DownloadManager` and `ReduceManager`).
+- The protocol is TypeScript: `src/ts/bridge.mts`, compiled by `tsc` into `src/ts/dist/bridge.mjs` (committed, so the APK build doesn't need Node) and run in a `QJSEngine`, on a thread of its own.
+- The C++ is only transport: `src/connection/bridge/bridgeserver.{h,cpp}` (what the screen sees), `bridgehost.{h,cpp}` (the network and the JS engine, each on its thread) and `src/connection/bridge/scriptbridge.cpp` (the bridge to `DownloadManager` and `ReduceManager`).
 - `BridgeService.kt` is a foreground service that keeps the process alive while you're in Firefox; the notification shows what the last request did.
 
 ### Testing without the phone's screen
 
-Run the native Termux build with `QT_QPA_PLATFORM=offscreen --scratch` and an `XDG_CONFIG_HOME` of its own whose `Rocha/MediaPlayer Scratch.conf` has `prefs/scriptBridge=true` and a known `prefs/bridgeToken`. Then:
+Run the native Termux build with `QT_QPA_PLATFORM=offscreen --scratch` and an `XDG_CONFIG_HOME` of its own whose `Rocha/MediaPlayer Scratch.conf` has `prefs/scriptBridge=true` and a known `prefs/bridgeAddress` (`127.4.5.6:18745`). Then:
 
 ```sh
-curl -s -H 'Authorization: Bearer <token>' http://127.0.0.1:8745/v1/status
+curl -s -H 'Authorization: Bearer 127.4.5.6:18745' http://127.4.5.6:18745/v1/status
 ```

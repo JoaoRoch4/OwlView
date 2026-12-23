@@ -4,7 +4,7 @@
 <context>
     <name>AppAccess</name>
     <message>
-        <location filename="../src/android/app/appaccess.cpp" line="+29"/>
+        <location filename="../src/android/app/appaccess.cpp" line="+33"/>
         <source>Videos, music and pictures</source>
         <translation>Vídeos, músicas e fotos</translation>
     </message>
@@ -42,6 +42,16 @@
         <location line="+1"/>
         <source>To rename, hide, paste and delete other apps&apos; files. Asked when one of those needs it.</source>
         <translation>Para renomear, ocultar, colar e apagar arquivos de outros apps. Pedida quando uma dessas ações precisa dela.</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>External storage and OTG</source>
+        <translation>Armazenamento externo e OTG</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>For the files on memory cards and USB drives. The same access as All files.</source>
+        <translation>Para os arquivos de cartões de memória e pendrives. É a mesma permissão de Todos os arquivos.</translation>
     </message>
     <message>
         <location line="+3"/>
@@ -95,6 +105,26 @@
     </message>
     <message>
         <location line="+2"/>
+        <source>Bubbles</source>
+        <translation>Bolhas</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>For notifications that float over other apps (later).</source>
+        <translation>Para notificações que flutuam sobre outros apps (futuramente).</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Live updates</source>
+        <translation>Atualizações ao vivo</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>To show the progress of downloads and conversions as a live alert.</source>
+        <translation>Para mostrar o progresso dos downloads e das conversões como um alerta ao vivo.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
         <source>Wi-Fi control</source>
         <translation>Controle do Wi-Fi</translation>
     </message>
@@ -105,6 +135,16 @@
     </message>
     <message>
         <location line="+1"/>
+        <source>Nearby devices</source>
+        <translation>Dispositivos por perto</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>For Bluetooth and Wi-Fi devices around (later) and, from Android 17 on, links on the local network.</source>
+        <translation>Para dispositivos Bluetooth e Wi-Fi por perto (futuramente) e, a partir do Android 17, links da rede local.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
         <source>Shizuku</source>
         <translation>Shizuku</translation>
     </message>
@@ -2184,22 +2224,12 @@
         <translation>Downloads enviados pelo navegador com o link rápido do site, com o progresso mostrado lá.</translation>
     </message>
     <message>
-        <location line="+2"/>
-        <source>On %1:%2; a notification keeps it answering while you are in the browser.</source>
-        <translation>Em %1:%2; uma notificação o mantém respondendo enquanto você está no navegador.</translation>
-    </message>
-    <message>
-        <location line="+13"/>
+        <location line="+15"/>
         <source>Userscript log</source>
         <translation>Log do userscript</translation>
     </message>
     <message>
-        <location line="+17"/>
-        <source>Token (the script&apos;s “App token”)</source>
-        <translation>Token (o “App token” do script)</translation>
-    </message>
-    <message>
-        <location line="+24"/>
+        <location line="+51"/>
         <source>Copied</source>
         <translation>Copiado</translation>
     </message>
@@ -2209,12 +2239,42 @@
         <translation>Copiar</translation>
     </message>
     <message>
-        <location line="+22"/>
-        <source>New token</source>
-        <translation>Novo token</translation>
+        <location line="-64"/>
+        <source>On; a notification keeps it answering while you are in the browser.</source>
+        <translation>Ligado; uma notificação o mantém respondendo enquanto você está no navegador.</translation>
     </message>
     <message>
-        <location line="+33"/>
+        <location line="+30"/>
+        <source>Address (the script&apos;s “App address”)</source>
+        <translation>Endereço (o “Endereço do app” do script)</translation>
+    </message>
+    <message>
+        <location line="+19"/>
+        <source>Connect the script</source>
+        <translation>Conectar o script</translation>
+    </message>
+    <message>
+        <location line="+36"/>
+        <source>New address</source>
+        <translation>Novo endereço</translation>
+    </message>
+    <message>
+        <location line="+29"/>
+        <source>Debug server for agents</source>
+        <translation>Servidor de debug para agentes</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Lets Claude, on this phone, read the app&apos;s log and use the app. Off, nobody can.</source>
+        <translation>Deixa o Claude, neste celular, ler o log e usar o app. Desligado, ninguém consegue.</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>On %1:%2; the agent finds it, and its token, by adb or Shizuku.</source>
+        <translation>Em %1:%2; o agente acha o endereço e a senha pelo Shizuku ou pelo adb.</translation>
+    </message>
+    <message>
+        <location line="+18"/>
         <source>Tags of the files you have</source>
         <translation>Tags dos arquivos que você tem</translation>
     </message>
@@ -2260,7 +2320,7 @@
         <translation>Configurações</translation>
     </message>
     <message>
-        <location line="+30"/>
+        <location line="+34"/>
         <source>Speed</source>
         <translation>Velocidade</translation>
     </message>
@@ -2428,6 +2488,29 @@
         <location line="+1"/>
         <source>In %1</source>
         <translation>Em %1</translation>
+    </message>
+</context>
+<context>
+    <name>SoundBoost</name>
+    <message>
+        <location filename="../qml/ui/settings/SoundBoost.qml" line="+26"/>
+        <source>Sound boost</source>
+        <translation>Amplificação do som</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>+%1 dB</source>
+        <translation>+%1 dB</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Off</source>
+        <translation>Desligada</translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Louder than the video itself, without distorting. High up, loud and quiet parts get closer.</source>
+        <translation>Mais alto que o próprio vídeo, sem distorcer. Perto do máximo, as partes altas e as baixas ficam mais parecidas.</translation>
     </message>
 </context>
 <context>
@@ -2643,7 +2726,12 @@
         <translation>Clique &lt;font color=&quot;%1&quot;&gt;aqui&lt;/font&gt; para abrir um arquivo de mídia.</translation>
     </message>
     <message>
-        <location line="+452"/>
+        <location line="+230"/>
+        <source>Brightness %1 %</source>
+        <translation>Brilho %1 %</translation>
+    </message>
+    <message>
+        <location line="+244"/>
         <source>Already in %1</source>
         <translation>Já está em %1</translation>
     </message>
@@ -2732,7 +2820,7 @@
 <context>
     <name>main</name>
     <message>
-        <location filename="../src/core/devoptions.cpp" line="+32"/>
+        <location filename="../src/core/devoptions.cpp" line="+27"/>
         <source>The URL(s) to open.</source>
         <translation>A(s) URL(s) a abrir.</translation>
     </message>
@@ -2762,35 +2850,40 @@
         <translation>Manter ligada a ponte de acessibilidade do Qt (Android), para o uiautomator.</translation>
     </message>
     <message>
-        <location line="+17"/>
-        <source>Answer /debug/* on %1, with the token in the app&apos;s debug-bridge.token.</source>
-        <translation>Responder a /debug/* em %1, com o token do debug-bridge.token do app.</translation>
+        <location line="+13"/>
+        <source>Answer /debug/* in this run; dumpsys gives the address and the token.</source>
+        <translation>Responder /debug/* nesta execução; o dumpsys dá o endereço e o token.</translation>
     </message>
 </context>
 <context>
     <name>owl::connection::bridge::BridgeServer</name>
     <message>
-        <location filename="../src/connection/bridge/bridgeserver.cpp" line="+504"/>
+        <location filename="../src/connection/bridge/bridgeserver.cpp" line="+382"/>
         <source>Debug bridge</source>
         <translation>Ponte de debug</translation>
     </message>
     <message>
-        <location line="-367"/>
+        <location line="-285"/>
         <source>Waiting for the script</source>
         <translation>Esperando o script</translation>
     </message>
     <message>
-        <location line="+88"/>
+        <location line="+187"/>
         <source>The server&apos;s protocol didn&apos;t load (%1).</source>
         <translation>O protocolo do servidor não carregou (%1).</translation>
     </message>
     <message>
-        <location line="+16"/>
+        <location line="-1"/>
         <source>Port %1 is taken (%2).</source>
         <translation>A porta %1 está ocupada (%2).</translation>
     </message>
     <message>
-        <location line="+215"/>
+        <location line="+49"/>
+        <source>Connecting the script</source>
+        <translation>Conectando o script</translation>
+    </message>
+    <message>
+        <location line="+2"/>
         <source>Status checked</source>
         <translation>Status consultado</translation>
     </message>
@@ -2826,11 +2919,16 @@
     </message>
     <message>
         <location line="+2"/>
-        <source>Wrong token refused</source>
-        <translation>Token errado recusado</translation>
+        <source>Wrong address refused</source>
+        <translation>Endereço errado recusado</translation>
     </message>
     <message>
-        <location line="+2"/>
+        <location line="+41"/>
+        <source>Address %1</source>
+        <translation>Endereço %1</translation>
+    </message>
+    <message>
+        <location line="-39"/>
         <source>Unknown download or route</source>
         <translation>Download ou rota desconhecidos</translation>
     </message>
@@ -2855,17 +2953,12 @@
         <translation>%1 downloads em andamento</translation>
     </message>
     <message>
-        <location line="+21"/>
-        <source>Token %1</source>
-        <translation>Token %1</translation>
-    </message>
-    <message>
-        <location line="+26"/>
+        <location line="+44"/>
         <source>Image Board Helper server</source>
         <translation>Servidor do Image Board Helper</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+4"/>
         <source>Open the script</source>
         <translation>Abrir o script</translation>
     </message>
@@ -2887,7 +2980,7 @@
 <context>
     <name>owl::jobs::DownloadManager</name>
     <message>
-        <location filename="../src/jobs/downloadmanager.cpp" line="+219"/>
+        <location filename="../src/jobs/downloadmanager.cpp" line="+220"/>
         <source>%1% of %2</source>
         <translation>%1% de %2</translation>
     </message>
@@ -3058,7 +3151,7 @@
 <context>
     <name>owl::jobs::ReduceManager</name>
     <message>
-        <location filename="../src/jobs/reducemanager.cpp" line="+140"/>
+        <location filename="../src/jobs/reducemanager.cpp" line="+141"/>
         <source>%1 × %2, %3 fps → %4 × %5</source>
         <translation>%1 × %2, %3 fps → %4 × %5</translation>
     </message>
@@ -3084,13 +3177,13 @@
     </message>
     <message>
         <location line="+126"/>
-        <location line="+497"/>
+        <location line="+509"/>
         <location line="+25"/>
         <source>Waiting</source>
         <translation>Na fila</translation>
     </message>
     <message>
-        <location line="-482"/>
+        <location line="-494"/>
         <source>Cancelled</source>
         <translation>Cancelada</translation>
     </message>
@@ -3110,7 +3203,7 @@
         <translation>Não foi possível ler o vídeo.</translation>
     </message>
     <message>
-        <location line="+34"/>
+        <location line="+46"/>
         <source>Converting needs Android&apos;s hardware encoder.</source>
         <translation>A conversão precisa do codificador de hardware do Android.</translation>
     </message>
@@ -3687,7 +3780,7 @@
 <context>
     <name>owl::storage::FileBrowser</name>
     <message>
-        <location filename="../src/storage/filebrowser.cpp" line="+456"/>
+        <location filename="../src/storage/filebrowser.cpp" line="+457"/>
         <location line="+50"/>
         <source>Storage</source>
         <translation>Armazenamento</translation>

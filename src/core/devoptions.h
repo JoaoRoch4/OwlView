@@ -47,11 +47,6 @@ struct DevOptions {
    * app's name or folders.
    */
   void apply() const;
-  /**
-   * A debug bridge token the app draws when none was written: 24 letters
-   * and digits, without the ones mistaken for each other.
-   */
-  static QString drawToken();
 };
 
 }  // namespace owl::core

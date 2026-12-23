@@ -79,6 +79,8 @@ std::expected<Input, Error> Input::open(std::unique_ptr<Reader> reader,
   in.info_.w = st->codecpar->width;
   in.info_.h = st->codecpar->height;
   in.info_.codec = avcodec_get_name(st->codecpar->codec_id);
+  in.info_.interlaced = st->codecpar->field_order != AV_FIELD_UNKNOWN &&
+                        st->codecpar->field_order != AV_FIELD_PROGRESSIVE;
   if (st->duration != AV_NOPTS_VALUE) {
     in.info_.dur = static_cast<double>(st->duration) * av_q2d(st->time_base);
   } else if (raw->duration != AV_NOPTS_VALUE) {

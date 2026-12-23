@@ -68,22 +68,6 @@ class TestDevOptions : public QObject {
         !owl::core::DevOptions::parse({QStringLiteral("app")}).debug_bridge);
   }
 
-  // With no token written (the release app has no run-as), the app draws
-  // one: long enough for the bridge, without the letters mistaken for each
-  // other, new each time.
-  void aDrawnToken() {
-    const QString first = owl::core::DevOptions::drawToken();
-    const QString second = owl::core::DevOptions::drawToken();
-    QCOMPARE(first.size(), 24);
-    QVERIFY(first.size() >=
-            owl::connection::bridge::BridgeServer::kMinDebugToken);
-    QVERIFY(first != second);
-    for (const QChar ch : first) {
-      QVERIFY2(ch.isLetterOrNumber() && !QStringLiteral("0O1lI").contains(ch),
-               qPrintable(first));
-    }
-  }
-
   // Applied: --scratch keeps a separate saved session (another app name,
   // so other settings files); the others go to Qt's environment.
   void applyingThem() {

@@ -37,12 +37,14 @@ export interface BridgeRequest {
 }
 
 /** What the server did, for the notification's text. */
-export type BridgeEvent = 'status' | 'queued' | 'progress' | 'login' | 'log' | 'known' | 'cancelled' | 'unauthorized' | 'badRequest' | 'notFound' | 'error'
+export type BridgeEvent = 'connect' | 'status' | 'queued' | 'progress' | 'login' | 'log' | 'known' | 'cancelled' | 'unauthorized' | 'badRequest' | 'notFound' | 'error'
 
 export interface Reply {
   status: number
-  /** JSON, ASCII only. */
+  /** JSON, ASCII only; or a page (html), ASCII too. */
   body: string
+  /** The body is a page for the browser (CONNECT_PAGE). */
+  html?: boolean
   /** Besides the ones every reply has (Allow, WWW-Authenticate). */
   headers: Array<[string, string]>
   event: BridgeEvent
@@ -88,6 +90,9 @@ export interface Answer {
   report?: string
 }
 
+// The page the app opens in the browser (CONNECT_PAGE), the only route
+// without the bearer: it is how the script learns it.
+const CONNECT_PATH = '/connect'
 const STATUS_PATH = '/v1/status'
 const DOWNLOAD_PATH = '/v1/download'
 const LOGIN_PATH = '/v1/login'
@@ -108,6 +113,26 @@ const DEBUG_PREFIX = '/debug/'
 // The most lines one POST /v1/log keeps (the contract's AppLogRequest).
 const LOG_MAX_LINES = 50
 const LOG_LEVELS: ReadonlyArray<string> = ['debug', 'info', 'warn', 'error']
+
+/**
+ * What GET /connect answers (the user, 2026-12-23: "o host pode ser o proprio
+ * app"): a page at the server's own address, where the userscript runs too,
+ * reads the address off its URL and says in #ibh how it went. As served, it
+ * says what to do when no script answers. It gives nothing away: whoever
+ * asks for it has the address already. No Content-Security-Policy, which
+ * would keep the userscript out, and an icon of its own, or the browser asks
+ * for one and is refused.
+ */
+export const CONNECT_PAGE =
+  '<!doctype html><html><head><meta charset="utf-8">' +
+  '<meta name="viewport" content="width=device-width,initial-scale=1">' +
+  '<title>OwlView</title><link rel="icon" href="data:,">' +
+  '<style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#121212;color:#e6e6e6;font:17px/1.5 sans-serif}' +
+  'main{max-width:22em;padding:24px}h1{font-size:22px}p{white-space:pre-line}</style></head>' +
+  '<body><main><h1>OwlView</h1><p id="ibh">' +
+  'O Image Board Helper n&atilde;o respondeu aqui. Atualize o script no Violentmonkey, ou copie o endere&ccedil;o do app e cole no painel dele.\n\n' +
+  'Image Board Helper did not answer here. Update the script in Violentmonkey, or copy the address from the app into its panel.' +
+  '</p></main></body></html>\n'
 
 // Up here, before the functions that read them: the QJSEngine warned of
 // NO_POST and HOST used before their declaration (qt.qml.usedbeforedeclared).
@@ -343,10 +368,15 @@ export type Surface = 'script' | 'debug'
 
 /**
  * route(), on one of the listeners: each answers its own routes alone, and
- * the other's are 404 there, after the method and the token. The script's
+ * the other's are 404 there, after the method and the token (but for the
+ * script's GET /connect, a page that needs none). The script's
  * token is in the notification, so it must never reach /debug/*.
  */
 export function routeOn(request: BridgeRequest, token: string, app: BridgeApp | null, surface: Surface): Reply {
+  if (surface === 'script' && request.path === CONNECT_PATH && request.method === 'GET') {
+    // In no other page's frame, where a tap could be led onto it.
+    return { status: 200, body: CONNECT_PAGE, headers: [['X-Frame-Options', 'DENY']], event: 'connect', html: true }
+  }
   const debugPath = request.path.indexOf(DEBUG_PREFIX) === 0
   if (debugPath === (surface === 'debug')) return route(request, token, app)
   const refused = guard(request, token)
@@ -743,7 +773,8 @@ function jsonReply(status: number, value: AppError | AppStatus | AppDownloadQueu
 }
 
 /**
- * reply as HTTP/1.1: its status line, Content-Type: application/json,
+ * reply as HTTP/1.1: its status line, Content-Type: application/json (or
+ * text/html for the page),
  * Content-Length, Cache-Control: no-store, X-Content-Type-Options: nosniff,
  * Connection: close, its own headers, then the body. A stream's or a report's
  * is text and has no length: the transport writes what follows the head.
@@ -751,7 +782,7 @@ function jsonReply(status: number, value: AppError | AppStatus | AppDownloadQueu
 export function toHttp(reply: Reply): string {
   const reason = REASONS[reply.status] === undefined ? 'Error' : REASONS[reply.status]
   // No length for a stream or a report: it ends when the connection closes.
-  const kind = reply.stream === undefined && reply.report === undefined ? `application/json\r\nContent-Length: ${reply.body.length}` : 'text/plain; charset=utf-8'
+  const kind = reply.stream === undefined && reply.report === undefined ? `${reply.html === true ? 'text/html; charset=utf-8' : 'application/json'}\r\nContent-Length: ${reply.body.length}` : 'text/plain; charset=utf-8'
   let http =
     `HTTP/1.1 ${reply.status} ${reason}\r\n` +
     `Content-Type: ${kind}\r\n` +

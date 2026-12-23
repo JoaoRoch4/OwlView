@@ -17,7 +17,7 @@ OwlView · `com.rocha.owlview` · versão no [`VERSION`](VERSION) · Android 16+
 - **Janela de informações**: o que um arquivo tem (formato, fluxos, metadados, tags), lido fora da thread da interface; um toque numa linha a copia.
 - **Links**: abrir uma URL, receber links de outros apps e baixar em segundo plano, vídeos pelo yt-dlp (youtubedl-android) e posts de image boards pelo gallery-dl.
 - **Conversão para 1080p**: vídeos acima do que o decodificador de hardware toca liso são convertidos para H.264 1080p pelo MediaCodec, perguntando antes ou sozinhos.
-- **Image Board Helper**: links `intent://` e um servidor HTTP em `127.0.0.1:8745` (token, opcional, desligado por padrão) para o userscript mandar posts de boorus, com as tags, direto para o app.
+- **Image Board Helper**: links `intent://` e um servidor HTTP só no celular, num endereço que o app sorteia (opcional, desligado por padrão) para o userscript mandar posts de boorus, com as tags, direto para o app.
 - **Aparência**: tudo em camadas, com o conteúdo na tela inteira e barras, cabeçalhos e o trilho flutuando por cima, em vidro e com sombra; barra de controles fixa ou flutuante; nenhum preto puro.
 - **Voltar** do Android que volta pelo caminho feito: reabre a gaveta ou o painel anterior e só sai do app pela tela inicial.
 

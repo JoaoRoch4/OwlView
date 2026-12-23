@@ -42,6 +42,10 @@ class StripProvider;
 class StripReader;
 }  // namespace media::images
 
+namespace media::playback {
+void applySoundBoost(double decibels);
+}  // namespace media::playback
+
 namespace media::thumbs {
 class ThumbProvider;
 class ThumbService;
@@ -97,6 +101,7 @@ using library::database::MediaIndex;
 using library::database::readFileTags;
 using media::images::StripProvider;
 using media::images::StripReader;
+using media::playback::applySoundBoost;
 using media::thumbs::ThumbProvider;
 using media::thumbs::ThumbService;
 using presentation::style::DrawText;

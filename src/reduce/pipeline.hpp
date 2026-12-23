@@ -26,7 +26,8 @@ struct Job {
   std::string name;
   std::string out;
   int max_short = 1080;
-  int decode_threads = 4;
+  /** Of the phone's eight cores; the scaler's and the encoder's share. */
+  int decode_threads = 6;
 };
 
 using ProgressFn = std::function<void(const Progress&)>;
@@ -36,8 +37,10 @@ using PlanFn = std::function<void(const VideoInfo&, const OutputPlan&)>;
 /**
  * Converts job's source into job.out: five threads (input, decode, scale into
  * the encoder, encoder drain, mux on the calling thread) joined by bounded
- * queues. Progress comes about once a second, from the calling thread. A
- * source the hardware decoder plays already is left alone (Error{.fits}). A
+ * queues. Progress comes about once a second, from the calling thread. An
+ * interlaced source comes out progressive, each of its moments a frame while
+ * that is within 60 fps. A progressive source the hardware decoder plays
+ * already is left alone (Error{.fits}). A
  * stop request ends it with Error{.cancelled = true} and a partial file. An
  * input that ends more than 0.5 s short of its duration is an input error.
  */

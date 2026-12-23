@@ -45,6 +45,11 @@ constexpr Access kAccesses[] = {
      QT_TRANSLATE_NOOP("AppAccess",
                        "To rename, hide, paste and delete other apps' files. "
                        "Asked when one of those needs it.")},
+    {"externalStorage",
+     QT_TRANSLATE_NOOP("AppAccess", "External storage and OTG"),
+     QT_TRANSLATE_NOOP("AppAccess",
+                       "For the files on memory cards and USB drives. The "
+                       "same access as All files.")},
     {"manageMedia", QT_TRANSLATE_NOOP("AppAccess", "Media management"),
      QT_TRANSLATE_NOOP("AppAccess",
                        "To move media to the trash without asking each time.")},
@@ -60,8 +65,20 @@ constexpr Access kAccesses[] = {
     {"pictureInPicture", QT_TRANSLATE_NOOP("AppAccess", "Picture-in-picture"),
      QT_TRANSLATE_NOOP("AppAccess",
                        "To keep a video playing in a small window.")},
+    {"bubbles", QT_TRANSLATE_NOOP("AppAccess", "Bubbles"),
+     QT_TRANSLATE_NOOP("AppAccess",
+                       "For notifications that float over other apps "
+                       "(later).")},
+    {"liveUpdates", QT_TRANSLATE_NOOP("AppAccess", "Live updates"),
+     QT_TRANSLATE_NOOP("AppAccess",
+                       "To show the progress of downloads and conversions as "
+                       "a live alert.")},
     {"wifi", QT_TRANSLATE_NOOP("AppAccess", "Wi-Fi control"),
      QT_TRANSLATE_NOOP("AppAccess", "To turn Wi-Fi on for downloads (later).")},
+    {"nearby", QT_TRANSLATE_NOOP("AppAccess", "Nearby devices"),
+     QT_TRANSLATE_NOOP("AppAccess",
+                       "For Bluetooth and Wi-Fi devices around (later) and, "
+                       "from Android 17 on, links on the local network.")},
     {"shizuku", QT_TRANSLATE_NOOP("AppAccess", "Shizuku"),
      QT_TRANSLATE_NOOP("AppAccess",
                        "For what Android allows only through "
@@ -89,12 +106,27 @@ bool granted(const char* key) {
 #endif
 }
 
+void ask(const QString& key) {
+#ifdef Q_OS_ANDROID
+  QNativeInterface::QAndroidApplication::runOnAndroidMainThread([key] {
+    QJniEnvironment env;
+    QJniObject::callStaticMethod<void>(
+        kHelper, "request", "(Landroid/app/Activity;Ljava/lang/String;)V",
+        QNativeInterface::QAndroidApplication::context().object(),
+        QJniObject::fromString(key).object<jstring>());
+    env.checkAndClearExceptions();
+  });
+#else
+  Q_UNUSED(key);
+#endif
+}
+
 }  // namespace
 
-AppAccess::AppAccess(QObject* parent) : AppAccess(&granted, parent) {}
+AppAccess::AppAccess(QObject* parent) : AppAccess(&granted, &ask, parent) {}
 
-AppAccess::AppAccess(Reader reader, QObject* parent)
-    : QObject(parent), reader_(reader) {
+AppAccess::AppAccess(Reader reader, Asker asker, QObject* parent)
+    : QObject(parent), reader_(reader), asker_(asker) {
   for (const Access& access : kAccesses) {
     items_.append({QString::fromLatin1(access.key),
                    QCoreApplication::translate("AppAccess", access.title),
@@ -122,21 +154,9 @@ void AppAccess::setWatched(bool watched) {
 }
 
 void AppAccess::request(const QString& key) {
-#ifdef Q_OS_ANDROID
   const bool known = std::ranges::any_of(
       items_, [&key](const AccessItem& it) { return it.key == key; });
-  if (!known) return;
-  QNativeInterface::QAndroidApplication::runOnAndroidMainThread([key] {
-    QJniEnvironment env;
-    QJniObject::callStaticMethod<void>(
-        kHelper, "request", "(Landroid/app/Activity;Ljava/lang/String;)V",
-        QNativeInterface::QAndroidApplication::context().object(),
-        QJniObject::fromString(key).object<jstring>());
-    env.checkAndClearExceptions();
-  });
-#else
-  Q_UNUSED(key);
-#endif
+  if (known) asker_(key);
 }
 
 void AppAccess::refresh() {
