@@ -70,6 +70,21 @@ if(NOT MEDIAPLAYER_KEEP_SYMBOLS)
     add_link_options("$<$<CONFIG:Release>:LINKER:--strip-all>")
 endif()
 
+# The Release APK's library shows main alone (the user, 2026-12-23: "Faz o
+# -fvisibility=hidden … no realese"). Hidden, a call inside the library goes
+# straight to its function, and the linker drops what nothing calls: until
+# then 27,000 names, the static libraries' too, were kept for whoever might
+# ask. The flag is for the code compiled here; cmake/exports.map (below, at
+# MediaPlayerApp) hides the libraries'. Debug and RelWithDebInfo stay as they
+# are: their crash reports keep every name. Before every target.
+string(COMPARE EQUAL "${CMAKE_SYSTEM_NAME}-${CMAKE_BUILD_TYPE}"
+    "Android-Release" MEDIAPLAYER_HIDDEN)
+if(MEDIAPLAYER_HIDDEN)
+    set(CMAKE_C_VISIBILITY_PRESET hidden)
+    set(CMAKE_CXX_VISIBILITY_PRESET hidden)
+    set(CMAKE_VISIBILITY_INLINES_HIDDEN ON)
+endif()
+
 # Network: Image Board Helper's server (ScriptBridge, a QTcpServer).
 # LinguistTools: lrelease, for the translations (i18n/); a cross build finds
 # it in the host Qt (QT_HOST_PATH).
@@ -1006,6 +1021,13 @@ if(ANDROID)
     target_precompile_headers(MediaPlayerApp PRIVATE
         <android/performance_hint.h>
         "${CMAKE_CURRENT_SOURCE_DIR}/cmake/pch_ffmpeg.h")
+endif()
+
+if(MEDIAPLAYER_HIDDEN)
+    target_link_options(MediaPlayerApp PRIVATE
+        "LINKER:--version-script=${CMAKE_CURRENT_SOURCE_DIR}/cmake/exports.map")
+    set_property(TARGET MediaPlayerApp APPEND PROPERTY
+        LINK_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/cmake/exports.map")
 endif()
 
 # The app's own sounds, libsounds.a (UiSounds plays them).

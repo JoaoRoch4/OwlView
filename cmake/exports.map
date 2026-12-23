@@ -1,0 +1,7 @@
+# What the Release APK's libMediaPlayerApp shows other libraries
+# (CMakeLists.txt): main, which Qt's loader looks for by name. The Kotlin's
+# natives are registered, never found by name.
+{
+  global: main;
+  local: *;
+};

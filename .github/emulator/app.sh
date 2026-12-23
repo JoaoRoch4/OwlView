@@ -10,16 +10,30 @@ token=emulator-run-$RANDOM$RANDOM$RANDOM
 dir=/sdcard/Pictures/OwlEmu
 real="$(dirname "${BASH_SOURCE[0]}")/../x11/media/real"
 
-# The APK's package, .debug or .reldebug, and where its debug bridge listens
-# (src/core/serveraddresses.h).
+# The APK's package, and where its debug bridge listens
+# (src/core/serveraddresses.h). debuggable is empty for the release.
 use_app() {
   local tools=("$ANDROID_HOME"/build-tools/*/)
   pkg=$("${tools[-1]}aapt2" dump packagename "$1")
+  debuggable=yes
   case $pkg in
     *.debug) port=8746 ;;
     *.reldebug) port=8747 ;;
-    *) echo "::error::$pkg isn't a debuggable app"; return 1 ;;
+    *) port=8748 debuggable='' ;;
   esac
+}
+
+# The cloud's release has no signature, and Android installs none without:
+# one by a key made here and gone with the runner. The real key signs on the
+# user's side alone.
+sign_app() {
+  local tools=("$ANDROID_HOME"/build-tools/*/) key=$out/../throwaway.p12
+  if "${tools[-1]}apksigner" verify "$1" > /dev/null 2>&1; then return 0; fi
+  if [ ! -e "$key" ]; then
+    keytool -genkeypair -keystore "$key" -storetype PKCS12 -storepass throwaway \
+      -alias throwaway -keyalg RSA -validity 2 -dname CN=emulator
+  fi
+  "${tools[-1]}apksigner" sign --ks "$key" --ks-pass pass:throwaway "$1"
 }
 
 shot() { adb exec-out screencap -p > "$out/$1.png"; }
@@ -79,18 +93,26 @@ push_pack() {
   adb shell ls "$dir" | tee "$out/folder.txt"
 }
 
-# The bridge's token, where the debuggable app reads it (run-as).
+# The bridge's token, where the debuggable app reads it (run-as). The release
+# draws its own at each start, and only the shell can ask for it (dumpsys).
 write_token() {
+  if [ -z "$debuggable" ]; then return 0; fi
   adb shell "run-as $pkg sh -c 'mkdir -p files && echo $token > files/debug-bridge.token'"
 }
 
 wait_for_bridge() {
   adb forward "tcp:$port" "tcp:$port"
   for _ in $(seq 1 90); do
-    if api "http://127.0.0.1:$port/debug/state" > "$out/state-start.json" &&
+    if [ -z "$debuggable" ]; then
+      token=$(adb shell dumpsys activity service "$pkg/com.rocha.owlview.BridgeService" |
+        tr -d '\r' | sed -n 's/.*agent .* token=\([^ ]*\).*/\1/p' | head -n 1)
+    fi
+    if [ -n "$token" ] && api -f "http://127.0.0.1:$port/debug/state" > "$out/state-start.json" &&
        [ -s "$out/state-start.json" ]; then
-      break
+      return 0
     fi
     sleep 2
   done
+  echo "::warning::no answer from $pkg's debug bridge"
+  adb shell pidof "$pkg" > /dev/null
 }
