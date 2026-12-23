@@ -202,6 +202,7 @@ Auxiliares do CMake (blocos unity, banco de dados do clangd, ...).
 - `cmake/clangd_database.py`
 - `cmake/credits.cmake`
 - `cmake/emit_ast.py`
+- `cmake/exports.map`
 - `cmake/format.py`
 - `cmake/gallerydl_zipapp.py`
 - `cmake/jni_check.py`

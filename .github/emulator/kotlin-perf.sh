@@ -6,7 +6,9 @@
 # through the same scenes while ART traces its methods, twice each: sampled
 # every millisecond, for the times, and every call, for how many there are
 # (tracing each call makes them slower). Writes into <out>/<n>: the traces,
-# report.txt (arttrace.py), stacks.txt (lldb_stacks.py) and logcat.
+# report.txt (arttrace.py), stacks.txt (lldb_stacks.py) and logcat. Android
+# traces only a debuggable app: the release goes through the scenes untraced,
+# to show that it opens and stays open.
 #
 #   .github/emulator/kotlin-perf.sh <out> <apk>...
 #
@@ -43,6 +45,7 @@ stop_trace() {
 # traced <name> <scene>: the scene, sampled and then with every call.
 traced() {
   local how
+  if [ -z "$debuggable" ]; then "$2"; return 0; fi
   for how in sampled every-call; do
     local flags=(--sampling 1000)
     if [ "$how" = every-call ]; then flags=(--streaming); fi
@@ -55,12 +58,18 @@ traced() {
 # The app opens; not in traced(), as ART has to begin with it.
 opening() {
   local how flags
+  if [ -z "$debuggable" ]; then
+    adb shell "${launch[@]}" -S --es devArgs --debug-bridge
+    wait_for_bridge || true
+    sleep 3
+    return 0
+  fi
   for how in sampled every-call; do
     flags=(--sampling 1000)
     if [ "$how" = every-call ]; then flags=(); fi
     adb shell "${launch[@]}" -S --start-profiler "$remote/start-$how.trace" \
       "${flags[@]}" --streaming --es devArgs --debug-bridge
-    wait_for_bridge
+    wait_for_bridge || true
     sleep 3
     stop_trace "start-$how"
   done
@@ -118,6 +127,13 @@ panels() {
   done
   command '{"name":"drawer","args":{"which":""}}' || true
   sleep 1
+}
+
+# The app answers, and it never fell: Android names it in either report, the
+# Java's and the native one.
+alive() {
+  api -f "http://127.0.0.1:$port/debug/state" > "$out/state-end.json" &&
+    ! grep -E "Process: $pkg|>>> $pkg <<<" "$out/logcat.txt"
 }
 
 # yt-dlp once, by a page that isn't a video: its library is called from the
@@ -184,6 +200,7 @@ for apk in "$@"; do
   # no data. The emulator's app, nobody's.
   adb uninstall "$pkg" > /dev/null 2>&1 || true
   adb shell "rm -rf $remote && mkdir -p $remote && chmod 777 $remote"
+  sign_app "$apk"
   install_app "$apk"
   adb shell dumpsys package "$pkg" | sed -n '/versionName/p' | tee -a "$out/apk.txt"
   write_token
@@ -196,6 +213,13 @@ for apk in "$@"; do
   traced panels panels
   shot end
   ytdlp
+  alive || { echo "::error::the app fell or doesn't answer ($apk)"; bad=1; }
+  joined || { echo "::error::yt-dlp's ffmpeg doesn't join ($apk)"; bad=1; }
+  gone || { echo "::error::a class or method is missing ($apk)"; bad=1; }
+  if [ -z "$debuggable" ]; then
+    kill "$logcat" || true
+    continue
+  fi
   stacks || true
   kill "$logcat" || true
   # A trace that can't be read is said in the report, with the others in it.
@@ -203,8 +227,6 @@ for apk in "$@"; do
     echo "::warning::not every trace could be read ($apk)"
   cat "$out/report.txt"
   cat "$out/stacks.txt" 2> /dev/null || tail -n 20 "$out/lldb.txt" || true
-  joined || { echo "::error::yt-dlp's ffmpeg doesn't join ($apk)"; bad=1; }
-  gone || { echo "::error::a class or method is missing ($apk)"; bad=1; }
   grep -q ' ms ' "$out/report.txt" ||
     { echo "::error::no call traced ($apk)"; bad=1; }
 done

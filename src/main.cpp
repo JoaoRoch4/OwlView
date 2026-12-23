@@ -56,7 +56,7 @@ Q_IMPORT_PLUGIN(HeifPlugin)
 
 // An exception ends the app, as in any Qt app.
 // NOLINTNEXTLINE(bugprone-exception-escape)
-int main(int argc, char* argv[]) {
+Q_DECL_EXPORT int main(int argc, char* argv[]) {
   // Exiv2's XMP set up before any thread: its initialize() isn't
   // thread-safe, and the index's thread (the tags inside the files) and the
   // downloads' (writeTags) both read XMP.
