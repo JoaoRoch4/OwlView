@@ -168,7 +168,7 @@ class TestAppCommands : public QObject {
     commands::AppCommands app;
     const QString help = app.run(QStringLiteral("help"));
     const QStringList names = app.names();
-    QCOMPARE(names.size(), 14);
+    QCOMPARE(names.size(), 15);
     for (const QString& name : names) {
       QVERIFY2(help.contains(name), qPrintable(name));
     }
