@@ -35,6 +35,7 @@
         "zlib"
       ]
     },
+    "opus",
     "giflib",
     "lunasvg",
     "libjpeg-turbo",

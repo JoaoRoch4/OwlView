@@ -949,6 +949,16 @@ The app's local server: the Image Board Helper's bridge and the debug bridge.
 - `systemreports` {cpp, h}
 - `scriptbridge` {cpp, h}
 
+### src/presentation/sounds/
+`libsounds.a`: the app's sounds, Opus files decoded by libopus.
+
+- `CMakeLists.txt`
+- `advance.opus`
+- `click.opus`
+- `opusfile` {cpp, h}
+- `sounds` {cpp, h}
+- `sounds.qrc`
+
 ### src/presentation/style/
 How things look: Draw and its kinds, DrawText, the windows, light and shade, colours, motion.
 
@@ -984,6 +994,7 @@ The screen's state: tabs, Back, layouts, hit tests, panels' info, the keyboard a
 - `tilelayout` {cpp, h}
 - `tileviewmodes` {cpp, h}
 - `timetext` {cpp, h}
+- `uisounds` {cpp, h}
 - `viewmodes` {cpp, h}
 
 ### src/android/
@@ -1165,6 +1176,7 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/tst_settingswriter.cpp`
 - `tests/tst_snapshotqueue.cpp`
 - `tests/tst_sqlrow.cpp`
+- `tests/tst_sounds.cpp`
 - `tests/tst_statefile.cpp`
 - `tests/tst_stripreader.cpp`
 - `tests/tst_tabs.cpp`
@@ -1225,6 +1237,7 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/tst_ui_scrolltop.cpp`
 - `tests/tst_ui_searchbox.cpp`
 - `tests/tst_ui_seekbar.cpp`
+- `tests/tst_ui_sounds.cpp`
 - `tests/tst_ui_statusnotice.cpp`
 - `tests/tst_ui_tabwindow.cpp`
 - `tests/tst_ui_tagscansettings.cpp`

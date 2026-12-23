@@ -1,13 +1,16 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 #include <QByteArray>
+#include <QCoreApplication>
 #include <QFile>
 #include <QFileInfo>
 #include <QLatin1Char>
 #include <QList>
 #include <QPointF>
+#include <QQmlEngine>
 #include <QQuickItem>
 #include <QSettings>
+#include <QSignalSpy>
 #include <QStandardPaths>
 #include <QString>
 #include <QTemporaryDir>
@@ -25,6 +28,7 @@
 #include "preferences.h"
 #include "tilelayout.h"
 #include "uiharness.h"
+#include "uisounds.h"
 
 // No raw string literals in this file: moc 6.12 then finds no Q_OBJECT
 // class (the link fails on its vtable).
@@ -74,6 +78,7 @@ const QByteArray kScene =
     "    BackStack {\n"
     "        id: steps\n"
     "        objectName: \"steps\"\n"
+    "        onAdvanced: UiSounds.advance()\n"
     "    }\n"
     "    HomeScreen {\n"
     "        id: home\n"
@@ -249,6 +254,38 @@ class TestUiHomeSteps : public QObject {
     QTRY_COMPARE(scene.tab(), QStringLiteral("foryou"));
     QTRY_VERIFY(scene.steps()->atRoot());
     QVERIFY(!scene.back());
+  }
+
+  // The sound of a step forward (the user, 2026-12-23: "toca ao avançar na
+  // navegação"): Folders, its folder and the picture, each one; Back, none;
+  // and none at all with the switch off.
+  void aStepForwardSounds() {
+    Scene scene;
+    QVERIFY(scene.open(150));
+    auto* sounds = qmlEngine(scene.root)
+                       ->singletonInstance<owl::presentation::ui::UiSounds*>(
+                           "io.qt.filenameprovider", "UiSounds");
+    QVERIFY(sounds);
+    QSignalSpy played(sounds, &owl::presentation::ui::UiSounds::advanced);
+    QVERIFY(scene.scrolledFolder() > 0);
+    QTRY_COMPARE(played.count(), 2);
+    QVERIFY(scene.chooseATile());
+    QTRY_COMPARE(played.count(), 3);
+    QVERIFY(scene.back());
+    QTRY_VERIFY(scene.shown());
+    QVERIFY(scene.back());
+    QTRY_VERIFY(!scene.inFolder());
+    QCoreApplication::processEvents();
+    QCOMPARE(played.count(), 3);
+
+    scene.prefs.setUiSounds(false);
+    QSignalSpy advanced(scene.steps(),
+                        &owl::presentation::ui::BackStack::advanced);
+    QQuickItem* row = scene.ui.find(QStringLiteral("folderRow"));
+    QVERIFY(row);
+    scene.ui.tap(row);
+    QTRY_COMPARE(advanced.count(), 1);
+    QCOMPARE(played.count(), 3);
   }
 
   // The X (the user: "com o X voltando também"): the same as Back.

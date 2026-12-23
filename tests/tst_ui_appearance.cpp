@@ -78,6 +78,22 @@ class TestUiAppearance : public QObject {
     ui.shot(QStringLiteral("light-glass-off"));
   }
 
+  // The navigation's sound (the user, 2026-12-23), on by default.
+  void theSoundsSwitchFlipsTheSounds() {
+    owl::core::Preferences prefs(nullptr);
+    UiHarness ui;
+    QVERIFY(ui.load(QStringLiteral("Ui"), QStringLiteral("AppearanceSettings"),
+                    {}));
+    QQuickItem* sounds = ui.find(QStringLiteral("soundsToggle"));
+    QVERIFY(sounds);
+    QVERIFY(sounds->property("on").toBool());
+    ui.tap(sounds);
+    QTRY_VERIFY(!prefs.uiSounds());
+    QTRY_VERIFY(!sounds->property("on").toBool());
+    ui.tap(sounds);
+    QTRY_VERIFY(prefs.uiSounds());
+  }
+
   // Full screen for the whole app (the user's request, 2026-11-25): on by
   // default, a switch here, not on the player.
   void theFullScreenSwitchIsTheWholeApps() {

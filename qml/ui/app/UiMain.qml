@@ -298,6 +298,7 @@ BackScope {
 
     BackStack {
         id: backStack
+        onAdvanced: UiSounds.advance()
     }
 
     // An open drawer pauses the video (by a button or a pull from the edge).
@@ -1309,6 +1310,8 @@ BackScope {
         root.applyWindowState()
         // Memory back to the system when the app leaves the screen.
         MemoryCare.watch(root.window)
+        // A click for every button.
+        UiSounds.watch(root.window)
         session.restoreQueue(lists.savedQueue)
         // A web link another app opened asks first (LinkChoice), on Home.
         const asks = root.source.toString().length > 0 && OpenWith.startAsks()

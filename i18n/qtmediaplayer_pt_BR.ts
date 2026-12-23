@@ -160,6 +160,16 @@
         <translation>O app inteiro na tela toda: as barras do sistema escondidas (um gesto da borda as traz de volta) e o recorte da câmera usado.</translation>
     </message>
     <message>
+        <location line="+10"/>
+        <source>Sounds</source>
+        <translation>Sons</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>A click on the buttons, and a short sound when a folder, a drawer or the player opens.</source>
+        <translation>Um clique nos botões, e um som curto ao abrir uma pasta, uma gaveta ou o player.</translation>
+    </message>
+    <message>
         <location line="+8"/>
         <source>Glass panels</source>
         <translation>Painéis de vidro</translation>
@@ -2443,7 +2453,7 @@
 <context>
     <name>UiMain</name>
     <message>
-        <location filename="../qml/ui/app/UiMain.qml" line="+380"/>
+        <location filename="../qml/ui/app/UiMain.qml" line="+381"/>
         <source>Click &lt;font color=&quot;%1&quot;&gt;here&lt;/font&gt; to open media file.</source>
         <translation>Clique &lt;font color=&quot;%1&quot;&gt;aqui&lt;/font&gt; para abrir um arquivo de mídia.</translation>
     </message>
@@ -3016,7 +3026,7 @@
     </message>
     <message>
         <location line="+1"/>
-        <location line="+341"/>
+        <location line="+350"/>
         <source>%1 · %2</source>
         <translation>%1 · %2</translation>
     </message>

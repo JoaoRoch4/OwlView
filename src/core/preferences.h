@@ -93,6 +93,13 @@ class Preferences : public QObject {
   Q_PROPERTY(bool glassLight READ glassLight WRITE setGlassLight NOTIFY
                  glassLightChanged FINAL)
   /**
+   * The interface's sounds (UiSounds; the user, 2026-12-23): a click on the
+   * buttons and a short sound at each step forward in the navigation.
+   * Settings → Appearance.
+   */
+  Q_PROPERTY(bool uiSounds READ uiSounds WRITE setUiSounds NOTIFY
+                 uiSoundsChanged FINAL)
+  /**
    * How much of what is behind shows through every glass panel, from 0
    * (none) to 0.8, in steps of 0.05: Settings → Appearance's slider (the
    * user's request of 2026-11-23). GlassSurface's tint is 1 less this.
@@ -250,6 +257,8 @@ class Preferences : public QObject {
   void setGlassBlur(bool blur);
   bool glassLight() const { return glass_light_; }
   void setGlassLight(bool light);
+  bool uiSounds() const { return ui_sounds_; }
+  void setUiSounds(bool on);
   double glassTransparency() const { return glass_transparency_; }
   /** Clamped to 0…0.8 and rounded to 0.05. */
   void setGlassTransparency(double transparency);
@@ -314,6 +323,7 @@ class Preferences : public QObject {
   void glassChanged();
   void glassBlurChanged();
   void glassLightChanged();
+  void uiSoundsChanged();
   void glassTransparencyChanged();
   void themeChanged();
   void controlsStyleChanged();
@@ -368,6 +378,7 @@ class Preferences : public QObject {
   bool glass_ = true;
   bool glass_blur_ = true;
   bool glass_light_ = true;
+  bool ui_sounds_ = true;
   double glass_transparency_ = 0.2;
   Theme theme_ = Dark;
   ControlsStyle controls_style_ = Bar;

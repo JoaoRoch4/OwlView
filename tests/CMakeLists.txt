@@ -372,6 +372,10 @@ add_qt_test(ytdlpbundle ${APP_SRC}/connection/web/ytdlp.h ${APP_SRC}/connection/
     ${APP_SRC}/media/formats/mediakind.h ${APP_SRC}/media/formats/mediakind.cpp)
 add_qt_test(linkname ${APP_SRC}/connection/link/linkname.h ${APP_SRC}/connection/link/linkname.cpp)
 add_qt_test(appaccess ${APP_SRC}/android/app/appaccess.h ${APP_SRC}/android/app/appaccess.cpp)
+# libsounds.a, as in the app: its Opus file and libopus's decoding of it.
+add_subdirectory(${APP_SRC}/presentation/sounds sounds)
+add_qt_test(sounds)
+target_link_libraries(tst_sounds PRIVATE sounds)
 # Android's Back through the places the app went (BackStack).
 add_qt_test(backstack ${APP_SRC}/presentation/ui/backstack.h ${APP_SRC}/presentation/ui/backstack.cpp)
 add_qt_test(linkkinds ${APP_SRC}/connection/link/linkkinds.h ${APP_SRC}/connection/link/linkkinds.cpp
@@ -649,6 +653,7 @@ qt_add_qml_module(AppTypes
         ${APP_SRC}/library/home/positionbook.h ${APP_SRC}/library/home/positionbook.cpp
         ${APP_SRC}/library/historylist.h ${APP_SRC}/library/historylist.cpp
         ${APP_SRC}/presentation/ui/backstack.h ${APP_SRC}/presentation/ui/backstack.cpp
+        ${APP_SRC}/presentation/ui/uisounds.h ${APP_SRC}/presentation/ui/uisounds.cpp
         ${APP_SRC}/library/onlinelist.h ${APP_SRC}/library/onlinelist.cpp
         ${APP_SRC}/library/playlist/snapshotqueue.h ${APP_SRC}/library/playlist/snapshotqueue.cpp
         # The player's Preloader (tst_ui_preload): what it warms up.
@@ -790,6 +795,7 @@ qt_add_resources(AppTypes "bridge_protocol"
 target_include_directories(AppTypes PUBLIC ${OWL_SOURCE_DIRS}
     ${CMAKE_CURRENT_SOURCE_DIR}/stubs)
 target_link_libraries(AppTypes PUBLIC
+    sounds
     Qt6::Core Qt6::Gui Qt6::Network Qt6::Qml Qt6::Quick Qt6::Test
     reflectcpp::reflectcpp unofficial::sqlite3::sqlite3 CURL::libcurl
     TagLib::tag Exiv2::exiv2lib owl::owl owl::serial owl::qt-core
@@ -849,6 +855,8 @@ add_ui_test(preload)
 # playlist's (2026-12-08).
 add_ui_test(homesearch)
 add_ui_test(homesteps)
+# The buttons' click, and the step forward's sound in its place.
+add_ui_test(sounds)
 add_ui_test(playlistsearch)
 add_ui_test(appearance)
 add_ui_test(infowindow)

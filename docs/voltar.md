@@ -39,6 +39,15 @@ Regras da pilha:
 
 **O X do player** (`closeVideo`) usa o `leavePlayer()`: volta ao último lugar antes do player, de onde o vídeo veio. Até 2026-12-16 ele sempre mostrava a aba Pastas.
 
+## O som de avançar
+
+O usuário, 2026-12-23: "cria a libsounds.a e toca ao avançar na navegação", "Usa o libopus no vcpkg".
+
+- **Quando:** o `BackStack` emite `advanced()` quando empilha um lugar novo depois de outro. O lugar em que o app abre, o Voltar, um lugar a que se volta e outra aba do mesmo painel não contam. O `UiMain` repassa ao `UiSounds.advance()`, que respeita `Preferences::uiSounds` (Configurações → Aparência).
+- **O clique** ("Esse para um clique"): o `UiSounds.watch(janela)` olha cada toque que começa na janela e se liga ao `clicked` dos botões (`AbstractButton`) debaixo do dedo; só um clique de verdade toca. Ele espera 40 ms: se o botão levou a um lugar novo, toca só o som de avançar.
+- **A `libsounds.a`** (`src/presentation/sounds/`, com o próprio `CMakeLists.txt`, usado pelo app e por `tests/`): o `advance.opus` e o `click.opus` embutidos, lidos pelo `decodeOpusFile` (as páginas Ogg aqui, os pacotes no libopus do vcpkg) e tocados por um `QSoundEffect` cada, que descansa sem som e não pede o foco de áudio.
+- **Um som novo:** o `.opus` no `sounds.qrc`, o endereço em `addresses.h` e uma linha na tabela `kSounds`.
+
 ## A rolagem
 
 - **Guardar:** cada lista da Home emite `scrolled(y)` (`contentY - originY`). A `HomeScreen` guarda isso em `scrollY`, e o `UiMain` passa ao `BackStack.keepScroll()`, que só atualiza o topo quando ele é aquela lista: mesma aba, pasta e busca.
@@ -48,5 +57,6 @@ Regras da pilha:
 ## Testes
 
 - `tests/tst_backstack.cpp`: a pilha.
+- `tests/tst_sounds.cpp`: o arquivo Opus da `libsounds.a` decodificado, e os recusados.
 - `tests/tst_ui_homesteps.cpp`: pela tela. Rola uma pasta no mosaico, toca uma foto e confere que o Back e o X voltam à pasta na mesma posição, depois às Pastas, ao Para você, e que o app então vai.
 - `tests/tst_ui_homeback.cpp`: a seta da própria Home (`HomeScreen.back()`).

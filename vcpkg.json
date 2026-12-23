@@ -113,6 +113,7 @@
         "simd"
       ]
     },
+    "opus",
     {
       "name": "reflectcpp",
       "features": [

@@ -284,6 +284,37 @@ class TestBackStack : public QObject {
     stack.back();
     QCOMPARE(changed.count(), 3);
   }
+
+  // The navigation's sound (the user, 2026-12-23: "toca ao avançar na
+  // navegação"): each new place is a step forward; the start, Back, a place
+  // gone back to and another tab of the same panel are not.
+  void onlyAStepForwardAdvances() {
+    owl::presentation::ui::BackStack stack;
+    QSignalSpy advanced(&stack, &owl::presentation::ui::BackStack::advanced);
+    stack.visit(player());
+    QCOMPARE(advanced.count(), 0);
+    stack.visit(home());
+    QCOMPARE(advanced.count(), 0);
+    stack.visit(folder(QStringLiteral("file:///a")));
+    QCOMPARE(advanced.count(), 1);
+    stack.visit(
+        over(folder(QStringLiteral("file:///a")), QStringLiteral("settings")));
+    QCOMPARE(advanced.count(), 2);
+    auto tab =
+        over(folder(QStringLiteral("file:///a")), QStringLiteral("settings"));
+    tab.tab = QStringLiteral("log");
+    stack.visit(tab);
+    QCOMPARE(advanced.count(), 2);
+    // The settings closed by hand.
+    stack.visit(folder(QStringLiteral("file:///a")));
+    QCOMPARE(advanced.count(), 2);
+    stack.visit(player());
+    QCOMPARE(advanced.count(), 3);
+    // Back, and the place it shows reported again.
+    stack.visit(stack.back());
+    stack.visit(stack.back());
+    QCOMPARE(advanced.count(), 3);
+  }
 };
 
 QTEST_MAIN(TestBackStack)

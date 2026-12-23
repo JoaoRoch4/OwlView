@@ -86,6 +86,10 @@
  * `i18n/qtmediaplayer_<language>.ts`; %1 is the language.
  */
 #define OWL_TRANSLATION_CATALOG ":/i18n/qtmediaplayer_%1.qm"
+/** The sound of a step forward, inside libsounds.a (src/presentation/sounds/). */
+#define OWL_SOUND_ADVANCE ":/sounds/advance.opus"
+/** A button's click, there too. */
+#define OWL_SOUND_CLICK ":/sounds/click.opus"
 /** ThumbService's image provider, as main.cpp adds it to the engine. */
 #define OWL_THUMB_PROVIDER "thumb"
 /** A thumbnail's URL up to its source: `image://thumb/`. */

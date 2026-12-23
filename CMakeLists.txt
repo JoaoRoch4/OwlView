@@ -383,6 +383,8 @@ qt_add_executable(MediaPlayerApp
     src/android/app/appaccess.cpp
     src/presentation/ui/backstack.h
     src/presentation/ui/backstack.cpp
+    src/presentation/ui/uisounds.h
+    src/presentation/ui/uisounds.cpp
     src/media/playback/framepacing.h
     src/media/playback/framepacing.cpp
     src/media/playback/videoaspect.h
@@ -981,7 +983,11 @@ if(ANDROID)
         "${CMAKE_CURRENT_SOURCE_DIR}/cmake/pch_ffmpeg.h")
 endif()
 
+# The app's own sounds, libsounds.a (UiSounds plays them).
+add_subdirectory(src/presentation/sounds sounds)
+
 target_link_libraries(MediaPlayerApp PRIVATE
+    sounds
     qavif
     qjxl
     qraw
@@ -1015,7 +1021,7 @@ target_link_libraries(MediaPlayerApp PRIVATE
 # The project's own C/C++ targets, which the format and ast targets below
 # act on.
 set(MEDIAPLAYER_CXX_TARGETS
-    MediaPlayerApp qavif qjxl qraw qheif vreduce_plan vreduce_core)
+    MediaPlayerApp sounds qavif qjxl qraw qheif vreduce_plan vreduce_core)
 find_package(Python3 COMPONENTS Interpreter QUIET)
 # gallery-dl for the image boards' posts (GalleryDl.kt), from GitHub and
 # built into the APK at every build, as yt-dlp below (the user, 2026-12-14:

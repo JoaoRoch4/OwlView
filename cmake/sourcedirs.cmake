@@ -36,6 +36,7 @@ function(owl_source_dirs out src)
         ${src}/connection/bridge        # the app's local server: the script's bridge, the debug bridge
         ${src}/presentation/logwindow   # the log windows: their list (LogModel)
         ${src}/presentation/style       # how things look: Draw and its kinds, colours, light, motion
+        ${src}/presentation/sounds      # libsounds.a: the app's sounds, decoded by libopus
         ${src}/presentation/ui          # the screen's state: tabs, Back, layouts, panels' info
         ${src}/android                  # Android alone: the JNI calls
         ${src}/android/app              # the app on Android: accesses, language, Open with

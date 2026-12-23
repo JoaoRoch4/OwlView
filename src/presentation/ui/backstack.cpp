@@ -18,9 +18,12 @@ void BackStack::visit(const BackPlace& place) {
       return;
     }
   }
+  // The first place is where the app starts, not a step.
+  const bool step = !places_.isEmpty();
   places_.append(place);
   if (places_.size() > kMaxPlaces) places_.removeFirst();
   emit changed();
+  if (step) emit advanced();
 }
 
 void BackStack::reach(bool player, const QString& home, const QString& folder,

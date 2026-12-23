@@ -111,3 +111,8 @@ O que já foi concluído do `AutorTodo.md`, recortado de lá ao terminar (marcad
   *(0.1.83-beta.)* `DrawModal`: enquanto um modal está aberto, nada atrás recebe toque (`docs/design.md`, `tst_ui_modal`).
 - [✓] O ciclo de vida das threads investigado, e um watchdog.
   *(0.1.83-beta, owl-stl 0.23.0.)* Todas as threads são `owl::async::thread<T>`, com RAII, `ask_to_die()`, `heartbeat()` e o nome terminado em `-owl`. A revisão achou um erro de verdade, na janela de info: `docs/threads.md`.
+
+## Pedidos de 2026-12-23, feitos no chat
+
+- [✓] "cria a libsounds.a e toca ao avançar na navegação"; "Usa o libopus no vcpkg"; "Esse para um clique".
+  *(0.1.101-beta; falta conferir no celular.)* O som do juniorsoundays (Pixabay) fica em Opus dentro da `libsounds.a`, decodificado pelo libopus do vcpkg, e toca a cada passo à frente (aba, pasta, gaveta, player); o gesto de Voltar fica mudo. O clique, do DenielCZ (Pixabay), toca em todo botão que não abre um lugar novo. Liga e desliga em Configurações → Aparência → Sons. Como funciona: `docs/voltar.md`.

@@ -142,6 +142,11 @@ class BackStack : public QObject {
 
  signals:
   void changed();
+  /**
+   * A step forward: a place the history didn't have, after another. Not
+   * Back, nor a place gone back to, nor another tab of the same panel.
+   */
+  void advanced();
 
  private:
   /** For you, where Back ends, now the only place. */
