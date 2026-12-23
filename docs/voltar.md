@@ -48,7 +48,7 @@ O usuário, 2026-12-23: "cria a libsounds.a e toca ao avançar na navegação", 
 - **A `libsounds.a`** (`src/presentation/sounds/`, com o próprio `CMakeLists.txt`, usado pelo app e por `tests/`): o `advance.opus`, o `back.opus` e o `click.opus` embutidos, lidos pelo `decodeOpusFile` (as páginas Ogg aqui, os pacotes no libopus do vcpkg) e tocados por um `QSoundEffect` cada, que descansa sem som e não pede o foco de áudio.
 - **O volume** ("Equaliza os soms pelo app"): ao decodificar um som, o app o leva ao mesmo volume dos outros (`loudness.h`: −20 dB nos 50 ms mais altos, com o pico até −1 dB, para nada distorcer), sem ajuste em cada arquivo. O clique dura 4 ms e chega no limite do pico, uns 2 dB abaixo dos outros.
 - **A intensidade** ("faz a intensidade do app ser a mesma do android", "Sem barra proprio"): vídeos e sons tocam sem volume próprio, no volume de mídia do Android (as teclas do celular). As barras de volume do player saíram.
-- **Um som novo:** o `.opus` no `sounds.qrc`, o endereço em `addresses.h` e uma linha na tabela `kSounds`.
+- **Um som novo:** o `.mp3` ou `.wav` em `src/presentation/sounds/`. O `maestro B` faz o `.opus` dele antes de compilar (o passo `sounds`; à mão, `maestro sounds`), e o CMake põe na `libsounds.a` todo `.opus` da pasta. Para tocar, falta dizer quando: o endereço em `addresses.h` e uma linha na tabela `kSounds`. O áudio original fica só no aparelho (o `.gitignore`: a licença do Pixabay não deixa distribuí-lo sozinho); o `.opus` vai no commit, que é de onde a nuvem compila.
 
 ## A rolagem
 

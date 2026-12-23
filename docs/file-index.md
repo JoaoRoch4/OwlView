@@ -954,7 +954,6 @@ The app's local server: the Image Board Helper's bridge and the debug bridge.
 - `loudness` {cpp, h}
 - `opusfile` {cpp, h}
 - `sounds` {cpp, h}
-- `sounds.qrc`
 
 ### src/presentation/style/
 How things look: Draw and its kinds, DrawText, the windows, light and shade, colours, motion.

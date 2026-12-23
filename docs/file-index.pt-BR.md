@@ -952,7 +952,6 @@ A `libsounds.a`: os sons do app, arquivos Opus decodificados pelo libopus.
 - `loudness` {cpp, h}
 - `opusfile` {cpp, h}
 - `sounds` {cpp, h}
-- `sounds.qrc`
 
 ### src/presentation/style/
 A aparência das coisas: o Draw e as espécies dele, o DrawText, as janelas, luz e sombra, cores, movimento.

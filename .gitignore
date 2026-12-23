@@ -78,3 +78,11 @@ node_modules/
 # The maestro's memory of this machine's last build (its letters and adb
 # port): local, as the build dirs.
 /.maestro.yaml
+
+# The sounds' originals: `maestro sounds` makes the .opus files, which are
+# committed, of them.
+/src/presentation/sounds/*.mp3
+/src/presentation/sounds/*.wav
+/src/presentation/sounds/*.flac
+/src/presentation/sounds/*.m4a
+/src/presentation/sounds/*.ogg
