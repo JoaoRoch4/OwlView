@@ -186,7 +186,7 @@ void Preferences::setReduceDestination(ReduceDestination destination) {
 }
 
 void Preferences::setTheme(Theme theme) {
-  if (theme != Dark && theme != Light && theme != System) return;
+  if (enumOr(theme, Dark) != theme) return;
   if (store(theme_, theme, "theme")) emit themeChanged();
 }
 

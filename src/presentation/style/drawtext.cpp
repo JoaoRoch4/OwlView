@@ -77,8 +77,7 @@ QFont DrawText::font() const {
 }
 
 QColor DrawText::half(Colors::Color role) const {
-  const Colors::Pair& pair = Colors::pair(role);
-  return Colors::lightTheme() && !style().overPicture ? pair.light : pair.dark;
+  return style().overPicture ? Colors::darkOf(role) : Colors::of(role);
 }
 
 QColor DrawText::ink(Colors::Color role) const {

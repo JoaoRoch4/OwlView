@@ -130,12 +130,12 @@
 <context>
     <name>AppearanceSettings</name>
     <message>
-        <location filename="../qml/ui/settings/AppearanceSettings.qml" line="+63"/>
+        <location filename="../qml/ui/settings/AppearanceSettings.qml" line="+64"/>
         <source>Theme</source>
         <translation>Tema</translation>
     </message>
     <message>
-        <location line="+12"/>
+        <location line="+19"/>
         <source>Dark</source>
         <translation>Escuro</translation>
     </message>
@@ -145,7 +145,17 @@
         <translation>Claro</translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+8"/>
+        <source>Vice City</source>
+        <translation>Vice City</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Monochrome</source>
+        <translation>Monocromático</translation>
+    </message>
+    <message>
+        <location line="+7"/>
         <source>As the system</source>
         <translation>Como o sistema</translation>
     </message>
@@ -605,7 +615,7 @@
 <context>
     <name>HomePlaylists</name>
     <message>
-        <location filename="../qml/ui/home/HomePlaylists.qml" line="+300"/>
+        <location filename="../qml/ui/home/HomePlaylists.qml" line="+302"/>
         <source>More</source>
         <translation>Mais</translation>
     </message>
@@ -2233,7 +2243,7 @@
 <context>
     <name>TabWindow</name>
     <message>
-        <location filename="../qml/ui/windows/TabWindow.qml" line="+92"/>
+        <location filename="../qml/ui/windows/TabWindow.qml" line="+77"/>
         <source>Back</source>
         <translation>Voltar</translation>
     </message>

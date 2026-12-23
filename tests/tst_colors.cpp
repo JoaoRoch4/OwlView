@@ -30,14 +30,14 @@ class TestColors : public QObject {
     settings.sync();
   }
 
-  // The palette's 41: the ash ramp's 9, the Vulkan tones' 8, the two
-  // glasses, the light theme's ink, the 20 roles and the video's black; each
+  // The palette's 45: the ash ramp's 9, the Vulkan tones' 8, the two
+  // glasses, the light theme's ink, the 24 roles and the video's black; each
   // with both halves, none left invalid.
   void thePaletteIsTheEnum() {
     const QMetaEnum colors =
         QMetaEnum::fromType<owl::presentation::style::Colors::Color>();
-    QCOMPARE(colors.keyCount(), 41);
-    QCOMPARE(static_cast<int>(owl::presentation::style::Colors::kCount), 41);
+    QCOMPARE(colors.keyCount(), 45);
+    QCOMPARE(static_cast<int>(owl::presentation::style::Colors::kCount), 45);
     for (int i = 0; i < colors.keyCount(); ++i) {
       const auto color =
           static_cast<owl::presentation::style::Colors::Color>(colors.value(i));
@@ -129,6 +129,44 @@ class TestColors : public QObject {
     QCOMPARE(colors.dialogColor(), colors.clearGlass());
     QCOMPARE(colors.clearGlass().rgb(), QColor(Qt::white).rgb());
     QVERIFY(colors.clearGlass().alphaF() < 1);
+  }
+
+  // Vice City (the user, 2026-12-23: "Deixa como um tema"): the dark one,
+  // but what has played and the windows' glow end in its pink.
+  void viceCityIsTheDarkOneInNeon() {
+    owl::core::Preferences prefs(nullptr);
+    const owl::presentation::style::Colors colors;
+    const QColor ground = colors.mainColor();
+    const QColor selected = colors.activeColor();
+    const QColor purple = colors.playedEndColor();
+    prefs.setTheme(owl::core::Preferences::ViceCity);
+    QVERIFY(colors.neon() && !colors.isLight() && !colors.monochrome());
+    QCOMPARE(colors.mainColor(), ground);
+    QCOMPARE(colors.activeColor(), selected);
+    QCOMPARE(colors.playedEndColor(), QColor(0xff, 0x4f, 0xb8));
+    QCOMPARE(colors.glowEndColor(), colors.playedEndColor());
+    prefs.setTheme(owl::core::Preferences::Dark);
+    QVERIFY(!colors.neon());
+    QCOMPARE(colors.playedEndColor(), purple);
+  }
+
+  // Monochrome (the user, 2026-12-23: "preto e branco e cinza"): not one
+  // colour left but the errors' and the warnings', which mean something.
+  void monochromeHasNoColour() {
+    using owl::presentation::style::Colors;
+    owl::core::Preferences prefs(nullptr);
+    prefs.setTheme(owl::core::Preferences::Monochrome);
+    QVERIFY(Colors::monochrome() && !Colors::lightTheme());
+    const QMetaEnum colors = QMetaEnum::fromType<Colors::Color>();
+    for (int i = 0; i < colors.keyCount(); ++i) {
+      const auto role = static_cast<Colors::Color>(colors.value(i));
+      if (role == Colors::ErrorColor || role == Colors::WarningColor) continue;
+      if (role == Colors::Navy) continue;  // The light theme's ink only.
+      const QColor color = Colors::of(role);
+      QVERIFY2(color.red() == color.green() && color.green() == color.blue(),
+               colors.key(i));
+      QCOMPARE(Colors::darkOf(role), color);
+    }
   }
 
   // The theme is kept, and an unknown one read back is the dark.

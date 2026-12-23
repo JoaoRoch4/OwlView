@@ -110,9 +110,9 @@ class Preferences : public QObject {
    * The playback controls over the video: the full-width bar, or a floating
    * rounded panel off the edges, Haruna's (the user's request of
    * 2026-11-16).
-   * The app's colours (Colors): the dark half, the light one, or the
-   * system's (the user's request of 2026-11-23: "cria um modo claro";
-   * Settings → Appearance → Theme).
+   * The app's colours (Colors): the dark half, the light one, the
+   * system's, or the dark one in neon or with no colour (the user's request of
+   * 2026-11-23: "cria um modo claro"; Settings → Appearance → Theme).
    */
   Q_PROPERTY(Theme theme READ theme WRITE setTheme NOTIFY themeChanged FINAL)
   Q_PROPERTY(ControlsStyle controlsStyle READ controlsStyle WRITE
@@ -208,6 +208,17 @@ class Preferences : public QObject {
     Dark,
     Light,
     System,
+    /**
+     * The dark one with neon where the light is (the user, 2026-12-23:
+     * "Deixa como um tema"): what has played and the windows' glow.
+     */
+    ViceCity,
+    /**
+     * The dark one with no colour: black, white and greys, the player's
+     * icons too (the user, 2026-12-23: "tambem um tema monocromatico preto
+     * e branco e cinza"). Errors and warnings keep theirs.
+     */
+    Monochrome,
   };
   Q_ENUM(Theme)
 

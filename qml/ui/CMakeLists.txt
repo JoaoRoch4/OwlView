@@ -84,6 +84,7 @@ qt_add_qml_module(Ui
         "look/EasedShade.qml"
         "look/BarShadow.qml"
         "look/ShadowCast.qml"
+        "look/EdgeGlow.qml"
         "player/ControlsSurface.qml"
         "player/VideoStage.qml"
         "player/StagePicture.qml"

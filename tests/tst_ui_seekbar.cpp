@@ -168,18 +168,24 @@ class TestUiSeekBar : public QObject {
 
   // What has played goes from the icons' blue to their purple, with the
   // phone upright and on its side (the user, 2026-12-23: "Azul e roxo e faz
-  // deitado tambem").
+  // deitado tambem"); each theme with its own.
   void whatPlayedIsBlueToPurple_data() {
+    using owl::core::Preferences;
     QTest::addColumn<bool>("compact");
-    QTest::newRow("upright") << true;
-    QTest::newRow("on its side") << false;
+    QTest::addColumn<Preferences::Theme>("theme");
+    QTest::newRow("upright") << true << Preferences::Dark;
+    QTest::newRow("on its side") << false << Preferences::Dark;
+    QTest::newRow("Vice City") << true << Preferences::ViceCity;
+    QTest::newRow("Monochrome") << false << Preferences::Monochrome;
   }
   void whatPlayedIsBlueToPurple() {
     QFETCH(const bool, compact);
+    QFETCH(const owl::core::Preferences::Theme, theme);
     using owl::presentation::style::Colors;
     Scene scene;
     QVERIFY(scene.open());
     scene.root->setProperty("compact", compact);
+    scene.prefs.setTheme(theme);
     scene.root->setProperty("position", 300000);
     QTRY_VERIFY(scene.shown() >= 300000);
     QQuickItem* filled = nullptr;
@@ -196,15 +202,19 @@ class TestUiSeekBar : public QObject {
           filled->mapToScene({filled->width() * part, filled->height() / 2});
       return image.pixelColor((spot * image.devicePixelRatio()).toPoint());
     };
-    const QColor blue = Colors::of(Colors::PlayedStartColor);
-    const QColor purple = Colors::of(Colors::PlayedEndColor);
-    const auto between = [&](double part) {
-      const auto mix = [part](int a, int b) {
-        return qRound(a + (b - a) * part);
+    // Three colours, the middle one half way.
+    const auto between = [](double part) {
+      const bool late = part > 0.5;
+      const QColor from = Colors::of(late ? Colors::PlayedMiddleColor
+                                          : Colors::PlayedStartColor);
+      const QColor to =
+          Colors::of(late ? Colors::PlayedEndColor : Colors::PlayedMiddleColor);
+      const double way = late ? part * 2 - 1 : part * 2;
+      const auto mix = [way](int a, int b) {
+        return qRound(a + (b - a) * way);
       };
-      return QColor(mix(blue.red(), purple.red()),
-                    mix(blue.green(), purple.green()),
-                    mix(blue.blue(), purple.blue()));
+      return QColor(mix(from.red(), to.red()), mix(from.green(), to.green()),
+                    mix(from.blue(), to.blue()));
     };
     for (const double part : {0.05, 0.5, 0.85}) {
       QVERIFY2(near(at(part), between(part)), qPrintable(at(part).name()));

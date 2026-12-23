@@ -113,11 +113,14 @@ QColor DrawWindows::edgeColor() const {
   return rgba(Qt::white, Colors::lightTheme() ? 0.7 : 0.06);
 }
 
-/** gradient-edge: indigo to violet, the same in both themes. */
+/** gradient-edge: indigo to violet, or Vice City's neon. */
 QColor DrawWindows::glowStart() const {
-  return Colors::of(Colors::VulkanIndigo);
+  return Colors::of(Colors::GlowStartColor);
 }
-QColor DrawWindows::glowEnd() const { return Colors::of(Colors::VulkanViolet); }
+QColor DrawWindows::glowMiddle() const {
+  return Colors::of(Colors::GlowMiddleColor);
+}
+QColor DrawWindows::glowEnd() const { return Colors::of(Colors::GlowEndColor); }
 
 QColor DrawDialog::tone() const { return Colors::of(Colors::DialogColor); }
 QColor DrawDialog::lightColor() const { return topLight(0.9); }

@@ -40,16 +40,11 @@ Item {
 
     // The settings' and the drawers' glow, along the bar's top; the panel's
     // corners are round.
-    Rectangle {
+    EdgeGlow {
         objectName: "controlsGlow"
         visible: !root.floating
         width: parent.width
-        height: root.draw.glowWidth
-        gradient: Gradient {
-            orientation: Gradient.Horizontal
-
-            GradientStop { position: 0; color: root.draw.glowStart }
-            GradientStop { position: 1; color: root.draw.glowEnd }
-        }
+        draw: root.draw
+        fromLamp: false
     }
 }

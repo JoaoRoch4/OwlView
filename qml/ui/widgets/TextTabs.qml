@@ -76,8 +76,9 @@ Item {
                     gradient: Gradient {
                         orientation: Gradient.Horizontal
 
-                        GradientStop { position: 0; color: Colors.vulkanIndigo }
-                        GradientStop { position: 1; color: Colors.vulkanViolet }
+                        GradientStop { position: 0; color: Colors.glowStartColor }
+                        GradientStop { position: 0.5; color: Colors.glowMiddleColor }
+                        GradientStop { position: 1; color: Colors.glowEndColor }
                     }
 
                     Behavior on opacity {

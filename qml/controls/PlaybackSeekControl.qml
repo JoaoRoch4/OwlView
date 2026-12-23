@@ -79,7 +79,9 @@ Item {
         backgroundOpacity: 0.25
         // The user, 2026-12-23: "Azul e roxo e faz deitado tambem".
         fillStart: Config.playedStartColor
+        fillMiddle: Config.playedMiddleColor
         fillEnd: Config.playedEndColor
+        neon: Config.neon
         enabled: root.mediaPlayer.seekable
         to: 1.0
 

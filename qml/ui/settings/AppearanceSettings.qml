@@ -50,8 +50,9 @@ ColumnLayout {
         }
     }
 
-    // The theme (Colors): the dark half, the light one, or the system's (the
-    // user's request of 2026-11-23: "cria um modo claro").
+    // The theme (Colors): the dark half, the light one, the dark one in neon
+    // or in greys, or the system's (the user's requests of 2026-11-23, "cria
+    // um modo claro", and 2026-12-23).
     ColumnLayout {
         Layout.fillWidth: true
         Layout.leftMargin: 4
@@ -65,9 +66,16 @@ ColumnLayout {
             font: BodyText.font
         }
 
-        RowLayout {
+        // Two a row on the phone upright, the last alone; all in one row where
+        // they fit.
+        GridLayout {
+            id: themes
+
             Layout.fillWidth: true
-            spacing: 6
+            columns: root.width >= 560 ? 5 : 2
+            uniformCellWidths: true
+            columnSpacing: 6
+            rowSpacing: 6
 
             ThemeChoice {
                 objectName: "themeDark"
@@ -81,8 +89,25 @@ ColumnLayout {
                 text: qsTr("Light")
             }
 
+            // The dark one in neon (the user, 2026-12-23: "Deixa como um
+            // tema").
+            ThemeChoice {
+                objectName: "themeViceCity"
+                theme: Preferences.ViceCity
+                text: qsTr("Vice City")
+            }
+
+            // No colour at all (the user, 2026-12-23: "tambem um tema
+            // monocromatico preto e branco e cinza").
+            ThemeChoice {
+                objectName: "themeMonochrome"
+                theme: Preferences.Monochrome
+                text: qsTr("Monochrome")
+            }
+
             ThemeChoice {
                 objectName: "themeSystem"
+                Layout.columnSpan: themes.columns === 2 ? 2 : 1
                 theme: Preferences.System
                 text: qsTr("As the system")
             }

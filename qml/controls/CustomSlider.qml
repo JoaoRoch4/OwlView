@@ -3,6 +3,7 @@
 
 import QtQuick
 import QtQuick.Controls.Material
+import QtQuick.Effects
 import Config
 
 // The app's slider: a thick track filled up to the value and a round handle,
@@ -19,9 +20,19 @@ Slider {
     property alias backgroundOpacity: track.opacity
     readonly property real thickness: 10
     // The filled part, from its start to the handle: one tone, unless the
-    // owner gives two (the seek bar's blue and purple).
+    // owner gives more (the seek bar's blue and purple).
     property color fillStart: Config.highlightColor
+    property color fillMiddle: slider.fillStart
     property color fillEnd: slider.fillStart
+    // The filled part shines around it, in its own colours (the theme Vice
+    // City; a horizontal slider's).
+    property bool neon: false
+
+    component Shine: RectangularShadow {
+        height: 10
+        radius: 5
+        blur: 16
+    }
 
     padding: 6
 
@@ -44,9 +55,38 @@ Slider {
             opacity: 0.25
         }
 
+        // Its shine: the start's, the middle's and the end's, one into the next.
+        Item {
+            id: shine
+
+            objectName: "shine"
+            visible: slider.neon && slider.horizontal
+            x: filled.x
+            y: filled.y
+            width: filled.width
+            height: filled.height
+
+            Shine {
+                width: shine.width / 3
+                color: Qt.alpha(slider.fillStart, 0.7)
+            }
+            Shine {
+                x: shine.width / 3
+                width: shine.width / 3
+                color: Qt.alpha(slider.fillMiddle, 0.7)
+            }
+            Shine {
+                x: shine.width * 2 / 3
+                width: shine.width / 3
+                color: Qt.alpha(slider.fillEnd, 0.7)
+            }
+        }
+
         // The part up to the value. visualPosition already runs from the top
         // for a vertical slider.
         Rectangle {
+            id: filled
+
             objectName: "filled"
             x: track.x
             y: slider.horizontal ? track.y : track.y + track.height * slider.visualPosition
@@ -60,6 +100,7 @@ Slider {
                     position: 0
                     color: slider.horizontal ? slider.fillStart : slider.fillEnd
                 }
+                GradientStop { position: 0.5; color: slider.fillMiddle }
                 GradientStop {
                     position: 1
                     color: slider.horizontal ? slider.fillEnd : slider.fillStart

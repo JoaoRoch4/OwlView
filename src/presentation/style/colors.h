@@ -18,13 +18,14 @@ namespace owl::presentation::style {
  * só as listadas na paleta do vkashes", "põe as cores dentro de um enum"):
  * the Vulkanic Ashes palette and nothing else, as the design canvas lists it
  * (https://claude.ai/artifact/DNCjt3whAMbhijz7EWqdQn, "Paleta"), one Color
- * each: the ash ramp, the Vulkan tones and the app's 20 roles, each with its
+ * each: the ash ramp, the Vulkan tones and the app's 24 roles, each with its
  * dark and its light value in one table. The theme (Preferences::theme:
- * Dark, Light, or as the system) picks which; the player and what lies over
- * pictures keep their dark values in both. Every colour the app draws is
- * one of these: C++ reads of(Color); QML the properties below (Colors, and
- * Config's colours, which forward to them), which notify when the theme
- * changes.
+ * Dark, Light, or as the system) picks which; Vice City and Monochrome are
+ * the dark one but for a few colours of their own (kNeon, kGreys); the player
+ * and what lies over pictures keep their dark values in both. Every colour the
+ * app draws is one of these: C++ reads of(Color); QML the properties below
+ * (Colors, and Config's colours, which forward to them), which notify when the
+ * theme changes.
  */
 class Colors : public QObject {
   Q_OBJECT
@@ -42,13 +43,13 @@ class Colors : public QObject {
   Q_PROPERTY(QColor ash600 READ ash600 NOTIFY changed FINAL)
   Q_PROPERTY(QColor ash800 READ ash800 NOTIFY changed FINAL)
   Q_PROPERTY(QColor ash900 READ ash900 NOTIFY changed FINAL)
-  Q_PROPERTY(QColor vulkanNavy READ vulkanNavy CONSTANT FINAL)
-  Q_PROPERTY(QColor vulkanDeep READ vulkanDeep CONSTANT FINAL)
-  Q_PROPERTY(QColor vulkanIndigo READ vulkanIndigo CONSTANT FINAL)
-  Q_PROPERTY(QColor vulkanBlue READ vulkanBlue CONSTANT FINAL)
-  Q_PROPERTY(QColor vulkanPlum READ vulkanPlum CONSTANT FINAL)
-  Q_PROPERTY(QColor vulkanViolet READ vulkanViolet CONSTANT FINAL)
-  Q_PROPERTY(QColor vulkanMist READ vulkanMist CONSTANT FINAL)
+  Q_PROPERTY(QColor vulkanNavy READ vulkanNavy NOTIFY changed FINAL)
+  Q_PROPERTY(QColor vulkanDeep READ vulkanDeep NOTIFY changed FINAL)
+  Q_PROPERTY(QColor vulkanIndigo READ vulkanIndigo NOTIFY changed FINAL)
+  Q_PROPERTY(QColor vulkanBlue READ vulkanBlue NOTIFY changed FINAL)
+  Q_PROPERTY(QColor vulkanPlum READ vulkanPlum NOTIFY changed FINAL)
+  Q_PROPERTY(QColor vulkanViolet READ vulkanViolet NOTIFY changed FINAL)
+  Q_PROPERTY(QColor vulkanMist READ vulkanMist NOTIFY changed FINAL)
   Q_PROPERTY(QColor navy READ navy CONSTANT FINAL)
   Q_PROPERTY(QColor clearGlass READ clearGlass CONSTANT FINAL)
   Q_PROPERTY(QColor darkGlass READ darkGlass CONSTANT FINAL)
@@ -59,7 +60,7 @@ class Colors : public QObject {
   Q_PROPERTY(QColor dimTextColor READ dimTextColor NOTIFY changed FINAL)
   Q_PROPERTY(QColor highlightColor READ highlightColor NOTIFY changed FINAL)
   Q_PROPERTY(QColor activeColor READ activeColor NOTIFY changed FINAL)
-  Q_PROPERTY(QColor badgeColor READ badgeColor CONSTANT FINAL)
+  Q_PROPERTY(QColor badgeColor READ badgeColor NOTIFY changed FINAL)
   Q_PROPERTY(QColor drawerColor READ drawerColor NOTIFY changed FINAL)
   Q_PROPERTY(QColor menuColor READ menuColor NOTIFY changed FINAL)
   Q_PROPERTY(QColor dialogColor READ dialogColor NOTIFY changed FINAL)
@@ -72,8 +73,17 @@ class Colors : public QObject {
   Q_PROPERTY(QColor dialogScrimColor READ dialogScrimColor NOTIFY changed FINAL)
   Q_PROPERTY(QColor overlayColor READ overlayColor CONSTANT FINAL)
   Q_PROPERTY(QColor playerColor READ playerColor CONSTANT FINAL)
-  Q_PROPERTY(QColor playedStartColor READ playedStartColor CONSTANT FINAL)
-  Q_PROPERTY(QColor playedEndColor READ playedEndColor CONSTANT FINAL)
+  Q_PROPERTY(QColor playedStartColor READ playedStartColor NOTIFY changed FINAL)
+  Q_PROPERTY(
+      QColor playedMiddleColor READ playedMiddleColor NOTIFY changed FINAL)
+  Q_PROPERTY(QColor playedEndColor READ playedEndColor NOTIFY changed FINAL)
+  Q_PROPERTY(QColor glowStartColor READ glowStartColor NOTIFY changed FINAL)
+  Q_PROPERTY(QColor glowMiddleColor READ glowMiddleColor NOTIFY changed FINAL)
+  Q_PROPERTY(QColor glowEndColor READ glowEndColor NOTIFY changed FINAL)
+  /** Whether those shine around them too: Vice City. */
+  Q_PROPERTY(bool neon READ neon NOTIFY changed FINAL)
+  /** Whether nothing has a colour, the player's icons included. */
+  Q_PROPERTY(bool monochrome READ monochrome NOTIFY changed FINAL)
   Q_PROPERTY(QColor videoColor READ videoColor CONSTANT FINAL)
 
  public:
@@ -133,10 +143,19 @@ class Colors : public QObject {
     /**
      * What has played, on the seek bar: from the blue of the player's
      * icons to their purple, lighter so it shows on the bar (the user,
-     * 2026-12-23: "Azul e roxo"). The same in both themes.
+     * 2026-12-23: "Azul e roxo"). The same in dark and light; to pink in
+     * Vice City.
      */
     PlayedStartColor,
+    PlayedMiddleColor,
     PlayedEndColor,
+    /**
+     * The glow along a window's top and under the open tab (gradient-edge):
+     * indigo to violet in dark and light, the neon in Vice City.
+     */
+    GlowStartColor,
+    GlowMiddleColor,
+    GlowEndColor,
     /**
      * Behind the video: completely black, both themes (the user's request
      * of 2026-11-23: "deixa o fundo do vídeo completamente preto"), the one
@@ -163,7 +182,9 @@ class Colors : public QObject {
   static bool lightTheme();
   /** color's value in the theme in use. */
   static QColor of(Color color);
-  /** Both of color's values. */
+  /** color in a dark theme's values, whatever half is in use. */
+  static QColor darkOf(Color color);
+  /** Both of color's values, those of Vice City and Monochrome aside. */
   static const Pair& pair(Color color);
   /**
    * color's dark value whatever the theme, for what lies on a surface dark
@@ -171,7 +192,7 @@ class Colors : public QObject {
    * Colors.dark(Colors.DimTextColor) on MediaTile's bar.
    */
   Q_INVOKABLE QColor dark(owl::presentation::style::Colors::Color color) const {
-    return pair(color).dark;
+    return darkOf(color);
   }
 
   /**
@@ -223,7 +244,13 @@ class Colors : public QObject {
   QColor overlayColor() const { return of(OverlayColor); }
   QColor playerColor() const { return of(PlayerColor); }
   QColor playedStartColor() const { return of(PlayedStartColor); }
+  QColor playedMiddleColor() const { return of(PlayedMiddleColor); }
   QColor playedEndColor() const { return of(PlayedEndColor); }
+  QColor glowStartColor() const { return of(GlowStartColor); }
+  QColor glowMiddleColor() const { return of(GlowMiddleColor); }
+  QColor glowEndColor() const { return of(GlowEndColor); }
+  static bool neon();
+  static bool monochrome();
   QColor videoColor() const { return of(VideoColor); }
 
  signals:

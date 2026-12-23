@@ -7,7 +7,7 @@ import Config
 // A playback bar button: its icon at the size the design gives it, centred in
 // a cell a finger can hit, lit while pressed or while what it switches is on
 // (shuffle, loop, the playlist), as the app's round buttons (CircleButton).
-// The icons (icons/bar/) are white: the player is dark in both themes.
+// The icons (icons/bar/) are white, or blue and purple: the player is dark in both themes.
 AbstractButton {
     id: control
 
@@ -27,6 +27,8 @@ AbstractButton {
             sourceSize.height: control.iconSize
             fillMode: Image.PreserveAspectFit
             source: control.source
+            layer.enabled: Config.monochrome
+            layer.effect: GreyEffect {}
         }
     }
 

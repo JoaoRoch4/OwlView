@@ -8,6 +8,7 @@
 #include <QStyleHints>
 #include <algorithm>
 #include <array>
+#include <span>
 
 #include "preferences.h"
 
@@ -81,12 +82,63 @@ constexpr std::array<Pair, Colors::kCount> palette() {
   p[Colors::OverlayColor] = both(QColor(2, 2, 2, 209));
   p[Colors::PlayerColor] = both(p[Colors::Ash100].dark);
   p[Colors::PlayedStartColor] = both(QColor(0x21, 0xa1, 0xde));
+  p[Colors::PlayedMiddleColor] = both(QColor(0x4e, 0x6e, 0xb5));
   p[Colors::PlayedEndColor] = both(QColor(0x7a, 0x3a, 0x8c));
+  p[Colors::GlowStartColor] = p[Colors::VulkanIndigo];
+  p[Colors::GlowMiddleColor] = both(QColor(0x49, 0x45, 0x87));
+  p[Colors::GlowEndColor] = p[Colors::VulkanViolet];
   p[Colors::VideoColor] = both(QColor(0, 0, 0));
   return p;
 }
 
 constexpr std::array<Pair, Colors::kCount> kPalette = palette();
+
+/** A colour a theme has its own value for; the rest is dark's. */
+struct OwnColor {
+  Colors::Color color;
+  QColor value;
+};
+
+/** Vice City's neon, blue through purple to hot pink. */
+constexpr QColor kNeonBlue(0x21, 0xa1, 0xde);
+constexpr QColor kNeonPurple(0xa0, 0x4f, 0xe0);
+constexpr QColor kNeonPink(0xff, 0x4f, 0xb8);
+constexpr auto kNeon = std::to_array<OwnColor>({
+    {Colors::PlayedStartColor, kNeonBlue},
+    {Colors::PlayedMiddleColor, kNeonPurple},
+    {Colors::PlayedEndColor, kNeonPink},
+    {Colors::GlowStartColor, kNeonBlue},
+    {Colors::GlowMiddleColor, kNeonPurple},
+    {Colors::GlowEndColor, kNeonPink},
+});
+
+constexpr QColor grey(int level) { return {level, level, level}; }
+
+/** Monochrome's: each coloured one as a grey near its lightness. */
+constexpr auto kGreys = std::to_array<OwnColor>({
+    {Colors::VulkanNavy, grey(0x2c)},
+    {Colors::VulkanDeep, grey(0x46)},
+    {Colors::VulkanIndigo, grey(0x55)},
+    {Colors::VulkanBlue, grey(0x5e)},
+    {Colors::VulkanPlum, grey(0x4a)},
+    {Colors::VulkanViolet, grey(0x64)},
+    {Colors::VulkanMist, grey(0xe4)},
+    {Colors::ActiveColor, grey(0x46)},
+    {Colors::BadgeColor, grey(0x64)},
+    {Colors::PlayedStartColor, grey(0x80)},
+    {Colors::PlayedMiddleColor, grey(0xb4)},
+    {Colors::PlayedEndColor, grey(0xe8)},
+    {Colors::GlowStartColor, grey(0x55)},
+    {Colors::GlowMiddleColor, grey(0x80)},
+    {Colors::GlowEndColor, grey(0xaa)},
+});
+
+/** The own colours of the theme in use: none for most. */
+std::span<const OwnColor> ownColors() {
+  if (Colors::neon()) return kNeon;
+  if (Colors::monochrome()) return kGreys;
+  return {};
+}
 
 }  // namespace
 
@@ -117,16 +169,34 @@ bool Colors::lightTheme() {
              QGuiApplication::styleHints()->colorScheme() ==
                  Qt::ColorScheme::Light;
     case owl::core::Preferences::Dark:
+    case owl::core::Preferences::ViceCity:
+    case owl::core::Preferences::Monochrome:
       break;
   }
   return false;
 }
 
+bool Colors::neon() {
+  const owl::core::Preferences* prefs = owl::core::Preferences::instance();
+  return prefs != nullptr && prefs->theme() == owl::core::Preferences::ViceCity;
+}
+
+bool Colors::monochrome() {
+  const owl::core::Preferences* prefs = owl::core::Preferences::instance();
+  return prefs != nullptr &&
+         prefs->theme() == owl::core::Preferences::Monochrome;
+}
+
 const Colors::Pair& Colors::pair(Color color) { return kPalette.at(color); }
 
+QColor Colors::darkOf(Color color) {
+  const std::span<const OwnColor> own = ownColors();
+  const auto found = std::ranges::find(own, color, &OwnColor::color);
+  return found != own.end() ? found->value : pair(color).dark;
+}
+
 QColor Colors::of(Color color) {
-  const Pair& value = pair(color);
-  return lightTheme() ? value.light : value.dark;
+  return lightTheme() ? pair(color).light : darkOf(color);
 }
 
 QColor Colors::tagColor(const QString& ns) const {

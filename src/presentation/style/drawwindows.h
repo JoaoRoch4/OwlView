@@ -78,10 +78,11 @@ class DrawWindows : public owl::presentation::style::Draw {
   Q_PROPERTY(QColor edgeColor READ edgeColor NOTIFY styleChanged FINAL)
   /**
    * The glow along the top (gradient-edge), from one end to the other, and
-   * how thick (0: none). The window draws it, over its own layers.
+   * how thick (0: none). EdgeGlow draws it, over the window's own layers.
    */
-  Q_PROPERTY(QColor glowStart READ glowStart CONSTANT FINAL)
-  Q_PROPERTY(QColor glowEnd READ glowEnd CONSTANT FINAL)
+  Q_PROPERTY(QColor glowStart READ glowStart NOTIFY styleChanged FINAL)
+  Q_PROPERTY(QColor glowMiddle READ glowMiddle NOTIFY styleChanged FINAL)
+  Q_PROPERTY(QColor glowEnd READ glowEnd NOTIFY styleChanged FINAL)
   Q_PROPERTY(qreal glowWidth READ glowWidth CONSTANT FINAL)
   /**
    * A window that takes every touch while it shows (Popup.modal): one
@@ -107,6 +108,7 @@ class DrawWindows : public owl::presentation::style::Draw {
   QList<GlassStep> sheen() const;
   virtual QColor edgeColor() const;
   QColor glowStart() const;
+  QColor glowMiddle() const;
   QColor glowEnd() const;
   virtual qreal glowWidth() const { return 0; }
   virtual bool modal() const { return false; }

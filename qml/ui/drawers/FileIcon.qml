@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 import QtQuick
+import Config
+import MediaControls
 
 // What stands for a file with no picture: its type's page (icons/types/) with
 // the extension on a label across its top, sticking out on the left (the
@@ -19,6 +21,8 @@ Item {
 
     implicitWidth: size
     implicitHeight: size
+    layer.enabled: Config.monochrome
+    layer.effect: GreyEffect {}
 
     Image {
         objectName: "filePage"
@@ -28,8 +32,8 @@ Item {
         sourceSize.height: root.size
     }
 
-    // The two colours of the bar's icons (icons/bar/): the same in both
-    // themes.
+    // The two colours of the bar's icons (icons/bar/): the same in every
+    // theme but Monochrome (GreyEffect).
     Rectangle {
         objectName: "fileLabel"
         visible: root.extension !== ""

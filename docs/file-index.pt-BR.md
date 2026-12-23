@@ -497,6 +497,7 @@ Módulo QML `MediaControls`: barra de reprodução (posição, velocidade, botõ
 - `qml/controls/CMakeLists.txt`
 - `qml/controls/ControlImages.qml`
 - `qml/controls/CustomSlider.qml`
+- `qml/controls/GreyEffect.qml`
 - `qml/controls/PlaybackControl.qml`
 - `qml/controls/PlaybackRateControl.qml`
 - `qml/controls/PlaybackSeekControl.qml`
@@ -684,6 +685,7 @@ Como as coisas parecem: vidro, sombras, luz.
 
 - `qml/ui/look/BarShadow.qml`
 - `qml/ui/look/EasedShade.qml`
+- `qml/ui/look/EdgeGlow.qml`
 - `qml/ui/look/EqualizerBars.qml`
 - `qml/ui/look/GlassSurface.qml`
 - `qml/ui/look/GroundLight.qml`

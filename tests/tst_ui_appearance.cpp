@@ -197,6 +197,32 @@ class TestUiAppearance : public QObject {
     QTRY_COMPARE(prefs.theme(), owl::core::Preferences::Dark);
   }
 
+  // The two themes of 2026-12-23 ("Deixa como um tema", "tambem um tema
+  // monocromatico preto e branco e cinza"): a tap picks each, its name whole.
+  void neonAndGreysAreATap() {
+    owl::core::Preferences prefs(nullptr);
+    UiHarness ui;
+    QVERIFY(ui.load(QStringLiteral("Ui"), QStringLiteral("AppearanceSettings"),
+                    {}));
+    QQuickItem* vice = ui.find(QStringLiteral("themeViceCity"));
+    QQuickItem* mono = ui.find(QStringLiteral("themeMonochrome"));
+    QVERIFY(vice);
+    QVERIFY(mono);
+    for (const QQuickItem* choice : {vice, mono}) {
+      const auto* label = choice->property("contentItem").value<QQuickItem*>();
+      QVERIFY(label);
+      QVERIFY(!label->property("truncated").toBool());
+    }
+    ui.tap(vice);
+    QTRY_COMPARE(prefs.theme(), owl::core::Preferences::ViceCity);
+    QTRY_VERIFY(vice->property("chosen").toBool());
+    ui.tap(mono);
+    QTRY_COMPARE(prefs.theme(), owl::core::Preferences::Monochrome);
+    QTRY_VERIFY(mono->property("chosen").toBool());
+    QVERIFY(!vice->property("chosen").toBool());
+    ui.shot(QStringLiteral("monochrome"));
+  }
+
   // No glass, nothing to see through: the slider is out of reach.
   void noGlassNoSlider() {
     owl::core::Preferences prefs(nullptr);

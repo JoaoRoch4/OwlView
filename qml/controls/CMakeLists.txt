@@ -23,6 +23,7 @@ qt_add_qml_module(MediaControls
         "PlaybackControl.qml"
         "CustomSlider.qml"
         "BarButton.qml"
+        "GreyEffect.qml"
     RESOURCES
         # The playback bar's: Lucide (ISC, LICENSES/ISC.txt), but play, pause,
         # previous and next, drawn for the app after the user's own

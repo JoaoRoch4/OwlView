@@ -274,14 +274,18 @@ class TestDraw : public QObject {
       for (int i = 0; i < meta->propertyCount(); ++i) {
         dark.append(meta->property(i).read(draw));
       }
-      prefs.setTheme(owl::core::Preferences::Light);
-      for (int i = 0; i < meta->propertyCount(); ++i) {
-        const QMetaProperty property = meta->property(i);
-        if (property.read(draw) == dark.at(i)) continue;
-        QVERIFY2(property.hasNotifySignal(),
-                 qPrintable(QStringLiteral("%1::%2").arg(
-                     QString::fromLatin1(meta->className()),
-                     QString::fromLatin1(property.name()))));
+      for (const auto theme :
+           {owl::core::Preferences::Light, owl::core::Preferences::ViceCity,
+            owl::core::Preferences::Monochrome}) {
+        prefs.setTheme(theme);
+        for (int i = 0; i < meta->propertyCount(); ++i) {
+          const QMetaProperty property = meta->property(i);
+          if (property.read(draw) == dark.at(i)) continue;
+          QVERIFY2(property.hasNotifySignal(),
+                   qPrintable(QStringLiteral("%1::%2").arg(
+                       QString::fromLatin1(meta->className()),
+                       QString::fromLatin1(property.name()))));
+        }
       }
     }
   }
