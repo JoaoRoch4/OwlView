@@ -20,7 +20,7 @@ O usuário, 2026-12-23: "Faz um perf no Kotlin que a gente só fez em C++". O `p
 gh workflow run emulator.yml --ref <branch> -f perf=true -f "run_id=<Build APK debug> [<outro, para comparar>]"
 ```
 
-- **As cenas** (`.github/emulator/kotlin-perf.sh`): o app abre; sai e volta cinco vezes; toca um vídeo com os botões de mídia; abre as três gavetas. Cada uma duas vezes: amostrada a cada 1 ms (os tempos) e com toda chamada (a contagem; os tempos dela saem inflados).
+- **As cenas** (`.github/emulator/kotlin-perf.sh`): o app abre; sai e volta cinco vezes; toca um vídeo com os botões de mídia; abre as três gavetas. Cada uma duas vezes: amostrada a cada 1 ms (os tempos) e com toda chamada (a contagem; os tempos dela saem inflados). No fim, o yt-dlp roda uma vez, sem medir: se o R8 tirou uma classe ou função que o C++ chama, a execução fica vermelha.
 - **O relatório** (`.github/emulator/arttrace.py`, o `report.txt` do artifact, também no log do passo): toda chamada da thread do Qt para o Java, o Kotlin do app em cada outra thread e as mensagens da thread principal do Android mais longas que um quadro, cada uma com o caminho em que o tempo foi.
 - **O lldb** (`.github/emulator/lldb_stacks.py`, o `stacks.txt`; o usuário, no mesmo dia: "Usa o lldb"): no fim, enquanto o app sai e volta, para o app umas 120 vezes e conta as pilhas nativas da thread principal e da do Qt. Mostra o que o tracer da ART não vê: uma trava, o coletor de lixo, a espera dentro do binder. O C++ do app, traduzido de ARM, sai só como endereço.
 - **O que vale para o celular:** quem espera e pelo quê. Os milissegundos são do emulador, com o C++ em debug e traduzido de ARM.

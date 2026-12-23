@@ -120,6 +120,29 @@ panels() {
   sleep 1
 }
 
+# yt-dlp once, by a page that isn't a video: its library is called from the
+# C++ alone, where only a call shows a method R8 dropped. What it answered is
+# in the app's log and state.
+ytdlp() {
+  command '{"name":"log","args":{"state":"on"}}' || true
+  command '{"name":"play","args":{"url":"https://example.com/"}}' || true
+  for _ in $(seq 1 45); do
+    api "http://127.0.0.1:$port/debug/log" > "$out/app-log.txt" || true
+    if grep -q "yt-dlp: prepared" "$out/app-log.txt"; then break; fi
+    sleep 2
+  done
+  sleep 15
+  api "http://127.0.0.1:$port/debug/log" > "$out/app-log.txt" || true
+  api "http://127.0.0.1:$port/debug/state" > "$out/app-state.txt" || true
+  shot yt-dlp
+}
+
+# A class or a method that isn't in the APK fails only when it is called.
+gone() {
+  ! grep -E 'NoSuch(Method|Field)Error|NoClassDefFoundError|ClassNotFoundException|UnsatisfiedLinkError|Resources\$NotFoundException' \
+    "$out/logcat.txt" "$out/app-log.txt" "$out/app-state.txt"
+}
+
 adb wait-for-device
 push_pack
 video=$(adb shell ls "$dir" | tr -d '\r' | grep '\.mp4$' | head -n 1)
@@ -148,6 +171,7 @@ for apk in "$@"; do
   traced playing playing
   traced panels panels
   shot end
+  ytdlp
   stacks || true
   kill "$logcat" || true
   # A trace that can't be read is said in the report, with the others in it.
@@ -155,6 +179,7 @@ for apk in "$@"; do
     echo "::warning::not every trace could be read ($apk)"
   cat "$out/report.txt"
   cat "$out/stacks.txt" 2> /dev/null || tail -n 20 "$out/lldb.txt" || true
+  gone || { echo "::error::a class or method is missing ($apk)"; bad=1; }
   grep -q ' ms ' "$out/report.txt" ||
     { echo "::error::no call traced ($apk)"; bad=1; }
 done

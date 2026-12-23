@@ -55,6 +55,8 @@ Android Studio: `docs/android-studio.md` (debug variant only).
 - **R8** (`isMinifyEnabled`, 2026-12-23) runs for the release and the reldebug only, on
   `android/proguard-rules.pro`; it runs again only when Kotlin, Java or a library changed.
   After a new JNI call into a library: a `-keep` there, then `cmake/jni_check.py src <apk>`.
+  Resources shrink with it (`isShrinkResources`): one asked for by its name goes into
+  `android/res/raw/keep_owlview.xml`. AppCompat is excluded from every configuration.
 - **Caches:** `org.gradle.caching=true` (the build cache gives back dexing and resource
   merging); **no configuration cache** (the Kotlin plugin's `compileReleaseKotlin`
   can't be stored, tried 2026-11-20).

@@ -32,11 +32,12 @@ STATIC_CALL = re.compile(
     r'(?:(k\w+)|' + CLASS + r')\s*,\s*"(\w+)"(?:\s*,\s*"(\([^"]*)")?')
 NATIVES = re.compile(r"registerNativeMethods\(\s*(k\w+)\s*,(.*?)\)\s*;", re.S)
 NATIVE = re.compile(r'\{\s*"(\w+)"\s*,\s*"(\([^"]*)"')
+CALL = re.compile(r'(?:"(\w+)"\s*,\s*)?"(\([^"]*\)[^"]*)"')
 IN_SIGNATURE = re.compile(r"L([\w/$]+);")
 
 
 class Name(NamedTuple):
-    owner: str
+    owner: str  # Empty: a method of an object, whichever its class.
     method: str = ""  # Empty: the class alone.
     signature: str = ""  # Empty: the C++ left it to QJniObject.
 
@@ -60,8 +61,12 @@ def names_in(text: str) -> set[Name]:
         for method, signature in NATIVE.findall(body):
             if constant in constants:
                 found.add(Name(constants[constant], method, signature))
-    for signature in re.findall(r'"(\([^"]*\)[^"]*)"', text):
-        found |= {Name(owner) for owner in IN_SIGNATURE.findall(signature)}
+    for method, signature in CALL.findall(text):
+        owners = {owner for owner in IN_SIGNATURE.findall(signature)
+                  if not owner.startswith(SYSTEM)}
+        found |= {Name(owner) for owner in owners}
+        if method and owners:
+            found.add(Name("", method, signature))
     return {name for name in found if not name.owner.startswith(SYSTEM)}
 
 
@@ -94,7 +99,13 @@ def missing(names: set[Name],
             return (name.method, name.signature) in methods
         return any(method == name.method for method, _ in methods)
 
-    return sorted(name for name in names if not there(name))
+    # A method of an object names no class in the C++: its signature does.
+    anywhere = {method for methods in classes.values() for method in methods}
+    lost = {name for name in names
+            if not name.owner and name[1:] not in anywhere}
+    names = {name for name in names if name.owner}
+
+    return sorted(lost | {name for name in names if not there(name)})
 
 
 def main(args: list[str]) -> int:

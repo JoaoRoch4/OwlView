@@ -143,6 +143,7 @@ Projeto Gradle (Kotlin DSL, `build.gradle.kts`), fontes Kotlin (activity, servi√
 - `android/res/drawable-xxxhdpi/ic_launcher_foreground.png`
 - `android/res/drawable-xxxhdpi/ic_launcher_monochrome.png`
 - `android/res/mipmap-anydpi/ic_launcher.xml`
+- `android/res/raw/keep_owlview.xml`
 - `android/res/values-pt-rBR/activities.xml`
 - `android/res/values/activities.xml`
 - `android/res/values/ic_launcher_background.xml`

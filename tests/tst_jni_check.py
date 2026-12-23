@@ -71,12 +71,14 @@ class JniCheck(unittest.TestCase):
             Name(ACCESS, "told", "(I)V"),
             Name(ACCESS, "left", "()V"),
             Name("kotlin/jvm/functions/Function3"),
+            Name("", "run", "(Lkotlin/jvm/functions/Function3;)V"),
         })
 
     def test_says_what_the_apk_lost(self) -> None:
         gone = jni_check.missing(jni_check.names_in(CPP),
                                  jni_check.defined_in(DUMP))
         self.assertEqual(gone, [
+            Name("", "run", "(Lkotlin/jvm/functions/Function3;)V"),
             Name(ACCESS, "told", "(I)V"),  # There with another signature.
             Name("kotlin/jvm/functions/Function3"),
         ])

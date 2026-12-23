@@ -15,9 +15,34 @@
 # Qt's: its C++ registers natives on these classes and calls them by name.
 -keep class org.qtproject.** { *; }
 
-# yt-dlp's library: the C++ calls YoutubeDL, YoutubeDLRequest and
-# YoutubeDLResponse, and Jackson fills the mapper's classes by reflection.
--keep class com.yausername.** { *; }
+# yt-dlp's library: only what src/connection/web/ytdlp.cpp calls. A new call
+# there needs its line here (the emulator's perf runs yt-dlp once and looks
+# for a method that isn't there). The rest of the library reads the video's
+# details with Jackson, half of all the Java in the APK, and nothing here
+# asks for them.
+-keep class com.yausername.youtubedl_android.YoutubeDL {
+    com.yausername.youtubedl_android.YoutubeDL getInstance();
+    void init(android.content.Context);
+    com.yausername.youtubedl_android.YoutubeDLResponse execute(com.yausername.youtubedl_android.YoutubeDLRequest, java.lang.String, kotlin.jvm.functions.Function3);
+    boolean destroyProcessById(java.lang.String);
+}
+-keep class com.yausername.youtubedl_android.YoutubeDLRequest {
+    <init>(java.lang.String);
+    com.yausername.youtubedl_android.YoutubeDLRequest addCommands(java.util.List);
+}
+-keep class com.yausername.youtubedl_android.YoutubeDLResponse {
+    java.lang.String getOut();
+}
+-keep class com.yausername.ffmpeg.FFmpeg {
+    com.yausername.ffmpeg.FFmpeg getInstance();
+    void init(android.content.Context);
+}
+
+# YoutubeDL makes a JSON reader when its class loads. With nobody to read
+# from it, R8 may leave it out, and Jackson with it.
+-assumenosideeffects class com.fasterxml.jackson.databind.ObjectMapper {
+    <init>();
+}
 
 # What YoutubeDL.execute takes for its lines, by its name in a signature.
 -keep interface kotlin.jvm.functions.** { *; }

@@ -76,6 +76,13 @@ if (addresses.isEmpty()) {
     )
 }
 
+// AppCompat only comes along with yt-dlp's library, which never calls it, and
+// Qt draws the app's screens. With it go emoji2 and the two initializers
+// Android ran for them at every start of the app.
+configurations.configureEach {
+    exclude(group = "androidx.appcompat")
+}
+
 dependencies {
     "implementation"(fileTree(mapOf("dir" to "libs", "include" to listOf("*.jar", "*.aar"))))
     // 1.19 wants compileSdk 37 (QT_ANDROID_COMPILE_SDK_VERSION in CMakeLists.txt).
@@ -179,11 +186,13 @@ configure<com.android.build.api.dsl.ApplicationExtension> {
     buildTypes {
         // R8 in the release and the reldebug (the user, 2026-12-23: "Faz só
         // pra versaao release e reldbg"): what the app's Kotlin and Java
-        // don't reach goes. Not the resources, which Qt finds by name.
+        // don't reach goes, and then the resources that code alone used
+        // (what is found by name: res/raw/keep_owlview.xml).
         val rules = arrayOf(getDefaultProguardFile("proguard-android-optimize.txt"), file("proguard-rules.pro"))
         getByName("release") {
             manifestPlaceholders["appLabel"] = "OwlView"
             isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(*rules)
         }
         getByName("debug") {
@@ -192,6 +201,7 @@ configure<com.android.build.api.dsl.ApplicationExtension> {
                 flavour.getProperty("debugLabel", "OwlView (debug)")
             if (flavour.getProperty("debugSuffix") == ".reldebug") {
                 isMinifyEnabled = true
+                isShrinkResources = true
                 proguardFiles(*rules)
             }
         }
@@ -205,6 +215,9 @@ configure<com.android.build.api.dsl.ApplicationExtension> {
     androidResources {
         // Do not compress Qt binary resources file
         noCompress += "rcc"
+        // The app's own languages (res/xml/locales_config.xml): the
+        // libraries bring theirs in some eighty.
+        localeFilters += listOf("en", "pt-rBR")
     }
 
     packaging {
@@ -217,6 +230,13 @@ configure<com.android.build.api.dsl.ApplicationExtension> {
             // valid object file").
             keepDebugSymbols += "**/*.zip.so"
         }
+        // What only Kotlin's reflection and debugger read, and the
+        // libraries' version notes.
+        resources.excludes += setOf(
+            "DebugProbesKt.bin",
+            "META-INF/*.version",
+            "kotlin/**",
+        )
     }
 
     // The addresses' BuildConfig fields (above).
