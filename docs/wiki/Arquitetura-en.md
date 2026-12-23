@@ -16,7 +16,7 @@ Main.qml (the window only) → UiMain.qml (the hub: the single MediaPlayer + Vid
   ├─ TileLayout / HomeFeed / HomeStream / MasonryLayout   list layouts
   ├─ MediaIndex / FileBrowser               storage scan, folder listing
   ├─ DownloadManager / ReduceManager        downloads (yt-dlp), conversion to 1080p
-  ├─ ScriptBridge + BridgeServer (+ src/ts) HTTP 127.0.0.1:8745 for the userscript
+  ├─ ScriptBridge + BridgeServer (+ src/ts) HTTP on a drawn 127.x.y.z:port, threads of its own, for the userscript
   ├─ MediaDb / SearchService / TagBrowser   the SQLite database (FTS5), search and tags
   └─ DebugBridge                            /debug/* routes, only in the debuggable apps
 ```

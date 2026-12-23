@@ -7,7 +7,6 @@
 #include <QFile>
 #include <QGuiApplication>
 #include <QHostAddress>
-#include <QJSValue>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -20,6 +19,7 @@
 #include <QTemporaryDir>
 #include <QTest>
 #include <QVariant>
+#include <optional>
 
 #include "applogcalls.h"
 #include "boardlogins.h"
@@ -46,8 +46,9 @@ class FakeApp : public owl::connection::bridge::BridgeApp {
                     const QString&, const QString&) override {
     return 0;
   }
-  QJSValue downloadState(int) const override {
-    return QJSValue(QJSValue::NullValue);
+  std::optional<owl::connection::bridge::BridgeDownload> downloadState(
+      int) const override {
+    return std::nullopt;
   }
 };
 
@@ -131,8 +132,8 @@ struct Scene {
     }
     return lines;
   }
-  QString shownToken() const {
-    QQuickItem* token = find("bridgeToken");
+  QString shownAddress() const {
+    QQuickItem* token = find("bridgeAddress");
     return token ? token->property("text").toString() : QString();
   }
 };
@@ -167,13 +168,41 @@ class TestUiScriptBridge : public QObject {
     QTRY_VERIFY(scene.server.listening());
     QVERIFY(scene.prefs.scriptBridge());
     QTRY_VERIFY(scene.find("bridgeCopy")->isVisible());
-    QCOMPARE(scene.shownToken(), scene.prefs.bridgeToken());
-    QVERIFY(!scene.shownToken().isEmpty());
+    QCOMPARE(scene.shownAddress(), scene.prefs.bridgeAddress());
+    QVERIFY(!scene.shownAddress().isEmpty());
     scene.ui.shot(QStringLiteral("on"));
-    QCOMPARE(statusWith(scene.server.port(), scene.shownToken()), 200);
+    QCOMPARE(statusWith(scene.server.port(), scene.shownAddress()), 200);
     scene.ui.tap(toggle);
     QTRY_VERIFY(!scene.server.listening());
     QVERIFY(!scene.prefs.scriptBridge());
+  }
+
+  // The debug bridge has a switch of its own (the user, 2026-12-23), kept in
+  // the settings, and the script's server doesn't follow it.
+  void theDebugSwitchIsItsOwn() {
+    using owl::connection::bridge::BridgeServer;
+    // Any free port: this app's own may be another run's.
+    BridgeServer::setDebugOverride(QString());
+    Scene scene;
+    QVERIFY(scene.open());
+    QQuickItem* toggle = scene.find("debugBridgeToggle");
+    QVERIFY(toggle);
+    QVERIFY(!toggle->property("on").toBool());
+    scene.ui.tap(toggle);
+    QTRY_VERIFY(scene.server.debugPort() > 0);
+    QVERIFY(toggle->property("on").toBool());
+    QVERIFY(scene.prefs.debugBridge());
+    QVERIFY(!scene.server.listening());
+    QVERIFY(toggle->property("subtitle")
+                .toString()
+                .contains(QString::number(scene.server.debugPort())));
+    scene.ui.shot(QStringLiteral("debug-on"));
+    // Nobody gets in without the token, which the page doesn't show.
+    QCOMPARE(statusWith(scene.server.debugPort(), QStringLiteral("x")), 401);
+    scene.ui.tap(toggle);
+    QTRY_COMPARE(scene.server.debugPort(), 0);
+    QVERIFY(!toggle->property("on").toBool());
+    QVERIFY(!scene.prefs.debugBridge());
   }
 
   // Without rule34's API key the scan can't start, and says what it needs.
@@ -252,7 +281,7 @@ class TestUiScriptBridge : public QObject {
   }
 
   // Copy puts the token where the script's field takes it from.
-  void copyPutsTheTokenOnTheClipboard() {
+  void copyPutsTheAddressOnTheClipboard() {
     Scene scene;
     scene.prefs.setScriptBridge(true);
     QVERIFY(scene.open());
@@ -261,27 +290,28 @@ class TestUiScriptBridge : public QObject {
     QGuiApplication::clipboard()->clear();
     scene.ui.tap(scene.find("bridgeCopy"));
     QTRY_COMPARE(QGuiApplication::clipboard()->text(),
-                 scene.prefs.bridgeToken());
+                 scene.prefs.bridgeAddress());
     QCOMPARE(scene.find("bridgeCopy")->property("text").toString(),
              QStringLiteral("Copied"));
   }
 
-  // New token: shown at once, and the old one stops working on the server.
-  void aNewTokenReplacesTheOld() {
+  // New address: shown at once, and the old one stops working.
+  void aNewAddressReplacesTheOld() {
     Scene scene;
     scene.prefs.setScriptBridge(true);
     QVERIFY(scene.open());
     QTRY_VERIFY(scene.server.listening());
-    QTRY_VERIFY(scene.find("bridgeNewToken") &&
-                scene.find("bridgeNewToken")->isVisible());
-    const QString old = scene.shownToken();
+    QTRY_VERIFY(scene.find("bridgeNewAddress") &&
+                scene.find("bridgeNewAddress")->isVisible());
+    const QString old = scene.shownAddress();
     QCOMPARE(statusWith(scene.server.port(), old), 200);
-    scene.ui.tap(scene.find("bridgeNewToken"));
-    QTRY_VERIFY(scene.shownToken() != old);
-    QCOMPARE(scene.shownToken(), scene.prefs.bridgeToken());
-    scene.ui.shot(QStringLiteral("new-token"));
+    scene.ui.tap(scene.find("bridgeNewAddress"));
+    QTRY_VERIFY(scene.shownAddress() != old);
+    QCOMPARE(scene.shownAddress(), scene.prefs.bridgeAddress());
+    scene.ui.shot(QStringLiteral("new-address"));
+    QTRY_VERIFY(scene.server.listening());
     QCOMPARE(statusWith(scene.server.port(), old), 401);
-    QCOMPARE(statusWith(scene.server.port(), scene.shownToken()), 200);
+    QCOMPARE(statusWith(scene.server.port(), scene.shownAddress()), 200);
     // What the notification says shows under the buttons.
     QTRY_COMPARE(scene.find("bridgeStatus")->property("text").toString(),
                  QStringLiteral("Status checked"));
@@ -306,7 +336,7 @@ class TestUiScriptBridge : public QObject {
     const QByteArray body =
         "{\"lines\":[{\"time\":1797416430000,\"level\":\"warn\","
         "\"text\":\"video: decoder busy\"}]}";
-    QCOMPARE(postLog(scene.server.port(), scene.prefs.bridgeToken(), body),
+    QCOMPARE(postLog(scene.server.port(), scene.prefs.bridgeAddress(), body),
              200);
     QTRY_VERIFY(scene.shownLines()
                     .filter(QStringLiteral("video: decoder busy"))

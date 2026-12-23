@@ -197,6 +197,7 @@ add_qt_test(postimport ${APP_SRC}/library/post/postimport.h ${APP_SRC}/library/p
     ${APP_SRC}/connection/gallery/gallerydl.h ${APP_SRC}/connection/gallery/gallerydl.cpp)
 # A GIF's XMP block, which no library writes.
 add_qt_test(gifxmp ${APP_SRC}/library/post/gifxmp.h ${APP_SRC}/library/post/gifxmp.cpp)
+add_qt_test(localaddress ${APP_SRC}/core/localaddress.h ${APP_SRC}/core/localaddress.cpp)
 add_qt_test(devoptions ${APP_SRC}/core/devoptions.h ${APP_SRC}/core/devoptions.cpp)
 add_qt_test(threadpriority ${APP_SRC}/core/threadpriority.h)
 # The lock clang's thread-safety analysis knows (threadsafety.h).
@@ -254,13 +255,13 @@ add_qt_test(logstream ${APP_SRC}/connection/bridge/logstream.h
 # The app's commands (src/core/commands): the log window's box and the
 # agents' server call one table.
 add_qt_test(appcommands ${APP_SRC}/core/commands/appcommands.h ${APP_SRC}/core/commands/appcommands.cpp
-    ${APP_SRC}/core/preferences.h ${APP_SRC}/core/preferences.cpp)
+    ${APP_SRC}/core/preferences.h ${APP_SRC}/core/preferences.cpp ${APP_SRC}/core/localaddress.h ${APP_SRC}/core/localaddress.cpp)
 # The log window's list (src/presentation/logwindow): the ring's lines in
 # batches, the filters, the clipboard.
 add_qt_test(logmodel ${APP_SRC}/presentation/logwindow/logmodel.h
     ${APP_SRC}/presentation/logwindow/logmodel.cpp ${APP_SRC}/core/applog/ringfeed.h
     ${APP_SRC}/core/commands/appcommands.h ${APP_SRC}/core/commands/appcommands.cpp
-    ${APP_SRC}/core/preferences.h ${APP_SRC}/core/preferences.cpp)
+    ${APP_SRC}/core/preferences.h ${APP_SRC}/core/preferences.cpp ${APP_SRC}/core/localaddress.h ${APP_SRC}/core/localaddress.cpp)
 # The app's version (VERSION, through the app's own cmake/appversion.cmake:
 # appversion_value.h in this binary dir).
 add_qt_test(appversion ${APP_SRC}/presentation/ui/inforows.h ${APP_SRC}/core/appversion.h
@@ -270,7 +271,7 @@ add_qt_test(lamp ${APP_SRC}/presentation/style/draw.h ${APP_SRC}/presentation/st
     ${APP_SRC}/presentation/style/lamp.h ${APP_SRC}/presentation/style/lamp.cpp
     ${APP_SRC}/presentation/style/render.h ${APP_SRC}/presentation/style/render.cpp ${APP_SRC}/presentation/style/staticvalues.h
     ${APP_SRC}/presentation/style/colors.h ${APP_SRC}/presentation/style/colors.cpp
-    ${APP_SRC}/core/preferences.h ${APP_SRC}/core/preferences.cpp
+    ${APP_SRC}/core/preferences.h ${APP_SRC}/core/preferences.cpp ${APP_SRC}/core/localaddress.h ${APP_SRC}/core/localaddress.cpp
     ${APP_SRC}/android/app/applocale.h ${APP_SRC}/android/app/applocale.cpp)
 # The technical info's sections and the libraries' table (2026-12-23).
 add_qt_test(appinfo ${APP_SRC}/presentation/ui/appinfo.h ${APP_SRC}/presentation/ui/appinfo.cpp
@@ -285,7 +286,7 @@ add_qt_test(boostlimiter ${APP_SRC}/media/playback/boostlimiter.h ${APP_SRC}/med
 add_qt_test(playerrest ${APP_SRC}/media/playback/playerrest.h ${APP_SRC}/media/playback/playerrest.cpp)
 add_qt_test(videoaspect ${APP_SRC}/media/playback/videoaspect.h ${APP_SRC}/media/playback/videoaspect.cpp
     ${APP_SRC}/media/playback/framepacing.h ${APP_SRC}/media/playback/framepacing.cpp
-    ${APP_SRC}/core/preferences.h ${APP_SRC}/core/preferences.cpp
+    ${APP_SRC}/core/preferences.h ${APP_SRC}/core/preferences.cpp ${APP_SRC}/core/localaddress.h ${APP_SRC}/core/localaddress.cpp
     ${APP_SRC}/android/app/applocale.h ${APP_SRC}/android/app/applocale.cpp)
 add_qt_test(previewrub ${APP_SRC}/media/thumbs/previewrub.h ${APP_SRC}/media/thumbs/previewrub.cpp)
 # The downloads' list, cancel and retry: yt-dlp is the host's own (QProcess)
@@ -486,16 +487,16 @@ add_qt_test(fileicons
 add_qt_test(foldericons
     ${APP_SRC}/media/formats/foldericons.h ${APP_SRC}/media/formats/foldericons.cpp)
 add_qt_test(mediakind ${APP_SRC}/media/formats/mediakind.h ${APP_SRC}/media/formats/mediakind.cpp)
-add_qt_test(preferences ${APP_SRC}/core/preferences.h ${APP_SRC}/core/preferences.cpp
+add_qt_test(preferences ${APP_SRC}/core/preferences.h ${APP_SRC}/core/preferences.cpp ${APP_SRC}/core/localaddress.h ${APP_SRC}/core/localaddress.cpp
     ${APP_SRC}/android/app/applocale.h ${APP_SRC}/android/app/applocale.cpp)
 # The palette, dark and light (2026-11-23).
 add_qt_test(colors ${APP_SRC}/presentation/style/colors.h ${APP_SRC}/presentation/style/colors.cpp
-    ${APP_SRC}/core/preferences.h ${APP_SRC}/core/preferences.cpp
+    ${APP_SRC}/core/preferences.h ${APP_SRC}/core/preferences.cpp ${APP_SRC}/core/localaddress.h ${APP_SRC}/core/localaddress.cpp
     ${APP_SRC}/android/app/applocale.h ${APP_SRC}/android/app/applocale.cpp)
 # The icons' SVGs in a theme's colours (2026-12-23).
 add_qt_test(icons ${APP_SRC}/presentation/style/icons.h ${APP_SRC}/presentation/style/icons.cpp
     ${APP_SRC}/presentation/style/colors.h ${APP_SRC}/presentation/style/colors.cpp
-    ${APP_SRC}/core/preferences.h ${APP_SRC}/core/preferences.cpp
+    ${APP_SRC}/core/preferences.h ${APP_SRC}/core/preferences.cpp ${APP_SRC}/core/localaddress.h ${APP_SRC}/core/localaddress.cpp
     ${APP_SRC}/android/app/applocale.h ${APP_SRC}/android/app/applocale.cpp)
 # What the app draws, as one tree of classes down to Draw (2026-11-23).
 add_qt_test(draw ${APP_SRC}/presentation/style/draw.h ${APP_SRC}/presentation/style/draw.cpp
@@ -503,7 +504,7 @@ add_qt_test(draw ${APP_SRC}/presentation/style/draw.h ${APP_SRC}/presentation/st
         ${APP_SRC}/presentation/style/lamp.h ${APP_SRC}/presentation/style/lamp.cpp
         ${APP_SRC}/presentation/style/render.h ${APP_SRC}/presentation/style/render.cpp ${APP_SRC}/presentation/style/staticvalues.h
     ${APP_SRC}/presentation/style/colors.h ${APP_SRC}/presentation/style/colors.cpp
-    ${APP_SRC}/core/preferences.h ${APP_SRC}/core/preferences.cpp
+    ${APP_SRC}/core/preferences.h ${APP_SRC}/core/preferences.cpp ${APP_SRC}/core/localaddress.h ${APP_SRC}/core/localaddress.cpp
     ${APP_SRC}/android/app/applocale.h ${APP_SRC}/android/app/applocale.cpp)
 # Every text's look, as kinds of Draw read from TextValues' constexpr
 # tables, the dark one and its light version (2026-11-29).
@@ -512,7 +513,7 @@ add_qt_test(drawtext ${APP_SRC}/presentation/style/draw.h ${APP_SRC}/presentatio
     ${APP_SRC}/presentation/style/lamp.h ${APP_SRC}/presentation/style/lamp.cpp
     ${APP_SRC}/presentation/style/render.h ${APP_SRC}/presentation/style/render.cpp ${APP_SRC}/presentation/style/staticvalues.h
     ${APP_SRC}/presentation/style/colors.h ${APP_SRC}/presentation/style/colors.cpp
-    ${APP_SRC}/core/preferences.h ${APP_SRC}/core/preferences.cpp
+    ${APP_SRC}/core/preferences.h ${APP_SRC}/core/preferences.cpp ${APP_SRC}/core/localaddress.h ${APP_SRC}/core/localaddress.cpp
     ${APP_SRC}/android/app/applocale.h ${APP_SRC}/android/app/applocale.cpp)
 # Every tab bar's state, the settings' sections first (2026-11-24).
 add_qt_test(tabs ${APP_SRC}/presentation/ui/tabs.h ${APP_SRC}/presentation/ui/tabs.cpp)
@@ -525,10 +526,14 @@ add_qt_test(animations ${APP_SRC}/presentation/style/animations.h ${APP_SRC}/pre
 # The protocol's own cases are src/ts's (npm test).
 add_qt_test(scriptbridge
     ${APP_SRC}/connection/bridge/bridgeserver.h ${APP_SRC}/connection/bridge/bridgeserver.cpp
+    ${APP_SRC}/connection/bridge/bridgehost.h ${APP_SRC}/connection/bridge/bridgehost.cpp
+    ${APP_SRC}/connection/bridge/protocolapp.h ${APP_SRC}/connection/bridge/protocolapp.cpp
+    ${APP_SRC}/connection/bridge/appline.h ${APP_SRC}/connection/bridge/appline.cpp
+    ${APP_SRC}/connection/bridge/bridgeapp.h ${APP_SRC}/connection/bridge/bridgeapp.cpp
     ${APP_SRC}/connection/bridge/systemreports.h ${APP_SRC}/connection/bridge/systemreports.cpp
     ${APP_SRC}/android/app/appexit.h ${APP_SRC}/android/app/appexit.cpp
     ${APP_SRC}/android/app/bridgetile.h ${APP_SRC}/android/app/bridgetile.cpp
-    ${APP_SRC}/core/preferences.h ${APP_SRC}/core/preferences.cpp
+    ${APP_SRC}/core/preferences.h ${APP_SRC}/core/preferences.cpp ${APP_SRC}/core/localaddress.h ${APP_SRC}/core/localaddress.cpp
     ${APP_SRC}/android/notify/notifications.h ${APP_SRC}/android/notify/notifications.cpp)
 # The protocol at the app's own resource path (the root CMakeLists.txt).
 qt_add_resources(tst_scriptbridge "bridge_protocol"
@@ -539,10 +544,14 @@ qt_add_resources(tst_scriptbridge "bridge_protocol"
 # the real protocol in V4 (debug.mjs beside bridge.mjs), over a fake part.
 add_qt_test(debugbridge
     ${APP_SRC}/connection/bridge/bridgeserver.h ${APP_SRC}/connection/bridge/bridgeserver.cpp
+    ${APP_SRC}/connection/bridge/bridgehost.h ${APP_SRC}/connection/bridge/bridgehost.cpp
+    ${APP_SRC}/connection/bridge/protocolapp.h ${APP_SRC}/connection/bridge/protocolapp.cpp
+    ${APP_SRC}/connection/bridge/appline.h ${APP_SRC}/connection/bridge/appline.cpp
+    ${APP_SRC}/connection/bridge/bridgeapp.h ${APP_SRC}/connection/bridge/bridgeapp.cpp
     ${APP_SRC}/connection/bridge/systemreports.h ${APP_SRC}/connection/bridge/systemreports.cpp
     ${APP_SRC}/android/app/appexit.h ${APP_SRC}/android/app/appexit.cpp
     ${APP_SRC}/android/app/bridgetile.h ${APP_SRC}/android/app/bridgetile.cpp
-    ${APP_SRC}/core/preferences.h ${APP_SRC}/core/preferences.cpp
+    ${APP_SRC}/core/preferences.h ${APP_SRC}/core/preferences.cpp ${APP_SRC}/core/localaddress.h ${APP_SRC}/core/localaddress.cpp
     ${APP_SRC}/android/notify/notifications.h ${APP_SRC}/android/notify/notifications.cpp)
 qt_add_resources(tst_debugbridge "debug_protocol"
     PREFIX "/ts"
@@ -782,7 +791,7 @@ qt_add_qml_module(AppTypes
         ${APP_SRC}/core/settingswriter.h ${APP_SRC}/core/settingswriter.cpp
         ${APP_SRC}/presentation/ui/justify.h ${APP_SRC}/presentation/ui/justify.cpp
         ${APP_SRC}/presentation/ui/timetext.h ${APP_SRC}/presentation/ui/timetext.cpp
-        ${APP_SRC}/core/preferences.h ${APP_SRC}/core/preferences.cpp
+        ${APP_SRC}/core/preferences.h ${APP_SRC}/core/preferences.cpp ${APP_SRC}/core/localaddress.h ${APP_SRC}/core/localaddress.cpp
         ${APP_SRC}/android/app/applocale.h ${APP_SRC}/android/app/applocale.cpp
         ${APP_SRC}/core/enumor.h
         # The drawer's (tst_ui_drawer): the light ones as they are, stubs
@@ -848,6 +857,10 @@ qt_add_qml_module(AppTypes
         # Image Board Helper's section (tst_ui_scriptbridge): the real server,
         # with the protocol below.
         ${APP_SRC}/connection/bridge/bridgeserver.h ${APP_SRC}/connection/bridge/bridgeserver.cpp
+        ${APP_SRC}/connection/bridge/bridgehost.h ${APP_SRC}/connection/bridge/bridgehost.cpp
+        ${APP_SRC}/connection/bridge/protocolapp.h ${APP_SRC}/connection/bridge/protocolapp.cpp
+        ${APP_SRC}/connection/bridge/appline.h ${APP_SRC}/connection/bridge/appline.cpp
+        ${APP_SRC}/connection/bridge/bridgeapp.h ${APP_SRC}/connection/bridge/bridgeapp.cpp
         ${APP_SRC}/android/app/appexit.h ${APP_SRC}/android/app/appexit.cpp
         ${APP_SRC}/android/app/bridgetile.h ${APP_SRC}/android/app/bridgetile.cpp
         # The debug bridge, built as in the debug app (tst_ui_debugbridge).

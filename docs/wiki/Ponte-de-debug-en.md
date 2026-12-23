@@ -2,23 +2,23 @@
 
 [Português](Ponte-de-debug.md) · **English**
 
-All three apps (since 2026-12-14; before, only the debuggable ones) have `/debug/*` routes on a listener of their own, separate from the Image Board Helper server: `.debug` (`com.rocha.owlview.debug`) on port **8746**, `.reldebug` (`com.rocha.owlview.reldebug`) on **8747**, the release app (`com.rocha.owlview`) on **8748**, and the Termux:X11 build on 8746. They're for reading and driving the app without touching the screen, and come on with `--debug-bridge` in the `devArgs` extra. The token: in the debuggable apps, the file `run-as` wrote; without it (the release app), one the app draws. The address and token come out of `adb shell dumpsys activity service <package>/com.rocha.owlview.BridgeService` (`agent 127.0.0.1:<port> token=<token>`), which only the shell can run. The script server stays on 8745 in all three apps, turns on through its own option, and doesn't answer `/debug/*` (404), nor does the bridge answer `/v1/*` (since 2026-12-08).
+All three apps have `/debug/*` routes on a server of their own, separate from the Image Board Helper one, and neither answers the other's routes (404). They're for reading and driving the app without touching the screen. Nothing is fixed: each time the bridge is turned on, the app draws an address (`127.x.y.z`), a port and a token, kept in memory only, and only Android's shell can read them (`dumpsys activity service <package>/com.rocha.owlview.BridgeService`), through Shizuku's `rish` or adb.
 
 ## Turning it on
 
-The token comes only from a file, never from the intent: the activity is exported, and a token in the intent would let another app in. The bridge turns on with `--debug-bridge`, whether the script server is on or not. For `.reldebug`, replace `.debug` with `.reldebug` in both commands and use port 8747.
+In the app, the **Debug server for agents** switch, in Settings → Image Board Helper. Or, for one run only, by adb (the address is then `127.0.0.1`, the only one `adb forward` reaches):
 
 ```sh
-adb shell run-as com.rocha.owlview.debug sh -c 'echo <token de 16+ caracteres> > files/debug-bridge.token'
 adb shell am start -S -n com.rocha.owlview.debug/com.rocha.owlview.PlayerActivity --es devArgs "--debug-bridge"
 ```
 
 ## Using it
 
-From the container or from Termux, which share the network with Android:
+From the container or Termux, which share the network with Android, or from a computer with adb. The script finds the address and the token and makes the request (`-p <package>` for `.debug` or `.reldebug`; `where` only shows the two):
 
 ```sh
-curl -s -H 'Authorization: Bearer <token>' http://127.0.0.1:8746/debug/state
+tools/debug-bridge.sh state
+tools/debug-bridge.sh command '{"name":"help"}'
 ```
 
 | Route | What it does |

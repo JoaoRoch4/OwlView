@@ -514,7 +514,7 @@
 
         <!-- Keeps Image Board Helper's server
              (src/connection/bridge/scriptbridge.cpp, on
-             127.0.0.1:8745 while the settings switch it on) answering while
+             an address of the phone's own while the settings switch it on) answering while
              the app is in the background, with an ongoing notification
              (android/src/com/rocha/owlview/BridgeService.kt). -->
         <service

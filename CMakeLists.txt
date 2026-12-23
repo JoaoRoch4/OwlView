@@ -241,6 +241,8 @@ qt_add_executable(MediaPlayerApp
     src/connection/gallery/tagapi.cpp
     src/library/post/postimport.h
     src/library/post/postimport.cpp
+    src/core/localaddress.h
+    src/core/localaddress.cpp
     src/core/preferences.h
     src/core/preferences.cpp
     src/core/settingswriter.h
@@ -360,6 +362,14 @@ qt_add_executable(MediaPlayerApp
     src/connection/bridge/knownposts.cpp
     src/connection/bridge/scriptbridge.h
     src/connection/bridge/scriptbridge.cpp
+    src/connection/bridge/appline.h
+    src/connection/bridge/appline.cpp
+    src/connection/bridge/bridgeapp.h
+    src/connection/bridge/bridgeapp.cpp
+    src/connection/bridge/bridgehost.h
+    src/connection/bridge/bridgehost.cpp
+    src/connection/bridge/protocolapp.h
+    src/connection/bridge/protocolapp.cpp
     src/connection/bridge/logstream.h
     src/connection/bridge/logstream.cpp
     src/connection/bridge/systemreports.h
@@ -703,18 +713,6 @@ if(ANDROID)
         set(debug_suffix ".reldebug")
         set(debug_label "OwlView (reldebug)")
         set(debug_res "res-reldbg")
-        # Its debug bridge listens apart from the .debug app's
-        # (BridgeServer::kDebugPort, OWL_RELDEBUG_BRIDGE_PORT), so the two
-        # run side by side; the script's server stays on OWL_BRIDGE_PORT in
-        # every app (the user, 2026-12-08).
-        target_compile_definitions(MediaPlayerApp PRIVATE OWL_RELDEBUG_APP)
-    elseif(CMAKE_BUILD_TYPE MATCHES "^(Release|MinSizeRel)$")
-        # The release app: its debug bridge on a port of its own
-        # (OWL_RELEASE_BRIDGE_PORT), apart from the debuggable apps'.
-        target_compile_definitions(MediaPlayerApp PRIVATE OWL_RELEASE_APP)
-        set(debug_suffix ".debug")
-        set(debug_label "OwlView (debug)")
-        set(debug_res "res-debug")
     else()
         set(debug_suffix ".debug")
         set(debug_label "OwlView (debug)")

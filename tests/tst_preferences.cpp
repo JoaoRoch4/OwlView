@@ -6,6 +6,7 @@
 #include <QTest>
 
 #include "applocale.h"
+#include "localaddress.h"
 #include "preferences.h"
 
 // No raw string literals in this file: moc 6.12 then finds no Q_OBJECT
@@ -237,57 +238,55 @@ class TestPreferences : public QObject {
     QCOMPARE(changed.count(), 0);
   }
 
-  // Image Board Helper's server: off, with no token, until switched on.
-  void scriptBridgeStartsOffWithoutAToken() {
+  // Image Board Helper's server: off, with no address, until switched on; the
+  // debug bridge's off too.
+  void theServersStartOff() {
     const owl::core::Preferences prefs(nullptr);
     QVERIFY(!prefs.scriptBridge());
-    QVERIFY(prefs.bridgeToken().isEmpty());
+    QVERIFY(prefs.bridgeAddress().isEmpty());
+    QVERIFY(!prefs.debugBridge());
   }
 
-  // 8 characters, none that another could be taken for (0 O, 1 l I): what
-  // the user types into the script (the user's request of 2026-11-18).
-  void switchingTheBridgeOnMakesAToken() {
+  // Where it is, drawn once: what the user types into the script (the user,
+  // 2026-12-23: "em vez de ser um token, ser um endereço de IP e uma porta").
+  void switchingTheBridgeOnDrawsAnAddress() {
     owl::core::Preferences prefs(nullptr);
-    QSignalSpy token_changed(&prefs,
-                             &owl::core::Preferences::bridgeTokenChanged);
+    QSignalSpy address_changed(&prefs,
+                               &owl::core::Preferences::bridgeAddressChanged);
     prefs.setScriptBridge(true);
     QVERIFY(prefs.scriptBridge());
-    const QString token = prefs.bridgeToken();
-    QCOMPARE(token.size(), 8);
-    for (const QChar c : token) {
-      QVERIFY2(c.isLetterOrNumber() && c.unicode() < 0x80, qPrintable(token));
-      QVERIFY2(!QStringLiteral("0O1lI").contains(c), qPrintable(token));
-    }
-    QCOMPARE(token_changed.count(), 1);
-    // Off and on again: the same token.
+    const QString address = prefs.bridgeAddress();
+    QVERIFY2(!owl::core::LocalAddress::parse(address).host.isEmpty(),
+             qPrintable(address));
+    QCOMPARE(address_changed.count(), 1);
+    // Off and on again: the same address.
     prefs.setScriptBridge(false);
     prefs.setScriptBridge(true);
-    QCOMPARE(prefs.bridgeToken(), token);
-    QCOMPARE(token_changed.count(), 1);
+    QCOMPARE(prefs.bridgeAddress(), address);
+    QCOMPARE(address_changed.count(), 1);
   }
 
-  void aNewTokenReplacesTheOld() {
+  void aNewAddressReplacesTheOld() {
     owl::core::Preferences prefs(nullptr);
     prefs.setScriptBridge(true);
-    const QString first = prefs.bridgeToken();
-    QSignalSpy token_changed(&prefs,
-                             &owl::core::Preferences::bridgeTokenChanged);
-    prefs.newBridgeToken();
-    QCOMPARE(token_changed.count(), 1);
-    QVERIFY(prefs.bridgeToken() != first);
-    QCOMPARE(prefs.bridgeToken().size(), 8);
+    const QString first = prefs.bridgeAddress();
+    QSignalSpy address_changed(&prefs,
+                               &owl::core::Preferences::bridgeAddressChanged);
+    prefs.newBridgeAddress();
+    QCOMPARE(address_changed.count(), 1);
+    QVERIFY(prefs.bridgeAddress() != first);
   }
 
-  void theBridgeAndItsTokenSurviveARestart() {
-    QString token;
+  void theBridgeAndItsAddressSurviveARestart() {
+    QString address;
     {
       owl::core::Preferences prefs(nullptr);
       prefs.setScriptBridge(true);
-      token = prefs.bridgeToken();
+      address = prefs.bridgeAddress();
     }
     const owl::core::Preferences prefs(nullptr);
     QVERIFY(prefs.scriptBridge());
-    QCOMPARE(prefs.bridgeToken(), token);
+    QCOMPARE(prefs.bridgeAddress(), address);
   }
 
   void instanceIsTheOneAlive() {

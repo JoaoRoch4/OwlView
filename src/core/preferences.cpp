@@ -9,16 +9,15 @@
 #include <QJSEngine>
 #include <QLatin1Char>
 #include <QLatin1StringView>
-#include <QRandomGenerator>
 #include <QtGlobal>
 #include <algorithm>
 #include <array>
 #include <cmath>
 #include <optional>
-#include <string_view>
 
 #include "applocale.h"
 #include "enumor.h"
+#include "localaddress.h"
 
 namespace owl::core {
 
@@ -68,27 +67,6 @@ constexpr QLatin1StringView kEnglish("en");
 constexpr QLatin1StringView kPortuguese("pt_BR");
 
 Preferences* g_instance = nullptr;
-
-/**
- * ScriptBridge's token: 8 characters from the system's secure source, short
- * enough to type into the script (the user's request of 2026-11-18), from
- * letters and digits none of which another could be taken for (no 0 O 1 l I).
- * 57^8, about 1e14 tokens: a page can send the server requests but can't read
- * the answers, and guessing this many one request at a time takes millennia.
- */
-QString makeToken() {
-  constexpr std::string_view kAlphabet =
-      "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
-  constexpr int kLength = 8;
-  QString token;
-  token.reserve(kLength);
-  for (int i = 0; i < kLength; ++i) {
-    // bounded() draws without modulo bias.
-    token.append(QLatin1Char(kAlphabet[QRandomGenerator::system()->bounded(
-        static_cast<quint32>(kAlphabet.size()))]));
-  }
-  return token;
-}
 
 }  // namespace
 
@@ -148,10 +126,14 @@ Preferences::Preferences(QObject* parent) : QObject(parent) {
                   });
             });
   }
+  debug_bridge_ = settings_.value("debugBridge", false).toBool();
   script_bridge_ = settings_.value("scriptBridge", false).toBool();
-  bridge_token_ = settings_.value("bridgeToken").toString();
+  bridge_address_ = settings_.value("bridgeAddress").toString();
+  if (LocalAddress::parse(bridge_address_).host.isEmpty()) {
+    bridge_address_.clear();
+  }
   // On with no token (a settings file edited by hand): one is made now.
-  if (script_bridge_ && bridge_token_.isEmpty()) newBridgeToken();
+  if (script_bridge_ && bridge_address_.isEmpty()) newBridgeAddress();
   g_instance = this;
 }
 
@@ -327,14 +309,18 @@ void Preferences::adoptAppLocale(const std::optional<QString>& tag) {
   }
 }
 
+void Preferences::setDebugBridge(bool on) {
+  if (store(debug_bridge_, on, "debugBridge")) emit debugBridgeChanged();
+}
+
 void Preferences::setScriptBridge(bool on) {
-  if (on && bridge_token_.isEmpty()) newBridgeToken();
+  if (on && bridge_address_.isEmpty()) newBridgeAddress();
   if (store(script_bridge_, on, "scriptBridge")) emit scriptBridgeChanged();
 }
 
-void Preferences::newBridgeToken() {
-  if (store(bridge_token_, makeToken(), "bridgeToken")) {
-    emit bridgeTokenChanged();
+void Preferences::newBridgeAddress() {
+  if (store(bridge_address_, LocalAddress::draw().text(), "bridgeAddress")) {
+    emit bridgeAddressChanged();
   }
 }
 

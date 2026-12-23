@@ -6,9 +6,9 @@ import QtQuick.Layouts
 import io.qt.filenameprovider
 
 // The settings' Image Board Helper section (SettingsPanel, under its title):
-// the userscript's server switched on and off, and while on, the token to
-// paste into the script, what the last request did, and a new token (the old
-// one stops working); the server's log and the script's (BridgeLogWindow);
+// the userscript's server switched on and off, and while on, the address to
+// type into the script, what the last request did, and a new address (the
+// old one stops answering); the debug bridge's switch; the server's log and the script's (BridgeLogWindow);
 // then the tags of the files already kept (TagScan). The server is
 // ScriptBridge's; tests/tst_ui_scriptbridge taps it by its objectNames.
 ColumnLayout {
@@ -25,7 +25,7 @@ ColumnLayout {
         subtitle: !Preferences.scriptBridge
                   ? qsTr("Downloads sent from the browser with the site's fast link, their progress shown there.")
                   : root.server.listening
-                    ? qsTr("On %1:%2; a notification keeps it answering while you are in the browser.").arg(root.server.host).arg(root.server.port)
+                    ? qsTr("On; a notification keeps it answering while you are in the browser.")
                     : root.server.error
         on: Preferences.scriptBridge
         onFlipped: Preferences.scriptBridge = !Preferences.scriptBridge
@@ -55,15 +55,15 @@ ColumnLayout {
 
         Label {
             Layout.fillWidth: true
-            text: qsTr("Token (the script's “App token”)")
+            text: qsTr("Address (the script's “App address”)")
             color: CaptionText.color
             font: CaptionText.font
         }
 
         Label {
-            objectName: "bridgeToken"
+            objectName: "bridgeAddress"
             Layout.fillWidth: true
-            text: Preferences.bridgeToken
+            text: Preferences.bridgeAddress
             textFormat: Text.PlainText
             color: MonoText.color
             font: MonoText.font
@@ -82,7 +82,7 @@ ColumnLayout {
                 text: copied ? qsTr("Copied") : qsTr("Copy")
                 kind: "primary"
                 onClicked: {
-                    Clipboard.setText(Preferences.bridgeToken)
+                    Clipboard.setText(Preferences.bridgeAddress)
                     copyButton.copied = true
                     copiedTimer.restart()
                 }
@@ -98,12 +98,12 @@ ColumnLayout {
                 }
             }
 
-            // The old token stops working: paste the new one into the script.
+            // Nothing answers at the old one any more: the script needs the new.
             DialogButton {
-                objectName: "bridgeNewToken"
-                text: qsTr("New token")
+                objectName: "bridgeNewAddress"
+                text: qsTr("New address")
                 onClicked: {
-                    Preferences.newBridgeToken()
+                    Preferences.newBridgeAddress()
                     copyButton.copied = false
                 }
             }
@@ -120,6 +120,24 @@ ColumnLayout {
             font: CaptionText.font
             wrapMode: Text.Wrap
         }
+    }
+
+    // The debug bridge, the other server (the user, 2026-12-23: "adiciona um
+    // toggle no menu para ligar ou desligar esse servidor de debug, porque só
+    // tem o toggle do IBH"). Its token is not shown: the agent reads it by
+    // adb or Shizuku, which no other app can.
+    SettingsToggle {
+        objectName: "debugBridgeToggle"
+        Layout.fillWidth: true
+        Layout.topMargin: 8
+        label: qsTr("Debug server for agents")
+        subtitle: !root.server.debugOn
+                  ? qsTr("Lets Claude, on this phone, read the app's log and use the app. Off, nobody can.")
+                  : root.server.debugPort > 0
+                    ? qsTr("On %1:%2; the agent finds it, and its token, by adb or Shizuku.").arg(root.server.debugHost).arg(root.server.debugPort)
+                    : root.server.debugError
+        on: root.server.debugOn
+        onFlipped: root.server.switchDebug(!root.server.debugOn)
     }
 
     // The tags of the files already kept (TagScan): each rule34 file without

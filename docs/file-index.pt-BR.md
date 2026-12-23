@@ -817,12 +817,12 @@ Os utilitários próprios do app: todos os endereços (addresses.h, e ao lado um
 - `deviceinfo` {cpp, h}
 - `devoptions` {cpp, h}
 - `enumor` {h}
+- `localaddress` {cpp, h}
 - `logexport` {cpp, h}
 - `logfile` {cpp, h}
 - `loopbeat` {cpp, h}
-- `modalthread` {cpp, h}
-- `threadwatch` {cpp, h}
 - `memorydump` {cpp, h}
+- `modalthread` {cpp, h}
 - `owl` {h}
 - `pathaddresses` {h}
 - `preferences` {cpp, h}
@@ -834,6 +834,7 @@ Os utilitários próprios do app: todos os endereços (addresses.h, e ao lado um
 - `statefile` {cpp, h}
 - `threadpriority` {h}
 - `threadsafety` {h}
+- `threadwatch` {cpp, h}
 - `webaddresses` {h}
 
 ### src/core/applog/
@@ -1023,11 +1024,15 @@ O gallery-dl e os logins dos image boards.
 ### src/connection/bridge/
 O servidor local do app: a ponte do Image Board Helper e a ponte de depuração.
 
+- `appline` {cpp, h}
+- `bridgeapp` {cpp, h}
+- `bridgehost` {cpp, h}
 - `bridgeserver` {cpp, h}
 - `debugbridge` {cpp, h}
 - `logstream` {cpp, h}
-- `systemreports` {cpp, h}
+- `protocolapp` {cpp, h}
 - `scriptbridge` {cpp, h}
+- `systemreports` {cpp, h}
 
 ### src/presentation/sounds/
 A `libsounds.a`: os sons do app, arquivos Opus decodificados pelo libopus.
@@ -1254,6 +1259,7 @@ Projeto CMake separado: um Qt Test por tst_<name>.cpp; os tst_ui_* testam a tela
 - `tests/tst_linkkinds.cpp`
 - `tests/tst_linkname.cpp`
 - `tests/tst_linkprompt.cpp`
+- `tests/tst_localaddress.cpp`
 - `tests/tst_logcat.cpp`
 - `tests/tst_logexport.cpp`
 - `tests/tst_logfile.cpp`
@@ -1428,6 +1434,7 @@ Arquivos de mídia pequenos que os testes do fileinfo leem (o make.sh os cria; o
 ## tools/termux/
 Montar um Termux novo do zero (2026-12-12): o `bootstrap.sh` (o primeiro comando, por `curl … | bash`) clona o OwlView e roda o `setup-termux.py`, cujos passos repõem os pacotes, o contêiner Fedora (pelo `setup-fedora.py`), o `native` (o `native/` do maestro), o LLVM, o vcpkg, o SDK e o NDK do Android (com patch do `termux-patch-ndk.sh`), o Qt para Android, o `androiddeployqt` (compilado a partir do qtbase pelo `androiddeployqt/CMakeLists.txt`), e compilam o maestro e o app.
 
+- `tools/debug-bridge.sh`
 - `tools/termux/androiddeployqt/CMakeLists.txt`
 - `tools/termux/bootstrap.sh`
 - `tools/termux/setup-termux.py`

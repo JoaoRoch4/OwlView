@@ -64,7 +64,7 @@ val flavour =
 // OwlView: the app's addresses, the macros of src/core/addresses.h, which
 // CMakeLists.txt writes into qtmediaplayer.properties by the macros' own
 // names (cmake/addresses.cmake). Each is a BuildConfig field of that name,
-// the Kotlin's (BuildConfig.OWL_BRIDGE_PORT: a number is an int, the rest are
+// the Kotlin's (BuildConfig.OWL_ANDROID_MIN_SDK: a number is an int, the rest are
 // Strings), and a manifest placeholder (${OWL_TERMUX_AUTHORITY}).
 val addresses: Map<String, String> =
     flavour.stringPropertyNames().filter { it.startsWith("OWL_") }.sorted()

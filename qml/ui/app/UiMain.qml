@@ -896,7 +896,7 @@ BackScope {
         }
     }
 
-    // Image Board Helper's server (C++, 127.0.0.1:8745), while the settings
+    // Image Board Helper's server (C++, on the phone alone), while the settings
     // switch it on: downloads the userscript queues land in the managers
     // above.
     ScriptBridge {

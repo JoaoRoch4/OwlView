@@ -3,16 +3,9 @@
 #include "bridgeserver.h"
 
 #include <owl/external/qt/async/async.h>
-#include <owl/external/qt/async/thread.h>
 
-#include <QByteArray>
 #include <QDateTime>
 #include <QGuiApplication>
-#include <QHostAddress>
-#include <QJSEngine>
-#include <QPointer>
-#include <QTcpServer>
-#include <QTcpSocket>
 #include <algorithm>
 #include <array>
 #include <cstdint>
@@ -21,14 +14,10 @@
 
 #include "addresses.h"
 #include "appexit.h"
-#include "applog.h"
 #include "applogcalls.h"
-#include "logstream.h"
 #include "notifications.h"
 #include "preferences.h"
-#include "resourceaddresses.h"
 #include "serveraddresses.h"
-#include "systemreports.h"
 
 #ifdef Q_OS_ANDROID
 #include <QJniObject>
@@ -38,25 +27,8 @@ namespace owl::connection::bridge {
 
 namespace {
 
-/**
- * A connection gets this long for its request and the reply, however far it
- * got (Image Board Helper gives up after 1.5 s).
- */
-constexpr int kConnectionMs = 5000;
-/** The same for a system report, which takes the shell its time. */
-constexpr int kReportMs = 40000;
-/** Connections open at once; more are closed as they come. */
-constexpr int kMaxConnections = 8;
-/**
- * Log streams open at once, of those connections: one more ends the oldest,
- * likely a reader that went without a word.
- */
-constexpr qsizetype kMaxStreams = 4;
 /** The notification changes at most this often. */
 constexpr qint64 kNotifyMs = 1000;
-/** tsc's output of src/ts/bridge.mts, in the resources (CMakeLists.txt). */
-constexpr char kProtocol[] = OWL_BRIDGE_PROTOCOL;
-
 #ifdef Q_OS_ANDROID
 
 /** android/src/com/rocha/owlview/BridgeService.kt. */
@@ -79,30 +51,9 @@ QJniObject androidContext() {
 
 #endif
 
-/**
- * The reply when the protocol itself fails (a bug in it, never the app's):
- * still JSON with ok, still no CORS.
- */
-QByteArray protocolFailure() {
-  const QByteArray body =
-      R"({"ok":false,"error":"the server's protocol failed"})";
-  return "HTTP/1.1 500 Internal Server Error\r\n"
-         "Content-Type: application/json\r\n"
-         "Content-Length: " +
-         QByteArray::number(body.size()) +
-         "\r\nCache-Control: no-store\r\n"
-         "X-Content-Type-Options: nosniff\r\n"
-         "Connection: close\r\n\r\n" +
-         body;
-}
-
-}  // namespace
-
-namespace {
-
-/** The debug bridge's port and token; off while the token is empty. */
+/** Where the debug bridge is, and its token; off while that is empty. */
 struct DebugOverride {
-  quint16 port = 0;
+  QString host;
   QString token;
 };
 
@@ -127,9 +78,9 @@ void publishAgent(const QString& line) {
 
 }  // namespace
 
-void BridgeServer::setDebugOverride(quint16 port, const QString& token) {
+void BridgeServer::setDebugOverride(const QString& token, const QString& host) {
   DebugOverride& state = debugOverrideState();
-  state.port = port;
+  state.host = host;
   state.token = token.size() >= kMinDebugToken ? token : QString();
 }
 
@@ -137,10 +88,10 @@ bool BridgeServer::debugOverride() {
   return !debugOverrideState().token.isEmpty();
 }
 
-BridgeServer::BridgeServer(BridgeApp* app, QObject* parent, quint16 port)
-    : QObject(parent), app_(app), wanted_port_(port) {
+BridgeServer::BridgeServer(BridgeApp* app, QObject* parent,
+                           std::optional<quint16> port)
+    : QObject(parent), app_(app), test_port_(port) {
   setStatus(tr("Waiting for the script"));
-  reports_.setMaxThreadCount(1);
   notify_timer_.setSingleShot(true);
   connect(&notify_timer_, &QTimer::timeout, this,
           &BridgeServer::pushNotification);
@@ -148,10 +99,12 @@ BridgeServer::BridgeServer(BridgeApp* app, QObject* parent, quint16 port)
           owl::core::Preferences::instance()) {
     connect(prefs, &owl::core::Preferences::scriptBridgeChanged, this,
             &BridgeServer::update);
-    // The script still has the old token: the notification shows the new
-    // one until a request gets past it.
-    connect(prefs, &owl::core::Preferences::bridgeTokenChanged, this, [this] {
+    // The script still has the old address: it listens at the new one, which
+    // the notification shows until a request comes there.
+    connect(prefs, &owl::core::Preferences::bridgeAddressChanged, this, [this] {
       authorized_ = false;
+      if (script_.host) close(Surface::kScript);
+      update();
       schedulePush();
     });
   }
@@ -174,26 +127,23 @@ BridgeServer::BridgeServer(BridgeApp* app, QObject* parent, quint16 port)
 
 BridgeServer::~BridgeServer() {
   tile_.show(false);
-  // The sockets, and the parsers they hold, before the engine goes.
-  delete server_;
-  server_ = nullptr;
-  delete debug_server_;
-  debug_server_ = nullptr;
-  // One that runs posts back to this: it ends now, not with the shell's.
-  reports_.clear();
-  if (reports_.activeThreadCount() > 0) systemreports::stop();
-  reports_.waitForDone();
+  // The threads, before what their last words would reach.
+  script_.host.reset();
+  debug_.host.reset();
 }
 
 int BridgeServer::port() const {
-  if (server_) return server_->serverPort();
-  return wanted_port_;
+  return script_.port > 0 ? script_.port : scriptAddress().port;
 }
 
-int BridgeServer::debugPort() const {
-  if (debug_server_) return debug_server_->serverPort();
-  return debugOverrideState().port;
+owl::core::LocalAddress BridgeServer::scriptAddress() const {
+  if (test_port_) return {QStringLiteral(OWL_BRIDGE_HOST), *test_port_};
+  const owl::core::Preferences* prefs = owl::core::Preferences::instance();
+  return prefs ? owl::core::LocalAddress::parse(prefs->bridgeAddress())
+               : owl::core::LocalAddress{};
 }
+
+QString BridgeServer::debugHost() const { return debugOverrideState().host; }
 
 void BridgeServer::switchFromTile(bool on) {
   owl::core::Preferences* const prefs = owl::core::Preferences::instance();
@@ -203,7 +153,19 @@ void BridgeServer::switchFromTile(bool on) {
   // Switched on already in the settings, without a server (the port was
   // taken): another try.
   update();
-  from_tile_ = false;
+}
+
+void BridgeServer::switchDebug(bool on) {
+  // Each time on, another address and token: who had the old ones asks again.
+  setDebugOverride(on ? owl::core::drawSecret() : QString(),
+                   owl::core::LocalAddress::draw().host);
+  if (owl::core::Preferences* const prefs =
+          owl::core::Preferences::instance()) {
+    prefs->setDebugBridge(on);
+  }
+  setDebugError(QString());
+  update();
+  emit debugChanged();
 }
 
 void BridgeServer::update() {
@@ -219,247 +181,111 @@ void BridgeServer::update() {
   // bridge's while its token is set (the user, 2026-12-08: "independente").
   const owl::core::Preferences* prefs = owl::core::Preferences::instance();
   const bool script = prefs && prefs->scriptBridge();
-  if (script && !server_) listen();
-  if (!script && server_) close();
+  if (script && !script_.host) {
+    // A script that got past the token before must do it again.
+    authorized_ = false;
+    const owl::core::LocalAddress at = scriptAddress();
+    listen(Surface::kScript, at.host, at.port, prefs->bridgeAddress());
+  }
+  if (!script && script_.host) close(Surface::kScript);
   if (!script) setError(QString());
+  if (prefs && prefs->debugBridge() && !debugOverride()) {
+    setDebugOverride(owl::core::drawSecret(),
+                     owl::core::LocalAddress::draw().host);
+    emit debugChanged();
+  }
   const bool debug = debugOverride();
-  if (debug && !debug_server_) listenDebug();
-  if (!debug && debug_server_) closeDebug();
+  if (debug && !debug_.host) {
+    // Any free port.
+    listen(Surface::kDebug, debugHost(), 0, debugOverrideState().token);
+  }
+  if (!debug && debug_.host) close(Surface::kDebug);
   updateService();
 }
 
-bool BridgeServer::loadProtocol() {
-  if (engine_) return !protocol_.isError();
-  engine_ = std::make_unique<QJSEngine>();
-  protocol_ = engine_->importModule(QString::fromLatin1(kProtocol));
-  if (protocol_.isError()) {
-    owl::core::applog::warning(owl::core::applog::kBridge,
-                               "bridge: the protocol didn't load: {}",
-                               protocol_.toString());
-    return false;
-  }
-  if (app_) {
-    // C++'s to delete: the engine must never collect it.
-    QJSEngine::setObjectOwnership(app_, QJSEngine::CppOwnership);
-    app_value_ = engine_->newQObject(app_);
-  } else {
-    app_value_ = QJSValue(QJSValue::NullValue);
-  }
-  return true;
-}
-
-void BridgeServer::listen() {
-  // A script that got past the token before must do it again.
-  authorized_ = false;
-  if (!loadProtocol()) {
-    setError(tr("The server's protocol didn't load (%1).")
-                 .arg(protocol_.toString()));
-    return;
-  }
-  server_ = new QTcpServer(this);
-  connect(server_, &QTcpServer::newConnection, this,
-          [this] { accept(Surface::kScript); });
-  // The loopback only: nothing on the network reaches it.
-  const quint16 port = wanted_port_;
-  if (!server_->listen(QHostAddress(QStringLiteral(OWL_BRIDGE_HOST)), port)) {
-    const QString why = server_->errorString();
-    owl::core::applog::warning(owl::core::applog::kBridge,
-                               "bridge: can't listen on {}:{}: {}",
-                               OWL_BRIDGE_HOST, port, why);
-    delete server_;
-    server_ = nullptr;
-    setError(tr("Port %1 is taken (%2).").arg(port).arg(why));
-    return;
-  }
-  owl::core::applog::info(owl::core::applog::kBridge,
-                          "bridge: listening on {}:{}", OWL_BRIDGE_HOST,
-                          server_->serverPort());
-  setError(QString());
-  emit stateChanged();
-}
-
-void BridgeServer::close() {
-  // Requests under way get no answer. Deleted now, not later: their parsers
-  // are the engine's values, and this may go (with the engine) before a
-  // deferred delete would come. Never called from a socket's own signal.
-  delete server_;
-  server_ = nullptr;
-  connections_ = 0;
-  notify_timer_.stop();
-  owl::core::applog::info(owl::core::applog::kBridge, "bridge: stopped");
-  emit stateChanged();
-}
-
-void BridgeServer::listenDebug() {
-  // listen() says in the settings why the protocol didn't load.
-  if (!loadProtocol()) {
-    owl::core::applog::warning(
-        owl::core::applog::kBridge,
-        "bridge: no debug bridge: the protocol didn't load");
-    return;
-  }
-  debug_server_ = new QTcpServer(this);
-  connect(debug_server_, &QTcpServer::newConnection, this,
-          [this] { accept(Surface::kDebug); });
-  const quint16 port = debugOverrideState().port;
-  if (!debug_server_->listen(QHostAddress(QStringLiteral(OWL_BRIDGE_HOST)),
-                             port)) {
-    owl::core::applog::warning(
-        owl::core::applog::kBridge,
-        "bridge: the debug bridge can't listen on {}:{}: {}", OWL_BRIDGE_HOST,
-        port, debug_server_->errorString());
-    delete debug_server_;
-    debug_server_ = nullptr;
-    return;
-  }
-  owl::core::applog::info(owl::core::applog::kBridge,
-                          "bridge: debug bridge listening on {}:{}",
-                          OWL_BRIDGE_HOST, debug_server_->serverPort());
-  publishAgent(QStringLiteral("agent " OWL_BRIDGE_HOST ":%1 token=%2")
-                   .arg(debug_server_->serverPort())
-                   .arg(debugOverrideState().token));
-}
-
-void BridgeServer::closeDebug() {
-  // As close(): deleted now, before the engine could go.
-  delete debug_server_;
-  debug_server_ = nullptr;
-  debug_connections_ = 0;
-  owl::core::applog::info(owl::core::applog::kBridge,
-                          "bridge: debug bridge stopped");
-  publishAgent(QString());
-}
-
-void BridgeServer::accept(Surface surface) {
-  QTcpServer* server = surface == Surface::kScript ? server_ : debug_server_;
-  if (!server) return;
-  const int& open =
-      surface == Surface::kScript ? connections_ : debug_connections_;
-  while (QTcpSocket* socket = server->nextPendingConnection()) {
-    if (open >= kMaxConnections) {
-      socket->abort();
-      socket->deleteLater();
-      continue;
-    }
-    serve(socket, surface);
-  }
-}
-
-QJSValue BridgeServer::call(const QString& name,
-                            const QJSValueList& args) const {
-  return protocol_.property(name).call(args);
-}
-
-void BridgeServer::serve(QTcpSocket* socket, Surface surface) {
-  const bool script = surface == Surface::kScript;
-  ++(script ? connections_ : debug_connections_);
-  QPointer<QTcpServer> server = script ? server_ : debug_server_;
-  connect(socket, &QObject::destroyed, this, [this, server, script] {
-    // A socket of a server stopped since doesn't count any more.
-    if (!server) return;
-    if (script && server == server_) --connections_;
-    if (!script && server == debug_server_) --debug_connections_;
-  });
-  connect(socket, &QTcpSocket::disconnected, socket, &QObject::deleteLater);
-  // However far it got: a client that sends nothing, or never reads.
-  auto* deadline = new QTimer(socket);  // The socket's child.
-  deadline->setSingleShot(true);
-  connect(deadline, &QTimer::timeout, socket, [socket] {
-    socket->abort();
-    socket->deleteLater();
-  });
-  deadline->start(kConnectionMs);
-  const QJSValue parser = call(QStringLiteral("newParser"), {});
+void BridgeServer::listen(Surface surface, const QString& host, quint16 port,
+                          const QString& token) {
+  Listener& on = listener(surface);
+  on.host = std::make_unique<BridgeHost>(app_, surface, host, port, token);
+  // What a host said as it was let go of still comes.
+  const auto newest = [&on, turn = ++on.turn] {
+    return on.host && turn == on.turn;
+  };
+  connect(on.host.get(), &BridgeHost::listening, this,
+          [this, surface, newest](int at) {
+            if (newest()) hostListens(surface, at);
+          });
   connect(
-      socket, &QTcpSocket::readyRead, socket,
-      [this, socket, deadline, parser, script] {
-        const QByteArray bytes = socket->readAll();
-        // Answered already: one request per connection.
-        if (parser.property(QStringLiteral("state")).toString() !=
-            QLatin1String("incomplete")) {
-          return;
-        }
-        // The bytes as Latin-1, one character each (bridge.mts).
-        const QString state =
-            call(QStringLiteral("feed"), {parser, QString::fromLatin1(bytes)})
-                .toString();
-        if (state == QLatin1String("incomplete")) return;
-        // Each listener's own token, and its own routes (bridge.mts's
-        // routeOn()): the script's token never reaches /debug/*.
-        const owl::core::Preferences* prefs =
-            owl::core::Preferences::instance();
-        const QString token = !script ? debugOverrideState().token
-                              : prefs ? prefs->bridgeToken()
-                                      : QString();
-        const bool ready = app_ && app_->ready();
-        const QJSValue answer = call(
-            QStringLiteral("respond"),
-            {parser, token, ready ? app_value_ : QJSValue(QJSValue::NullValue),
-             script ? QStringLiteral("script") : QStringLiteral("debug")});
-        if (answer.isError()) {
-          owl::core::applog::warning(owl::core::applog::kBridge,
-                                     "bridge: the protocol failed: {}",
-                                     answer.toString());
-          socket->write(protocolFailure());
-          if (script) contact(QStringLiteral("error"));
-        } else {
-          // None for the debug routes (bridge.mts says why).
-          const QString log = answer.property(QStringLiteral("log")).toString();
-          if (!log.isEmpty())
-            owl::core::applog::info(owl::core::applog::kBridge, "bridge: {}",
-                                    log);
-          // ASCII from the protocol (its replies escape past it).
-          socket->write(
-              answer.property(QStringLiteral("http")).toString().toLatin1());
-          // The notification tells of the script's requests alone.
-          if (script)
-            contact(answer.property(QStringLiteral("event")).toString());
-          const QJSValue after = answer.property(QStringLiteral("stream"));
-          if (after.isNumber()) {
-            deadline->stop();
-            stream(socket, static_cast<qint64>(after.toNumber()));
-            return;
-          }
-          const QJSValue asked = answer.property(QStringLiteral("report"));
-          if (asked.isString()) {
-            deadline->start(kReportMs);
-            report(socket, asked.toString());
-            return;
-          }
-        }
-        socket->disconnectFromHost();
+      on.host.get(), &BridgeHost::failed, this,
+      [this, surface, newest](BridgeHost::Trouble trouble, const QString& why) {
+        if (newest()) hostFailed(surface, trouble, why);
       });
+  // The notification tells of the script's requests alone.
+  if (surface == Surface::kDebug) return;
+  connect(on.host.get(), &BridgeHost::contacted, this,
+          [this, newest](const QString& event) {
+            if (newest()) contact(event);
+          });
 }
 
-void BridgeServer::stream(QTcpSocket* socket, qint64 since) {
-  const auto open = debug_server_->findChildren<LogStream*>();
-  if (open.size() >= kMaxStreams) {
-    if (auto* oldest = qobject_cast<QTcpSocket*>(open.constFirst()->parent())) {
-      oldest->abort();
-    }
+void BridgeServer::hostListens(Surface surface, int port) {
+  Listener& on = listener(surface);
+  on.port = port;
+  if (surface == Surface::kScript) {
+    // Not where: the address is what lets the script in.
+    owl::core::applog::info(owl::core::applog::kBridge, "bridge: listening");
+    setError(QString());
+    emit stateChanged();
+  } else {
+    owl::core::applog::info(owl::core::applog::kBridge,
+                            "bridge: debug bridge listening on {}:{}",
+                            debugHost(), port);
+    publishAgent(QStringLiteral("agent %1:%2 token=%3")
+                     .arg(debugHost())
+                     .arg(port)
+                     .arg(debugOverrideState().token));
+    setDebugError(QString());
+    emit debugChanged();
   }
-  owl::core::applog::AppLog& log = owl::core::applog::AppLog::instance();
-  if (log.levelName() == QLatin1StringView(owl::core::applog::AppLog::kOff)) {
-    socket->write(
-        "(the log is off: the command log, state=on, switches it "
-        "on)\n");
-  }
-  new LogStream(socket, since, log.feed());  // The socket's child.
+  updateService();
 }
 
-void BridgeServer::report(QTcpSocket* socket, const QString& name) {
-  owl::external::qt::async::start(
-      reports_, "system report",
-      [this, to = QPointer<QTcpSocket>(socket), name] {
-        QMetaObject::invokeMethod(
-            this,
-            [to, text = systemreports::read(name)] {
-              if (!to) return;  // Whoever asked went.
-              to->write(text);
-              to->disconnectFromHost();
-            },
-            Qt::QueuedConnection);
-      });
+void BridgeServer::hostFailed(Surface surface, BridgeHost::Trouble trouble,
+                              const QString& why) {
+  const bool taken = trouble == BridgeHost::Trouble::kPort;
+  owl::core::applog::warning(
+      owl::core::applog::kBridge, "bridge: {} {}: {}",
+      surface == Surface::kScript ? "the server" : "the debug bridge",
+      taken ? "can't listen" : "has no protocol", why);
+  // Tried again as the app comes back to the screen (update()).
+  close(surface);
+  const QString error =
+      taken ? tr("Port %1 is taken (%2).").arg(port()).arg(why)
+            : tr("The server's protocol didn't load (%1).").arg(why);
+  if (surface == Surface::kDebug) {
+    setDebugError(error);
+    return;
+  }
+  from_tile_ = false;
+  setError(error);
+}
+
+void BridgeServer::close(Surface surface) {
+  Listener& off = listener(surface);
+  const bool listened = off.port > 0;
+  off.port = 0;
+  off.host.reset();  // Now, so its port is free for the next.
+  if (!listened) return;
+  if (surface == Surface::kScript) {
+    notify_timer_.stop();
+    owl::core::applog::info(owl::core::applog::kBridge, "bridge: stopped");
+    emit stateChanged();
+  } else {
+    owl::core::applog::info(owl::core::applog::kBridge,
+                            "bridge: debug bridge stopped");
+    publishAgent(QString());
+    emit debugChanged();
+  }
 }
 
 void BridgeServer::contact(const QString& event) {
@@ -495,7 +321,7 @@ void BridgeServer::contact(const QString& event) {
       {QLatin1StringView("known"), QT_TR_NOOP("Page checked"), Token::kPast},
       {QLatin1StringView("cancelled"), QT_TR_NOOP("Downloads cancelled"),
        Token::kPast},
-      {QLatin1StringView("unauthorized"), QT_TR_NOOP("Wrong token refused"),
+      {QLatin1StringView("unauthorized"), QT_TR_NOOP("Wrong address refused"),
        Token::kRefused},
       {QLatin1StringView("notFound"), QT_TR_NOOP("Unknown download or route"),
        Token::kPast},
@@ -531,12 +357,12 @@ void BridgeServer::schedulePush() {
 QString BridgeServer::notificationText() const {
   // The debug bridge's token is a secret of its own (CLAUDE.md, "A ponte de
   // debug"): never shown. Its listener alone says only that it is there.
-  if (!server_ && debug_server_) return tr("Debug bridge");
+  if (!listening() && debug_.port > 0) return tr("Debug bridge");
   if (authorized_) return status_;
   const owl::core::Preferences* prefs = owl::core::Preferences::instance();
-  const QString token = prefs ? prefs->bridgeToken() : QString();
-  if (token.isEmpty()) return status_;
-  return status_ + QStringLiteral(" · ") + tr("Token %1").arg(token);
+  const QString address = prefs ? prefs->bridgeAddress() : QString();
+  if (address.isEmpty()) return status_;
+  return status_ + QStringLiteral(" · ") + tr("Address %1").arg(address);
 }
 
 void BridgeServer::setStatus(const QString& text) {
@@ -548,7 +374,7 @@ void BridgeServer::setStatus(const QString& text) {
 void BridgeServer::pushNotification() {
   last_push_.start();
   // Stopped meanwhile: the notification went with the service.
-  if ((!server_ && !debug_server_) || !service_on_) return;
+  if ((!listening() && debug_.port == 0) || !service_on_) return;
 #ifdef Q_OS_ANDROID
   service_errand_.send(
       [texts = notificationTexts()] { tell<void>("update", kUpdate, *texts); });
@@ -587,7 +413,7 @@ void BridgeServer::updateService() {
 #ifdef Q_OS_ANDROID
   // While either listener is on: the debug bridge answers with the app in
   // the background too.
-  if (!server_ && !debug_server_) {
+  if (!listening() && debug_.port == 0) {
     if (service_on_) {
       service_errand_.send([] {
         QJniObject::callStaticMethod<void>(kService, "stop",
@@ -604,7 +430,7 @@ void BridgeServer::updateService() {
   // case Android stopped it: running, it only gets its notification with the
   // text as it is now (BridgeService.kt).
   const bool active = qGuiApp->applicationState() == Qt::ApplicationActive;
-  if (!active && !from_tile_) return;
+  if (!std::exchange(from_tile_, false) && !active) return;
   // Its notification needs POST_NOTIFICATIONS (Android 13+).
   if (active) owl::android::notify::askForNotifications();
   service_on_ = true;  // Until Android says otherwise.
@@ -615,8 +441,8 @@ void BridgeServer::updateService() {
       },
       [this](bool started) {
         // Both listeners may have stopped meanwhile, and the service after.
-        service_on_ = started && (server_ || debug_server_);
-        if (std::exchange(opened_by_tile_, false) && started && server_) {
+        service_on_ = started && (listening() || debug_.port > 0);
+        if (std::exchange(opened_by_tile_, false) && started && listening()) {
           tile_.leave();
         }
         if (started) return;
@@ -627,52 +453,20 @@ void BridgeServer::updateService() {
       });
 #else
   // No service elsewhere.
-  service_on_ = server_ != nullptr || debug_server_ != nullptr;
+  service_on_ = listening() || debug_.port > 0;
 #endif
+}
+
+void BridgeServer::setDebugError(const QString& error) {
+  if (error == debug_error_) return;
+  debug_error_ = error;
+  emit debugChanged();
 }
 
 void BridgeServer::setError(const QString& error) {
   if (error == error_) return;
   error_ = error;
   emit stateChanged();
-}
-
-void BridgeApp::scriptLog(double time, const QString& level,
-                          const QString& text) const {
-  // Not received while Settings' switch is off (Preferences::scriptLog).
-  if (const owl::core::Preferences* prefs = owl::core::Preferences::instance();
-      prefs && !prefs->scriptLog())
-    return;
-  namespace applog = owl::core::applog;
-  const QString when = QDateTime::fromMSecsSinceEpoch(static_cast<qint64>(time))
-                           .toLocalTime()
-                           .toString(QStringLiteral("HH:mm:ss"));
-  // The protocol let through only these four.
-  struct Write {
-    QLatin1StringView level;
-    void (*write)(const QString&, const QString&);
-  };
-  static constexpr auto kWrites = std::to_array<Write>({
-      {QLatin1StringView("debug"),
-       [](const QString& at, const QString& words) {
-         applog::debug(applog::kIbhScript, "{} {}", at, words);
-       }},
-      {QLatin1StringView("info"),
-       [](const QString& at, const QString& words) {
-         applog::info(applog::kIbhScript, "{} {}", at, words);
-       }},
-      {QLatin1StringView("warn"),
-       [](const QString& at, const QString& words) {
-         applog::warning(applog::kIbhScript, "{} {}", at, words);
-       }},
-      {QLatin1StringView("error"),
-       [](const QString& at, const QString& words) {
-         applog::error(applog::kIbhScript, "{} {}", at, words);
-       }},
-  });
-  const auto found = std::ranges::find_if(
-      kWrites, [&level](const Write& row) { return level == row.level; });
-  if (found != kWrites.end()) found->write(when, text);
 }
 
 }  // namespace owl::connection::bridge

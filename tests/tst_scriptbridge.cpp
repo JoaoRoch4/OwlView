@@ -3,9 +3,8 @@
 #include <QByteArray>
 #include <QCoreApplication>
 #include <QDateTime>
+#include <QElapsedTimer>
 #include <QHostAddress>
-#include <QJSEngine>
-#include <QJSValue>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -18,10 +17,14 @@
 #include <QStringList>
 #include <QTcpSocket>
 #include <QTest>
+#include <QThread>
+#include <memory>
+#include <optional>
 
 #include "applog.h"
 #include "bridgeserver.h"
 #include "bridgetile.h"
+#include "localaddress.h"
 #include "preferences.h"
 
 // No raw string literals in this file: moc 6.12 then finds no Q_OBJECT
@@ -54,15 +57,15 @@ class FakeApp : public owl::connection::bridge::BridgeApp {
     orders.append({url, referer, title, reduce, postUrl, postJson});
     return 7;
   }
-  QJSValue downloadState(int id) const override {
-    if (id != 7) return QJSValue(QJSValue::NullValue);
-    QJSValue state = qjsEngine(this)->newObject();
-    state.setProperty(QStringLiteral("status"), QStringLiteral("done"));
-    state.setProperty(QStringLiteral("progress"), 1.0);
-    state.setProperty(QStringLiteral("file"), file);
-    state.setProperty(QStringLiteral("error"), QString());
-    state.setProperty(QStringLiteral("reduce"), QJSValue(QJSValue::NullValue));
-    return state;
+  std::optional<owl::connection::bridge::BridgeDownload> downloadState(
+      int id) const override {
+    if (id != 7) return std::nullopt;
+    return owl::connection::bridge::BridgeDownload{
+        .status = QStringLiteral("done"),
+        .progress = 1,
+        .file = file,
+        .error = {},
+        .reduce = {}};
   }
   bool ready() const override { return is_ready; }
   int underWay() const override { return under_way; }
@@ -77,6 +80,8 @@ class FakeApp : public owl::connection::bridge::BridgeApp {
   // its file's md5.
   QString knownPost(const QString& site, const QString& id,
                     const QString& md5) override {
+    ++asked;
+    elsewhere = elsewhere || QThread::currentThread() != thread();
     return known.value(site + u' ' + id,
                        known.value(md5, QStringLiteral("none")));
   }
@@ -87,6 +92,8 @@ class FakeApp : public owl::connection::bridge::BridgeApp {
   }
 
   QHash<QString, QString> known;
+  int asked = 0;           // knownPost()'s calls,
+  bool elsewhere = false;  // and whether one came on another thread.
   QList<int> cancelled;
   QList<QStringList> logins;
   QList<Order> orders;
@@ -180,7 +187,6 @@ class TestScriptBridge : public QObject {
     QTRY_VERIFY(!server.listening());
   }
 
-  // The protocol from the resources answers, in Qt's engine.
   // The tile in the quick settings (BridgeTile.kt): a tap switches the server
   // as the settings do, and the settings say so.
   void aTapOnTheTileSwitchesIt() {
@@ -197,6 +203,145 @@ class TestScriptBridge : public QObject {
     QVERIFY(!prefs.scriptBridge());
   }
 
+  // The server has threads of its own (the user, 2026-12-23: "Faz esse server
+  // rodar na thread propria"): it answers while the screen's is busy.
+  void answersWhileTheScreenIsBusy() {
+    owl::core::Preferences prefs(nullptr);
+    prefs.setScriptBridge(true);
+    FakeApp app;
+    owl::connection::bridge::BridgeServer server(&app, nullptr, 0);
+    QTRY_VERIFY(server.listening());
+    const QByteArray request = get("/v1/status", prefs.bridgeAddress());
+    // The first asks the app for its version, once.
+    QCOMPARE(statusOf(ask(server.port(), request)), 200);
+    // Blocking calls: this thread's loop doesn't turn.
+    QTcpSocket client;
+    client.connectToHost(QHostAddress::LocalHost, server.port());
+    QVERIFY(client.waitForConnected(2000));
+    client.write(request);
+    QByteArray reply;
+    while (client.waitForReadyRead(2000)) reply += client.readAll();
+    QCOMPARE(statusOf(reply), 200);
+    QCOMPARE(json(reply).value("version").toString(), QStringLiteral("1.2.3"));
+  }
+
+  // The app's part of an answer runs on the app's thread, where the managers
+  // live, however many there are in a request.
+  void theAppIsAskedOnItsOwnThread() {
+    owl::core::Preferences prefs(nullptr);
+    prefs.setScriptBridge(true);
+    FakeApp app;
+    owl::connection::bridge::BridgeServer server(&app, nullptr, 0);
+    QTRY_VERIFY(server.listening());
+    QJsonArray posts;
+    for (int id = 1; id <= 100; ++id) {
+      posts.append(QJsonObject{{QStringLiteral("site"), "rule34.xxx"},
+                               {QStringLiteral("id"), QString::number(id)}});
+    }
+    const QByteArray body =
+        QJsonDocument(QJsonObject{{QStringLiteral("posts"), posts}}).toJson();
+    QElapsedTimer clock;
+    clock.start();
+    const QByteArray reply =
+        ask(server.port(), postTo("/v1/known", body, prefs.bridgeAddress()));
+    QCOMPARE(statusOf(reply), 200);
+    QCOMPARE(app.asked, 100);
+    QVERIFY(!app.elsewhere);
+    // The script gives up after 1.5 s.
+    QVERIFY2(clock.elapsed() < 1000,
+             qPrintable(QString::number(clock.elapsed())));
+  }
+
+  // Switched off, or gone, with a request that waits for the app: neither
+  // waits for the other.
+  void stoppedInTheMiddleOfAnAnswer() {
+    owl::core::Preferences prefs(nullptr);
+    FakeApp app;
+    for (const bool gone : {false, true}) {
+      prefs.setScriptBridge(true);
+      auto server = std::make_unique<owl::connection::bridge::BridgeServer>(
+          &app, nullptr, 0);
+      QTRY_VERIFY(server->listening());
+      QTcpSocket client;
+      client.connectToHost(QHostAddress::LocalHost, server->port());
+      QVERIFY(client.waitForConnected(2000));
+      client.write(post("{\"url\":\"https://example.com/a.mp4\"}",
+                        prefs.bridgeAddress()));
+      QVERIFY(client.waitForBytesWritten(2000));
+      // It asks the app, whose loop doesn't turn.
+      QThread::msleep(100);
+      QElapsedTimer clock;
+      clock.start();
+      if (gone) {
+        server.reset();
+      } else {
+        prefs.setScriptBridge(false);
+        QVERIFY(!server->listening());
+      }
+      QVERIFY(clock.elapsed() < 1000);
+    }
+    QTest::qWait(20);
+    QVERIFY(app.orders.isEmpty());
+  }
+
+  // Off and on again on the same port.
+  void thePortIsFreeAtOnce() {
+    owl::core::Preferences prefs(nullptr);
+    prefs.setScriptBridge(true);
+    FakeApp app;
+    int port = 0;
+    {
+      owl::connection::bridge::BridgeServer any(&app, nullptr, 0);
+      QTRY_VERIFY(any.listening());
+      port = any.port();
+    }
+    owl::connection::bridge::BridgeServer server(&app, nullptr,
+                                                 static_cast<quint16>(port));
+    QTRY_VERIFY(server.listening());
+    for (int i = 0; i < 5; ++i) {
+      prefs.setScriptBridge(false);
+      QVERIFY(!server.listening());
+      prefs.setScriptBridge(true);
+      QTRY_VERIFY(server.listening());
+      QVERIFY(server.error().isEmpty());
+    }
+  }
+
+  // Where the settings say, and nowhere else: not at 127.0.0.1, which a page
+  // or another app would try. A new address leaves the old one empty.
+  void listensAtTheAddressOfTheSettings() {
+    owl::core::Preferences prefs(nullptr);
+    prefs.setScriptBridge(true);
+    FakeApp app;
+    owl::connection::bridge::BridgeServer server(&app);
+    QTRY_VERIFY(server.listening());
+    const auto answers = [](const owl::core::LocalAddress& at,
+                            const QString& address) {
+      QTcpSocket client;
+      client.connectToHost(QHostAddress(at.host), at.port);
+      if (!client.waitForConnected(500)) return 0;
+      client.write(get("/v1/status", address));
+      QByteArray reply;
+      QTest::qWaitFor(
+          [&] {
+            reply += client.readAll();
+            return client.state() == QAbstractSocket::UnconnectedState;
+          },
+          3000);
+      return statusOf(reply);
+    };
+    const QString first = prefs.bridgeAddress();
+    const auto at = owl::core::LocalAddress::parse(first);
+    QCOMPARE(answers(at, first), 200);
+    QCOMPARE(answers({QStringLiteral("127.0.0.1"), at.port}, first), 0);
+    prefs.newBridgeAddress();
+    QTRY_VERIFY(server.listening());
+    const QString second = prefs.bridgeAddress();
+    QCOMPARE(answers(owl::core::LocalAddress::parse(second), second), 200);
+    QCOMPARE(answers(at, first), 0);
+  }
+
+  // The protocol from the resources answers, in Qt's engine.
   void answersTheStatus() {
     owl::core::Preferences prefs(nullptr);
     prefs.setScriptBridge(true);
@@ -204,7 +349,7 @@ class TestScriptBridge : public QObject {
     owl::connection::bridge::BridgeServer server(&app, nullptr, 0);
     QTRY_VERIFY(server.listening());
     const QByteArray reply =
-        ask(server.port(), get("/v1/status", prefs.bridgeToken()));
+        ask(server.port(), get("/v1/status", prefs.bridgeAddress()));
     QVERIFY2(reply.startsWith("HTTP/1.1 200 OK\r\n"), reply.constData());
     QVERIFY(reply.contains("\r\nConnection: close\r\n"));
     QVERIFY(!reply.toLower().contains("access-control-"));
@@ -230,7 +375,7 @@ class TestScriptBridge : public QObject {
     const QByteArray reply =
         ask(server.port(),
             "POST /v1/login HTTP/1.1\r\nAuthorization: Bearer " +
-                prefs.bridgeToken().toLatin1() +
+                prefs.bridgeAddress().toLatin1() +
                 "\r\nContent-Type: application/json\r\nContent-Length: " +
                 QByteArray::number(body.size()) + "\r\n\r\n" + body);
     QCOMPARE(statusOf(reply), 200);
@@ -263,7 +408,7 @@ class TestScriptBridge : public QObject {
     const QByteArray reply =
         ask(server.port(),
             "POST /v1/log HTTP/1.1\r\nAuthorization: Bearer " +
-                prefs.bridgeToken().toLatin1() +
+                prefs.bridgeAddress().toLatin1() +
                 "\r\nContent-Type: application/json\r\nContent-Length: " +
                 QByteArray::number(body.size()) + "\r\n\r\n" + body);
     QCOMPARE(statusOf(reply), 200);
@@ -310,7 +455,7 @@ class TestScriptBridge : public QObject {
     const QByteArray reply =
         ask(server.port(),
             "POST /v1/posts HTTP/1.1\r\nAuthorization: Bearer " +
-                prefs.bridgeToken().toLatin1() +
+                prefs.bridgeAddress().toLatin1() +
                 "\r\nContent-Type: application/json\r\nContent-Length: " +
                 QByteArray::number(body.size()) + "\r\n\r\n" + body);
     QCOMPARE(statusOf(reply), 202);
@@ -344,7 +489,7 @@ class TestScriptBridge : public QObject {
                    "{\"site\":\"rule34.xxx\",\"id\":\"13\"},"
                    "{\"site\":\"rule34.xxx\",\"id\":\"14\","
                    "\"md5\":\"0123456789ABCDEF0123456789ABCDEF\"}]}",
-                   prefs.bridgeToken()));
+                   prefs.bridgeAddress()));
     QCOMPARE(statusOf(reply), 200);
     QCOMPARE(json(reply).value("ok").toBool(), true);
     const QJsonArray known = json(reply).value("known").toArray();
@@ -367,7 +512,7 @@ class TestScriptBridge : public QObject {
     QTRY_VERIFY(server.listening());
     const QByteArray reply =
         ask(server.port(),
-            postTo("/v1/cancel", "{\"ids\":[7,8]}", prefs.bridgeToken()));
+            postTo("/v1/cancel", "{\"ids\":[7,8]}", prefs.bridgeAddress()));
     QCOMPARE(statusOf(reply), 200);
     QCOMPARE(json(reply).value("cancelled").toInt(), 1);
     QCOMPARE(app.cancelled, (QList<int>{7, 8}));
@@ -388,7 +533,7 @@ class TestScriptBridge : public QObject {
         "\"https://rule34.xxx/\",\"title\":\"rule34 a\xc3\xa7\xc3\xa3o "
         "\xf0\x9f\xa6\x8a\",\"reduce\":true}";
     const QByteArray reply =
-        ask(server.port(), post(body, prefs.bridgeToken()), 3);
+        ask(server.port(), post(body, prefs.bridgeAddress()), 3);
     QCOMPARE(statusOf(reply), 202);
     QCOMPARE(json(reply).value("id").toInt(), 7);
     QCOMPARE(app.orders.size(), 1);
@@ -417,7 +562,7 @@ class TestScriptBridge : public QObject {
         "view&id=12\",\"site\":\"rule34.xxx\",\"id\":\"12\",\"rating\":"
         "\"Explicit\",\"tags\":{\"artist\":[\"an_artist\"],\"character\":"
         "[],\"copyright\":[],\"metadata\":[],\"general\":[\"blue_sky\"]}}}";
-    QCOMPARE(statusOf(ask(server.port(), post(body, prefs.bridgeToken()))),
+    QCOMPARE(statusOf(ask(server.port(), post(body, prefs.bridgeAddress()))),
              202);
     QCOMPARE(app.orders.size(), 1);
     QCOMPARE(
@@ -434,7 +579,7 @@ class TestScriptBridge : public QObject {
              QStringLiteral("blue_sky"));
 
     const QByteArray plain = "{\"url\":\"https://x/y.mp4\"}";
-    QCOMPARE(statusOf(ask(server.port(), post(plain, prefs.bridgeToken()))),
+    QCOMPARE(statusOf(ask(server.port(), post(plain, prefs.bridgeAddress()))),
              202);
     QCOMPARE(app.orders.size(), 2);
     QVERIFY(app.orders.last().postUrl.isEmpty());
@@ -452,7 +597,7 @@ class TestScriptBridge : public QObject {
     owl::connection::bridge::BridgeServer server(&app, nullptr, 0);
     QTRY_VERIFY(server.listening());
     const QByteArray reply =
-        ask(server.port(), get("/v1/download/7", prefs.bridgeToken()));
+        ask(server.port(), get("/v1/download/7", prefs.bridgeAddress()));
     QCOMPARE(statusOf(reply), 200);
     for (const char c : reply) QVERIFY(static_cast<unsigned char>(c) < 0x80);
     QVERIFY(reply.contains("\r\nContent-Length: " +
@@ -461,7 +606,7 @@ class TestScriptBridge : public QObject {
     QCOMPARE(json(reply).value("status").toString(), QStringLiteral("done"));
     // An id the app doesn't know: its null is a 404.
     QCOMPARE(statusOf(ask(server.port(),
-                          get("/v1/download/8", prefs.bridgeToken()))),
+                          get("/v1/download/8", prefs.bridgeAddress()))),
              404);
   }
 
@@ -472,16 +617,17 @@ class TestScriptBridge : public QObject {
     FakeApp app;
     owl::connection::bridge::BridgeServer server(&app, nullptr, 0);
     QTRY_VERIFY(server.listening());
-    const QString old = prefs.bridgeToken();
+    const QString old = prefs.bridgeAddress();
     QCOMPARE(statusOf(ask(server.port(), get("/v1/status", old))), 200);
-    prefs.newBridgeToken();
-    QVERIFY(prefs.bridgeToken() != old);
+    prefs.newBridgeAddress();
+    QVERIFY(prefs.bridgeAddress() != old);
+    QTRY_VERIFY(server.listening());
     const QByteArray refused = ask(server.port(), get("/v1/status", old));
     QCOMPARE(statusOf(refused), 401);
     QVERIFY(refused.contains("\r\nWWW-Authenticate: Bearer\r\n"));
-    QTRY_COMPARE(server.status(), QStringLiteral("Wrong token refused"));
+    QTRY_COMPARE(server.status(), QStringLiteral("Wrong address refused"));
     QCOMPARE(
-        statusOf(ask(server.port(), get("/v1/status", prefs.bridgeToken()))),
+        statusOf(ask(server.port(), get("/v1/status", prefs.bridgeAddress()))),
         200);
     QVERIFY(app.orders.isEmpty());
   }
@@ -495,24 +641,25 @@ class TestScriptBridge : public QObject {
     FakeApp app;
     owl::connection::bridge::BridgeServer server(&app, nullptr, 0);
     QTRY_VERIFY(server.listening());
-    const QString token = prefs.bridgeToken();
+    const QString token = prefs.bridgeAddress();
     QVERIFY(!token.isEmpty());
     QCOMPARE(server.notificationText(),
-             QStringLiteral("Waiting for the script · Token ") + token);
+             QStringLiteral("Waiting for the script · Address ") + token);
     QCOMPARE(statusOf(ask(server.port(), get("/v1/status", token))), 200);
     QTRY_COMPARE(server.notificationText(), QStringLiteral("Status checked"));
     const QString wrong = QStringLiteral("wrongToken");
     QCOMPARE(statusOf(ask(server.port(), get("/v1/status", wrong))), 401);
     QTRY_COMPARE(server.notificationText(),
-                 QStringLiteral("Wrong token refused · Token ") + token);
+                 QStringLiteral("Wrong address refused · Address ") + token);
     // A 404 comes only past the token: connected again.
     QCOMPARE(statusOf(ask(server.port(), get("/v1/nothing", token))), 404);
     QTRY_COMPARE(server.notificationText(),
                  QStringLiteral("Unknown download or route"));
-    prefs.newBridgeToken();
+    prefs.newBridgeAddress();
+    QTRY_VERIFY(server.listening());
     QTRY_COMPARE(server.notificationText(),
-                 QStringLiteral("Unknown download or route · Token ") +
-                     prefs.bridgeToken());
+                 QStringLiteral("Unknown download or route · Address ") +
+                     prefs.bridgeAddress());
   }
 
   // The debug bridge's token is a secret of its own (CLAUDE.md, "A ponte
@@ -520,9 +667,9 @@ class TestScriptBridge : public QObject {
   // (a listener apart, since 2026-12-08), the notification is the script's.
   void neverShowsTheDebugToken() {
     const QString debug_token = QStringLiteral("0123456789abcdef");
-    owl::connection::bridge::BridgeServer::setDebugOverride(0, debug_token);
+    owl::connection::bridge::BridgeServer::setDebugOverride(debug_token);
     const auto reset = qScopeGuard([] {
-      owl::connection::bridge::BridgeServer::setDebugOverride(0, QString());
+      owl::connection::bridge::BridgeServer::setDebugOverride(QString());
     });
     owl::core::Preferences prefs(nullptr);
     prefs.setScriptBridge(true);
@@ -531,8 +678,8 @@ class TestScriptBridge : public QObject {
     QTRY_VERIFY(server.listening());
     QTRY_VERIFY(server.debugPort() > 0);
     QCOMPARE(server.notificationText(),
-             QStringLiteral("Waiting for the script · Token ") +
-                 prefs.bridgeToken());
+             QStringLiteral("Waiting for the script · Address ") +
+                 prefs.bridgeAddress());
     QVERIFY(!server.notificationText().contains(debug_token));
     // The script's switch off, the debug bridge alone: only its name.
     prefs.setScriptBridge(false);
@@ -549,7 +696,7 @@ class TestScriptBridge : public QObject {
     owl::connection::bridge::BridgeServer server(&app, nullptr, 0);
     QTRY_VERIFY(server.listening());
     QCOMPARE(
-        statusOf(ask(server.port(), get("/v1/status", prefs.bridgeToken()))),
+        statusOf(ask(server.port(), get("/v1/status", prefs.bridgeAddress()))),
         500);
     QCOMPARE(statusOf(ask(server.port(), get("/v1/status", QString()))), 401);
   }
@@ -582,7 +729,7 @@ class TestScriptBridge : public QObject {
     QVERIFY(!second.listening());
     // Still answering on the first.
     QCOMPARE(
-        statusOf(ask(first.port(), get("/v1/status", prefs.bridgeToken()))),
+        statusOf(ask(first.port(), get("/v1/status", prefs.bridgeAddress()))),
         200);
   }
 

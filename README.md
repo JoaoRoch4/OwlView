@@ -17,7 +17,7 @@ OwlView · `com.rocha.owlview` · version in [`VERSION`](VERSION) · Android 16+
 - **Info window**: what a file holds (format, streams, metadata, tags), read off the GUI thread; a tap on a row copies it.
 - **Links**: open a URL, receive links from other apps and download in the background, videos with yt-dlp (youtubedl-android) and image board posts with gallery-dl.
 - **1080p conversion**: videos beyond what the hardware decoder plays smoothly are converted to H.264 1080p through MediaCodec, asking first or automatically.
-- **Image Board Helper**: `intent://` links and an HTTP server at `127.0.0.1:8745` (token, optional, off by default) so the userscript can send booru posts, with their tags, straight to the app.
+- **Image Board Helper**: `intent://` links and an HTTP server on the phone alone, at an address the app draws (optional, off by default) so the userscript can send booru posts, with their tags, straight to the app.
 - **Look**: everything is layered, with content full screen and bars, headers and the rail floating above it in glass and shadow; fixed or floating control bar; no pure black.
 - **Back** that follows the path taken: reopens the previous drawer or panel and only leaves the app from the home screen.
 

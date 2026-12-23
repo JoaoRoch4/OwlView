@@ -817,12 +817,12 @@ The app's own utilities: every address (addresses.h, and one header per subject 
 - `deviceinfo` {cpp, h}
 - `devoptions` {cpp, h}
 - `enumor` {h}
+- `localaddress` {cpp, h}
 - `logexport` {cpp, h}
 - `logfile` {cpp, h}
 - `loopbeat` {cpp, h}
-- `modalthread` {cpp, h}
-- `threadwatch` {cpp, h}
 - `memorydump` {cpp, h}
+- `modalthread` {cpp, h}
 - `owl` {h}
 - `pathaddresses` {h}
 - `preferences` {cpp, h}
@@ -834,6 +834,7 @@ The app's own utilities: every address (addresses.h, and one header per subject 
 - `statefile` {cpp, h}
 - `threadpriority` {h}
 - `threadsafety` {h}
+- `threadwatch` {cpp, h}
 - `webaddresses` {h}
 
 ### src/core/applog/
@@ -1024,12 +1025,16 @@ gallery-dl and the image boards' logins.
 ### src/connection/bridge/
 The app's local server: the Image Board Helper's bridge and the debug bridge.
 
+- `appline` {cpp, h}
+- `bridgeapp` {cpp, h}
+- `bridgehost` {cpp, h}
 - `bridgeserver` {cpp, h}
 - `debugbridge` {cpp, h}
 - `knownposts` {cpp, h}
 - `logstream` {cpp, h}
-- `systemreports` {cpp, h}
+- `protocolapp` {cpp, h}
 - `scriptbridge` {cpp, h}
+- `systemreports` {cpp, h}
 
 ### src/presentation/sounds/
 `libsounds.a`: the app's sounds, Opus files decoded by libopus.
@@ -1256,6 +1261,7 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/tst_linkkinds.cpp`
 - `tests/tst_linkname.cpp`
 - `tests/tst_linkprompt.cpp`
+- `tests/tst_localaddress.cpp`
 - `tests/tst_logcat.cpp`
 - `tests/tst_logexport.cpp`
 - `tests/tst_logfile.cpp`
@@ -1432,6 +1438,7 @@ Small media files the fileinfo tests read (make.sh makes them; fate.cmake fetche
 ## tools/termux/
 Setting up a new Termux from nothing (2026-12-12): `bootstrap.sh` (the first command, by `curl … | bash`) clones the OwlView and runs `setup-termux.py`, whose steps put back the packages, the Fedora container (through `setup-fedora.py`), `native` (the maestro's `native/`), the LLVM, vcpkg, the Android SDK and NDK (patched by `termux-patch-ndk.sh`), Qt for Android, `androiddeployqt` (built from qtbase by `androiddeployqt/CMakeLists.txt`), and build the maestro and the app.
 
+- `tools/debug-bridge.sh`
 - `tools/termux/androiddeployqt/CMakeLists.txt`
 - `tools/termux/bootstrap.sh`
 - `tools/termux/setup-termux.py`

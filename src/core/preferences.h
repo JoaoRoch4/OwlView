@@ -174,19 +174,30 @@ class Preferences : public QObject {
   Q_PROPERTY(bool captureLogcat READ captureLogcat WRITE setCaptureLogcat NOTIFY
                  captureLogcatChanged FINAL)
   /**
-   * Image Board Helper's server (ScriptBridge, OWL_BRIDGE_ADDRESS): off by
-   * default; switched on, it makes the token if there is none yet.
+   * Image Board Helper's server (ScriptBridge): off by
+   * default; switched on, it draws the address if there is none yet.
    */
   Q_PROPERTY(bool scriptBridge READ scriptBridge WRITE setScriptBridge NOTIFY
                  scriptBridgeChanged FINAL)
   /**
-   * The script server's token: 8 random letters and digits (no 0 O 1 l I);
-   * empty until the server is first switched on. The userscript sends it as
-   * `Authorization: Bearer <token>`. A token made before 2026-11-18 (43
-   * characters) stays until New token.
+   * The debug bridge for agents (BridgeServer's other server), switched on in
+   * the settings (the user, 2026-12-23: "adiciona um toggle no menu para
+   * ligar ou desligar esse servidor de debug"); off by default. Its token is
+   * never kept.
    */
-  Q_PROPERTY(
-      QString bridgeToken READ bridgeToken NOTIFY bridgeTokenChanged FINAL)
+  Q_PROPERTY(bool debugBridge READ debugBridge WRITE setDebugBridge NOTIFY
+                 debugBridgeChanged FINAL)
+  /**
+   * Where the script's server is, an address of the phone's own and a port
+   * ("127.4.52.9:41234"), typed into the userscript in place of a token (the
+   * user, 2026-12-23: "em vez de ser um token, ser um endereço de IP e uma
+   * porta mesmo"). Drawn as the server is first switched on, empty until
+   * then. It is the secret too: each request brings it back as
+   * `Authorization: Bearer <address>`, which a page can't send. So it is
+   * never in the log.
+   */
+  Q_PROPERTY(QString bridgeAddress READ bridgeAddress NOTIFY
+                 bridgeAddressChanged FINAL)
 
  public:
   /** Where a 1080p copy goes; the numbers are saved. */
@@ -310,14 +321,16 @@ class Preferences : public QObject {
   void setCaptureLogcat(bool on);
   bool scriptLog() const { return script_log_; }
   void setScriptLog(bool on);
+  bool debugBridge() const { return debug_bridge_; }
+  void setDebugBridge(bool on);
   bool scriptBridge() const { return script_bridge_; }
   void setScriptBridge(bool on);
-  QString bridgeToken() const { return bridge_token_; }
+  QString bridgeAddress() const { return bridge_address_; }
   /**
-   * A token in place of the old one, which stops working (the userscript
-   * needs the new one pasted in).
+   * An address in place of the old one, where nothing answers any more (the
+   * userscript needs the new one).
    */
-  Q_INVOKABLE void newBridgeToken();
+  Q_INVOKABLE void newBridgeAddress();
   /**
    * Whether the Qt window goes to its full screen state: in the player's
    * full screen, and on Android always while immersive() (2026-11-28): Qt's
@@ -357,8 +370,9 @@ class Preferences : public QObject {
   void logLevelChanged();
   void scriptLogChanged();
   void captureLogcatChanged();
+  void debugBridgeChanged();
   void scriptBridgeChanged();
-  void bridgeTokenChanged();
+  void bridgeAddressChanged();
 
  private:
   /**
@@ -415,8 +429,9 @@ class Preferences : public QObject {
   QString log_level_on_; /**< The last level other than off (appLog). */
   bool script_log_ = false;
   bool capture_logcat_ = true;
+  bool debug_bridge_ = false;
   bool script_bridge_ = false;
-  QString bridge_token_;
+  QString bridge_address_;
   /**
    * Writes the changes (store()). Destroyed before what is above, once it
    * has written what is queued.

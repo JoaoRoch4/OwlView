@@ -3,7 +3,6 @@
 #include <QByteArray>
 #include <QCoreApplication>
 #include <QHostAddress>
-#include <QJSValue>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QObject>
@@ -13,6 +12,7 @@
 #include <QStringList>
 #include <QTcpSocket>
 #include <QTest>
+#include <optional>
 
 #include "applog.h"
 #include "applogcalls.h"
@@ -70,8 +70,9 @@ class FakeApp : public owl::connection::bridge::BridgeApp {
                     const QString& /*postJson*/) override {
     return 0;
   }
-  QJSValue downloadState(int /*id*/) const override {
-    return QJSValue(QJSValue::NullValue);
+  std::optional<owl::connection::bridge::BridgeDownload> downloadState(
+      int /*id*/) const override {
+    return std::nullopt;
   }
   QObject* debug() const override { return debug_part; }
 
@@ -142,15 +143,35 @@ class TestDebugBridge : public QObject {
  private slots:
   void initTestCase() { QStandardPaths::setTestModeEnabled(true); }
 
+  // The settings' switch: on at the start with the app, in its own thread,
+  // with a token drawn then; off, it goes and stays off.
+  void theSettingsSwitchIt() {
+    using owl::connection::bridge::BridgeServer;
+    owl::core::Preferences prefs(nullptr);
+    prefs.setDebugBridge(true);
+    FakeApp app;
+    BridgeServer server(&app, nullptr, 0);
+    QTRY_VERIFY(server.debugPort() > 0);
+    QVERIFY(server.debugOn());
+    QVERIFY(!server.listening());
+    server.switchDebug(false);
+    QCOMPARE(server.debugPort(), 0);
+    QVERIFY(!server.debugOn());
+    QVERIFY(!prefs.debugBridge());
+    server.switchDebug(true);
+    QTRY_VERIFY(server.debugPort() > 0);
+    QVERIFY(prefs.debugBridge());
+  }
+
   void init() {
     QSettings settings;
     settings.clear();
     settings.sync();
-    owl::connection::bridge::BridgeServer::setDebugOverride(0, QString());
+    owl::connection::bridge::BridgeServer::setDebugOverride(QString());
   }
 
   void cleanup() {
-    owl::connection::bridge::BridgeServer::setDebugOverride(0, QString());
+    owl::connection::bridge::BridgeServer::setDebugOverride(QString());
   }
 
   // Image Board Helper's switch off, the debug token set: the debug
@@ -159,7 +180,7 @@ class TestDebugBridge : public QObject {
   void theDebugBridgeListensApart() {
     owl::core::Preferences prefs(nullptr);
     QVERIFY(!prefs.scriptBridge());
-    owl::connection::bridge::BridgeServer::setDebugOverride(0, kToken);
+    owl::connection::bridge::BridgeServer::setDebugOverride(kToken);
     QVERIFY(owl::connection::bridge::BridgeServer::debugOverride());
     FakeDebug debug;
     FakeApp app;
@@ -188,7 +209,7 @@ class TestDebugBridge : public QObject {
   void bothListenersAtOnce() {
     owl::core::Preferences prefs(nullptr);
     prefs.setScriptBridge(true);
-    owl::connection::bridge::BridgeServer::setDebugOverride(0, kToken);
+    owl::connection::bridge::BridgeServer::setDebugOverride(kToken);
     FakeDebug debug;
     FakeApp app;
     app.debug_part = &debug;
@@ -198,7 +219,7 @@ class TestDebugBridge : public QObject {
     const auto script = static_cast<quint16>(server.port());
     const auto bridge = static_cast<quint16>(server.debugPort());
     QVERIFY(script != bridge);
-    const QString token = prefs.bridgeToken();
+    const QString token = prefs.bridgeAddress();
     QCOMPARE(statusOf(ask(script, get("/v1/status", token))), 200);
     QCOMPARE(statusOf(ask(script, get("/debug/state", token))), 404);
     QCOMPARE(statusOf(ask(script, get("/debug/state", kToken))), 401);
@@ -213,7 +234,7 @@ class TestDebugBridge : public QObject {
   void theScriptSwitchLeavesTheDebugBridge() {
     owl::core::Preferences prefs(nullptr);
     prefs.setScriptBridge(true);
-    owl::connection::bridge::BridgeServer::setDebugOverride(0, kToken);
+    owl::connection::bridge::BridgeServer::setDebugOverride(kToken);
     FakeDebug debug;
     FakeApp app;
     app.debug_part = &debug;
@@ -231,7 +252,7 @@ class TestDebugBridge : public QObject {
   // The query reaches the log, a command its name.
   void logAndCommand() {
     owl::core::Preferences prefs(nullptr);
-    owl::connection::bridge::BridgeServer::setDebugOverride(0, kToken);
+    owl::connection::bridge::BridgeServer::setDebugOverride(kToken);
     FakeDebug debug;
     FakeApp app;
     app.debug_part = &debug;
@@ -250,7 +271,7 @@ class TestDebugBridge : public QObject {
   // comes, past the deadline of a request (kConnectionMs, 5 s).
   void theLogStreams() {
     owl::core::Preferences prefs(nullptr);
-    owl::connection::bridge::BridgeServer::setDebugOverride(0, kToken);
+    owl::connection::bridge::BridgeServer::setDebugOverride(kToken);
     FakeDebug debug;
     FakeApp app;
     app.debug_part = &debug;
@@ -284,7 +305,7 @@ class TestDebugBridge : public QObject {
   // why there is none. Here there is no shell, and it says so.
   void theSystemReports() {
     owl::core::Preferences prefs(nullptr);
-    owl::connection::bridge::BridgeServer::setDebugOverride(0, kToken);
+    owl::connection::bridge::BridgeServer::setDebugOverride(kToken);
     FakeDebug debug;
     FakeApp app;
     app.debug_part = &debug;
@@ -308,7 +329,7 @@ class TestDebugBridge : public QObject {
   void debugRequestsAreNotLogged() {
     owl::core::Preferences prefs(nullptr);
     prefs.setScriptBridge(true);
-    owl::connection::bridge::BridgeServer::setDebugOverride(0, kToken);
+    owl::connection::bridge::BridgeServer::setDebugOverride(kToken);
     FakeDebug debug;
     FakeApp app;
     app.debug_part = &debug;
@@ -318,7 +339,7 @@ class TestDebugBridge : public QObject {
     const qint64 before = owl::core::applog::AppLog::instance().ring().last();
     ask(static_cast<quint16>(server.debugPort()), get("/debug/log", kToken));
     ask(static_cast<quint16>(server.port()),
-        get("/v1/status", prefs.bridgeToken()));
+        get("/v1/status", prefs.bridgeAddress()));
     const QString logged = loggedSince(before).join(u'|');
     QVERIFY2(!logged.contains(QStringLiteral("/debug/")), qPrintable(logged));
     QVERIFY2(logged.contains(QStringLiteral("/v1/status")), qPrintable(logged));
@@ -327,7 +348,7 @@ class TestDebugBridge : public QObject {
   // No debug part (the release app): 404.
   void noDebugPartIs404() {
     owl::core::Preferences prefs(nullptr);
-    owl::connection::bridge::BridgeServer::setDebugOverride(0, kToken);
+    owl::connection::bridge::BridgeServer::setDebugOverride(kToken);
     FakeApp app;
     owl::connection::bridge::BridgeServer server(&app, nullptr, 0);
     QTRY_VERIFY(server.debugPort() > 0);

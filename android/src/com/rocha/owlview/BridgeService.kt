@@ -20,7 +20,7 @@ import java.io.PrintWriter
 // functions, static methods of BridgeService, through JNI): a foreground
 // service of type specialUse with an ongoing notification, so Android doesn't
 // kill the app (lmkd takes cached apps first) while the user is in Firefox
-// and the userscript calls 127.0.0.1:8745. On while the settings switch the
+// and the userscript calls the server. On while the settings switch the
 // server on. The notification says what the last request did and when
 // (update()), and the token while the script hasn't got past it. Two actions
 // (the user, 2026-12-07): Firefox, where the script runs and its panel takes
@@ -40,10 +40,6 @@ class BridgeService : Service() {
         // second would replace the first.
         private const val REQUEST_FIREFOX = 1
         private const val REQUEST_CLOSE = 2
-
-        // Where the server listens (OWL_BRIDGE_HOST and OWL_BRIDGE_PORT of
-        // src/core/addresses.h), the text until the app says what it did.
-        private val ADDRESS = "${BuildConfig.OWL_BRIDGE_HOST}:${BuildConfig.OWL_BRIDGE_PORT}"
 
         // In the foreground with its notification. The main thread says when
         // it is and when it is gone, stop() when it is about to be; start()
@@ -238,7 +234,7 @@ class BridgeService : Service() {
         try {
             startForeground(
                 NOTIFICATION,
-                made ?: build(this, "Image Board Helper", ADDRESS, 0, null, null),
+                made ?: build(this, "Image Board Helper", "", 0, null, null),
                 ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE,
             )
             shown = true

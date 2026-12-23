@@ -34,7 +34,7 @@ Main.qml → UiMain.qml (the hub: the only MediaPlayer + VideoOutput, bar, drawe
   ├─ TileLayout / HomeFeed / HomeStream / MasonryLayout   list layouts as row models
   ├─ MediaIndex / FileBrowser             storage walking, folder listing (threads)
   ├─ DownloadManager (yt-dlp) / ReduceManager (+ src/reduce)  downloads, 1080p conversion
-  ├─ ScriptBridge + BridgeServer (+ src/ts)  HTTP 127.0.0.1:8745 for the userscript
+  ├─ ScriptBridge + BridgeServer (+ src/ts)  HTTP on a drawn 127.x.y.z:port, threads of its own, for the userscript
   └─ DebugBridge                          /debug/* routes, debuggable builds only
 Kotlin (android/src/com/rocha/owlview): PlayerActivity, Playback/Download/
 Reduce/BridgeService, TreePicker, HeifDecoder…; C++ calls it via QJniObject or
