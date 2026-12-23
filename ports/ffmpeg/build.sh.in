@@ -114,6 +114,11 @@ build_ffmpeg() {
 
     echo "=== BUILDING ==="
 
+    # QtMediaPlayer's overlay (2026-12-23): the ffmpeg and ffprobe programs'
+    # resources (graph.html.gz) have no rule that makes their folder first, so
+    # a parallel make could write into one that wasn't there yet.
+    mkdir -p fftools/resources
+
     $MAKE_BINARY -j${JOBS} V=1
 
     echo "=== INSTALLING ==="
