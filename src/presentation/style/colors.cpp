@@ -80,6 +80,8 @@ constexpr std::array<Pair, Colors::kCount> palette() {
   p[Colors::DialogScrimColor] = {QColor(2, 2, 2, 184), QColor(2, 2, 2, 122)};
   p[Colors::OverlayColor] = both(QColor(2, 2, 2, 209));
   p[Colors::PlayerColor] = both(p[Colors::Ash100].dark);
+  p[Colors::PlayedStartColor] = both(QColor(0x21, 0xa1, 0xde));
+  p[Colors::PlayedEndColor] = both(QColor(0x7a, 0x3a, 0x8c));
   p[Colors::VideoColor] = both(QColor(0, 0, 0));
   return p;
 }

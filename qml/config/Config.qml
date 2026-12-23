@@ -58,6 +58,9 @@ QtObject {
     readonly property color overlayColor : Colors.overlayColor
     // The player: dark in both themes.
     readonly property color playerColor : Colors.playerColor
+    // What has played, on the seek bar: the player's icons' blue to purple.
+    readonly property color playedStartColor : Colors.playedStartColor
+    readonly property color playedEndColor : Colors.playedEndColor
     // gradient-edge's ends: the 2 dp glow on a drawer's top.
     readonly property color vulkanIndigo : Colors.vulkanIndigo
     readonly property color vulkanViolet : Colors.vulkanViolet

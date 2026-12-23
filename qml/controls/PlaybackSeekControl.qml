@@ -77,6 +77,9 @@ Item {
         Accessible.ignored: true
         backgroundColor: Config.highlightColor
         backgroundOpacity: 0.25
+        // The user, 2026-12-23: "Azul e roxo e faz deitado tambem".
+        fillStart: Config.playedStartColor
+        fillEnd: Config.playedEndColor
         enabled: root.mediaPlayer.seekable
         to: 1.0
 

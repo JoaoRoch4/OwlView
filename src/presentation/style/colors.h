@@ -18,7 +18,7 @@ namespace owl::presentation::style {
  * só as listadas na paleta do vkashes", "põe as cores dentro de um enum"):
  * the Vulkanic Ashes palette and nothing else, as the design canvas lists it
  * (https://claude.ai/artifact/DNCjt3whAMbhijz7EWqdQn, "Paleta"), one Color
- * each: the ash ramp, the Vulkan tones and the app's 18 roles, each with its
+ * each: the ash ramp, the Vulkan tones and the app's 20 roles, each with its
  * dark and its light value in one table. The theme (Preferences::theme:
  * Dark, Light, or as the system) picks which; the player and what lies over
  * pictures keep their dark values in both. Every colour the app draws is
@@ -72,6 +72,8 @@ class Colors : public QObject {
   Q_PROPERTY(QColor dialogScrimColor READ dialogScrimColor NOTIFY changed FINAL)
   Q_PROPERTY(QColor overlayColor READ overlayColor CONSTANT FINAL)
   Q_PROPERTY(QColor playerColor READ playerColor CONSTANT FINAL)
+  Q_PROPERTY(QColor playedStartColor READ playedStartColor CONSTANT FINAL)
+  Q_PROPERTY(QColor playedEndColor READ playedEndColor CONSTANT FINAL)
   Q_PROPERTY(QColor videoColor READ videoColor CONSTANT FINAL)
 
  public:
@@ -128,6 +130,13 @@ class Colors : public QObject {
     DialogScrimColor, /**< Behind a dialog: always dark, lighter in light. */
     OverlayColor,     /**< Over pictures: dark in both themes. */
     PlayerColor,      /**< The player: dark in both themes. */
+    /**
+     * What has played, on the seek bar: from the blue of the player's
+     * icons to their purple, lighter so it shows on the bar (the user,
+     * 2026-12-23: "Azul e roxo"). The same in both themes.
+     */
+    PlayedStartColor,
+    PlayedEndColor,
     /**
      * Behind the video: completely black, both themes (the user's request
      * of 2026-11-23: "deixa o fundo do vídeo completamente preto"), the one
@@ -213,6 +222,8 @@ class Colors : public QObject {
   QColor dialogScrimColor() const { return of(DialogScrimColor); }
   QColor overlayColor() const { return of(OverlayColor); }
   QColor playerColor() const { return of(PlayerColor); }
+  QColor playedStartColor() const { return of(PlayedStartColor); }
+  QColor playedEndColor() const { return of(PlayedEndColor); }
   QColor videoColor() const { return of(VideoColor); }
 
  signals:

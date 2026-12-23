@@ -1,9 +1,13 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 #include <QByteArray>
+#include <QColor>
 #include <QDataStream>
 #include <QFile>
+#include <QImage>
+#include <QList>
 #include <QObject>
+#include <QPointF>
 #include <QQuickItem>
 #include <QQuickView>
 #include <QStandardPaths>
@@ -13,6 +17,7 @@
 #include <QUrl>
 #include <QVariant>
 
+#include "colors.h"
 #include "preferences.h"
 #include "uiharness.h"
 
@@ -34,6 +39,7 @@ const QByteArray kScene =
     "    property alias source: player.source\n"
     "    property alias position: player.position\n"
     "    property bool covered: false\n"
+    "    property bool compact: true\n"
     "    MediaPlayer {\n"
     "        id: player\n"
     "        onMediaStatusChanged: {\n"
@@ -47,7 +53,7 @@ const QByteArray kScene =
     "        PlaybackSeekControl {\n"
     "            objectName: \"seekBar\"\n"
     "            width: parent.width\n"
-    "            compact: true\n"
+    "            compact: scene.compact\n"
     "            mediaPlayer: player\n"
     "        }\n"
     "    }\n"
@@ -106,6 +112,14 @@ struct Scene {
   }
 };
 
+// The two colours close enough: the gradient's steps and the rounding.
+bool near(QColor a, QColor b) {
+  constexpr int kStep = 12;
+  return qAbs(a.red() - b.red()) <= kStep &&
+         qAbs(a.green() - b.green()) <= kStep &&
+         qAbs(a.blue() - b.blue()) <= kStep;
+}
+
 }  // namespace
 
 // The seek bar of a sound that plays: what it costs (the user, 2026-12-22:
@@ -150,6 +164,51 @@ class TestUiSeekBar : public QObject {
     QTest::qWait(500);
     const int drawn = scene.framesIn(3000);
     QVERIFY2(drawn >= 2 && drawn <= 12, qPrintable(QString::number(drawn)));
+  }
+
+  // What has played goes from the icons' blue to their purple, with the
+  // phone upright and on its side (the user, 2026-12-23: "Azul e roxo e faz
+  // deitado tambem").
+  void whatPlayedIsBlueToPurple_data() {
+    QTest::addColumn<bool>("compact");
+    QTest::newRow("upright") << true;
+    QTest::newRow("on its side") << false;
+  }
+  void whatPlayedIsBlueToPurple() {
+    QFETCH(const bool, compact);
+    using owl::presentation::style::Colors;
+    Scene scene;
+    QVERIFY(scene.open());
+    scene.root->setProperty("compact", compact);
+    scene.root->setProperty("position", 300000);
+    QTRY_VERIFY(scene.shown() >= 300000);
+    QQuickItem* filled = nullptr;
+    const QList<QQuickItem*> all =
+        scene.root->findChildren<QQuickItem*>(QStringLiteral("filled"));
+    for (QQuickItem* item : all) {
+      if (item->isVisible()) filled = item;
+    }
+    QVERIFY(filled);
+    QTRY_VERIFY(filled->width() > 60);
+    const QImage image = scene.ui.view().grabWindow();
+    const auto at = [&](double part) {
+      const QPointF spot =
+          filled->mapToScene({filled->width() * part, filled->height() / 2});
+      return image.pixelColor((spot * image.devicePixelRatio()).toPoint());
+    };
+    const QColor blue = Colors::of(Colors::PlayedStartColor);
+    const QColor purple = Colors::of(Colors::PlayedEndColor);
+    const auto between = [&](double part) {
+      const auto mix = [part](int a, int b) {
+        return qRound(a + (b - a) * part);
+      };
+      return QColor(mix(blue.red(), purple.red()),
+                    mix(blue.green(), purple.green()),
+                    mix(blue.blue(), purple.blue()));
+    };
+    for (const double part : {0.05, 0.5, 0.85}) {
+      QVERIFY2(near(at(part), between(part)), qPrintable(at(part).name()));
+    }
   }
 };
 

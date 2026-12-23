@@ -18,6 +18,10 @@ Slider {
     property alias backgroundColor: track.color
     property alias backgroundOpacity: track.opacity
     readonly property real thickness: 10
+    // The filled part, from its start to the handle: one tone, unless the
+    // owner gives two (the seek bar's blue and purple).
+    property color fillStart: Config.highlightColor
+    property color fillEnd: slider.fillStart
 
     padding: 6
 
@@ -43,12 +47,24 @@ Slider {
         // The part up to the value. visualPosition already runs from the top
         // for a vertical slider.
         Rectangle {
+            objectName: "filled"
             x: track.x
             y: slider.horizontal ? track.y : track.y + track.height * slider.visualPosition
             width: slider.horizontal ? track.width * slider.visualPosition : track.width
             height: slider.horizontal ? track.height : track.height * (1 - slider.visualPosition)
             radius: slider.thickness / 2
-            color: Config.highlightColor
+            gradient: Gradient {
+                orientation: slider.horizontal ? Gradient.Horizontal : Gradient.Vertical
+
+                GradientStop {
+                    position: 0
+                    color: slider.horizontal ? slider.fillStart : slider.fillEnd
+                }
+                GradientStop {
+                    position: 1
+                    color: slider.horizontal ? slider.fillEnd : slider.fillStart
+                }
+            }
         }
     }
 
