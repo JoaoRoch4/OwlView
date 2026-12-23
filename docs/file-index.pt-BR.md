@@ -1070,10 +1070,13 @@ Os textos das licenças que a página de Créditos mostra para o que o vcpkg nã
 - `src/presentation/ui/licences/idna.txt`
 - `src/presentation/ui/licences/lgpl-3.0.txt`
 - `src/presentation/ui/licences/phosphor.txt`
+- `src/presentation/ui/licences/pycryptodome.txt`
 - `src/presentation/ui/licences/python.txt`
 - `src/presentation/ui/licences/qt-example.txt`
+- `src/presentation/ui/licences/quickjs.txt`
 - `src/presentation/ui/licences/shizuku-api.txt`
 - `src/presentation/ui/licences/urllib3.txt`
+- `src/presentation/ui/licences/xz-java.txt`
 - `src/presentation/ui/licences/yt-dlp.txt`
 ### src/android/
 Só do Android: as chamadas JNI; o app, a tela e as notificações nas subpastas.

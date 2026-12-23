@@ -103,6 +103,29 @@ class TestUiCredits : public QObject {
     QVERIFY(Credits::notice(QStringLiteral("nobody")).isEmpty());
   }
 
+  // What youtubedl-android brings along (its .zip.so files) is named too,
+  // and every licence a line names is built in.
+  void whatComesWithTheProgramsIsNamed() {
+    using owl::presentation::ui::Credit;
+    using owl::presentation::ui::Credits;
+    QStringList all;
+    const QList<Credit> programs = Credits::programs();
+    for (const Credit& program : programs) {
+      all.append(program.text);
+      if (program.licence.isEmpty()) continue;
+      QVERIFY2(!Credits::notice(program.licence).isEmpty(),
+               qPrintable(program.licence));
+    }
+    const QString text = all.join(u'\n');
+    for (const auto name :
+         {u"mutagen", u"PyCryptodome", u"QuickJS", u"Apache Commons Compress",
+          u"XZ for Java", u"gallery-dl", u"Shizuku", u"Jackson",
+          u"kotlinx.coroutines", u"OpenSSL", u"GnuTLS"}) {
+      QVERIFY2(text.contains(QStringView(name)),
+               qPrintable(QString::fromUtf16(name)));
+    }
+  }
+
   // The tools, languages and formats, each with whose it is.
   void theOwnersOfTheNames() {
     UiHarness ui;

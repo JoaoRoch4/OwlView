@@ -1072,10 +1072,13 @@ The licence texts the Credits page shows for what vcpkg does not bring (cmake/cr
 - `src/presentation/ui/licences/idna.txt`
 - `src/presentation/ui/licences/lgpl-3.0.txt`
 - `src/presentation/ui/licences/phosphor.txt`
+- `src/presentation/ui/licences/pycryptodome.txt`
 - `src/presentation/ui/licences/python.txt`
 - `src/presentation/ui/licences/qt-example.txt`
+- `src/presentation/ui/licences/quickjs.txt`
 - `src/presentation/ui/licences/shizuku-api.txt`
 - `src/presentation/ui/licences/urllib3.txt`
+- `src/presentation/ui/licences/xz-java.txt`
 - `src/presentation/ui/licences/yt-dlp.txt`
 ### src/android/
 Android alone: the JNI calls; the app, the screen and the notifications in their subfolders.

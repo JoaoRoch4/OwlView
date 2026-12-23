@@ -80,11 +80,57 @@ constexpr auto kPrograms = std::to_array<Line>({
     {.text = "certifi, for gallery-dl (MPL-2.0)",
      .url = OWL_CERTIFI_URL,
      .licence = "certifi"},
+    {.text = "mutagen, for yt-dlp (GPL-2.0-or-later)",
+     .url = OWL_MUTAGEN_URL,
+     .licence = "gpl-2.0"},
+    {.text = "PyCryptodome, for yt-dlp (BSD-2-Clause and public domain)",
+     .url = OWL_PYCRYPTODOME_URL,
+     .licence = "pycryptodome"},
+    {.text = "QuickJS, for yt-dlp — Fabrice Bellard and Charlie Gordon (MIT)",
+     .url = OWL_QUICKJS_URL,
+     .licence = "quickjs"},
+    {.text = "FFmpeg for yt-dlp, a build of Termux's (GPL-3.0-or-later)",
+     .url = OWL_TERMUX_PACKAGES_URL,
+     .licence = "gpl-3.0"},
+    // What libffmpeg.zip.so and libpython.zip.so hold, each with its own
+    // licence: Termux's recipes name it and the sources.
+    {.text = "With that FFmpeg, from Termux: libaom, dav1d, rav1e, SVT-AV1, "
+             "x264, x265, Xvid, libvpx, Theora, Vorbis, Ogg, Opus, LAME, "
+             "mpg123, OpenCORE AMR, VisualOn AMR-WB, SoX Resampler, "
+             "libsamplerate, Rubber Band, FFTW, Game Music Emu, libopenmpt, "
+             "libass, FriBidi, HarfBuzz, FreeType, Fontconfig, Graphite2, "
+             "libbluray, libudfread, vid.stab, VMAF, zimg, Little CMS, "
+             "libwebp, libpng, GnuTLS, Nettle, GMP, libidn2, libunistring, "
+             "libsodium, libssh, SRT, ZeroMQ, libxml2, GLib, PCRE2, Brotli, "
+             "OpenCL ICD loader, v4l-utils, libiconv, libffi, bzip2, XZ, zlib",
+     .url = OWL_TERMUX_PACKAGES_URL},
+    {.text = "With Python, from Termux: OpenSSL, SQLite, ncurses, Readline, "
+             "GDBM, Expat, libffi, bzip2, XZ, zlib",
+     .url = OWL_TERMUX_PACKAGES_URL},
+    {.text = "Apache Commons Compress — The Apache Software Foundation "
+             "(Apache-2.0)",
+     .url = OWL_COMMONS_COMPRESS_URL,
+     .licence = "apache-2.0"},
+    {.text = "Apache Commons IO — The Apache Software Foundation (Apache-2.0)",
+     .url = OWL_COMMONS_IO_URL,
+     .licence = "apache-2.0"},
+    {.text = "XZ for Java — The Tukaani Project (0BSD)",
+     .url = OWL_XZ_JAVA_URL,
+     .licence = "xz-java"},
     {.text = "AndroidX — The Android Open Source Project (Apache-2.0)",
      .url = OWL_ANDROIDX_SOURCE_URL,
      .licence = "apache-2.0"},
     {.text = "Kotlin — JetBrains (Apache-2.0)",
      .url = OWL_KOTLIN_SOURCE_URL,
+     .licence = "apache-2.0"},
+    {.text = "kotlinx.coroutines — JetBrains (Apache-2.0)",
+     .url = OWL_COROUTINES_URL,
+     .licence = "apache-2.0"},
+    {.text = "kotlinx.serialization — JetBrains (Apache-2.0)",
+     .url = OWL_SERIALIZATION_URL,
+     .licence = "apache-2.0"},
+    {.text = "Jackson — FasterXML (Apache-2.0)",
+     .url = OWL_JACKSON_URL,
      .licence = "apache-2.0"},
     {.text = "Shizuku API — RikkaW (MIT)",
      .url = OWL_SHIZUKU_SOURCE_URL,
@@ -93,7 +139,7 @@ constexpr auto kPrograms = std::to_array<Line>({
 
 constexpr auto kOwners = std::to_array<Line>({
     {.text = "Google — Android, the Android SDK and NDK, GoogleTest, "
-             "AddressSanitizer, WebP",
+             "AddressSanitizer, Material Design, WebP",
      .url = OWL_GOOGLE_OPEN_URL},
     {.text = "Microsoft — GitHub, vcpkg, Visual Studio Code, TypeScript, "
              "Windows Media Video (WMV)",
@@ -112,7 +158,7 @@ constexpr auto kOwners = std::to_array<Line>({
     {.text = "The Khronos Group — OpenGL ES, Vulkan, SPIR-V, KTX",
      .url = OWL_KHRONOS_URL},
     {.text = "LunarG — the Vulkan SDK", .url = OWL_LUNARG_URL},
-    {.text = "Linus Torvalds — Linux", .url = OWL_LINUX_URL},
+    {.text = "Linus Torvalds — Linux, Git", .url = OWL_LINUX_URL},
     {.text = "GNU Project and Free Software Foundation — GNU, GCC",
      .url = OWL_GNU_URL},
     {.text = "mingw-w64 — MinGW-w64", .url = OWL_MINGW_URL},
@@ -126,6 +172,28 @@ constexpr auto kOwners = std::to_array<Line>({
     {.text = "VideoLAN — VLC, dav1d", .url = OWL_VIDEOLAN_URL},
     {.text = "mpv project — mpv", .url = OWL_MPV_URL},
     {.text = "Niklas Haas — libplacebo", .url = OWL_LIBPLACEBO_URL},
+    {.text = "Alliance for Open Media — AV1, AVIF", .url = OWL_AOMEDIA_URL},
+    {.text = "Xiph.Org Foundation — Opus, Ogg, Vorbis, FLAC",
+     .url = OWL_XIPH_URL},
+    {.text = "Arm — the Arm architecture, NEON, ASTC", .url = OWL_ARM_URL},
+    {.text = "Kitware — CMake", .url = OWL_KITWARE_URL},
+    {.text = "Ninja, by Evan Martin", .url = OWL_NINJA_URL},
+    {.text = "ccache, by Andrew Tridgell and Joel Rosdahl",
+     .url = OWL_CCACHE_URL},
+    {.text = "NASM", .url = OWL_NASM_URL},
+    {.text = "Gradle, Inc. — Gradle", .url = OWL_GRADLE_URL},
+    {.text = "The Apache Software Foundation — Apache Maven",
+     .url = OWL_MAVEN_URL},
+    {.text = "Sonatype — Maven Central", .url = OWL_MAVEN_CENTRAL_URL},
+    {.text = "Python Software Foundation — PyPI", .url = OWL_PYPI_URL},
+    {.text = "Python Packaging Authority — pip", .url = OWL_PIP_URL},
+    {.text = "OpenJS Foundation — Node.js", .url = OWL_NODE_URL},
+    {.text = "Dimitri van Heesch — Doxygen", .url = OWL_DOXYGEN_URL},
+    {.text = "Mesa project — Mesa", .url = OWL_MESA_URL},
+    {.text = "Termux", .url = OWL_TERMUX_URL},
+    {.text = "Fedora Project and Red Hat — Fedora", .url = OWL_FEDORA_URL},
+    {.text = "Canonical — Ubuntu", .url = OWL_UBUNTU_URL},
+    {.text = "Anthropic — Claude", .url = OWL_ANTHROPIC_URL},
 });
 
 QList<Credit> creditsOf(std::span<const Line> lines) {
