@@ -195,7 +195,7 @@ Item {
         onLoopTapped: root.playerSession.cycleLoopMode()
         onPlaylistTapped: root.playlistTapped()
         onFullScreenTapped: root.fullScreenTapped()
-        // The ☰ button: the file browser, a drawer from the left.
+        // The files button: the file browser, a drawer from the left.
         onMenuTapped: root.menuTapped()
         // The speeds, in the app's menu above their button.
         popupOpen: rateMenu.visible

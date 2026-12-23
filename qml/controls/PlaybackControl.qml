@@ -7,10 +7,10 @@ import QtMultimedia
 
 // The playback buttons, with play on the screen's centre line (the 2026-10-18
 // redesign). Portrait (compact) has two rows: the transport (shuffle,
-// previous, play, next, loop, in five columns) and the utilities (☰ for
-// the file browser on the left edge, rate, full screen, the playlist
-// on the right edge, the sides of their drawers). Landscape has one row: ☰
-// and rate on the left, the transport centred, full screen and the playlist
+// previous, play, next, loop, in five columns) and the utilities (the file
+// browser on the left edge, rate, full screen, the playlist on the right
+// edge, the sides of their drawers). Landscape has one row: the files and
+// rate on the left, the transport centred, full screen and the playlist
 // on the right. Info sits in the top corner since the handoff of
 // 2026-10-23 (Main.qml). The buttons only report taps; what
 // they change lives in C++ (PlayerSession's loop mode, PlaylistModel's
@@ -124,7 +124,7 @@ Item {
     Row {
         id: utilities
 
-        // ☰, rate, full screen, playlist; a picture's three.
+        // Files, rate, full screen, playlist; a picture's three.
         readonly property real column: width / (root.still ? 3 : 4)
 
         visible: root.compact
@@ -138,8 +138,8 @@ Item {
         BarButton {
             anchors.verticalCenter: parent.verticalCenter
             width: utilities.column
-            source: ControlImages.barIcon("menu")
-            iconSize: 22
+            source: ControlImages.barIcon("files")
+            iconSize: 26
             onClicked: root.menuTapped()
         }
         Item {
@@ -186,8 +186,8 @@ Item {
             spacing: 8
 
             BarButton {
-                source: ControlImages.barIcon("menu")
-                iconSize: 22
+                source: ControlImages.barIcon("files")
+                iconSize: 26
                 onClicked: root.menuTapped()
             }
             PlaybackRateControl {

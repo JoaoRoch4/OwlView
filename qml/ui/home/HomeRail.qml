@@ -274,7 +274,7 @@ Rectangle {
             RailItem {
                 key: "files"
                 label: qsTr("Files")
-                glyph: Qt.resolvedUrl("../icons/folder_open.svg")
+                glyph: Qt.resolvedUrl("../icons/file_drawer.svg")
             }
 
             RailItem {

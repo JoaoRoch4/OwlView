@@ -167,7 +167,8 @@ class TestUiRateMenu : public QObject {
       return check(check, bar);
     };
     QTRY_VERIFY(all_on());
-    QCOMPARE(buttons, 8);  // The transport's five, ☰, full screen, playlist.
+    QCOMPARE(buttons,
+             8);  // The transport's five, files, full screen, playlist.
   }
 
   // The app's menu glass, and a tap outside only closes it.

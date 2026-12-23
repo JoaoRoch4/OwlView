@@ -28,7 +28,7 @@ qt_add_qml_module(MediaControls
         # previous and next, drawn for the app after the user's own
         # (2026-12-23).
         "icons/bar/full-screen.svg"
-        "icons/bar/menu.svg"
+        "icons/bar/files.svg"
         "icons/bar/next.svg"
         "icons/bar/pause.svg"
         "icons/bar/play.svg"

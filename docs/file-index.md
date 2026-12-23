@@ -519,8 +519,8 @@ QML module `MediaControls`: playback bar (seek, rate, transport buttons).
 - `qml/controls/icons/Sort_Icon_Dark.svg`
 - `qml/controls/icons/Trash_Icon.svg`
 - `qml/controls/icons/Trash_Icon_Dark.svg`
+- `qml/controls/icons/bar/files.svg`
 - `qml/controls/icons/bar/full-screen.svg`
-- `qml/controls/icons/bar/menu.svg`
 - `qml/controls/icons/bar/next.svg`
 - `qml/controls/icons/bar/pause.svg`
 - `qml/controls/icons/bar/play.svg`
@@ -557,6 +557,7 @@ QML module `Ui` (was `MediaPlayer`), its files in folders by role; the module's 
 - `qml/ui/icons/drag-handle.svg`
 - `qml/ui/icons/eye-off.svg`
 - `qml/ui/icons/eye.svg`
+- `qml/ui/icons/file_drawer.svg`
 - `qml/ui/icons/folder_closed.svg`
 - `qml/ui/icons/folder_open.svg`
 - `qml/ui/icons/glass-grain.svg`

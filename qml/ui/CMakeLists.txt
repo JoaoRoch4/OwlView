@@ -145,6 +145,7 @@ qt_add_qml_module(Ui
         "icons/Music_Icon.svg"
         # From Qt's File System Explorer example (BSD-3-Clause), drawn in
         # currentColor and colored in FileBrowserPanel.qml.
+        "icons/file_drawer.svg"
         "icons/folder_closed.svg"
         "icons/folder_open.svg"
         # Lucide (ISC, LICENSES/ISC.txt), drawn white: the drawers' headers
