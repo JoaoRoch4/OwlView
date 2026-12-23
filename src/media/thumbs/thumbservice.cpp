@@ -35,7 +35,6 @@
 #include <utility>
 #include <vector>
 
-#include "addresses.h"
 #include "applogcalls.h"
 #include "compressedtexture.h"
 #include "framegrabber.h"
@@ -47,6 +46,7 @@
 #include "mediakind.h"
 #include "powerstate.h"
 #include "reduce/probe.hpp"
+#include "resourceaddresses.h"
 #include "statecodec.h"
 #include "threadpriority.h"
 #include "thumbpages.h"

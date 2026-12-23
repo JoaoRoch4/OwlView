@@ -94,8 +94,7 @@ endmacro()
 # build dir, not in it: a clean build (the maestro's -c) keeps them. They are
 # made at the configure, and only when what goes into them changed (the key
 # below); another key starts that folder over. One folder per build dir: each
-# has flags of its own, and libjxl's folder in its vcpkg_installed is named
-# in the libraries' link.
+# has flags of its own.
 function(owl_import_ownlibs)
     set(files ${CMAKE_CURRENT_FUNCTION_LIST_DIR}/owl.cmake
         ${CMAKE_CURRENT_FUNCTION_LIST_DIR}/ownlibs/CMakeLists.txt)

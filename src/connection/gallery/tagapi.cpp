@@ -10,9 +10,9 @@
 #include <string>
 #include <vector>
 
-#include "addresses.h"
 #include "filefetch.h"
 #include "threadsafety.h"
+#include "webaddresses.h"
 
 namespace owl::connection::gallery::tagapi {
 

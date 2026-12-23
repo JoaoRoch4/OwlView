@@ -26,7 +26,7 @@ compiled class and on the phone (section Verify).
 | Permissions | `qt_add_android_permission` in the `if(ANDROID)` block of `CMakeLists.txt`, never `<uses-permission>` in the manifest |
 | Runtime and special-access flow | `AppAccess.kt` (`granted`, `request`, `askAtStart`, `answered`, `hasMediaAccess`, `askMediaAccess`) |
 | Gradle | `android/build.gradle.kts`; how it is built, versions, memory, logs: the `gradle` skill (`.claude/skills/gradle/`) |
-| Values the manifest and Kotlin need | a one-line `#define OWL_X "…"` in `addresses.h` becomes `${OWL_X}` in the manifest and `BuildConfig.OWL_X` in Kotlin (via `qtmediaplayer.properties`) |
+| Values the manifest and Kotlin need | a one-line `#define OWL_X "…"` in `addresses.h`, `serveraddresses.h`, `pathaddresses.h` or `webaddresses.h` becomes `${OWL_X}` in the manifest and `BuildConfig.OWL_X` in Kotlin (via `qtmediaplayer.properties`) |
 | `android/res/xml/shortcuts.xml` | takes no placeholder; the configure checks it against `addresses.h` |
 
 ## Calling Kotlin from C++
@@ -141,7 +141,10 @@ The notification needs `POST_NOTIFICATIONS`.
 ## Rules
 
 - Kotlin only; a new Android class goes in `android/src/com/rocha/owlview/`.
-- Every address or package name lives in `src/core/addresses.h` first.
+- Every address or package name lives in its header in `src/core/` first:
+  `addresses.h` (Android), `serveraddresses.h`, `pathaddresses.h`,
+  `webaddresses.h`. CMake doesn't read `resourceaddresses.h` nor
+  `creditlinks.h`.
 - A change to the app (Kotlin, manifest, a permission in CMake) bumps the patch
   in `VERSION` in the same commit (root `CLAUDE.md`, "Versão").
 - Install only through the maestro (`adb install -r -g`), never Android's
@@ -161,4 +164,4 @@ The notification needs `POST_NOTIFICATIONS`.
 | Permission dialog never appears in a test | the maestro installs with `-g`; revoke it first |
 | `INSTALL_FAILED_CONFLICTING_PROVIDER` on `.debug` | a provider authority without `${applicationId}` |
 | Build breaks after a Qt upgrade in `QtCameraRoom.kt` | Qt renamed the package-private member it reaches; adapt it, don't move it |
-| Placeholder `${OWL_X}` not replaced | the `#define` in `addresses.h` isn't one line of `"text"` or a number |
+| Placeholder `${OWL_X}` not replaced | the `#define` isn't one line of `"text"` or a number, or is in a header CMake doesn't read |

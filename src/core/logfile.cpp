@@ -12,7 +12,7 @@
 #include <QTextStream>
 #include <atomic>
 
-#include "addresses.h"
+#include "pathaddresses.h"
 #include "threadsafety.h"
 
 namespace owl::core::logfile {

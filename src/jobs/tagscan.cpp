@@ -15,7 +15,6 @@
 #include <optional>
 #include <utility>
 
-#include "addresses.h"
 #include "applogcalls.h"
 #include "boardlogins.h"
 #include "entryorder.h"
@@ -30,6 +29,7 @@
 #include "tagfile.h"
 #include "tagwalk.h"
 #include "treepath.h"
+#include "webaddresses.h"
 
 namespace owl::jobs {
 

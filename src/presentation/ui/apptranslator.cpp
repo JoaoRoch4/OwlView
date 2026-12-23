@@ -9,10 +9,10 @@
 #include <QObject>
 #include <QQmlEngine>
 
-#include "addresses.h"
 #include "applocale.h"
 #include "applogcalls.h"
 #include "preferences.h"
+#include "resourceaddresses.h"
 
 namespace owl::presentation::ui {
 

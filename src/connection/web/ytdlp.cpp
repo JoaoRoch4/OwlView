@@ -19,6 +19,7 @@
 
 #include "addresses.h"
 #include "jnicall.h"
+#include "pathaddresses.h"
 #else
 #include <QProcess>
 #include <QSet>

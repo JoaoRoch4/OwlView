@@ -19,7 +19,6 @@
 #include <thread>
 #include <utility>
 
-#include "addresses.h"
 #include "applogcalls.h"
 #include "compressedtexture.h"
 #include "gpuastc.h"
@@ -27,6 +26,7 @@
 #include "owl/image/decoder.h"
 #include "owl/image/image.h"
 #include "owl/image/orientation.h"
+#include "resourceaddresses.h"
 
 namespace owl::media::images {
 

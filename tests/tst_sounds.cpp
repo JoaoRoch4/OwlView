@@ -19,10 +19,10 @@
 #include <string_view>
 #include <vector>
 
-#include "addresses.h"
 #include "loudness.h"
 #include "opusfile.h"
 #include "owl/async/registry.h"
+#include "resourceaddresses.h"
 #include "sounds.h"
 
 using owl::presentation::sounds::decodeOpusFile;

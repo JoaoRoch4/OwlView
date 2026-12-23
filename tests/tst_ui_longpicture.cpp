@@ -13,11 +13,11 @@
 #include <QUrl>
 #include <QVariant>
 
-#include "addresses.h"
 #include "homeitems.h"
 #include "longpicture.h"
 #include "mediakind.h"
 #include "preferences.h"
+#include "resourceaddresses.h"
 #include "uiharness.h"
 
 // No raw string literals in this file: moc 6.12 then finds no Q_OBJECT

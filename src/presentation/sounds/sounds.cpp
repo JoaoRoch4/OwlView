@@ -25,11 +25,11 @@
 #include <string>
 #include <utility>
 
-#include "addresses.h"
 #include "loudness.h"
 #include "opusfile.h"
 #include "owl/async/registry.h"
 #include "owl/external/qt/async/thread.h"
+#include "resourceaddresses.h"
 
 /** The sounds' resource, which a static library must ask for by name; the
  * macro only works outside every namespace. */

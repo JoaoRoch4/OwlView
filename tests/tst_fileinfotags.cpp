@@ -25,9 +25,9 @@
 #include <string_view>
 #include <vector>
 
-#include "addresses.h"
 #include "posttags.h"
 #include "tagfile.h"
+#include "webaddresses.h"
 
 // No raw string literals in this file: moc 6.12 then finds no Q_OBJECT
 // class (the link fails on its vtable).

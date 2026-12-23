@@ -20,7 +20,7 @@
 #include <memory>
 #include <vector>
 
-#include "addresses.h"
+#include "resourceaddresses.h"
 #include "stripreader.h"
 
 // No raw string literals in this file: moc 6.12 then finds no Q_OBJECT

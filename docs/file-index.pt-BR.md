@@ -794,10 +794,11 @@ Núcleo em C++, um par .h/.cpp por classe, em pastas por função (cada pasta é
 - `src/main.cpp`
 
 ### src/core/
-Os utilitários próprios do app: todos os endereços (addresses.h), as configurações (Preferences), o StateFile, o log, a versão, a linha de comando, a ordem natural, o lock que a análise de thread-safety do clang conhece (threadsafety.h); os nomes que o main.cpp usa (owl.h).
+Os utilitários próprios do app: todos os endereços (addresses.h, e ao lado um header por assunto), as configurações (Preferences), o StateFile, o log, a versão, a linha de comando, a ordem natural, o lock que a análise de thread-safety do clang conhece (threadsafety.h); os nomes que o main.cpp usa (owl.h).
 
 - `addresses` {h}
 - `appversion` {cpp, h}
+- `creditlinks` {h}
 - `deviceinfo` {cpp, h}
 - `devoptions` {cpp, h}
 - `enumor` {h}
@@ -807,13 +808,17 @@ Os utilitários próprios do app: todos os endereços (addresses.h), as configur
 - `threadwatch` {cpp, h}
 - `memorydump` {cpp, h}
 - `owl` {h}
+- `pathaddresses` {h}
 - `preferences` {cpp, h}
 - `qtreflect` {h}
+- `resourceaddresses` {h}
+- `serveraddresses` {h}
 - `settingswriter` {cpp, h}
 - `statecodec` {h}
 - `statefile` {cpp, h}
 - `threadpriority` {h}
 - `threadsafety` {h}
+- `webaddresses` {h}
 
 ### src/core/applog/
 O log do app, sobre o owl::external::qt::log do owl-stl, sem macros: o AppLog (como sinks dele, o arquivo desta execução e o anel que a janela de log e o /debug/log leem; as mensagens do próprio Qt passam pela ponte), as categorias e os templates pelos quais o código grava o log (applogcalls.h).

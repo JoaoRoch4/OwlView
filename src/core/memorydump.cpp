@@ -18,7 +18,7 @@
 #include <sstream>
 #include <system_error>
 
-#include "addresses.h"
+#include "pathaddresses.h"
 
 namespace owl::core::memorydump {
 

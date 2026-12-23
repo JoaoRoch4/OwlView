@@ -50,8 +50,9 @@ jnicall.h (what it calls is @JvmStatic or const val in a companion object).
 - Never write to disk or fsync on the GUI thread (use `StateFile`).
 - No address written in the code (since 0.0.9): hosts, ports, URLs, absolute
   paths, resources, the Kotlin package, extras, providers and other apps'
-  packages are the `OWL_*` macros of `src/core/addresses.h`; CMake reads it
-  (`cmake/addresses.cmake`) and Gradle hands it to the Kotlin
+  packages are the `OWL_*` macros of `src/core/addresses.h` and the headers
+  beside it, one per subject (its comment lists them); CMake reads them
+  (`cmake/addresses.cmake`) and Gradle hands them to the Kotlin
   (`BuildConfig.OWL_*`) and the manifest (`${OWL_*}`).
 - All C++ of `src/` is in its folder's namespace, `owl::<category>[::<sub>]`;
   a reference to another category starts with `owl::` (`src/CLAUDE.md`).

@@ -11,7 +11,7 @@
 - The PCH never contains a project header.
 - A new file goes into a unity block of its own on the next configure; members are edited in place.
 - **Never write to disk on the GUI thread**: use `StateFile`.
-- **No addresses written in the code:** hosts, ports, URLs, absolute paths, resources, the package of the app and of the Kotlin classes, the extras and other apps' packages are `OWL_*` macros from `src/core/addresses.h`; a new address goes in there first.
+- **No addresses written in the code:** hosts, ports, URLs, absolute paths, resources, the package of the app and of the Kotlin classes, the extras and other apps' packages are `OWL_*` macros from `src/core/addresses.h` and the headers beside it, one per subject; a new address goes in there first.
 - **Namespaces follow the folders:** all C++ in `src/` lives in `owl::<categoria>[::<subcategoria>]` (the one for `src/library/playlist/` is `owl::library::playlist`), and a reference to another category starts with `owl::`. Includes stay flat (`#include "x.h"`), so no header repeats another one's name.
 - **The log is `owl::core::applog`** (`src/core/applog/`): `owl::core::applog::info(owl::core::applog::kMedia, "…{}", x)`, with `trace`, `debug`, `warning` and `error`. No `qDebug`/`qInfo`/`qWarning`/`qCritical`/`qFatal` and no `Q_LOGGING_CATEGORY` in `src/`: configure stops.
 - **Mutex:** `owl::core::Mutex` and `owl::core::MutexLocker` (`src/core/threadsafety.h`), each guarded piece of data marked with `OWL_GUARDED_BY`; clang rejects an access without the lock at build time (`-Werror=thread-safety`).

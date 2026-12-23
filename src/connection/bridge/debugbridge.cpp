@@ -20,8 +20,8 @@
 #include <cmath>
 #include <functional>
 
-#include "addresses.h"
 #include "applog.h"
+#include "pathaddresses.h"
 #include "preferences.h"
 #include "systemreports.h"
 #include "thumbservice.h"

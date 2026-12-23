@@ -794,10 +794,11 @@ C++ core, one .h/.cpp pair per class, in folders by role (each folder an include
 - `src/main.cpp`
 
 ### src/core/
-The app's own utilities: every address (addresses.h), settings (Preferences), StateFile, the log, the version, the command line, natural order, the lock clang's thread-safety analysis knows (threadsafety.h); the names main.cpp uses (owl.h).
+The app's own utilities: every address (addresses.h, and one header per subject beside it), settings (Preferences), StateFile, the log, the version, the command line, natural order, the lock clang's thread-safety analysis knows (threadsafety.h); the names main.cpp uses (owl.h).
 
 - `addresses` {h}
 - `appversion` {cpp, h}
+- `creditlinks` {h}
 - `deviceinfo` {cpp, h}
 - `devoptions` {cpp, h}
 - `enumor` {h}
@@ -807,13 +808,17 @@ The app's own utilities: every address (addresses.h), settings (Preferences), St
 - `threadwatch` {cpp, h}
 - `memorydump` {cpp, h}
 - `owl` {h}
+- `pathaddresses` {h}
 - `preferences` {cpp, h}
 - `qtreflect` {h}
+- `resourceaddresses` {h}
+- `serveraddresses` {h}
 - `settingswriter` {cpp, h}
 - `statecodec` {h}
 - `statefile` {cpp, h}
 - `threadpriority` {h}
 - `threadsafety` {h}
+- `webaddresses` {h}
 
 ### src/core/applog/
 The app's log, on owl-stl's owl::external::qt::log, with no macros: AppLog (this run's file and the ring the log window and /debug/log read as its sinks, Qt's own messages through the bridge), the categories, and the templates the code logs through (applogcalls.h).

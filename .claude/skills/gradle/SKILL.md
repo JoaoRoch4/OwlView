@@ -29,7 +29,8 @@ Android Studio: `docs/android-studio.md` (debug variant only).
 
 - **`qtmediaplayer.properties`**, which `CMakeLists.txt` writes into `android-build/`:
   `debugSuffix`, `debugLabel`, `debugRes`, and every one-line `OWL_*` macro of
-  `src/core/addresses.h` (`cmake/addresses.cmake`). `build.gradle.kts` makes each a
+  `src/core/addresses.h`, `serveraddresses.h`, `pathaddresses.h` and
+  `webaddresses.h` (`cmake/addresses.cmake`). `build.gradle.kts` makes each a
   `BuildConfig` field and a manifest placeholder `${OWL_*}`; `applicationId` is
   `OWL_APP_ID`. Without them the build stops ("configure again with CMake").
 - androiddeployqt's keys: `androidPackageName` (namespace), `androidCompileSdkVersion`,

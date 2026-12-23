@@ -23,7 +23,7 @@ Then fix the part that varies. Deleting a cache answers none of them, makes the 
 | ccache | ccache's own dir, shared by all build dirs | preprocessed text or (direct mode) sources and headers, flags, compiler, and the working dir unless `CCACHE_NOHASHDIR` | its size limit |
 | ThinLTO | `<build>/thinlto-cache` (`*-max`) | the modules' content | `-c`, size and age policy |
 | vcpkg binary cache | vcpkg's archives | the ABI hash of each port | nothing in the build |
-| vcpkg installed | `<build>/vcpkg_installed` | maestro's stamp against the dates of manifests, presets, `ports/`, `triplets/` | `-c`; refilled from the archives |
+| vcpkg installed | `build/vcpkg_installed/<triplet>`, one for every preset of the triplet (since 2026-12-23; the cloud's presets keep `<build>/vcpkg_installed`) | maestro's stamp against the dates of manifests, presets, `ports/`, `triplets/` | nothing in the build: `-c` keeps it |
 | owl-stl and vkl `.a` | `build/ownlibs/<build dir>/`, `key.txt` | cache settings, compiler, Qt version, `OWL_STL_COMMIT`, the ABI files of their libraries | another key starts it over; `-c` keeps it |
 | Gradle build cache | `~/.gradle/caches/build-cache-1` | each task's inputs | Gradle's own cleanup |
 | yt-dlp, gallery-dl | `<build>/ytdlp`, `<build>/gallerydl` | commit (gallery-dl: plus pins and sources) | `-c` |

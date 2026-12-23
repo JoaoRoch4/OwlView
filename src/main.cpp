@@ -11,7 +11,6 @@
 #include <QtPlugin>
 #include <memory>
 
-#include "addresses.h"
 #include "applog.h"
 #include "apptranslator.h"
 #include "appversion.h"
@@ -33,6 +32,7 @@
 #include "openwith.h"
 #include "owl.h"
 #include "preferences.h"
+#include "resourceaddresses.h"
 #include "settingswriter.h"
 #include "stripreader.h"
 #include "tagcache.h"

@@ -11,7 +11,8 @@
 #include <iterator>
 #include <span>
 
-#include "addresses.h"
+#include "creditlinks.h"
+#include "resourceaddresses.h"
 
 namespace owl::presentation::ui {
 
