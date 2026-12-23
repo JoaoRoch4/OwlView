@@ -166,6 +166,7 @@ Projeto Gradle (Kotlin DSL, `build.gradle.kts`), fontes Kotlin (activity, servi√
 - `android/src/com/rocha/owlview/PlayerActivity.kt`
 - `android/src/com/rocha/owlview/ReduceService.kt`
 - `android/src/com/rocha/owlview/RefreshRate.kt`
+- `android/src/com/rocha/owlview/ScreenLight.kt`
 - `android/src/com/rocha/owlview/ShellService.kt`
 - `android/src/com/rocha/owlview/ShizukuReports.kt`
 - `android/src/com/rocha/owlview/TreePicker.kt`
@@ -1124,6 +1125,7 @@ A tela e o toque: as dicas de taxa de quadros, o modo imersivo, os gestos do sis
 - `framehint` {cpp, h}
 - `haptics` {cpp, h}
 - `immersive` {cpp, h}
+- `screenbrightness` {cpp, h}
 - `systemgestures` {cpp, h}
 
 ### src/android/notify/
@@ -1287,6 +1289,7 @@ Projeto CMake separado: um Qt Test por tst_<name>.cpp; os tst_ui_* testam a tela
 - `tests/tst_preferences.cpp`
 - `tests/tst_previewrub.cpp`
 - `tests/tst_savedsearches.cpp`
+- `tests/tst_screenbrightness.cpp`
 - `tests/tst_scriptbridge.cpp`
 - `tests/tst_scrubplace.cpp`
 - `tests/tst_searchquery.cpp`
@@ -1367,6 +1370,7 @@ Projeto CMake separado: um Qt Test por tst_<name>.cpp; os tst_ui_* testam a tela
 - `tests/tst_ui_toast.cpp`
 - `tests/tst_ui_topcorner.cpp`
 - `tests/tst_ui_translation.cpp`
+- `tests/tst_ui_twofingers.cpp`
 - `tests/tst_ui_videogestures.cpp`
 - `tests/tst_ui_viewmenu.cpp`
 - `tests/tst_videoaspect.cpp`

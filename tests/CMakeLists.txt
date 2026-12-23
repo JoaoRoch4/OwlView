@@ -280,6 +280,7 @@ add_qt_test(appinfo ${APP_SRC}/presentation/ui/appinfo.h ${APP_SRC}/presentation
     ${APP_SRC}/core/appversion.h ${APP_SRC}/core/appversion.cpp
     ${APP_SRC}/core/deviceinfo.h ${APP_SRC}/core/deviceinfo.cpp)
 # When the player lets go of a paused video and loads it back (PlayerRest).
+add_qt_test(screenbrightness ${APP_SRC}/android/screen/screenbrightness.h ${APP_SRC}/android/screen/screenbrightness.cpp)
 add_qt_test(boostlimiter ${APP_SRC}/media/playback/boostlimiter.h ${APP_SRC}/media/playback/boostlimiter.cpp)
 add_qt_test(playerrest ${APP_SRC}/media/playback/playerrest.h ${APP_SRC}/media/playback/playerrest.cpp)
 add_qt_test(videoaspect ${APP_SRC}/media/playback/videoaspect.h ${APP_SRC}/media/playback/videoaspect.cpp
@@ -961,6 +962,8 @@ add_ui_test(thumbsettings)
 add_ui_test(accesssettings)
 # Settings → Playback's sound boost, a slider (2026-12-23).
 add_ui_test(soundboost)
+# Two fingers on the video: a zoom, or the brightness (2026-12-23).
+add_ui_test(twofingers)
 # Settings → Files' tags: a folder every level down and Redo all
 # (2026-12-14).
 add_ui_test(tagscansettings)

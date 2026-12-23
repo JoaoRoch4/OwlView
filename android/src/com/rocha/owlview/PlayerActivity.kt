@@ -128,6 +128,7 @@ class PlayerActivity : QtActivity() {
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
         if (hasFocus) FullScreen.reapply(this)
+        ScreenLight.focusChanged(this, hasFocus)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

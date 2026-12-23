@@ -2706,7 +2706,12 @@
         <translation>Clique &lt;font color=&quot;%1&quot;&gt;aqui&lt;/font&gt; para abrir um arquivo de mídia.</translation>
     </message>
     <message>
-        <location line="+452"/>
+        <location line="+230"/>
+        <source>Brightness %1 %</source>
+        <translation>Brilho %1 %</translation>
+    </message>
+    <message>
+        <location line="+244"/>
         <source>Already in %1</source>
         <translation>Já está em %1</translation>
     </message>
