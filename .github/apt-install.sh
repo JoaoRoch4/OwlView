@@ -28,8 +28,13 @@ if [ -f "$debs/complete" ]; then
   shopt -s nullglob
   files=("$debs"/*.deb)
   echo "apt: ${#files[@]} packages from the cache"
+  # As apt's own archives folder: with the files only named, apt still
+  # fetched from the mirror each package its lists knew (100 of 262 MB, and
+  # on 2026-12-23 the mirror stalled for 7 min). --no-download: never again.
+  mkdir -p "$debs/partial"
   if [ ${#files[@]} -eq 0 ] ||
-    sudo -E apt-get install -y --no-install-recommends "${files[@]}"; then
+    sudo -E apt-get install -y --no-install-recommends --no-download \
+      -o Dir::Cache::archives="$debs" "${files[@]}"; then
     exit 0
   fi
   # A cache that no longer fits the image: from the network, as on a miss
@@ -41,8 +46,10 @@ fi
 # Downloaded into <debs>, not /var/cache/apt/archives, which the runner's
 # apt cleans after each install.
 mkdir -p "$debs/partial"
-sudo apt-get update -qq
-sudo -E apt-get install -y -o Dir::Cache::archives="$debs" "${packages[@]}"
+# A mirror that stalls is dropped and asked again.
+net=(-o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20 -o Acquire::Retries=3)
+sudo apt-get "${net[@]}" update -qq
+sudo -E apt-get "${net[@]}" install -y -o Dir::Cache::archives="$debs" "${packages[@]}"
 sudo rm -rf "$debs/partial" "$debs/lock"
 touch "$debs/complete"
 echo "apt: $(find "$debs" -name '*.deb' | wc -l) packages downloaded"
