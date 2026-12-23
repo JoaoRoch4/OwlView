@@ -19,7 +19,7 @@
 #include <QJniObject>
 #endif
 
-#include "addresses.h"
+#include "serveraddresses.h"
 
 class QJSEngine;
 class QTcpServer;

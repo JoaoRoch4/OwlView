@@ -19,12 +19,12 @@
 #include <expected>
 #include <utility>
 
-#include "addresses.h"
 #include "applog.h"
 #include "filebrowser.h"
 #include "logcat.h"
 #include "logexport.h"
 #include "logfile.h"
+#include "pathaddresses.h"
 #include "ringfeed.h"
 
 namespace owl::presentation::logwindow {

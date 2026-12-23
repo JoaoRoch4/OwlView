@@ -426,6 +426,11 @@ qt_add_executable(MediaPlayerApp
     src/core/appversion.h
     src/core/appversion.cpp
     src/core/addresses.h
+    src/core/creditlinks.h
+    src/core/pathaddresses.h
+    src/core/resourceaddresses.h
+    src/core/serveraddresses.h
+    src/core/webaddresses.h
     src/core/owl.h
     src/core/threadsafety.h
     src/media/playback/screenrate.h

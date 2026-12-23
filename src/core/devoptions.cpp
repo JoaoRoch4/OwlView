@@ -16,8 +16,8 @@
 #include <QRandomGenerator>
 #include <QStandardPaths>
 
-#include "addresses.h"
 #include "bridgeserver.h"
+#include "serveraddresses.h"
 
 namespace owl::core {
 

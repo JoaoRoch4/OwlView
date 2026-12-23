@@ -23,6 +23,8 @@
 #include "logstream.h"
 #include "notifications.h"
 #include "preferences.h"
+#include "resourceaddresses.h"
+#include "serveraddresses.h"
 #include "systemreports.h"
 
 #ifdef Q_OS_ANDROID

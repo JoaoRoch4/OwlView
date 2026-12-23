@@ -5,9 +5,9 @@
 #include <QChar>
 #include <QStringView>
 
-#include "addresses.h"
 #include "linkname.h"
 #include "mediakind.h"
+#include "webaddresses.h"
 
 namespace owl::connection::web::ytdlp {
 

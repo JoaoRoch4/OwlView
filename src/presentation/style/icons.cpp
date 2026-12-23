@@ -11,8 +11,8 @@
 #include <QStringList>
 #include <algorithm>
 
-#include "addresses.h"
 #include "colors.h"
+#include "resourceaddresses.h"
 
 namespace owl::presentation::style {
 

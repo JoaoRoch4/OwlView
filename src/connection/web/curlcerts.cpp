@@ -7,7 +7,7 @@
 #include <QStringList>
 #include <mutex>
 
-#include "addresses.h"
+#include "pathaddresses.h"
 
 namespace owl::connection::web::curlcerts {
 

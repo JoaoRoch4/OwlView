@@ -16,9 +16,9 @@
 #include <QStandardPaths>
 #include <string>
 
-#include "addresses.h"
 #include "applogcalls.h"
 #include "memorydump.h"
+#include "pathaddresses.h"
 
 namespace owl::presentation::ui {
 

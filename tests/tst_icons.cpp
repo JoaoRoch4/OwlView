@@ -13,8 +13,8 @@
 #include <QTest>
 #include <QUrl>
 
-#include "addresses.h"
 #include "icons.h"
+#include "resourceaddresses.h"
 
 using owl::presentation::style::Icons;
 using owl::presentation::style::paintedSvg;

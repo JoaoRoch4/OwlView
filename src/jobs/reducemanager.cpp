@@ -23,13 +23,13 @@
 #include <utility>
 #include <vector>
 
-#include "addresses.h"
 #include "enumor.h"
 #include "fileactions.h"
 #include "filebrowser.h"
 #include "mediaentry.h"
 #include "mediakind.h"
 #include "notifications.h"
+#include "pathaddresses.h"
 #include "preferences.h"
 #include "reduce/probe.hpp"
 #include "statecodec.h"

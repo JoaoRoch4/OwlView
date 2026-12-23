@@ -9,6 +9,7 @@
 #include <QtVersion>
 
 #include "addresses.h"
+#include "pathaddresses.h"
 #include "threadsafety.h"
 
 #ifdef Q_OS_ANDROID

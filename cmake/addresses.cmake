@@ -1,7 +1,11 @@
 # The app's addresses (the user's request of 2026-12-03: "remova
 # completamente todos os endereços hardcoded por macros"): src/core/addresses.h
-# holds them all as macros, which the C++ includes. This reads that same
-# header, so that what CMake hands on comes from it too:
+# and the headers it lists hold them as macros, which the C++ includes. This
+# reads the four of them Kotlin, the manifest and CMake need, so that what
+# CMake hands on comes from there too. Never resourceaddresses.h nor
+# creditlinks.h (the C++'s alone, 2026-12-23): an edit of a header read here
+# configures again and changes the BuildConfig every Kotlin file compiles
+# with.
 # - every one-line definition, `#define OWL_<NAME> "text"` or
 #   `#define OWL_<NAME> 123`, becomes a CMake variable of the same name, and
 #   OWL_ADDRESS_NAMES lists them (one made of other macros is the C++'s alone);
@@ -13,14 +17,21 @@
 # It also checks what no macro reaches: the Kotlin sources are in the
 # package's folder, and android/res/xml/shortcuts.xml (a resource, which no
 # placeholder reaches) names the share classes and categories of the header.
-# A change to either file configures again.
+# A change to any of these files configures again.
 set(_owl_root "${CMAKE_CURRENT_LIST_DIR}/..")
-set(_owl_header "${_owl_root}/src/core/addresses.h")
+set(_owl_headers "${_owl_root}/src/core/addresses.h")
+foreach(_owl_name IN ITEMS serveraddresses pathaddresses webaddresses)
+    list(APPEND _owl_headers "${_owl_root}/src/core/${_owl_name}.h")
+endforeach()
 set(_owl_shortcuts "${_owl_root}/android/res/xml/shortcuts.xml")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
-    "${_owl_header}" "${_owl_shortcuts}")
+    ${_owl_headers} "${_owl_shortcuts}")
 
-file(READ "${_owl_header}" _owl_text)
+set(_owl_text "")
+foreach(_owl_header IN LISTS _owl_headers)
+    file(READ "${_owl_header}" _owl_more)
+    string(APPEND _owl_text "${_owl_more}")
+endforeach()
 # A definition clang-format broke after its name is one line again.
 string(REGEX REPLACE "\\\\\n[ \t]*" "" _owl_text "${_owl_text}")
 string(REGEX MATCHALL "#define OWL_[A-Z0-9_]+ [^\n]*" _owl_lines "${_owl_text}")

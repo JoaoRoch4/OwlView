@@ -12,7 +12,7 @@
 #include <QTest>
 #include <QUrl>
 
-#include "addresses.h"
+#include "resourceaddresses.h"
 #include "stripreader.h"
 
 namespace {

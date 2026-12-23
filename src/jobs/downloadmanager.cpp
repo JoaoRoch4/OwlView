@@ -27,7 +27,6 @@
 #include <utility>
 #include <vector>
 
-#include "addresses.h"
 #include "applogcalls.h"
 #include "boardlogins.h"
 #include "enumor.h"
@@ -39,12 +38,14 @@
 #include "mediadb.h"
 #include "mediakind.h"
 #include "notifications.h"
+#include "pathaddresses.h"
 #include "postimport.h"
 #include "posttags.h"
 #include "statecodec.h"
 #include "tagapi.h"
 #include "threadpriority.h"
 #include "treepath.h"
+#include "webaddresses.h"
 #include "ytdlp.h"
 #include "ytdlpattempts.h"
 
