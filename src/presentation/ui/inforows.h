@@ -41,6 +41,8 @@ struct InfoSection {
  public:
   QString title;
   QList<InfoRow> rows;
+  /** A long one (every library): the technical info starts it closed. */
+  bool folded = false;
 
   friend bool operator==(const InfoSection&, const InfoSection&) = default;
 };

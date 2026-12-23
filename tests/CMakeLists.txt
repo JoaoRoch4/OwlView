@@ -259,6 +259,13 @@ add_qt_test(lamp ${APP_SRC}/presentation/style/draw.h ${APP_SRC}/presentation/st
     ${APP_SRC}/presentation/style/colors.h ${APP_SRC}/presentation/style/colors.cpp
     ${APP_SRC}/core/preferences.h ${APP_SRC}/core/preferences.cpp
     ${APP_SRC}/android/app/applocale.h ${APP_SRC}/android/app/applocale.cpp)
+# The technical info's sections and the libraries' table (2026-12-23).
+add_qt_test(appinfo ${APP_SRC}/presentation/ui/appinfo.h ${APP_SRC}/presentation/ui/appinfo.cpp
+    ${APP_SRC}/presentation/ui/credits.h ${APP_SRC}/presentation/ui/credits.cpp
+    ${APP_SRC}/presentation/ui/info.h ${APP_SRC}/presentation/ui/info.cpp
+    ${APP_SRC}/presentation/ui/inforows.h
+    ${APP_SRC}/core/appversion.h ${APP_SRC}/core/appversion.cpp
+    ${APP_SRC}/core/deviceinfo.h ${APP_SRC}/core/deviceinfo.cpp)
 # When the player lets go of a paused video and loads it back (PlayerRest).
 add_qt_test(playerrest ${APP_SRC}/media/playback/playerrest.h ${APP_SRC}/media/playback/playerrest.cpp)
 add_qt_test(videoaspect ${APP_SRC}/media/playback/videoaspect.h ${APP_SRC}/media/playback/videoaspect.cpp
@@ -723,6 +730,9 @@ qt_add_qml_module(AppTypes
         # Every tab bar's state (SettingsPanel's SettingsTabs).
         ${APP_SRC}/presentation/ui/tabs.h ${APP_SRC}/presentation/ui/tabs.cpp
         ${APP_SRC}/presentation/ui/credits.h ${APP_SRC}/presentation/ui/credits.cpp
+        # The technical info, with the app's version.
+        ${APP_SRC}/presentation/ui/appinfo.h ${APP_SRC}/presentation/ui/appinfo.cpp
+        ${APP_SRC}/core/appversion.h ${APP_SRC}/core/appversion.cpp
         # Every movement's timing (the drawers, the bars, the tabs…).
         ${APP_SRC}/presentation/style/animations.h ${APP_SRC}/presentation/style/animations.cpp
         ${APP_SRC}/library/medialists.h ${APP_SRC}/library/medialists.cpp
@@ -823,12 +833,14 @@ qt_add_qml_module(AppTypes
         ${APP_SRC}/media/thumbs/compressedtexture.h ${APP_SRC}/media/thumbs/compressedtexture.cpp
     DEPENDENCIES QtQuick
 )
+include(${CMAKE_CURRENT_SOURCE_DIR}/../cmake/credits.cmake)
+owl_add_credits(AppTypes)
 qt_add_resources(AppTypes "bridge_protocol"
     PREFIX "/ts"
     BASE "${APP_SRC}/ts/dist"
     FILES "${APP_SRC}/ts/dist/bridge.mjs" "${APP_SRC}/ts/dist/debug.mjs")
 target_include_directories(AppTypes PUBLIC ${OWL_SOURCE_DIRS}
-    ${CMAKE_CURRENT_SOURCE_DIR}/stubs)
+    ${CMAKE_CURRENT_SOURCE_DIR}/stubs ${CMAKE_CURRENT_BINARY_DIR})
 target_link_libraries(AppTypes PUBLIC
     sounds
     Qt6::Core Qt6::Gui Qt6::Network Qt6::Qml Qt6::Quick Qt6::Test
@@ -898,6 +910,8 @@ add_ui_test(fileicons)
 # A folder's icon by its name, and the credits.
 add_ui_test(foldericons)
 add_ui_test(credits)
+# The technical info in the info window (2026-12-23).
+add_ui_test(appinfo)
 add_ui_test(playlistsearch)
 add_ui_test(appearance)
 add_ui_test(infowindow)

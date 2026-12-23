@@ -193,6 +193,7 @@ CMake helpers (unity blocks, clangd database, ...).
 - `cmake/appversion.cmake`
 - `cmake/appversion_value.h.in`
 - `cmake/clangd_database.py`
+- `cmake/credits.cmake`
 - `cmake/emit_ast.py`
 - `cmake/format.py`
 - `cmake/gallerydl_zipapp.py`
@@ -586,6 +587,7 @@ QML module `Ui` (was `MediaPlayer`), its files in folders by role; the module's 
 - `qml/ui/icons/grid-3x3.svg`
 - `qml/ui/icons/history.svg`
 - `qml/ui/icons/house.svg`
+- `qml/ui/icons/info.svg`
 - `qml/ui/icons/link.svg`
 - `qml/ui/icons/list.svg`
 - `qml/ui/icons/masonry.svg`
@@ -596,6 +598,7 @@ QML module `Ui` (was `MediaPlayer`), its files in folders by role; the module's 
 - `qml/ui/icons/play_back.svg`
 - `qml/ui/icons/playlist.svg`
 - `qml/ui/icons/plus.svg`
+- `qml/ui/icons/power.svg`
 - `qml/ui/icons/rotate-ccw.svg`
 - `qml/ui/icons/search.svg`
 - `qml/ui/icons/settings.svg`
@@ -740,6 +743,7 @@ The video stage, the playback controls and the gestures over it.
 The settings panel and its pages.
 
 - `qml/ui/settings/AppearanceSettings.qml`
+- `qml/ui/settings/CreditGroup.qml`
 - `qml/ui/settings/CreditsSettings.qml`
 - `qml/ui/settings/LanguageSettings.qml`
 - `qml/ui/settings/LogSettings.qml`
@@ -1039,6 +1043,7 @@ The log window's list (LogModel): the ring's lines in batches, filtered by level
 ### src/presentation/ui/
 The screen's state: tabs, Back, layouts, hit tests, panels' info, the keyboard and clipboard, translation.
 
+- `appinfo` {cpp, h}
 - `apptranslator` {cpp, h}
 - `backstack` {cpp, h}
 - `clipboard` {cpp, h}
@@ -1056,7 +1061,25 @@ The screen's state: tabs, Back, layouts, hit tests, panels' info, the keyboard a
 - `timetext` {cpp, h}
 - `uisounds` {cpp, h}
 - `viewmodes` {cpp, h}
+### src/presentation/ui/licences/
+The licence texts the Credits page shows for what vcpkg does not bring (cmake/credits.cmake).
 
+- `src/presentation/ui/licences/apache-2.0.txt`
+- `src/presentation/ui/licences/certifi.txt`
+- `src/presentation/ui/licences/charset-normalizer.txt`
+- `src/presentation/ui/licences/gpl-2.0.txt`
+- `src/presentation/ui/licences/gpl-3.0.txt`
+- `src/presentation/ui/licences/idna.txt`
+- `src/presentation/ui/licences/lgpl-3.0.txt`
+- `src/presentation/ui/licences/phosphor.txt`
+- `src/presentation/ui/licences/pycryptodome.txt`
+- `src/presentation/ui/licences/python.txt`
+- `src/presentation/ui/licences/qt-example.txt`
+- `src/presentation/ui/licences/quickjs.txt`
+- `src/presentation/ui/licences/shizuku-api.txt`
+- `src/presentation/ui/licences/urllib3.txt`
+- `src/presentation/ui/licences/xz-java.txt`
+- `src/presentation/ui/licences/yt-dlp.txt`
 ### src/android/
 Android alone: the JNI calls; the app, the screen and the notifications in their subfolders.
 
@@ -1153,6 +1176,7 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/tst_animations.cpp`
 - `tests/tst_appaccess.cpp`
 - `tests/tst_appexit.cpp`
+- `tests/tst_appinfo.cpp`
 - `tests/tst_appcommands.cpp`
 - `tests/tst_applog.cpp`
 - `tests/tst_appversion.cpp`
@@ -1266,6 +1290,7 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/tst_timetext.cpp`
 - `tests/tst_treepath.cpp`
 - `tests/tst_ui_animatedpicture.cpp`
+- `tests/tst_ui_appinfo.cpp`
 - `tests/tst_ui_appearance.cpp`
 - `tests/tst_ui_aspectmenu.cpp`
 - `tests/tst_ui_backscope.cpp`

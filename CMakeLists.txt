@@ -185,6 +185,8 @@ qt_add_executable(MediaPlayerApp
     src/presentation/style/staticvalues.h
     src/presentation/ui/tabs.h
     src/presentation/ui/tabs.cpp
+    src/presentation/ui/appinfo.h
+    src/presentation/ui/appinfo.cpp
     src/presentation/ui/credits.h
     src/presentation/ui/credits.cpp
     src/presentation/style/animations.h
@@ -757,6 +759,10 @@ qt_add_resources(MediaPlayerApp "translations"
     BASE "${CMAKE_CURRENT_BINARY_DIR}"
     FILES ${mediaplayer_qm_files}
 )
+
+# Everyone's credits and licences, the libraries' as vcpkg has them.
+include(cmake/credits.cmake)
+owl_add_credits(MediaPlayerApp)
 
 # TLS is mbedTLS's, built into FFmpeg (https streams) and libcurl (links'
 # thumbnails); yt-dlp's Python brings its own. Nothing here calls Qt's TLS (the

@@ -74,9 +74,9 @@ The architecture on one page: [wiki: Architecture](docs/wiki/Arquitetura-en.md).
 BSD-3-Clause (the Qt demo's code and this project's), with these exceptions:
 
 - `src/reduce/` (the VideoReducer engine) is MIT.
-- The FFmpeg built by the project is LGPL-2.1-or-later.
+- The APK's FFmpeg is built with x264 and x265, so it is GPL-3.0-or-later; Exiv2 (GPL-2.0-or-later) and youtubedl-android (GPL-3.0) are in the APK too: whoever distributes it follows the GPL. Without x264 and x265 (the builds off Android), FFmpeg is LGPL.
 - LibRaw is statically linked under `LGPL-2.1-only OR CDDL-1.0`: whoever distributes the APK must ship its sources and objects along, or follow the CDDL.
-- The icons are [Phosphor Duotone](https://github.com/phosphor-icons/core), by Phosphor Icons, MIT, but the player bar's, the file types' and the drawer buttons', drawn for the app. Icons from SVG Repo — <https://www.svgrepo.com>. The app says the same in Settings → Credits.
+- The icons are [Phosphor Duotone](https://github.com/phosphor-icons/core), by Phosphor Icons, MIT, but the player bar's, the file types' and the drawer buttons', drawn for the app. Icons from SVG Repo — <https://www.svgrepo.com>. Settings → Credits says the same, with every library in the app, its GitHub page and its license.
 - The interface's sounds (`src/presentation/sounds/`) are from [Pixabay](https://pixabay.com/): `advance/` by [juniorsoundays](https://pixabay.com/users/juniorsoundays-19205462/), `back/` by [Arnav Geddada](https://pixabay.com/users/arnav_geddada-51302802/) and `click/` by [DenielCZ](https://pixabay.com/users/denielcz-50993549/), under the [Pixabay Content License](https://pixabay.com/service/license-summary/), which forbids distributing them on their own.
 
 The license texts are in [`LICENSES/`](LICENSES).

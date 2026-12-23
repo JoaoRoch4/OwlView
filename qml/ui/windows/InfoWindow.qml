@@ -26,6 +26,11 @@ AppDialog {
     // Sections from outside the file, after its own: how the player plays
     // it (MediaInfo's), when the player opens the window.
     property list<infoSection> extra
+    // Those sections are the whole window, with no file (AppInfo's); while
+    // they are gathered, nothing is missing yet.
+    property bool alone: false
+    property bool gathering: false
+    property string heading: qsTr("Info")
 
     function flip(section: int) {
         const at = root.flipped.indexOf(section)
@@ -60,6 +65,7 @@ AppDialog {
         // while the window shows, and gone when it is down.
         source: root.visible ? root.source : root.nothing
         extra: root.extra
+        alone: root.alone
     }
 
     ColumnLayout {
@@ -77,7 +83,8 @@ AppDialog {
 
             Label {
                 Layout.fillWidth: true
-                text: qsTr("Info")
+                objectName: "infoHeading"
+                text: root.heading
                 color: HeadingText.color
                 font: HeadingText.font
             }
@@ -228,7 +235,7 @@ AppDialog {
                     objectName: "infoEmpty"
                     Layout.fillWidth: true
                     Layout.margins: 20
-                    visible: !reader.busy && reader.page.sections.length === 0
+                    visible: !reader.busy && !root.gathering && reader.page.sections.length === 0
                     text: reader.missing ? qsTr("Not found") : qsTr("Nothing to show")
                     color: HintText.color
                     font: HintText.font
@@ -365,8 +372,9 @@ AppDialog {
                                                 renderType: Text.NativeRendering
                                                 color: BodyText.color
                                                 font: BodyText.font
-                                                // Paths and codecs have long words.
-                                                wrapMode: Text.WrapAnywhere
+                                                // Between words; a path or a codec
+                                                // too long for a line, anywhere.
+                                                wrapMode: Text.Wrap
                                             }
                                         }
                                     }

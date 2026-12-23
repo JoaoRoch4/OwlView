@@ -20,7 +20,7 @@ import io.qt.filenameprovider
 // home screen showing again brings it back folded.
 // The tabs (HomeTabs: For you, Folders, Playlists) change the home screen
 // through Tabs.tap(); the others open the search, the player, a drawer, the
-// link dialog or the settings (chosen). The list's sort, view and titles went up to the top line
+// link dialog, the settings or the technical info, or end the app (chosen). The list's sort, view and titles went up to the top line
 // (HomeTools, 2026-11-19), which hides and comes back with the rail.
 Rectangle {
     id: root
@@ -302,6 +302,20 @@ Rectangle {
                 key: "settings"
                 label: qsTr("Settings")
                 glyph: Qt.resolvedUrl("../icons/settings.svg")
+            }
+
+            // The app and the phone it runs on (AppInfo).
+            RailItem {
+                key: "info"
+                label: qsTr("Info")
+                glyph: Qt.resolvedUrl("../icons/info.svg")
+            }
+
+            // Ends the app, its server too.
+            RailItem {
+                key: "quit"
+                label: qsTr("Quit")
+                glyph: Qt.resolvedUrl("../icons/power.svg")
             }
         }
     }

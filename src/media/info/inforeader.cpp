@@ -231,14 +231,17 @@ void InfoReader::word() {
     page_ = pageOf(file);
   }
   // Nothing read (no source, a file gone): no extra either.
-  if (!page_.sections.isEmpty()) {
+  if (alone_ || !page_.sections.isEmpty()) {
     for (qsizetype i = 0; i < extra_.size(); ++i) {
       const owl::presentation::ui::InfoSection& extra = extra_.at(i);
       if (extra.rows.isEmpty()) continue;
       page_.sections.append({.section = kExtraSection + static_cast<int>(i),
                              .title = extra.title,
-                             .peek = extra.rows.front().value,
-                             .open = false,
+                             // A folded one's rows are a list: how many.
+                             .peek = extra.folded && extra.rows.size() > 1
+                                         ? QString::number(extra.rows.size())
+                                         : extra.rows.front().value,
+                             .open = alone_ && !extra.folded,
                              .rows = extra.rows,
                              .chips = {}});
     }
@@ -254,6 +257,13 @@ void InfoReader::setExtra(
   if (extra == extra_) return;
   extra_ = extra;
   emit extraChanged();
+  word();
+}
+
+void InfoReader::setAlone(bool alone) {
+  if (alone == alone_) return;
+  alone_ = alone;
+  emit aloneChanged();
   word();
 }
 

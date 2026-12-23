@@ -174,8 +174,18 @@ BackScope {
         pokeControls()
     }
 
+    // Ends the app (the command `quit`: the lists saved, the server closed);
+    // asked first only while something would be cut short.
+    function askToQuit(): void {
+        if (downloadManager.active > 0 || reduceManager.active > 0)
+            quitDialog.open()
+        else
+            appCommands.run("quit")
+    }
+
     function closeOverlays() {
         infoWindow.close()
+        appInfoWindow.close()
         settingsPanel.visible = false
         playlistInfo.open = false
         fileBrowser.open = false
@@ -1124,6 +1134,32 @@ BackScope {
         onAboutToShow: mediaInfo.refresh()
     }
 
+    // The same window on the app itself: the phone, its CPU, GPU and memory,
+    // Android, and each library's version (AppInfo, C++), read as it opens.
+    InfoWindow {
+        id: appInfoWindow
+
+        objectName: "appInfoWindow"
+        heading: qsTr("Technical info")
+        alone: true
+        gathering: appInfo.busy
+        extra: appInfo.sections
+        onAboutToShow: appInfo.refresh()
+    }
+
+    AppInfo {
+        id: appInfo
+    }
+
+    ConfirmDialog {
+        id: quitDialog
+
+        objectName: "quitDialog"
+        question: qsTr("A download or a conversion is under way. Quit and stop it?")
+        confirmText: qsTr("Quit")
+        onConfirmed: appCommands.run("quit")
+    }
+
     // A window of its own over everything, Home, the player and its
     // controls (TabWindow); its ← is Back.
     SettingsPanel {
@@ -1271,6 +1307,11 @@ BackScope {
                 urlPopup.open()
             } else if (key === "settings") {
                 root.showOverlay(settingsPanel)
+            } else if (key === "info") {
+                root.closeOverlays()
+                appInfoWindow.open()
+            } else if (key === "quit") {
+                root.askToQuit()
             } else {
                 fileBrowser.tabs.current = key === "downloads" || key === "conversions"
                                            ? key : "files"

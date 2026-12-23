@@ -115,6 +115,135 @@
     </message>
 </context>
 <context>
+    <name>AppInfo</name>
+    <message>
+        <location filename="../src/presentation/ui/appinfo.cpp" line="+29"/>
+        <source>App</source>
+        <translation>Aplicativo</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Phone</source>
+        <translation>Celular</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <location line="+24"/>
+        <source>System</source>
+        <translation>Sistema</translation>
+    </message>
+    <message>
+        <location line="-23"/>
+        <source>Graphics</source>
+        <translation>Gráficos</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Video</source>
+        <translation>Vídeo</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>GPU extensions</source>
+        <translation>Extensões da GPU</translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>Package</source>
+        <translation>Pacote</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Qt</source>
+        <translation>Qt</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Model</source>
+        <translation>Modelo</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Chip</source>
+        <translation>Chip</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>CPU</source>
+        <translation>CPU</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Memory</source>
+        <translation>Memória</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Storage</source>
+        <translation>Armazenamento</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Screen</source>
+        <translation>Tela</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Android</source>
+        <translation>Android</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Build</source>
+        <translation>Compilação</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>GPU</source>
+        <translation>GPU</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>APIs</source>
+        <translation>APIs</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Hardware decoders</source>
+        <translation>Decodificadores de hardware</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Extensions</source>
+        <translation>Extensões</translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>Release</source>
+        <translation>Lançamento</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Debug</source>
+        <translation>Depuração</translation>
+    </message>
+    <message>
+        <location line="+43"/>
+        <source>Libraries</source>
+        <translation>Bibliotecas</translation>
+    </message>
+    <message>
+        <location line="+13"/>
+        <source>Version</source>
+        <translation>Versão</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Compiled</source>
+        <translation>Compilado</translation>
+    </message>
+</context>
+<context>
     <name>AppVersion</name>
     <message>
         <location filename="../src/core/appversion.cpp" line="+45"/>
@@ -273,11 +402,54 @@
     </message>
 </context>
 <context>
+    <name>CreditGroup</name>
+    <message>
+        <location filename="../qml/ui/settings/CreditGroup.qml" line="+65"/>
+        <source>Licence</source>
+        <translation>Licença</translation>
+    </message>
+</context>
+<context>
     <name>CreditsSettings</name>
     <message>
-        <location filename="../qml/ui/settings/CreditsSettings.qml" line="+16"/>
+        <location filename="../qml/ui/settings/CreditsSettings.qml" line="+20"/>
+        <source>The app</source>
+        <translation>O aplicativo</translation>
+    </message>
+    <message>
+        <location line="+7"/>
         <source>Icons</source>
         <translation>Ícones</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Sounds</source>
+        <translation>Sons</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Programs</source>
+        <translation>Programas</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Libraries</source>
+        <translation>Bibliotecas</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Tools, languages and trademarks</source>
+        <translation>Ferramentas, linguagens e marcas</translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Each name and trademark belongs to its owner. None of them made this app or endorses it.</source>
+        <translation>Cada nome e marca pertence ao seu dono. Nenhum deles fez este app nem o endossa.</translation>
+    </message>
+    <message>
+        <location line="+13"/>
+        <source>This app was developed with the help of AI. However, all of its content was reviewed and supervised by the author. Any error the AI may have caused is the author&apos;s responsibility.</source>
+        <translation>Este app foi desenvolvido com a ajuda de IA. Porém, todo o conteúdo foi revisado e supervisionado pelo autor. Qualquer erro que possa ser causado pela IA é responsabilidade do autor.</translation>
     </message>
 </context>
 <context>
@@ -716,6 +888,16 @@
         <location line="+6"/>
         <source>Settings</source>
         <translation>Configurações</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Info</source>
+        <translation>Info</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Quit</source>
+        <translation>Sair</translation>
     </message>
 </context>
 <context>
@@ -1511,17 +1693,17 @@
 <context>
     <name>InfoWindow</name>
     <message>
-        <location filename="../qml/ui/windows/InfoWindow.qml" line="+42"/>
+        <location filename="../qml/ui/windows/InfoWindow.qml" line="+47"/>
         <source>Copied: %1</source>
         <translation>Copiado: %1</translation>
     </message>
     <message>
-        <location line="+38"/>
+        <location line="-14"/>
         <source>Info</source>
         <translation>Informações</translation>
     </message>
     <message>
-        <location line="+11"/>
+        <location line="+65"/>
         <source>Copy all</source>
         <translation>Copiar tudo</translation>
     </message>
@@ -2456,7 +2638,7 @@
 <context>
     <name>UiMain</name>
     <message>
-        <location filename="../qml/ui/app/UiMain.qml" line="+373"/>
+        <location filename="../qml/ui/app/UiMain.qml" line="+383"/>
         <source>Click &lt;font color=&quot;%1&quot;&gt;here&lt;/font&gt; to open media file.</source>
         <translation>Clique &lt;font color=&quot;%1&quot;&gt;aqui&lt;/font&gt; para abrir um arquivo de mídia.</translation>
     </message>
@@ -2494,6 +2676,21 @@
         <location line="+2"/>
         <source>What was shared holds no link to download.</source>
         <translation>O que foi compartilhado não tem nenhum link para baixar.</translation>
+    </message>
+    <message>
+        <location line="+108"/>
+        <source>Technical info</source>
+        <translation>Informações técnicas</translation>
+    </message>
+    <message>
+        <location line="+15"/>
+        <source>A download or a conversion is under way. Quit and stop it?</source>
+        <translation>Há um download ou uma conversão em andamento. Sair e interromper?</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Quit</source>
+        <translation>Sair</translation>
     </message>
 </context>
 <context>

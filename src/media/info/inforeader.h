@@ -44,6 +44,7 @@ class InfoReader : public QObject {
   Q_PROPERTY(bool missing READ missing NOTIFY pageChanged FINAL)
   Q_PROPERTY(QList<owl::presentation::ui::InfoSection> extra READ extra WRITE
                  setExtra NOTIFY extraChanged FINAL)
+  Q_PROPERTY(bool alone READ alone WRITE setAlone NOTIFY aloneChanged FINAL)
 
  public:
   /** What the file is, by its content (owl::fileinfo::classify()). */
@@ -73,6 +74,13 @@ class InfoReader : public QObject {
   QList<owl::presentation::ui::InfoSection> extra() const { return extra_; }
   void setExtra(const QList<owl::presentation::ui::InfoSection>& extra);
 
+  /**
+   * The extra sections are the whole page, with no file to read: the app's
+   * technical info (AppInfo), open but for the folded ones.
+   */
+  bool alone() const { return alone_; }
+  void setAlone(bool alone);
+
   /** Reads the source again: the file changed. */
   Q_INVOKABLE void refresh();
   /** The page as text, for "Copy all" (textOf()). */
@@ -83,6 +91,7 @@ class InfoReader : public QObject {
   void pageChanged();
   void busyChanged();
   void extraChanged();
+  void aloneChanged();
 
  protected:
   /** The app's LanguageChange: the page in the new language. */
@@ -114,6 +123,7 @@ class InfoReader : public QObject {
   QList<owl::presentation::ui::InfoSection> extra_;
   InfoPage page_;
   Kind kind_ = Kind::File;
+  bool alone_ = false;
   bool busy_ = false;
   int generation_ = 0; /**< The latest read's; an older answer is stale. */
 };

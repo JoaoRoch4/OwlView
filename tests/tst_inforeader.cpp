@@ -304,6 +304,29 @@ class TestInfoReader : public QObject {
     QVERIFY(reader.page().sections.isEmpty());
   }
 
+  // The technical info (AppInfo): the extra sections are the page, open
+  // but for the folded ones, with no file read.
+  void aloneTheExtraSectionsAreThePage() {
+    InfoReader reader;
+    reader.setAlone(true);
+    reader.setExtra({{.title = QStringLiteral("Phone"),
+                      .rows = {{.label = QStringLiteral("Model"),
+                                .value = QStringLiteral("CPH2727")}}},
+                     {.title = QStringLiteral("Libraries"),
+                      .rows = {{.label = QStringLiteral("opus"),
+                                .value = QStringLiteral("1.6.1")},
+                               {.label = QStringLiteral("zlib"),
+                                .value = QStringLiteral("1.3.2")}},
+                      .folded = true}});
+    QVERIFY(!reader.busy());
+    QCOMPARE(reader.page().sections.size(), 2);
+    QVERIFY(reader.page().sections.at(0).open);
+    QVERIFY(!reader.page().sections.at(1).open);
+    // Closed, a list says how many it has.
+    QCOMPARE(reader.page().sections.at(1).peek, QStringLiteral("2"));
+    QVERIFY(reader.text().contains(QStringLiteral("Model: CPH2727")));
+  }
+
   // Two sources in a row: the page is the second's, the first's answer
   // dropped though it may come later.
   void aNewerSourceWins() {

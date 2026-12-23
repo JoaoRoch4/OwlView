@@ -18,14 +18,15 @@ namespace owl::presentation::ui {
  * Info gathered as titled sections of rows, already worded (the user's
  * request, 2026-11-25). A subclass says what (gather()) and whether it
  * reads off the GUI thread (gathersOffThread()); this runs it there and
- * publishes the answer, dropping one a newer refresh made stale. Its one
- * subclass is MediaInfo, how the player plays what is on show, which the
- * info window (InfoWindow.qml) shows last; the file itself is InfoReader's.
+ * publishes the answer, dropping one a newer refresh made stale. Its
+ * subclasses are MediaInfo, how the player plays what is on show, which the
+ * info window (InfoWindow.qml) shows last, and AppInfo, the app and the
+ * phone; the file itself is InfoReader's.
  */
 class Info : public QObject {
   Q_OBJECT
   QML_ELEMENT
-  QML_UNCREATABLE("A subclass's: MediaInfo")
+  QML_UNCREATABLE("A subclass's: MediaInfo, AppInfo")
   Q_PROPERTY(QUrl url READ url WRITE setUrl NOTIFY urlChanged FINAL)
   Q_PROPERTY(QList<owl::presentation::ui::InfoSection> sections READ sections
                  NOTIFY sectionsChanged FINAL)

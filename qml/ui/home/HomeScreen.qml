@@ -104,8 +104,8 @@ Rectangle {
     signal browseStorage()
     // "Add this folder": to the playlist on show (PlayerSession::addFolder).
     signal folderToPlaylist(url folder)
-    // "player", "playlist", "files", "downloads", "conversions", "link" or
-    // "settings".
+    // "player", "playlist", "files", "downloads", "conversions", "link",
+    // "settings", "info" or "quit".
     signal windowChosen(string key)
 
     // addFolder() is over (PlayerSession.folderAdded): said here, over the
