@@ -8,12 +8,12 @@ import io.qt.filenameprovider
 
 // The playback controls (out of UiMain.qml since 2026-11-20, at the user's
 // request: "continua separando os controles"): the seek bar and the
-// playback bar on their surface, the veil over the video under the bar,
-// and previous, play and next in the video's middle while they lie over
-// it. It fills the window, as the video's frame does: what it lines up
-// with that frame (the veil, the seek bar's width, the middle buttons) it
-// takes from its geometry, since an anchor reaches only a parent or a
-// sibling. UiMain says when to show and hide them (show(), hide()).
+// playback bar on their surface, and the veil over the video under the
+// bar. Nothing in the video's middle (the user, 2026-12-23: "Tira esses
+// controles do meio"). It fills the window, as the video's frame does: what
+// it lines up with that frame (the veil, the seek bar's width) it takes
+// from its geometry, since an anchor reaches only a parent or a sibling.
+// UiMain says when to show and hide them (show(), hide()).
 Item {
     id: root
 
@@ -115,15 +115,11 @@ Item {
     signal playlistTapped()
     signal menuTapped()
     signal fullScreenTapped()
-    signal playTapped()
-    // A middle button skipped: the controls stay up a while longer.
-    signal poked()
 
     // The video darkened under the controls lying over it (YouTube's), so
-    // the buttons in its middle read on any frame. It takes no touch. Only
-    // under the bar, portrait or landscape: the floating panel's shadow sets
-    // it apart instead (the user, 2026-11-20: "deixa o véu nos controles
-    // fixos").
+    // they read on any frame. It takes no touch. Only under the bar, portrait
+    // or landscape: the floating panel's shadow sets it apart instead (the
+    // user, 2026-11-20: "deixa o véu nos controles fixos").
     Rectangle {
         x: root.videoFrame.x
         y: root.videoFrame.y
@@ -200,30 +196,6 @@ Item {
         onFullScreenTapped: root.fullScreenTapped()
         // The ☰ button: the file browser, a drawer from the left.
         onMenuTapped: root.menuTapped()
-    }
-
-    // Previous, play or pause and next in the video's middle while the
-    // controls lie over it (YouTube's); above the gestures, so a tap on a
-    // button stays its own and one beside them still reaches the video.
-    CenterTransport {
-        id: centerTransport
-
-        x: root.videoFrame.x + (root.videoFrame.width - centerTransport.width) / 2
-        y: root.videoFrame.y + (root.videoFrame.height - centerTransport.height) / 2
-        opacity: seekBar.opacity
-        visible: root.overVideo && !root.showingImage && root.player.hasVideo
-                 && centerTransport.opacity > 0
-        playing: root.player.playbackState === MediaPlayer.PlayingState
-        canSkip: root.playerSession.queue !== null && root.playerSession.queue.count > 1
-        onPlayTapped: root.playTapped()
-        onPreviousTapped: {
-            root.playerSession.previous()
-            root.poked()
-        }
-        onNextTapped: {
-            root.playerSession.next()
-            root.poked()
-        }
     }
 
     ParallelAnimation {

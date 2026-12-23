@@ -255,29 +255,6 @@
     </message>
 </context>
 <context>
-    <name>CenterTransport</name>
-    <message>
-        <location filename="../qml/controls/CenterTransport.qml" line="+57"/>
-        <source>Previous</source>
-        <translation>Anterior</translation>
-    </message>
-    <message>
-        <location line="+11"/>
-        <source>Pause</source>
-        <translation>Pausar</translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>Play</source>
-        <translation>Tocar</translation>
-    </message>
-    <message>
-        <location line="+9"/>
-        <source>Next</source>
-        <translation>Próximo</translation>
-    </message>
-</context>
-<context>
     <name>ConfirmDialog</name>
     <message>
         <location filename="../qml/ui/widgets/ConfirmDialog.qml" line="+41"/>
@@ -2453,12 +2430,12 @@
 <context>
     <name>UiMain</name>
     <message>
-        <location filename="../qml/ui/app/UiMain.qml" line="+381"/>
+        <location filename="../qml/ui/app/UiMain.qml" line="+373"/>
         <source>Click &lt;font color=&quot;%1&quot;&gt;here&lt;/font&gt; to open media file.</source>
         <translation>Clique &lt;font color=&quot;%1&quot;&gt;aqui&lt;/font&gt; para abrir um arquivo de mídia.</translation>
     </message>
     <message>
-        <location line="+454"/>
+        <location line="+452"/>
         <source>Already in %1</source>
         <translation>Já está em %1</translation>
     </message>
@@ -2468,7 +2445,7 @@
         <translation>Adicionado a %1</translation>
     </message>
     <message>
-        <location line="+97"/>
+        <location line="+101"/>
         <source>Queued in Conversions</source>
         <translation>Na fila de Conversões</translation>
     </message>
@@ -2478,7 +2455,7 @@
         <translation>Reduzindo para 1080p — veja em Conversões</translation>
     </message>
     <message>
-        <location line="+90"/>
+        <location line="+91"/>
         <source>Downloading %1 to convert it to 1080p</source>
         <translation>Baixando %1 para convertê-lo para 1080p</translation>
     </message>
@@ -2706,13 +2683,13 @@
         <location line="+205"/>
         <location line="+140"/>
         <location line="+109"/>
-        <location line="+822"/>
+        <location line="+824"/>
         <location line="+51"/>
         <source>Waiting</source>
         <translation>Na fila</translation>
     </message>
     <message>
-        <location line="-1013"/>
+        <location line="-1015"/>
         <source>Cancelled</source>
         <translation>Cancelado</translation>
     </message>
@@ -2778,7 +2755,7 @@
     <message>
         <location line="-527"/>
         <location line="+591"/>
-        <location line="+30"/>
+        <location line="+32"/>
         <source>Done · %1</source>
         <translation>Concluído · %1</translation>
     </message>
@@ -2798,7 +2775,7 @@
         <translation>%1 em andamento · %2 na fila</translation>
     </message>
     <message>
-        <location line="-1145"/>
+        <location line="-1147"/>
         <source>Filling in tags…</source>
         <translation>Preenchendo as tags…</translation>
     </message>
@@ -2842,12 +2819,12 @@
         <translation>O gallery-dl não trouxe nenhuma tag.</translation>
     </message>
     <message>
-        <location line="+438"/>
+        <location line="+440"/>
         <source>Couldn&apos;t fill in the tags: %1</source>
         <translation>Não deu para preencher as tags: %1</translation>
     </message>
     <message numerus="yes">
-        <location line="-623"/>
+        <location line="-625"/>
         <source>%n tag(s)</source>
         <translation>
             <numerusform>%n tag</numerusform>
@@ -2884,13 +2861,13 @@
     </message>
     <message>
         <location line="+126"/>
-        <location line="+492"/>
+        <location line="+497"/>
         <location line="+25"/>
         <source>Waiting</source>
         <translation>Na fila</translation>
     </message>
     <message>
-        <location line="-477"/>
+        <location line="-482"/>
         <source>Cancelled</source>
         <translation>Cancelada</translation>
     </message>
@@ -2920,7 +2897,7 @@
         <translation>Já toca em hardware (%1): nada a fazer.</translation>
     </message>
     <message>
-        <location line="+47"/>
+        <location line="+52"/>
         <source>Couldn&apos;t save the copy as “%1”.</source>
         <translation>Não foi possível salvar a cópia como “%1”.</translation>
     </message>

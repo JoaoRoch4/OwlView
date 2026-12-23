@@ -329,18 +329,9 @@ BackScope {
     }
 
     // A video paused (not a picture): its controls stay up, YouTube's way
-    // (the user's request of 2026-11-16), ▶ waiting in the middle.
+    // (the user's request of 2026-11-16).
     readonly property bool pausedVideo: mediaPlayer.hasVideo && !root.showingImage
                                         && mediaPlayer.playbackState === MediaPlayer.PausedState
-
-    // Plays or pauses the video, and keeps the controls up a while.
-    function togglePlay(): void {
-        if (mediaPlayer.playbackState === MediaPlayer.PlayingState)
-            mediaPlayer.pause()
-        else
-            mediaPlayer.play()
-        root.pokeControls()
-    }
 
     // Anything open over the player keeps the controls up (README §1): the
     // panels, the bar's popups, the menus and dialogs.
@@ -707,7 +698,7 @@ BackScope {
     }
 
     // The playback controls (PlayerControls: the seek bar, the bar, its
-    // surface, the veil and the middle buttons).
+    // surface and the veil).
     PlayerControls {
         id: controls
 
@@ -728,8 +719,6 @@ BackScope {
         onPlaylistTapped: !playlistInfo.open ? root.showPlaylist() : root.closeOverlays()
         onMenuTapped: !fileBrowser.open ? root.showBrowser() : root.closeOverlays()
         onFullScreenTapped: root.toggleFullScreen()
-        onPlayTapped: root.togglePlay()
-        onPoked: root.pokeControls()
     }
 
     // Paused from elsewhere too (the notification, another app's sound, a

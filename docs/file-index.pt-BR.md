@@ -495,7 +495,6 @@ Módulo QML `MediaControls`: barra de reprodução (posição, velocidade, botõ
 
 - `qml/controls/BarButton.qml`
 - `qml/controls/CMakeLists.txt`
-- `qml/controls/CenterTransport.qml`
 - `qml/controls/ControlImages.qml`
 - `qml/controls/CustomSlider.qml`
 - `qml/controls/PlaybackControl.qml`
@@ -1195,7 +1194,6 @@ Projeto CMake separado: um Qt Test por tst_<name>.cpp; os tst_ui_* testam a tela
 - `tests/tst_ui_appearance.cpp`
 - `tests/tst_ui_aspectmenu.cpp`
 - `tests/tst_ui_backscope.cpp`
-- `tests/tst_ui_centertransport.cpp`
 - `tests/tst_ui_controlssurface.cpp`
 - `tests/tst_ui_debugbridge.cpp`
 - `tests/tst_ui_downloadfolders.cpp`

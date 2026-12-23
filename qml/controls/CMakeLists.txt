@@ -23,7 +23,6 @@ qt_add_qml_module(MediaControls
         "PlaybackControl.qml"
         "CustomSlider.qml"
         "BarButton.qml"
-        "CenterTransport.qml"
     RESOURCES
         "icons/Loop_Icon.svg"
         "icons/Loop_Icon_Dark.svg"

@@ -495,7 +495,6 @@ QML module `MediaControls`: playback bar (seek, rate, transport buttons).
 
 - `qml/controls/BarButton.qml`
 - `qml/controls/CMakeLists.txt`
-- `qml/controls/CenterTransport.qml`
 - `qml/controls/ControlImages.qml`
 - `qml/controls/CustomSlider.qml`
 - `qml/controls/PlaybackControl.qml`
@@ -1198,7 +1197,6 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/tst_ui_appearance.cpp`
 - `tests/tst_ui_aspectmenu.cpp`
 - `tests/tst_ui_backscope.cpp`
-- `tests/tst_ui_centertransport.cpp`
 - `tests/tst_ui_controlssurface.cpp`
 - `tests/tst_ui_debugbridge.cpp`
 - `tests/tst_ui_downloadfolders.cpp`
