@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: BSD-3-Clause
 #
 # Keeps only the newest cache of a kind on this branch. The workflows save
-# their ccache (and X11's vcpkg archives) under a key of the run's id, and
+# their ccache under a key of the run's id, and
 # the next run restores the newest by its prefix; nothing removed the old
 # ones, which piled up past GitHub's 10 GB per repository, and GitHub then
 # evicted what the builds needed: the Qt of one runner flavor, downloaded

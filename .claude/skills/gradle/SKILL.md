@@ -42,7 +42,7 @@ Android Studio: `docs/android-studio.md` (debug variant only).
 
 ## The phone (native Termux)
 
-- **JDK 25** (`openjdk-25`, `$PREFIX/lib/jvm/java-25-openjdk`) runs Gradle; the APK's
+- **JDK 25** (`openjdk-25`, `$PREFIX/lib/jvm/java-25-openjdk`) runs Gradle, the newest Termux has (the cloud runs 27); the APK's
   bytecode targets Java 17 (`sourceCompatibility`/`targetCompatibility`).
 - **aapt2:** the Maven aapt2 is an x86_64 binary; `~/.gradle/gradle.properties` has
   `android.aapt2FromMavenOverride=$PREFIX/bin/aapt2` (setup-termux.py's `gradle` step),
@@ -74,7 +74,7 @@ everywhere it appears. For each:
 | A Maven library | its line in `dependencies {}`; read its release notes for a compileSdk floor (androidx.core 1.19 wants 37) |
 
 Then a native build (`native maestro B -B`) and the cloud's Build APK, which runs the
-same Gradle on Linux (`.github/workflows/build-apk.yml`, Java 25, `cache: gradle`). A
+same Gradle on Linux (`.github/workflows/build-apk.yml`, Java 27 since 2026-12-23, `cache: gradle`). A
 version bump that changes the APK bumps the patch in `VERSION` in the same commit.
 
 ## Common mistakes

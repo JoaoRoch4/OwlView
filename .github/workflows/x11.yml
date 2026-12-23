@@ -140,6 +140,13 @@ jobs:
           key: builddir-x11-x64-linux-clang23-${{ github.run_id }}
           restore-keys: builddir-x11-x64-linux-clang23-
 
+      # The newest Python (the user, 2026-12-23: "Atualiza o Python e o Java 27
+      # também"), for the scripts of cmake/ and .github/; Ubuntu's is 3.12.
+      - name: Python 3.15
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.15'
+
       # Qt from download.qt.io, kept between runs: no aqt (the user,
       # 2026-12-20: "faz o OwlView parar de usar o AQT"). What the
       # linux-ci preset's CMAKE_PREFIX_PATH reads (QT_ROOT_DIR).
@@ -184,7 +191,7 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: vcpkg-archives
-          key: vcpkg-x11-x64-linux-clang23-${{ github.run_id }}
+          key: vcpkg-x11-x64-linux-clang23-newest
           restore-keys: vcpkg-x11-x64-linux-clang23-
 
       - name: Configure (preset linux-ci)
@@ -192,14 +199,27 @@ jobs:
         # MEDIAPLAYER_KEEP_SYMBOLS): stripped, perf only shows addresses.
         run: cmake --preset linux-ci ${{ inputs.perf && '-DMEDIAPLAYER_KEEP_SYMBOLS=ON' || '' }}
 
-      # Right after the configure, which builds the libraries: kept even if
-      # the app's build fails.
+      # As tests.yml: the archives of any other ABI go, and what is left is
+      # saved under a key of the hashes, so a run that built nothing saves
+      # nothing (until 2026-12-23 every run saved the same 290 MB again, on
+      # main and on each branch, against GitHub's 10 GB).
+      - name: The libraries' ABI hashes
+        id: abi
+        run: |
+          abis="$(sed -n 's/^Abi: //p' build/build-linux-ci/vcpkg_installed/vcpkg/status | sort -u)"
+          test -n "$abis"
+          find vcpkg-archives -name '*.zip' -print0 | while IFS= read -r -d '' zip; do
+            grep -qxF "$(basename "$zip" .zip)" <<< "$abis" || rm -- "$zip"
+          done
+          du -sh vcpkg-archives
+          echo "key=vcpkg-x11-x64-linux-clang23-$(sha256sum <<< "$abis" | cut -c1-16)" >> "$GITHUB_OUTPUT"
+
+      # Before the app's build, so kept even if that fails.
       - name: Save vcpkg's binary cache
-        if: ${{ !cancelled() }}
         uses: actions/cache/save@v6
         with:
           path: vcpkg-archives
-          key: vcpkg-x11-x64-linux-clang23-${{ github.run_id }}
+          key: ${{ steps.abi.outputs.key }}
 
       # Only the newest of each kind on this branch (prune-caches.sh: the
       # old ones went past GitHub's 10 GB and evicted what builds need).
@@ -207,7 +227,7 @@ jobs:
         if: ${{ !cancelled() }}
         env:
           GH_TOKEN: ${{ github.token }}
-        run: .github/prune-caches.sh vcpkg-x11-x64-linux-clang23- "vcpkg-x11-x64-linux-clang23-${{ github.run_id }}"
+        run: .github/prune-caches.sh vcpkg-x11-x64-linux-clang23- "${{ steps.abi.outputs.key }}"
 
       - name: Build
         run: |

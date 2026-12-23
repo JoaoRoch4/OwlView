@@ -63,6 +63,13 @@ jobs:
       - name: clang ${{ env.LLVM_MAJOR }} in the NDK
         run: .github/ndk-llvm.sh "$ANDROID_NDK_HOME" "/usr/lib/llvm-$LLVM_MAJOR"
 
+      # The newest Python (the user, 2026-12-23: "Atualiza o Python e o Java 27
+      # também"), for the scripts of cmake/ and .github/; Ubuntu's is 3.12.
+      - name: Python 3.15
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.15'
+
       # build-apk.yml's Qt and caches: the Android one, then its host's.
       - name: Qt android's cache
         id: qt-android

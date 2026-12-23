@@ -96,6 +96,13 @@ jobs:
           key: ccache-tests-x64-linux-clang23-${{ github.run_id }}
           restore-keys: ccache-tests-x64-linux-clang23-
 
+      # The newest Python (the user, 2026-12-23: "Atualiza o Python e o Java 27
+      # também"), for the scripts of cmake/ and .github/; Ubuntu's is 3.12.
+      - name: Python 3.15
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.15'
+
       # Qt from download.qt.io, kept between runs: no aqt (the user,
       # 2026-12-20: "faz o OwlView parar de usar o AQT"). The APK build's host
       # Qt; QT_HOST_PATH is what the tests' ci preset reads.

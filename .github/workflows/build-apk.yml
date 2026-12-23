@@ -96,12 +96,13 @@ jobs:
           wait
           df -h / | tail -1
 
-      # AGP 9 and Gradle 9 want 17 or later; the phone builds with 25 too (buildApk.py's JAVA_HOME).
-      - name: Java 25
+      # Runs Gradle, which takes Java 27 since 9.8; the APK's bytecode stays at
+      # 17. The phone builds with 25, Termux's newest.
+      - name: Java 27
         uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: '25'
+          java-version: '27'
           cache: gradle
           # Kotlin since OwlView 0.0.1: setup-java fails on a path no file
           # matches.
@@ -184,6 +185,13 @@ jobs:
       # r30's clang is 21; the phone's LLVM 23 takes its place.
       - name: clang ${{ env.LLVM_MAJOR }} in the NDK
         run: .github/ndk-llvm.sh "$ANDROID_NDK_HOME" "/usr/lib/llvm-$LLVM_MAJOR"
+
+      # The newest Python (the user, 2026-12-23: "Atualiza o Python e o Java 27
+      # também"), for the scripts of cmake/ and .github/; Ubuntu's is 3.12.
+      - name: Python 3.15
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.15'
 
       # Qt from download.qt.io, kept between runs: no aqt (the user,
       # 2026-12-20: "faz o OwlView parar de usar o AQT"). The Android one, then
