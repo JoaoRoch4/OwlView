@@ -106,7 +106,9 @@ jobs:
           echo no | "$sdk/avdmanager" create avd -n owl -k "$IMAGE" -d pixel_6 --force
           "$ANDROID_HOME/emulator/emulator" -list-avds | grep -qx owl \
             || { echo "::error::no AVD named owl in $ANDROID_AVD_HOME"; ls -la "$ANDROID_AVD_HOME"; exit 1; }
-          "$ANDROID_HOME/emulator/emulator" -avd owl -no-window -gpu swiftshader_indirect \
+          # 6 GB of the runner's 16: with its own choice, 2.5 GB, Android's
+          # system_server died while the app was being installed (2026-12-23).
+          "$ANDROID_HOME/emulator/emulator" -avd owl -memory 6144 -no-window -gpu swiftshader_indirect \
             -noaudio -no-boot-anim -no-snapshot -camera-back none > emulator.log 2>&1 &
           emulator=$!
           # Bounded: a dead emulator held the first run's wait for an hour.

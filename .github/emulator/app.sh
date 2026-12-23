@@ -30,6 +30,18 @@ command() {
   echo >> "$out/commands.txt"
 }
 
+# Android has just started, and its first minutes are the busiest: until its
+# load settles, or 3 min.
+settle() {
+  local load
+  for _ in $(seq 1 36); do
+    load=$(adb shell cat /proc/loadavg | cut -d. -f1)
+    if [ "${load:-99}" -lt 4 ]; then break; fi
+    sleep 5
+  done
+  echo "the emulator's load: $(adb shell cat /proc/loadavg)"
+}
+
 install_app() {
   adb install -r -g "$1" 2>&1 | tee "$out/install.txt"
   adb shell appops set "$pkg" MANAGE_EXTERNAL_STORAGE allow
@@ -40,6 +52,7 @@ install_app() {
   adb shell settings put secure immersive_mode_confirmations confirmed
   adb shell dumpsys deviceidle whitelist +"$pkg"
   adb shell cmd appops set "$pkg" RUN_ANY_IN_BACKGROUND allow
+  settle
 }
 
 # Pictures and videos taking turns, by name: the folder's order.
