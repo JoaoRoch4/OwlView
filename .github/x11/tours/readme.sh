@@ -8,7 +8,7 @@
 # 2026-12-23 (an item or a button moved: look at trilho and para-voce, and
 # mend them here): the rail's items at x=36, the y below; the top line's
 # Sort 396 and View 482 at y=56. Sourced by run.sh.
-FOR_YOU=134 FOLDERS=214 PLAYLISTS=294 SEARCH=374 TAGS=454 PLAYLIST=536
+FOR_YOU=134 FOLDERS=214 PLAYLISTS=294 SEARCH=374 TAGS=454
 FILES=616 DOWNLOADS=696 OPEN_LINK=776 SETTINGS=856
 
 # The rail back on screen, with its names: a swipe in from the left edge.
@@ -81,7 +81,7 @@ tap 520 638 4
 shot player
 tap 360 791 1
 shot player-controles
-rail $PLAYLIST
+tap 623 1556 2 # The bar's playlist button.
 shot playlist
 key XF86Back
 shot fim
