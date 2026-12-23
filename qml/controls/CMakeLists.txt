@@ -25,8 +25,8 @@ qt_add_qml_module(MediaControls
         "BarButton.qml"
     RESOURCES
         # The playback bar's: Lucide (ISC, LICENSES/ISC.txt), but play, pause,
-        # previous and next, drawn for the app after the user's own
-        # (2026-12-23).
+        # previous, next, files, playlist, shuffle and the repeats, drawn for the
+        # app after the user's own (2026-12-23).
         "icons/bar/full-screen.svg"
         "icons/bar/files.svg"
         "icons/bar/next.svg"

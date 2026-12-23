@@ -140,7 +140,7 @@ def main() -> int:
     folder = args.dest / args.version / target.folder
     urls = archives(args.version, target, tuple(args.addons))
     stamp = folder / ".qt-download"
-    record = "\n".join([args.version, *sorted(u.rsplit("/", 1)[1] for u in urls)]) + "\n"
+    record = "\n".join([args.version, "icu in lib", *sorted(u.rsplit("/", 1)[1] for u in urls)]) + "\n"
     if stamp.exists() and stamp.read_text() == record:
         print(f"qt-download: Qt {args.version} ({target.folder}) already in {folder}")
         return 0
@@ -150,11 +150,17 @@ def main() -> int:
     for url in urls:
         local = cache / url.rsplit("/", 1)[1]
         download(url, local)
-        subprocess.run([unpack, "x", "-aoa", "-bd", f"-o{folder}", str(local)],
+        # ICU's archive holds its libraries bare; Qt's own look in lib/.
+        into = folder / "lib" if "icu-" in local.name else folder
+        subprocess.run([unpack, "x", "-aoa", "-bd", f"-o{into}", str(local)],
                        check=True, stdout=subprocess.DEVNULL)
         print(f"qt-download: {local.name}")
     if args.cache is None:
         shutil.rmtree(cache, ignore_errors=True)
+    # Qt that can't load its own libraries stops here, not after the 25 min
+    # of a cold configure (2026-12-23).
+    if args.target == "desktop":
+        subprocess.run([folder / "bin" / "qtpaths6", "--qt-version"], check=True)
     stamp.write_text(record)
     print(f"qt-download: Qt {args.version} ({target.folder}) in {folder}")
     return 0

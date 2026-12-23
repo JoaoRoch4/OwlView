@@ -11,6 +11,7 @@
 #include <QUrl>
 #include <QVariant>
 
+#include "addresses.h"
 #include "colors.h"
 #include "fileactions_stub.h"
 #include "preferences.h"
@@ -62,22 +63,37 @@ const QByteArray kIcons =
     "    width: 360\n"
     "    HeaderButton {\n"
     "        objectName: \"header\"\n"
-    "        source: \"icons/arrow-left.svg\"\n"
+    "        source: \"../icons/arrow-left.svg\"\n"
     "    }\n"
     "    CircleButton {\n"
     "        objectName: \"circle\"\n"
-    "        source: \"icons/search.svg\"\n"
+    "        source: \"../icons/search.svg\"\n"
     "    }\n"
     "    TopCorner {}\n"
     "    CircleButton {\n"
     "        objectName: \"eye\"\n"
-    "        source: \"icons/eye.svg\"\n"
+    "        source: \"../icons/eye.svg\"\n"
     "    }\n"
     "    FeedNav {}\n"
     "}\n";
 
 QColor tintOf(const QQuickItem* item) {
   return item ? item->property("tint").value<QColor>() : QColor();
+}
+
+/** The address of the picture item shows, once loaded: its first Image's. */
+QString drawnOf(const QQuickItem* item) {
+  if (item == nullptr) return {};
+  if (item->inherits("QQuickImage")) {
+    constexpr int kReady = 1;  // Image.Ready
+    return item->property("status").toInt() == kReady
+               ? item->property("source").toUrl().toString()
+               : QString();
+  }
+  for (const QQuickItem* child : item->childItems()) {
+    if (const QString drawn = drawnOf(child); !drawn.isEmpty()) return drawn;
+  }
+  return {};
 }
 
 QColor colorOf(const QQuickItem* item) {
@@ -184,6 +200,12 @@ class TestUiLightTheme : public QObject {
     QTRY_COMPARE(tintOf(circle), ink);
     QTRY_COMPARE(tintOf(eye), ink);
     QTRY_COMPARE(tintOf(nav), ink);
+    // And drawn in it, not only asked for (0.1.113 left the icons whose
+    // address was written "../icons/x.svg" white on the light ground).
+    const QString inked = QStringLiteral(OWL_ICON_URL "ff09102b/");
+    for (const QQuickItem* item : {header, circle, eye, nav}) {
+      QTRY_VERIFY2(drawnOf(item).startsWith(inked), qPrintable(drawnOf(item)));
+    }
     QCOMPARE(tintOf(corner).alpha(), 0);
     ui.shot(QStringLiteral("icons"));
   }

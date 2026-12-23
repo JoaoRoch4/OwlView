@@ -142,3 +142,7 @@ O que já foi concluído do `AutorTodo.md`, recortado de lá ao terminar (marcad
   O Build APK, o Tests, o X11 e o tidy saíram do container do Fedora e voltaram ao Ubuntu do GitHub, com os pacotes do apt e o Qt em cache; antes cada execução baixava os do Fedora de novo. O Android Studio, que o Build APK baixava sem usar, também saiu. O roteiro das fotos parava por falta de um encoder de MP3 no FFmpeg da nuvem: ele usa o do Ubuntu, que tem, e, se um dia faltar, grava M4A.
 - [✓] "Atualiza o Python e o Java 27 também"
   Na nuvem, o Gradle roda no Java 27 e os scripts no Python 3.15. No celular ficam o Java 25 e o Python 3.14, os mais novos que o Termux tem; por isso "atualizar para o JDK 27" continua aberto no `AutorTodo.md`.
+- [✓] (o SVG das duas setas, azul e roxo)
+  *(0.1.114-beta; falta conferir no celular.)* O desenho, refeito no código, é o do botão de repetir da barra do player, nas cores do usuário e com o contorno azul dos vizinhos; repetindo um arquivo só, leva um 1 no meio. O tema troca as cores dele como nos outros.
+- [✓] (o SVG das duas setas cruzadas)
+  *(0.1.114-beta; falta conferir no celular.)* O desenho, refeito no código, é o do botão de aleatório da barra do player, no azul e roxo dos vizinhos em vez dos tons do arquivo, para os temas trocarem as cores dele também.

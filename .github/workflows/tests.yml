@@ -185,8 +185,17 @@ jobs:
           path: vcpkg-archives
           key: ${{ steps.abi.outputs.key }}
 
+      # A configure that failed keeps what it built: on 2026-12-23 an error
+      # after 15 min of libraries lost them all.
+      - name: Save a failed configure's libraries
+        if: ${{ failure() && steps.abi.outcome != 'success' && hashFiles('vcpkg-archives/**/*.zip') != '' }}
+        uses: actions/cache/save@v6
+        with:
+          path: vcpkg-archives
+          key: vcpkg-tests-x64-linux-clang23-failed-${{ github.run_id }}
+
       - name: Prune the old vcpkg-tests-x64-linux-clang23-*
-        if: ${{ !cancelled() }}
+        if: ${{ steps.abi.outcome == 'success' }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: .github/prune-caches.sh vcpkg-tests-x64-linux-clang23- "${{ steps.abi.outputs.key }}"
