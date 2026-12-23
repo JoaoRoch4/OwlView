@@ -56,9 +56,11 @@ class FakeApp : public owl::connection::bridge::BridgeApp {
 };
 
 // GET /v1/status with token, through a real socket: the reply's status code.
-int statusWith(int port, const QString& token) {
+int statusWith(
+    int port, const QString& token,
+    const QHostAddress& host = QHostAddress(QHostAddress::LocalHost)) {
   QTcpSocket client;
-  client.connectToHost(QHostAddress::LocalHost, static_cast<quint16>(port));
+  client.connectToHost(host, static_cast<quint16>(port));
   if (!QTest::qWaitFor(
           [&] { return client.state() == QAbstractSocket::ConnectedState; },
           5000)) {
@@ -232,8 +234,11 @@ class TestUiScriptBridge : public QObject {
                 .toString()
                 .contains(QString::number(scene.server.debugPort())));
     scene.ui.shot(QStringLiteral("debug-on"));
-    // Nobody gets in without the token, which the page doesn't show.
-    QCOMPARE(statusWith(scene.server.debugPort(), QStringLiteral("x")), 401);
+    // Nobody gets in without the token, which the page doesn't show. It
+    // listens at an address of the loopback drawn as it was switched on.
+    QCOMPARE(statusWith(scene.server.debugPort(), QStringLiteral("x"),
+                        QHostAddress(scene.server.debugHost())),
+             401);
     scene.ui.tap(toggle);
     QTRY_COMPARE(scene.server.debugPort(), 0);
     QVERIFY(!toggle->property("on").toBool());
