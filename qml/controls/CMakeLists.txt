@@ -39,8 +39,6 @@ qt_add_qml_module(MediaControls
         "icons/bar/shuffle.svg"
         "icons/Loop_Icon.svg"
         "icons/Loop_Icon_Dark.svg"
-        "icons/Playlist_Icon.svg"
-        "icons/Playlist_Icon_Dark.svg"
         "icons/Info_Icon.svg"
         "icons/Info_Icon_Dark.svg"
         "icons/Loop_Playlist.svg"

@@ -186,8 +186,8 @@ qt_add_qml_module(Ui
         "icons/globe.svg"
         "icons/smartphone.svg"
         "icons/drag-handle.svg"
-        # Home's Playlists tab (HomeTabs): MediaControls' Playlist_Icon_Dark,
-        # white, tinted in light as every icons/*.svg.
+        # Home's Playlists tab (HomeTabs): MediaControls' bar/playlist.svg in
+        # one line, tinted as every icons/*.svg.
         "icons/playlist.svg"
         "icons/archive.svg"
         "icons/settings.svg"

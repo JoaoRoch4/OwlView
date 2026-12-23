@@ -512,8 +512,6 @@ QML module `MediaControls`: playback bar (seek, rate, transport buttons).
 - `qml/controls/icons/Loop_Playlist.svg`
 - `qml/controls/icons/Menu_Icon.svg`
 - `qml/controls/icons/Menu_Icon_Dark.svg`
-- `qml/controls/icons/Playlist_Icon.svg`
-- `qml/controls/icons/Playlist_Icon_Dark.svg`
 - `qml/controls/icons/Single_Loop.svg`
 - `qml/controls/icons/Sort_Icon.svg`
 - `qml/controls/icons/Sort_Icon_Dark.svg`

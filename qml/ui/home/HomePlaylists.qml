@@ -237,8 +237,8 @@ ListView {
                             Icon {
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 size: 18
-                                // Over the overlay: the white variant.
-                                source: ControlImages.darkIconSource("Playlist_Icon")
+                                // The player bar's, in its own colours.
+                                source: ControlImages.barIcon("playlist")
                                 tint: "transparent"
                             }
                         }
