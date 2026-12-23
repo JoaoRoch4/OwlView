@@ -157,7 +157,7 @@ ytdlp() {
 # another into an MP4, with the Python's folder in LD_LIBRARY_PATH, whose
 # libc++ isn't the app's. An APK from before 0.1.124 has another one there.
 joined() {
-  local lib python=/data/local/tmp/owl-python
+  local lib run python=/data/local/tmp/owl-python
   local in=$python/in.mp4
   lib=$(adb shell dumpsys package "$pkg" | tr -d '\r' |
     sed -n 's/^ *legacyNativeLibraryDir=//p' | head -n 1)
@@ -166,12 +166,18 @@ joined() {
   adb shell "mkdir -p $python && rm -f $python/*.mp4"
   adb push -q "$here/../../tests/data/media/h264_sdr.mp4" "$in"
   adb shell "echo no library > $python/libc++_shared.so"
-  adb shell "LD_LIBRARY_PATH=$python $lib/libffprobe.so -hide_banner $in" \
+  # FFmpeg's programs, not the launchers yt-dlp starts them by: a launcher's
+  # execv fails under the emulator's ARM translator ("Argument list too long",
+  # of some 300 bytes) and works on Android's own ARM libraries (2026-12-23,
+  # docs/emulator.md). The translator hands an ARM program the library path
+  # under a name of its own.
+  run="BERBERIS_GUEST_LD_LIBRARY_PATH=$lib:$python $lib"
+  adb shell "$run/libffprobe_tool.so -hide_banner $in" \
     > "$out/ffmpeg.txt" 2>&1 || true
-  adb shell "LD_LIBRARY_PATH=$python $lib/libffmpeg.so -hide_banner -y \
+  adb shell "$run/libffmpeg_tool.so -hide_banner -y \
     -i $in -i $in -map 0:v:0 -map 1:a:0 -c copy -movflags +faststart \
     $python/joined.mp4 < /dev/null; echo code \$?" >> "$out/ffmpeg.txt" 2>&1 || true
-  adb shell "LD_LIBRARY_PATH=$python $lib/libffprobe.so -hide_banner \
+  adb shell "$run/libffprobe_tool.so -hide_banner \
     $python/joined.mp4" >> "$out/ffmpeg.txt" 2>&1 || true
   cat "$out/ffmpeg.txt"
   tr -d '\r' < "$out/ffmpeg.txt" | grep -qx 'code 0'
