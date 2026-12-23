@@ -105,7 +105,7 @@ class DrawWindows : public owl::presentation::style::Draw {
   virtual QColor lightColor() const { return Qt::transparent; }
   virtual qreal lightReach() const { return 0; }
   QList<GlassStep> sheen() const;
-  QColor edgeColor() const;
+  virtual QColor edgeColor() const;
   QColor glowStart() const;
   QColor glowEnd() const;
   virtual qreal glowWidth() const { return 0; }
@@ -399,6 +399,39 @@ class DrawBar : public owl::presentation::style::DrawWindows {
   QColor tone() const override;
   qreal padding() const { return 6; }
   qreal spacing() const { return 6; }
+};
+
+/**
+ * The surface under the player's controls (ControlsSurface; the user,
+ * 2026-12-23: "Refaz o menu da barra seguindo a estética do app e configs"):
+ * the app's glass in the player's tone, dark in both themes as the icons on
+ * it are white. A bar across the bottom, square, with the settings' glow
+ * along its top; or, floating, the rounded panel. Its shadow is
+ * ShadowControls'. Never given a backdrop: a blur over a video would be made
+ * again for each of its frames.
+ */
+class DrawControls : public owl::presentation::style::DrawWindows {
+  Q_OBJECT
+  QML_ELEMENT
+  Q_PROPERTY(
+      bool floating READ floating WRITE setFloating NOTIFY styleChanged FINAL)
+
+ public:
+  using DrawWindows::DrawWindows;
+  qreal radius() const override { return floating_ ? 22 : 0; }
+  qreal depth() const override { return 0; }
+  QColor tone() const override;
+  QColor opaqueTone() const override;
+  QColor edgeColor() const override;
+  QColor lightColor() const override;
+  qreal lightReach() const override { return 90; }
+  qreal glowWidth() const override { return 2; }
+
+  bool floating() const { return floating_; }
+  void setFloating(bool floating);
+
+ private:
+  bool floating_ = false;
 };
 
 }  // namespace owl::presentation::style

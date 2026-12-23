@@ -505,8 +505,6 @@ Módulo QML `MediaControls`: barra de reprodução (posição, velocidade, botõ
 - `qml/controls/icons/Add_folder.svg`
 - `qml/controls/icons/Add_folder_Dark.svg`
 - `qml/controls/icons/Error.svg`
-- `qml/controls/icons/FullScreen_Icon.svg`
-- `qml/controls/icons/FullScreen_Icon_Dark.svg`
 - `qml/controls/icons/Info_Icon.svg`
 - `qml/controls/icons/Info_Icon_Dark.svg`
 - `qml/controls/icons/Loop_Icon.svg`
@@ -514,23 +512,23 @@ Módulo QML `MediaControls`: barra de reprodução (posição, velocidade, botõ
 - `qml/controls/icons/Loop_Playlist.svg`
 - `qml/controls/icons/Menu_Icon.svg`
 - `qml/controls/icons/Menu_Icon_Dark.svg`
-- `qml/controls/icons/Next_Icon.svg`
-- `qml/controls/icons/Next_Icon_Dark.svg`
-- `qml/controls/icons/Play_Icon.svg`
-- `qml/controls/icons/Playlist_Active.svg`
 - `qml/controls/icons/Playlist_Icon.svg`
 - `qml/controls/icons/Playlist_Icon_Dark.svg`
-- `qml/controls/icons/Previous_Icon.svg`
-- `qml/controls/icons/Previous_Icon_Dark.svg`
-- `qml/controls/icons/Shuffle_Active.svg`
-- `qml/controls/icons/Shuffle_Icon.svg`
-- `qml/controls/icons/Shuffle_Icon_Dark.svg`
 - `qml/controls/icons/Single_Loop.svg`
 - `qml/controls/icons/Sort_Icon.svg`
 - `qml/controls/icons/Sort_Icon_Dark.svg`
-- `qml/controls/icons/Stop_Icon.svg`
 - `qml/controls/icons/Trash_Icon.svg`
 - `qml/controls/icons/Trash_Icon_Dark.svg`
+- `qml/controls/icons/bar/full-screen.svg`
+- `qml/controls/icons/bar/menu.svg`
+- `qml/controls/icons/bar/next.svg`
+- `qml/controls/icons/bar/pause.svg`
+- `qml/controls/icons/bar/play.svg`
+- `qml/controls/icons/bar/playlist.svg`
+- `qml/controls/icons/bar/previous.svg`
+- `qml/controls/icons/bar/repeat.svg`
+- `qml/controls/icons/bar/repeat-1.svg`
+- `qml/controls/icons/bar/shuffle.svg`
 
 ## qml/ui/
 Módulo QML `Ui` (antes `MediaPlayer`), com os arquivos em pastas por papel; o CMakeLists.txt do módulo e os ícones.
@@ -674,6 +672,7 @@ O palco do vídeo, os controles e os gestos sobre ele.
 - `qml/ui/player/PlayerControls.qml`
 - `qml/ui/player/PlayerMenuBar.qml`
 - `qml/ui/player/Preloader.qml`
+- `qml/ui/player/RateMenu.qml`
 - `qml/ui/player/ReturnButton.qml`
 - `qml/ui/player/StageCover.qml`
 - `qml/ui/player/StagePicture.qml`
@@ -690,6 +689,7 @@ O painel de configurações e as páginas dele.
 - `qml/ui/settings/ScriptBridgeSettings.qml`
 - `qml/ui/settings/SectionLabel.qml`
 - `qml/ui/settings/SettingsChoice.qml`
+- `qml/ui/settings/SettingsOption.qml`
 - `qml/ui/settings/SettingsPanel.qml`
 - `qml/ui/settings/SettingsToggle.qml`
 - `qml/ui/settings/TagScanSettings.qml`
@@ -1223,6 +1223,7 @@ Projeto CMake separado: um Qt Test por tst_<name>.cpp; os tst_ui_* testam a tela
 - `tests/tst_ui_playlistsearch.cpp`
 - `tests/tst_ui_playlisttabs.cpp`
 - `tests/tst_ui_preload.cpp`
+- `tests/tst_ui_ratemenu.cpp`
 - `tests/tst_ui_restartbutton.cpp`
 - `tests/tst_ui_returnbutton.cpp`
 - `tests/tst_ui_scenethumbnail.cpp`

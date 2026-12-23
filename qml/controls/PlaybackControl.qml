@@ -7,7 +7,7 @@ import QtMultimedia
 
 // The playback buttons, with play on the screen's centre line (the 2026-10-18
 // redesign). Portrait (compact) has two rows: the transport (shuffle,
-// previous, play, next, loop, in five 72 dp columns) and the utilities (☰ for
+// previous, play, next, loop, in five columns) and the utilities (☰ for
 // the file browser on the left edge, rate, full screen, the playlist
 // on the right edge, the sides of their drawers). Landscape has one row: ☰
 // and rate on the left, the transport centred, full screen and the playlist
@@ -32,22 +32,16 @@ Item {
     // A picture on show: play and the rate go.
     property bool still: false
     property int rateIndex: 2
-    readonly property real playbackRate: rateLandscape.rates[root.rateIndex]
-    // The rates offered (the settings panel lists them too).
+    readonly property real playbackRate: root.rates[root.rateIndex]
+    // The rates offered, in the bar's menu (RateMenu) and in the settings.
     // final: its elements read in compiled code (SettingsPanel).
-    final readonly property list<real> rates: rateLandscape.rates
-    // The bar's popup is open (the rates): the controls stay (README §1).
-    readonly property bool popupOpen: ratePortrait.listOpen || rateLandscape.listOpen
+    final readonly property list<real> rates: [0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0, 2.5]
+    // The rates' menu is open: the controls stay (README §1).
+    property bool popupOpen: false
 
-    readonly property url shuffleIcon: root.shuffle ? ControlImages.plainIconSource("Shuffle_Active")
-                                                    : ControlImages.darkIconSource("Shuffle_Icon")
-    readonly property url loopIcon: root.loopMode === 1 ? ControlImages.plainIconSource("Single_Loop")
-                                    : root.loopMode === 2 ? ControlImages.plainIconSource("Loop_Playlist")
-                                                          : ControlImages.darkIconSource("Loop_Icon")
-    readonly property url playIcon: root.playing ? ControlImages.plainIconSource("Stop_Icon")
-                                                 : ControlImages.plainIconSource("Play_Icon")
-    readonly property url playlistIcon: root.isPlaylistVisible ? ControlImages.plainIconSource("Playlist_Active")
-                                                               : ControlImages.darkIconSource("Playlist_Icon")
+    // LoopMode's: one entry's has a 1 in it.
+    readonly property url loopIcon: ControlImages.barIcon(root.loopMode === 1 ? "repeat-1" : "repeat")
+    readonly property url playIcon: ControlImages.barIcon(root.playing ? "pause" : "play")
 
     signal playNextFile()
     signal playPreviousFile()
@@ -56,6 +50,13 @@ Item {
     signal menuTapped()
     signal fullScreenTapped()
     signal playlistTapped()
+    // The rate's button: its menu opens above it.
+    signal rateTapped(Item button)
+
+    // "1.0x", "1.25x".
+    function rateLabel(rate: real): string {
+        return rate.toFixed(rate * 10 % 1 ? 2 : 1) + "x"
+    }
 
     function togglePlay() {
         root.playing ? root.mediaPlayer.pause() : root.mediaPlayer.play()
@@ -66,6 +67,11 @@ Item {
     // Portrait: the transport, play in the middle column, so on the screen's
     // centre line.
     Row {
+        id: transportRow
+
+        // 72 dp, or a fifth of the floating panel, narrower than the five.
+        readonly property real column: Math.min(72, root.width / 5)
+
         visible: root.compact
         anchors.top: parent.top
         anchors.horizontalCenter: parent.horizontalCenter
@@ -73,43 +79,43 @@ Item {
 
         BarButton {
             anchors.verticalCenter: parent.verticalCenter
-            width: 72
+            width: transportRow.column
             height: 48
-            source: root.shuffleIcon
-            iconSize: 26
-            dot: root.shuffle
+            source: ControlImages.barIcon("shuffle")
+            iconSize: 24
+            active: root.shuffle
             onClicked: root.shuffleTapped()
         }
         BarButton {
             anchors.verticalCenter: parent.verticalCenter
-            width: 72
+            width: transportRow.column
             height: 48
-            source: ControlImages.darkIconSource("Previous_Icon")
+            source: ControlImages.barIcon("previous")
             onClicked: root.playPreviousFile()
         }
         BarButton {
             anchors.verticalCenter: parent.verticalCenter
-            width: 72
+            width: transportRow.column
             height: 64
             visible: !root.still
             source: root.playIcon
-            iconSize: 64
+            iconSize: 48
             onClicked: root.togglePlay()
         }
         BarButton {
             anchors.verticalCenter: parent.verticalCenter
-            width: 72
+            width: transportRow.column
             height: 48
-            source: ControlImages.darkIconSource("Next_Icon")
+            source: ControlImages.barIcon("next")
             onClicked: root.playNextFile()
         }
         BarButton {
             anchors.verticalCenter: parent.verticalCenter
-            width: 72
+            width: transportRow.column
             height: 48
             source: root.loopIcon
-            iconSize: 26
-            dot: root.loopMode !== 0
+            iconSize: 24
+            active: root.loopMode !== 0
             onClicked: root.loopTapped()
         }
     }
@@ -132,7 +138,7 @@ Item {
         BarButton {
             anchors.verticalCenter: parent.verticalCenter
             width: utilities.column
-            source: ControlImages.darkIconSource("Menu_Icon")
+            source: ControlImages.barIcon("menu")
             iconSize: 22
             onClicked: root.menuTapped()
         }
@@ -144,22 +150,25 @@ Item {
             PlaybackRateControl {
                 id: ratePortrait
 
+                objectName: "ratePortrait"
                 anchors.centerIn: parent
-                rateIndex: root.rateIndex
-                onPicked: index => root.rateIndex = index
+                text: root.rateLabel(root.playbackRate)
+                menuOpen: root.popupOpen
+                onClicked: root.rateTapped(ratePortrait)
             }
         }
         BarButton {
             anchors.verticalCenter: parent.verticalCenter
             width: utilities.column
-            source: ControlImages.darkIconSource("FullScreen_Icon")
-            iconSize: 20
+            source: ControlImages.barIcon("full-screen")
+            iconSize: 22
             onClicked: root.fullScreenTapped()
         }
         BarButton {
             anchors.verticalCenter: parent.verticalCenter
             width: utilities.column
-            source: root.playlistIcon
+            source: ControlImages.barIcon("playlist")
+            active: root.isPlaylistVisible
             onClicked: root.playlistTapped()
         }
     }
@@ -177,18 +186,19 @@ Item {
             spacing: 8
 
             BarButton {
-                source: ControlImages.darkIconSource("Menu_Icon")
+                source: ControlImages.barIcon("menu")
                 iconSize: 22
                 onClicked: root.menuTapped()
             }
             PlaybackRateControl {
                 id: rateLandscape
 
+                objectName: "rateLandscape"
                 visible: !root.still
                 anchors.verticalCenter: parent.verticalCenter
-                listAtLeft: true
-                rateIndex: root.rateIndex
-                onPicked: index => root.rateIndex = index
+                text: root.rateLabel(root.playbackRate)
+                menuOpen: root.popupOpen
+                onClicked: root.rateTapped(rateLandscape)
             }
         }
 
@@ -200,14 +210,14 @@ Item {
 
             BarButton {
                 anchors.verticalCenter: parent.verticalCenter
-                source: root.shuffleIcon
-                iconSize: 26
-                dot: root.shuffle
+                source: ControlImages.barIcon("shuffle")
+                iconSize: 24
+                active: root.shuffle
                 onClicked: root.shuffleTapped()
             }
             BarButton {
                 anchors.verticalCenter: parent.verticalCenter
-                source: ControlImages.darkIconSource("Previous_Icon")
+                source: ControlImages.barIcon("previous")
                 onClicked: root.playPreviousFile()
             }
             BarButton {
@@ -215,20 +225,20 @@ Item {
                 width: 56
                 height: 56
                 visible: !root.still
-            source: root.playIcon
-                iconSize: 56
+                source: root.playIcon
+                iconSize: 44
                 onClicked: root.togglePlay()
             }
             BarButton {
                 anchors.verticalCenter: parent.verticalCenter
-                source: ControlImages.darkIconSource("Next_Icon")
+                source: ControlImages.barIcon("next")
                 onClicked: root.playNextFile()
             }
             BarButton {
                 anchors.verticalCenter: parent.verticalCenter
                 source: root.loopIcon
-                iconSize: 26
-                dot: root.loopMode !== 0
+                iconSize: 24
+                active: root.loopMode !== 0
                 onClicked: root.loopTapped()
             }
         }
@@ -240,14 +250,15 @@ Item {
             BarButton {
                 anchors.verticalCenter: parent.verticalCenter
                 width: 36
-                source: ControlImages.darkIconSource("FullScreen_Icon")
-                iconSize: 20
+                source: ControlImages.barIcon("full-screen")
+                iconSize: 22
                 onClicked: root.fullScreenTapped()
             }
             BarButton {
                 anchors.verticalCenter: parent.verticalCenter
                 width: 36
-                source: root.playlistIcon
+                source: ControlImages.barIcon("playlist")
+                active: root.isPlaylistVisible
                 onClicked: root.playlistTapped()
             }
         }

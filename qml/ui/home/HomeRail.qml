@@ -261,7 +261,7 @@ Rectangle {
                 visible: root.canResume
                 key: "player"
                 label: qsTr("Now playing")
-                glyph: ControlImages.plainIconSource("Play_Icon")
+                glyph: Qt.resolvedUrl("../icons/play.svg")
             }
 
             // The playlist drawer, over the home screen.

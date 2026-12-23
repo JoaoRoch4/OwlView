@@ -83,6 +83,13 @@ class TestUiControlsSurface : public QObject {
     QVERIFY(scene.shadow());
     QVERIFY(!scene.shadow()->isVisible());
     QCOMPARE(scene.surface()->property("radius").toReal(), 0.0);
+    // The app's glass, its glow along the top, and never a blur: the video
+    // under it moves.
+    QVERIFY(scene.ui.find(QStringLiteral("controlsGlow"))->isVisible());
+    QCOMPARE(scene.ui.find(QStringLiteral("controlsGlass"))
+                 ->property("blurred")
+                 .toBool(),
+             false);
     // Right above the bar, the video as it is.
     QCOMPARE(scene.lightness(180, 620), scene.lightness(180, 300));
   }

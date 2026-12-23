@@ -56,7 +56,8 @@ QObject                  (docs/class-diagram.md)
         │       └── DrawVideoMenu  296 dp → the paused video's menu (UiMain's ItemActions) and AspectMenu
         ├── DrawPanel    square, top light, glow              → the drawers (MediaDrawer)
         ├── DrawScreen   the whole screen, no shadow, glow    → the tabbed windows (TabWindow: SettingsPanel)
-        └── DrawBar      square                               → rail, Home top line, drawer headers
+        ├── DrawBar      square                               → rail, Home top line, drawer headers
+        └── DrawControls square, or 22 floating               → the player's bar, no blur
 ```
 
 - **There is a single renderer:** `GlassSurface { draw: DrawX {} }`. A `Popup`/`Menu` uses it as `background:`; a panel puts it underneath the content. No `RectangularShadow`, tint or gradient of its own in a window.

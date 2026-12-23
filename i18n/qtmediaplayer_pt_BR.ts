@@ -1871,6 +1871,14 @@
     </message>
 </context>
 <context>
+    <name>RateMenu</name>
+    <message>
+        <location filename="../qml/ui/player/RateMenu.qml" line="+57"/>
+        <source>Speed</source>
+        <translation>Velocidade</translation>
+    </message>
+</context>
+<context>
     <name>ReducePrompt</name>
     <message>
         <location filename="../qml/ui/app/ReducePrompt.qml" line="+102"/>
@@ -2047,7 +2055,7 @@
 <context>
     <name>SettingsPanel</name>
     <message>
-        <location filename="../qml/ui/settings/SettingsPanel.qml" line="+61"/>
+        <location filename="../qml/ui/settings/SettingsPanel.qml" line="+57"/>
         <source>Settings</source>
         <translation>Configurações</translation>
     </message>

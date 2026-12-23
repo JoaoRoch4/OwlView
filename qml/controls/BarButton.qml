@@ -2,16 +2,18 @@
 
 import QtQuick
 import QtQuick.Controls.Material
+import Config
 
 // A playback bar button: its icon at the size the design gives it, centred in
-// a cell a finger can hit, and a small white dot under it while its mode is
-// on (shuffle, loop).
+// a cell a finger can hit, lit while pressed or while what it switches is on
+// (shuffle, loop, the playlist), as the app's round buttons (CircleButton).
+// The icons (icons/bar/) are white: the player is dark in both themes.
 AbstractButton {
     id: control
 
     property url source
     property int iconSize: 24
-    property bool dot: false
+    property bool active: false
 
     implicitWidth: 44
     implicitHeight: 44
@@ -31,22 +33,11 @@ AbstractButton {
     background: Item {
         Rectangle {
             anchors.centerIn: parent
-            width: Math.min(parent.width, parent.height)
+            width: Math.min(parent.width, parent.height, 44)
             height: width
             radius: width / 2
-            color: "white"
-            opacity: control.down ? 0.12 : 0
-        }
-
-        Rectangle {
-            visible: control.dot
-            anchors.horizontalCenter: parent.horizontalCenter
-            anchors.bottom: parent.bottom
-            anchors.bottomMargin: 2
-            width: 4
-            height: 4
-            radius: 2
-            color: "white"
+            color: control.down ? Config.pressedColor
+                 : control.active ? Config.activeColor : "transparent"
         }
     }
 }

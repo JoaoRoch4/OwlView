@@ -163,6 +163,25 @@ QColor DrawScreen::lightColor() const { return topLight(0.97); }
 
 QColor DrawBar::tone() const { return Colors::of(Colors::DrawerColor); }
 
+QColor DrawControls::tone() const { return Colors::of(Colors::PlayerColor); }
+
+QColor DrawControls::opaqueTone() const {
+  // The glass off: the video still faintly behind.
+  return rgba(tone(), 0.9);
+}
+
+QColor DrawControls::edgeColor() const { return rgba(Qt::white, 0.06); }
+
+QColor DrawControls::lightColor() const {
+  return rgba(Colors::of(Colors::VulkanNavy), 0.9);
+}
+
+void DrawControls::setFloating(bool floating) {
+  if (floating_ == floating) return;
+  floating_ = floating;
+  emit styleChanged();
+}
+
 DrawModal::~DrawModal() {
   // A modal destroyed while open lets go of what is behind.
   if (open_) Modals::instance()->add(-1);

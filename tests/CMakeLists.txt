@@ -858,6 +858,8 @@ add_ui_test(homesearch)
 add_ui_test(homesteps)
 # The buttons' click, and the step forward's sound in its place.
 add_ui_test(sounds)
+# The playback bar's menu, the speeds, in the app's glass.
+add_ui_test(ratemenu)
 add_ui_test(playlistsearch)
 add_ui_test(appearance)
 add_ui_test(infowindow)

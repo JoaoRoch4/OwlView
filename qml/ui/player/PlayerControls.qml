@@ -140,7 +140,6 @@ Item {
         anchors.rightMargin: root.barSide
         anchors.top: seekBar.opacity ? seekBar.top : playbackBar.top
         floating: root.floating
-        fullScreen: root.videoFrame.fullScreen
         transform: Translate { y: -root.barLift }
     }
 
@@ -155,11 +154,13 @@ Item {
     PlaybackSeekControl {
         id: seekBar
         // As wide as the video's frame, inside the floating panel's rounded
-        // corners.
+        // corners. Never past the window: beside the camera's cutout the
+        // frame is wider than it, and the duration was cut off (the user's
+        // print, 2026-12-23).
         anchors.left: parent.left
         anchors.right: parent.right
-        anchors.leftMargin: root.videoFrame.x + root.barSide + (root.floating ? 14 : 0)
-        anchors.rightMargin: root.width - root.videoFrame.x - root.videoFrame.width
+        anchors.leftMargin: Math.max(0, root.videoFrame.x) + root.barSide + (root.floating ? 14 : 0)
+        anchors.rightMargin: Math.max(0, root.width - root.videoFrame.x - root.videoFrame.width)
                              + root.barSide + (root.floating ? 14 : 0)
         anchors.bottom: playbackBar.top
         transform: Translate { y: -root.barLift }
@@ -196,6 +197,15 @@ Item {
         onFullScreenTapped: root.fullScreenTapped()
         // The ☰ button: the file browser, a drawer from the left.
         onMenuTapped: root.menuTapped()
+        // The speeds, in the app's menu above their button.
+        popupOpen: rateMenu.visible
+        onRateTapped: button => rateMenu.openAt(button)
+    }
+
+    RateMenu {
+        id: rateMenu
+
+        bar: playbackBar
     }
 
     ParallelAnimation {
@@ -227,8 +237,8 @@ Item {
             duration: Config.controlsDuration
             easing: Config.controlsEnterCurve
         }
-        // The surface's own opacity is inside it (ControlsSurface: the bar
-        // 0.5, full screen and the floating panel 0.75): whole here.
+        // The surface's own translucency is its glass's (DrawControls):
+        // whole here.
         NumberAnimation {
             target: controlsSurface
             property: "opacity"

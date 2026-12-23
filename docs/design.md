@@ -56,7 +56,8 @@ QObject                  (docs/class-diagram.md)
         │       └── DrawVideoMenu  296 dp                         → o menu do vídeo pausado (o ItemActions do UiMain) e o AspectMenu
         ├── DrawPanel    quadrado, luz do topo, brilho        → as gavetas (MediaDrawer)
         ├── DrawScreen   a tela inteira, sem sombra, brilho   → as janelas com abas (TabWindow: SettingsPanel)
-        └── DrawBar      quadrado                             → trilho, linha do topo da Home, cabeçalho das gavetas
+        ├── DrawBar      quadrado                             → trilho, linha do topo da Home, cabeçalho das gavetas
+        └── DrawControls quadrado, ou 22 flutuante            → a barra do player, sem desfoque
 ```
 
 - **O renderizador é um só:** `GlassSurface { draw: DrawX {} }`. Um `Popup`/`Menu` o usa como `background:`; um painel o põe por baixo do conteúdo. Nada de `RectangularShadow`, tint ou gradiente próprio numa janela.

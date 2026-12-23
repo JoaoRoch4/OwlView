@@ -38,7 +38,7 @@ TabWindow {
     readonly property list<string> rateLabels: {
         const labels = []
         for (let i = 0; i < root.playback.rates.length; ++i)
-            labels.push(root.rateLabel(root.playback.rates[i]))
+            labels.push(root.playback.rateLabel(root.playback.rates[i]))
         return labels
     }
     // Which of holds is Preferences.holdSeconds (0.6 when none is).
@@ -52,10 +52,6 @@ TabWindow {
 
     function toggle(choice: string) {
         root.openChoice = root.openChoice === choice ? "" : choice
-    }
-
-    function rateLabel(rate: real): string {
-        return rate.toFixed(rate * 10 % 1 ? 2 : 1) + "x"
     }
 
     title: qsTr("Settings")

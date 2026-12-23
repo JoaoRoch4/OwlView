@@ -35,6 +35,7 @@ classDiagram
     DrawWindows <|-- DrawPanel
     DrawWindows <|-- DrawScreen
     DrawWindows <|-- DrawBar
+    DrawWindows <|-- DrawControls
     Draw <|-- DrawText
     Draw <|-- Lamp
     Lamp <|-- Light

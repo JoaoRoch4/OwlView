@@ -17,6 +17,12 @@ QtObject {
         return Qt.resolvedUrl("icons/" + fileName + "_Dark.svg")
     }
 
+    // The playback bar's own set (icons/bar/), white on the player's dark:
+    // Lucide's strokes (ISC), and play, pause, previous and next drawn here.
+    function barIcon(name: string): url {
+        return Qt.resolvedUrl("icons/bar/" + name + ".svg")
+    }
+
     // An icon with one variant only: X.svg.
     function plainIconSource(fileName: string): url {
         return Qt.resolvedUrl("icons/" + fileName + ".svg")

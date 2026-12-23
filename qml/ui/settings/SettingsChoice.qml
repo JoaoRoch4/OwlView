@@ -10,7 +10,7 @@ import Config
 
 // A settings row with a choice (README §5): its label, an optional line, the
 // current option and a chevron; a tap opens the options under it as radio
-// rows (40 dp, an 18 dp ring, an 8 dp dot), and picking one closes them. The
+// rows (SettingsOption), and picking one closes them. The
 // panel keeps one open at a time (open, toggled).
 ColumnLayout {
     id: root
@@ -124,59 +124,18 @@ ColumnLayout {
         Repeater {
             model: root.options
 
-            delegate: AbstractButton {
+            delegate: SettingsOption {
                 id: option
 
                 required property int index
+                required property string modelData
+
                 // "<the choice's objectName>-<index>", for the screen tests.
                 objectName: root.objectName + "-" + option.index
-                required property string modelData
-                readonly property bool chosen: index === root.current
-
                 Layout.fillWidth: true
-                implicitHeight: 40
-                leftPadding: 4
-                rightPadding: 4
-                Accessible.role: Accessible.RadioButton
-                Accessible.name: option.modelData
-                Accessible.checked: option.chosen
+                text: option.modelData
+                chosen: option.index === root.current
                 onClicked: root.picked(option.index)
-
-                background: Rectangle {
-                    radius: 6
-                    color: option.down ? Config.currentLineColor : "transparent"
-                }
-
-                contentItem: RowLayout {
-                    spacing: 12
-
-                    Rectangle {
-                        Layout.preferredWidth: 18
-                        Layout.preferredHeight: 18
-                        radius: 9
-                        color: "transparent"
-                        border.width: 2
-                        border.color: option.chosen ? Config.highlightColor
-                                                    : Config.secondaryTextColor
-
-                        Rectangle {
-                            anchors.centerIn: parent
-                            width: 8
-                            height: 8
-                            radius: 4
-                            color: Config.highlightColor
-                            visible: option.chosen
-                        }
-                    }
-
-                    Label {
-                        Layout.fillWidth: true
-                        text: option.modelData
-                        color: option.chosen ? SmallText.color : SmallText.dimColor
-                        font: SmallText.font
-                        elide: Text.ElideRight
-                    }
-                }
             }
         }
     }
