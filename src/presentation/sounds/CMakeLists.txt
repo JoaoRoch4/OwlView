@@ -14,6 +14,7 @@ find_package(Opus CONFIG REQUIRED)
 # sounds.cpp then calls Q_INIT_RESOURCE, or the linker would drop them.
 qt_add_resources(sounds_rcc sounds.qrc)
 add_library(sounds STATIC
+    loudness.h loudness.cpp
     opusfile.h opusfile.cpp
     sounds.h sounds.cpp
     ${sounds_rcc}

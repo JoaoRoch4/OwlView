@@ -50,7 +50,7 @@ QObject                  (docs/class-diagram.md)
         │   ├── DrawDialog   raio 16, sombra funda, luz do topo   → AppDialog e filhos (InfoWindow, ErrorPopup…)
         │   │   ├── DrawTagWindow  o vidro do diálogo, até 324×680 dp → TagWindow
         │   │   └── DrawLogWindow  o mesmo, mais larga            → LogWindow, BridgeLogWindow
-        │   ├── DrawMenu     raio 4, ash-400                      → SmoothMenu (o padrão: os menus de ordenar e de vista), os popups de velocidade e volume, TagSuggestionList (só o vidro)
+        │   ├── DrawMenu     raio 4, ash-400                      → SmoothMenu (o padrão: os menus de ordenar e de vista), o popup de velocidade, TagSuggestionList (só o vidro)
         │   └── DrawContextMenu  (abstrata: o vidro do DrawMenu, sombra mais densa, as linhas do menu de um item segurado)
         │       ├── DrawItemMenu   280 dp                         → o menu de um item segurado (ItemActions, PlaylistTabs, HomePlaylists, DownloadsView)
         │       └── DrawVideoMenu  296 dp                         → o menu do vídeo pausado (o ItemActions do UiMain) e o AspectMenu
@@ -66,7 +66,7 @@ QObject                  (docs/class-diagram.md)
 - **A transparência é uma só:** `Preferences::glassTransparency` (de 0 a 0,8, passo 0,05, padrão 0,2), o slider de Configurações → Aparência.
 - **As duas gavetas são filhas do `MediaDrawer.qml`** (pedido do usuário: "faz as duas gavetas serem filhas da mesma classe garantindo consistência"): a moldura, o vidro, o cabeçalho que se esconde e a área da lista estão nele; `PlaylistInfo` e `FileBrowserPanel` só dão `headerItems` e `body` (e a de arquivos, `fromLeft`, `bodyTop`, `headerKept`).
 - **Toda cor que muda com o tema notifica:** uma propriedade `CONSTANT` o QML lê uma vez só. Até 2026-11-24, `baseColor`, `lightColor`, `edgeColor` e `depthColor` eram `CONSTANT` e não acompanhavam uma troca de tema com o app aberto; o `tst_draw` (`whatTheThemeChangesNotifies`) agora reprova qualquer propriedade que muda entre os temas sem `NOTIFY`. O brilho do topo (`glowStart`, `glowEnd`, `glowWidth`; 0 = nenhum) é do `DrawWindows`, e cada janela o desenha por cima das próprias camadas.
-- Os popups de velocidade e de volume (`MediaControls`) são modais como os outros (um `DrawMenu`), mas ainda desenham o próprio fundo: o `GlassSurface` mora no módulo `Ui`, que importa o `MediaControls`, não o contrário.
+- O popup de velocidade (`MediaControls`) é modal como os outros (um `DrawMenu`), mas ainda desenha o próprio fundo: o `GlassSurface` mora no módulo `Ui`, que importa o `MediaControls`, não o contrário.
 
 ## Textos: `DrawText`, filha de `Draw`
 

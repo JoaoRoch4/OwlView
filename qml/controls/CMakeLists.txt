@@ -17,7 +17,6 @@ qt_add_qml_module(MediaControls
     OUTPUT_DIRECTORY MediaControls
     IMPORT_PATH "${media_controls_import_root}"
     QML_FILES
-        "AudioControl.qml"
         "ControlImages.qml"
         "PlaybackSeekControl.qml"
         "PlaybackRateControl.qml"
@@ -34,8 +33,6 @@ qt_add_qml_module(MediaControls
         "icons/Next_Icon.svg"
         "icons/Next_Icon_Dark.svg"
         "icons/Shuffle_Icon.svg"
-        "icons/Volume_Icon.svg"
-        "icons/Volume_Icon_Dark.svg"
         "icons/Playlist_Icon.svg"
         "icons/Playlist_Icon_Dark.svg"
         "icons/Info_Icon.svg"
@@ -54,8 +51,6 @@ qt_add_qml_module(MediaControls
         "icons/Shuffle_Active.svg"
         "icons/Menu_Icon.svg"
         "icons/Menu_Icon_Dark.svg"
-        "icons/Mute_Icon.svg"
-        "icons/Mute_Icon_Dark.svg"
         "icons/Error.svg"
         "icons/Trash_Icon.svg"
         "icons/Trash_Icon_Dark.svg"

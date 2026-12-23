@@ -4,6 +4,7 @@ package com.rocha.owlview
 
 import android.app.Activity
 import android.content.Intent
+import android.media.AudioManager
 import android.os.Bundle
 import android.system.ErrnoException
 import android.system.Os
@@ -154,6 +155,9 @@ class PlayerActivity : QtActivity() {
             }
         }
         super.onCreate(savedInstanceState)
+        // The phone's volume keys set the media volume, the app's only one,
+        // with nothing playing too (the user, 2026-12-23).
+        volumeControlStream = AudioManager.STREAM_MUSIC
         // Off the main thread: two calls to the system while the app opens.
         thread(name = "share-targets") {
             publishShareTargets()

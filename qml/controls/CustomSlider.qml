@@ -7,11 +7,11 @@ import Config
 
 // The app's slider: a thick track filled up to the value and a round handle,
 // sized for a finger (the demo's track was 8 px high, with no handle).
-// Horizontal, or vertical (the volume's popup), filled from the bottom.
+// Horizontal, or vertical, filled from the bottom.
 Slider {
     id: slider
 
-    // Over the video (the seek bar, the volume): its handle white in both
+    // Over the video (the seek bar): its handle white in both
     // themes; elsewhere (Settings) the theme's ink. Not "onPlayer": a
     // name of on and a capital is a signal handler's.
     property bool overVideo: true

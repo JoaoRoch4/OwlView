@@ -94,7 +94,7 @@ class Preferences : public QObject {
                  glassLightChanged FINAL)
   /**
    * The interface's sounds (UiSounds; the user, 2026-12-23): a click on the
-   * buttons and a short sound at each step forward in the navigation.
+   * buttons and a short sound at each step, forward or back.
    * Settings → Appearance.
    */
   Q_PROPERTY(bool uiSounds READ uiSounds WRITE setUiSounds NOTIFY

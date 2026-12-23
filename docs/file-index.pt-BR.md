@@ -491,9 +491,8 @@ Módulo QML `Config`: singleton do tema (cores, tamanhos, nomes de ícones).
 - `qml/config/Config.qml`
 
 ## qml/controls/
-Módulo QML `MediaControls`: barra de reprodução (posição, volume, velocidade, botões de transporte).
+Módulo QML `MediaControls`: barra de reprodução (posição, velocidade, botões de transporte).
 
-- `qml/controls/AudioControl.qml`
 - `qml/controls/BarButton.qml`
 - `qml/controls/CMakeLists.txt`
 - `qml/controls/CenterTransport.qml`
@@ -516,8 +515,6 @@ Módulo QML `MediaControls`: barra de reprodução (posição, volume, velocidad
 - `qml/controls/icons/Loop_Playlist.svg`
 - `qml/controls/icons/Menu_Icon.svg`
 - `qml/controls/icons/Menu_Icon_Dark.svg`
-- `qml/controls/icons/Mute_Icon.svg`
-- `qml/controls/icons/Mute_Icon_Dark.svg`
 - `qml/controls/icons/Next_Icon.svg`
 - `qml/controls/icons/Next_Icon_Dark.svg`
 - `qml/controls/icons/Play_Icon.svg`
@@ -535,8 +532,6 @@ Módulo QML `MediaControls`: barra de reprodução (posição, volume, velocidad
 - `qml/controls/icons/Stop_Icon.svg`
 - `qml/controls/icons/Trash_Icon.svg`
 - `qml/controls/icons/Trash_Icon_Dark.svg`
-- `qml/controls/icons/Volume_Icon.svg`
-- `qml/controls/icons/Volume_Icon_Dark.svg`
 
 ## qml/ui/
 Módulo QML `Ui` (antes `MediaPlayer`), com os arquivos em pastas por papel; o CMakeLists.txt do módulo e os ícones.
@@ -952,7 +947,9 @@ A `libsounds.a`: os sons do app, arquivos Opus decodificados pelo libopus.
 
 - `CMakeLists.txt`
 - `advance.opus`
+- `back.opus`
 - `click.opus`
+- `loudness` {cpp, h}
 - `opusfile` {cpp, h}
 - `sounds` {cpp, h}
 - `sounds.qrc`

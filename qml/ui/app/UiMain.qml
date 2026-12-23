@@ -299,6 +299,7 @@ BackScope {
     BackStack {
         id: backStack
         onAdvanced: UiSounds.advance()
+        onWentBack: UiSounds.goBack()
     }
 
     // An open drawer pauses the video (by a button or a pull from the edge).
@@ -541,9 +542,9 @@ BackScope {
         // 2x while a finger holds the video.
         playbackRate: gestures.held ? 2 : controls.bar.playbackRate
         videoOutput: videoOutput.surface
+        // At full scale: how loud it is, Android's media volume says.
         audioOutput: AudioOutput {
             id: audio
-            volume: controls.bar.volume
         }
     }
 

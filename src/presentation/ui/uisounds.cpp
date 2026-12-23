@@ -33,6 +33,11 @@ void UiSounds::advance() {
   if (play(owl::presentation::sounds::Sound::kAdvance)) emit advanced();
 }
 
+void UiSounds::goBack() {
+  click_.stop();
+  if (play(owl::presentation::sounds::Sound::kBack)) emit wentBack();
+}
+
 bool UiSounds::eventFilter(QObject* watched, QEvent* event) {
   if (event->type() == QEvent::MouseButtonPress ||
       event->type() == QEvent::TouchBegin) {

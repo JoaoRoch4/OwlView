@@ -1,6 +1,7 @@
 <RCC>
     <qresource prefix="/sounds">
         <file>advance.opus</file>
+        <file>back.opus</file>
         <file>click.opus</file>
     </qresource>
 </RCC>

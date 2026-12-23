@@ -4,19 +4,20 @@
 import QtQuick
 import QtQuick.Controls.Material
 import QtMultimedia
-import io.qt.filenameprovider
 
 // The playback buttons, with play on the screen's centre line (the 2026-10-18
 // redesign). Portrait (compact) has two rows: the transport (shuffle,
 // previous, play, next, loop, in five 72 dp columns) and the utilities (☰ for
-// the file browser on the left edge, rate, volume, full screen, the playlist
+// the file browser on the left edge, rate, full screen, the playlist
 // on the right edge, the sides of their drawers). Landscape has one row: ☰
-// and rate on the left, the transport centred, volume, full screen and the
-// playlist on the right. Info sits in the top corner since the handoff of
+// and rate on the left, the transport centred, full screen and the playlist
+// on the right. Info sits in the top corner since the handoff of
 // 2026-10-23 (Main.qml). The buttons only report taps; what
 // they change lives in C++ (PlayerSession's loop mode, PlaylistModel's
-// shuffle). A picture on show (still) has nothing to play: no play, rate or
-// volume.
+// shuffle). A picture on show (still) has nothing to play: no play nor rate.
+// No volume here: it is Android's, by the phone's own keys (the user,
+// 2026-12-23: "faz a intensidade do app ser a mesma do android", "Sem barra
+// proprio").
 Item {
     id: root
 
@@ -28,19 +29,15 @@ Item {
     // PlayerSession.LoopMode: 0 off, 1 the current entry, 2 the playlist.
     property int loopMode: 0
     property bool isPlaylistVisible: false
-    // A picture on show: play, the rate and the volume go.
+    // A picture on show: play and the rate go.
     property bool still: false
-    // From 0 to 1; both volume sliders show and set it.
-    property real volume: 1
     property int rateIndex: 2
     readonly property real playbackRate: rateLandscape.rates[root.rateIndex]
     // The rates offered (the settings panel lists them too).
     // final: its elements read in compiled code (SettingsPanel).
     final readonly property list<real> rates: rateLandscape.rates
-    // A popup of the bar is open (the rates, the volume): the controls stay
-    // (README §1).
+    // The bar's popup is open (the rates): the controls stay (README §1).
     readonly property bool popupOpen: ratePortrait.listOpen || rateLandscape.listOpen
-                                      || volumePopup.opened
 
     readonly property url shuffleIcon: root.shuffle ? ControlImages.plainIconSource("Shuffle_Active")
                                                     : ControlImages.darkIconSource("Shuffle_Icon")
@@ -117,12 +114,12 @@ Item {
         }
     }
 
-    // Portrait: the utilities, five equal columns.
+    // Portrait: the utilities, in equal columns.
     Row {
         id: utilities
 
-        // ☰, rate, volume, full screen, playlist; a picture's three.
-        readonly property real column: width / (root.still ? 3 : 5)
+        // ☰, rate, full screen, playlist; a picture's three.
+        readonly property real column: width / (root.still ? 3 : 4)
 
         visible: root.compact
         anchors.left: parent.left
@@ -153,54 +150,6 @@ Item {
             }
         }
         BarButton {
-            id: volumeButton
-
-            visible: !root.still
-            anchors.verticalCenter: parent.verticalCenter
-            width: utilities.column
-            source: ControlImages.darkIconSource("Volume_Icon")
-            iconSize: 22
-            onClicked: volumePopup.open()
-
-            Popup {
-                id: volumePopup
-
-                // A modal as every other (DrawModal).
-                readonly property DrawMenu draw: DrawMenu {}
-                // It lets go as it starts to close, not when it has faded: the tap after
-                // a choice is for what is behind (DrawModal::letGo()).
-                onAboutToShow: volumePopup.draw.open = true
-                onAboutToHide: volumePopup.draw.letGo()
-                modal: !volumePopup.visible || volumePopup.draw.open
-                dim: false
-                // Android's Back closes it, not what lies under it.
-                focus: true
-                x: (volumeButton.width - width) / 2
-                y: -height - 8
-                width: 56
-                height: 200
-                padding: 8
-
-                background: Rectangle {
-                    color: Qt.rgba(18 / 255, 18 / 255, 23 / 255, 0.95)
-                    radius: 12
-                }
-
-                CustomSlider {
-                    anchors.fill: parent
-                    padding: 0
-                    orientation: Qt.Vertical
-                    to: 100.0
-                    value: root.volume * 100
-                    onMoved: {
-                        root.volume = value / 100
-                        // Dragging broke the binding: back to following it.
-                        value = Qt.binding(function (): real { return root.volume * 100 })
-                    }
-                }
-            }
-        }
-        BarButton {
             anchors.verticalCenter: parent.verticalCenter
             width: utilities.column
             source: ControlImages.darkIconSource("FullScreen_Icon")
@@ -217,10 +166,6 @@ Item {
 
     // Landscape: one row, the transport on the centre line between two sides.
     Item {
-        id: wide
-
-        readonly property real sideWidth: (width - transport.width) / 2
-
         visible: !root.compact
         anchors.fill: parent
         anchors.leftMargin: 12
@@ -288,23 +233,10 @@ Item {
             }
         }
 
-        // The slider takes what the side leaves (the buttons 36 dp here, as
-        // the side is narrower than the design's own row).
         Row {
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
 
-            AudioControl {
-                visible: !root.still
-                anchors.verticalCenter: parent.verticalCenter
-                sliderWidth: Math.max(40, Math.min(96, wide.sideWidth - 124))
-                volume: root.volume
-                onVolumeEdited: volume => root.volume = volume
-            }
-            Item {
-                width: 8
-                height: 1
-            }
             BarButton {
                 anchors.verticalCenter: parent.verticalCenter
                 width: 36

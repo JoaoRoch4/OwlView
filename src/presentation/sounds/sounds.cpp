@@ -15,6 +15,7 @@
 #include <span>
 
 #include "addresses.h"
+#include "loudness.h"
 #include "opusfile.h"
 
 /** The sounds' resource, which a static library must ask for by name; the
@@ -58,10 +59,12 @@ std::expected<std::unique_ptr<QSoundEffect>, std::string> load(
     return std::unexpected(file.errorString().toStdString());
   const QByteArray opus = file.readAll();
   // libopus takes unsigned bytes.
-  const auto pcm = decodeOpusFile(
+  auto pcm = decodeOpusFile(
       std::span(std::bit_cast<const unsigned char*>(opus.constData()),
                 static_cast<std::size_t>(opus.size())));
   if (!pcm) return std::unexpected(pcm.error());
+  // Every sound as loud as the others.
+  level(*pcm);
   auto effect = std::make_unique<QSoundEffect>();
   // QSoundEffect takes a URL only: a data: one spares a file on the disk.
   effect->setSource(QUrl(QStringLiteral("data:audio/wav;base64,") +
@@ -83,6 +86,7 @@ std::expected<void, std::string> Sounds::play(Sound sound) {
   };
   static constexpr auto kSounds = std::to_array<Entry>(
       {{Sound::kAdvance, OWL_SOUND_ADVANCE, &Sounds::advance_},
+       {Sound::kBack, OWL_SOUND_BACK, &Sounds::back_},
        {Sound::kClick, OWL_SOUND_CLICK, &Sounds::click_}});
   const auto* entry = std::ranges::find(kSounds, sound, &Entry::sound);
   if (entry == kSounds.end()) return std::unexpected("no such sound");

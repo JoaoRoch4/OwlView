@@ -79,6 +79,7 @@ const QByteArray kScene =
     "        id: steps\n"
     "        objectName: \"steps\"\n"
     "        onAdvanced: UiSounds.advance()\n"
+    "        onWentBack: UiSounds.goBack()\n"
     "    }\n"
     "    HomeScreen {\n"
     "        id: home\n"
@@ -257,8 +258,8 @@ class TestUiHomeSteps : public QObject {
   }
 
   // The sound of a step forward (the user, 2026-12-23: "toca ao avançar na
-  // navegação"): Folders, its folder and the picture, each one; Back, none;
-  // and none at all with the switch off.
+  // navegação"): Folders, its folder and the picture, each one; each Back,
+  // its own; and none at all with the switch off.
   void aStepForwardSounds() {
     Scene scene;
     QVERIFY(scene.open(150));
@@ -267,6 +268,7 @@ class TestUiHomeSteps : public QObject {
                            "io.qt.filenameprovider", "UiSounds");
     QVERIFY(sounds);
     QSignalSpy played(sounds, &owl::presentation::ui::UiSounds::advanced);
+    QSignalSpy back(sounds, &owl::presentation::ui::UiSounds::wentBack);
     QVERIFY(scene.scrolledFolder() > 0);
     QTRY_COMPARE(played.count(), 2);
     QVERIFY(scene.chooseATile());
@@ -277,6 +279,7 @@ class TestUiHomeSteps : public QObject {
     QTRY_VERIFY(!scene.inFolder());
     QCoreApplication::processEvents();
     QCOMPARE(played.count(), 3);
+    QCOMPARE(back.count(), 2);
 
     scene.prefs.setUiSounds(false);
     QSignalSpy advanced(scene.steps(),

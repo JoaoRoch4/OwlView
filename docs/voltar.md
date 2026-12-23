@@ -39,13 +39,15 @@ Regras da pilha:
 
 **O X do player** (`closeVideo`) usa o `leavePlayer()`: volta ao último lugar antes do player, de onde o vídeo veio. Até 2026-12-16 ele sempre mostrava a aba Pastas.
 
-## O som de avançar
+## Os sons
 
 O usuário, 2026-12-23: "cria a libsounds.a e toca ao avançar na navegação", "Usa o libopus no vcpkg".
 
-- **Quando:** o `BackStack` emite `advanced()` quando empilha um lugar novo depois de outro. O lugar em que o app abre, o Voltar, um lugar a que se volta e outra aba do mesmo painel não contam. O `UiMain` repassa ao `UiSounds.advance()`, que respeita `Preferences::uiSounds` (Configurações → Aparência).
-- **O clique** ("Esse para um clique"): o `UiSounds.watch(janela)` olha cada toque que começa na janela e se liga ao `clicked` dos botões (`AbstractButton`) debaixo do dedo; só um clique de verdade toca. Ele espera 40 ms: se o botão levou a um lugar novo, toca só o som de avançar.
-- **A `libsounds.a`** (`src/presentation/sounds/`, com o próprio `CMakeLists.txt`, usado pelo app e por `tests/`): o `advance.opus` e o `click.opus` embutidos, lidos pelo `decodeOpusFile` (as páginas Ogg aqui, os pacotes no libopus do vcpkg) e tocados por um `QSoundEffect` cada, que descansa sem som e não pede o foco de áudio.
+- **Quando:** o `BackStack` emite `advanced()` quando empilha um lugar novo depois de outro. O lugar em que o app abre e outra aba do mesmo painel não contam. **Voltar** ("Esse pra voltar") é o `wentBack()`: o gesto, o X do player, uma gaveta fechada à mão, qualquer lugar que já estava na pilha; sair do app fica mudo. O `UiMain` repassa ao `UiSounds` (`advance()`, `goBack()`), que respeita `Preferences::uiSounds` (Configurações → Aparência).
+- **O clique** ("Esse para um clique"): o `UiSounds.watch(janela)` olha cada toque que começa na janela e se liga ao `clicked` dos botões (`AbstractButton`) debaixo do dedo; só um clique de verdade toca. Ele espera 40 ms: se o botão levou a outro lugar, toca só o som de avançar ou de voltar.
+- **A `libsounds.a`** (`src/presentation/sounds/`, com o próprio `CMakeLists.txt`, usado pelo app e por `tests/`): o `advance.opus`, o `back.opus` e o `click.opus` embutidos, lidos pelo `decodeOpusFile` (as páginas Ogg aqui, os pacotes no libopus do vcpkg) e tocados por um `QSoundEffect` cada, que descansa sem som e não pede o foco de áudio.
+- **O volume** ("Equaliza os soms pelo app"): ao decodificar um som, o app o leva ao mesmo volume dos outros (`loudness.h`: −20 dB nos 50 ms mais altos, com o pico até −1 dB, para nada distorcer), sem ajuste em cada arquivo. O clique dura 4 ms e chega no limite do pico, uns 2 dB abaixo dos outros.
+- **A intensidade** ("faz a intensidade do app ser a mesma do android", "Sem barra proprio"): vídeos e sons tocam sem volume próprio, no volume de mídia do Android (as teclas do celular). As barras de volume do player saíram.
 - **Um som novo:** o `.opus` no `sounds.qrc`, o endereço em `addresses.h` e uma linha na tabela `kSounds`.
 
 ## A rolagem

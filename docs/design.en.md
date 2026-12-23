@@ -50,7 +50,7 @@ QObject                  (docs/class-diagram.md)
         │   ├── DrawDialog   radius 16, deep shadow, top light → AppDialog and children (InfoWindow, ErrorPopup…)
         │   │   ├── DrawTagWindow  the dialog's glass, up to 324×680 dp → TagWindow
         │   │   └── DrawLogWindow  the same, wider → LogWindow, BridgeLogWindow
-        │   ├── DrawMenu     radius 4, ash-400 → SmoothMenu (the default: the sort and view menus), the rate and volume popups, TagSuggestionList (its glass only)
+        │   ├── DrawMenu     radius 4, ash-400 → SmoothMenu (the default: the sort and view menus), the rate popup, TagSuggestionList (its glass only)
         │   └── DrawContextMenu  (abstract: the DrawMenu glass, denser shadow, the rows of a held item's menu)
         │       ├── DrawItemMenu   280 dp → a held item's menu (ItemActions, PlaylistTabs, HomePlaylists, DownloadsView)
         │       └── DrawVideoMenu  296 dp → the paused video's menu (UiMain's ItemActions) and AspectMenu
@@ -66,7 +66,7 @@ QObject                  (docs/class-diagram.md)
 - **There is a single transparency:** `Preferences::glassTransparency` (from 0 to 0.8, step 0.05, default 0.2), the slider in Settings → Appearance.
 - **Both drawers are children of `MediaDrawer.qml`** (user's request: "faz as duas gavetas serem filhas da mesma classe garantindo consistência" (make both drawers children of the same class, ensuring consistency)): the frame, the glass, the hiding header and the list area live in it; `PlaylistInfo` and `FileBrowserPanel` only supply `headerItems` and `body` (and the file one, `fromLeft`, `bodyTop`, `headerKept`).
 - **Every colour that changes with the theme notifies:** QML reads a `CONSTANT` property only once. Until 2026-11-24, `baseColor`, `lightColor`, `edgeColor` and `depthColor` were `CONSTANT` and didn't follow a theme change while the app was open; `tst_draw` (`whatTheThemeChangesNotifies`) now fails any property that differs between themes without a `NOTIFY`. The top glow (`glowStart`, `glowEnd`, `glowWidth`; 0 = none) belongs to `DrawWindows`, and each window draws it on top of its own layers.
-- The speed and volume popups (`MediaControls`) still draw their own background: `GlassSurface` lives in the `Ui` module, which imports `MediaControls`, not the other way round.
+- The speed popup (`MediaControls`) still draws its own background: `GlassSurface` lives in the `Ui` module, which imports `MediaControls`, not the other way round.
 
 ## Text: `DrawText`, a child of `Draw`
 

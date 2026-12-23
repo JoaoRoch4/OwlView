@@ -37,6 +37,10 @@ const QByteArray kScene =
     "        onClicked: Qt.callLater(UiSounds.advance)\n"
     "    }\n"
     "    Button {\n"
+    "        objectName: \"closes\"; width: 200; height: 60\n"
+    "        onClicked: Qt.callLater(UiSounds.goBack)\n"
+    "    }\n"
+    "    Button {\n"
     "        objectName: \"off\"; width: 200; height: 60; enabled: false\n"
     "    }\n"
     "    Item {\n"
@@ -100,6 +104,19 @@ class TestUiSounds : public QObject {
     scene.tap(QStringLiteral("plain"));
     QTRY_COMPARE(clicked.count(), 1);
     QCOMPARE(advanced.count(), 1);
+  }
+
+  // So does the sound of going back.
+  void aStepBackTakesItToo() {
+    Scene scene;
+    QVERIFY(scene.open());
+    QSignalSpy clicked(scene.sounds, &UiSounds::clicked);
+    QSignalSpy back(scene.sounds, &UiSounds::wentBack);
+    scene.tap(QStringLiteral("closes"));
+    QTRY_COMPARE(back.count(), 1);
+    scene.tap(QStringLiteral("plain"));
+    QTRY_COMPARE(clicked.count(), 1);
+    QCOMPARE(back.count(), 1);
   }
 
   // Dragged off, switched off, or no button at all: no click.

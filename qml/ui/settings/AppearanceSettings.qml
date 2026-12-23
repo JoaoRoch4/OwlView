@@ -98,13 +98,13 @@ ColumnLayout {
         onFlipped: Preferences.immersive = !Preferences.immersive
     }
 
-    // The buttons' click and the step forward's sound (UiSounds; the user,
+    // The buttons' click and the navigation's sounds (UiSounds; the user,
     // 2026-12-23).
     SettingsToggle {
         objectName: "soundsToggle"
         Layout.fillWidth: true
         label: qsTr("Sounds")
-        subtitle: qsTr("A click on the buttons, and a short sound when a folder, a drawer or the player opens.")
+        subtitle: qsTr("A click on the buttons, and a short sound when a folder, a drawer or the player opens or closes.")
         on: Preferences.uiSounds
         onFlipped: Preferences.uiSounds = !Preferences.uiSounds
     }

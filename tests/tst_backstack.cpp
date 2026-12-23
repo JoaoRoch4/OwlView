@@ -315,6 +315,44 @@ class TestBackStack : public QObject {
     stack.visit(stack.back());
     QCOMPARE(advanced.count(), 3);
   }
+
+  // The sound of going back ("Esse pra voltar"): once for each step back,
+  // whichever way, and none where nothing was left.
+  void eachStepBackIsSignalledOnce() {
+    owl::presentation::ui::BackStack stack;
+    QSignalSpy back(&stack, &owl::presentation::ui::BackStack::wentBack);
+    stack.visit(home());
+    stack.visit(folder(QStringLiteral("file:///a")));
+    stack.visit(player());
+    stack.visit(over(player(), QStringLiteral("playlist")));
+    QCOMPARE(back.count(), 0);
+    // The drawer closed by hand.
+    stack.visit(player());
+    QCOMPARE(back.count(), 1);
+    // The X, then its place reported.
+    stack.visit(stack.leavePlayer());
+    QCOMPARE(back.count(), 2);
+    stack.visit(stack.back());
+    QCOMPARE(back.count(), 3);
+    // For you: nothing before it.
+    stack.back();
+    stack.visit(home());
+    QCOMPARE(back.count(), 3);
+    // For you reached at once from further on.
+    stack.visit(folder(QStringLiteral("file:///a")));
+    stack.visit(home());
+    QCOMPARE(back.count(), 4);
+  }
+
+  // The app opened on a video: the X goes to For you, a step back.
+  void theFirstVideosXIsAStepBack() {
+    owl::presentation::ui::BackStack stack;
+    QSignalSpy back(&stack, &owl::presentation::ui::BackStack::wentBack);
+    stack.visit(player());
+    stack.visit(stack.leavePlayer());
+    QCOMPARE(back.count(), 1);
+    QVERIFY(stack.atRoot());
+  }
 };
 
 QTEST_MAIN(TestBackStack)

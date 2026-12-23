@@ -15,6 +15,7 @@ namespace owl::presentation::sounds {
 /** The app's own sounds. */
 enum class Sound : std::uint8_t {
   kAdvance, /**< A step forward in the navigation. */
+  kBack,    /**< Back to a place before. */
   kClick,   /**< A button. */
 };
 
@@ -36,6 +37,7 @@ class Sounds {
 
  private:
   std::unique_ptr<QSoundEffect> advance_;
+  std::unique_ptr<QSoundEffect> back_;
   std::unique_ptr<QSoundEffect> click_;
 };
 

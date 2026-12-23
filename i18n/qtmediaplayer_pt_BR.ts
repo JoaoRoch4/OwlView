@@ -166,8 +166,8 @@
     </message>
     <message>
         <location line="+1"/>
-        <source>A click on the buttons, and a short sound when a folder, a drawer or the player opens.</source>
-        <translation>Um clique nos botões, e um som curto ao abrir uma pasta, uma gaveta ou o player.</translation>
+        <source>A click on the buttons, and a short sound when a folder, a drawer or the player opens or closes.</source>
+        <translation>Um clique nos botões, e um som curto ao abrir ou fechar uma pasta, uma gaveta ou o player.</translation>
     </message>
     <message>
         <location line="+8"/>

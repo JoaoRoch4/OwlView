@@ -114,5 +114,5 @@ O que já foi concluído do `AutorTodo.md`, recortado de lá ao terminar (marcad
 
 ## Pedidos de 2026-12-23, feitos no chat
 
-- [✓] "cria a libsounds.a e toca ao avançar na navegação"; "Usa o libopus no vcpkg"; "Esse para um clique".
-  *(0.1.101-beta; falta conferir no celular.)* O som do juniorsoundays (Pixabay) fica em Opus dentro da `libsounds.a`, decodificado pelo libopus do vcpkg, e toca a cada passo à frente (aba, pasta, gaveta, player); o gesto de Voltar fica mudo. O clique, do DenielCZ (Pixabay), toca em todo botão que não abre um lugar novo. Liga e desliga em Configurações → Aparência → Sons. Como funciona: `docs/voltar.md`.
+- [✓] "cria a libsounds.a e toca ao avançar na navegação"; "Usa o libopus no vcpkg"; "Esse para um clique"; "Esse pra voltar"; "Equaliza os soms pelo app"; "faz a intensidade do app ser a mesma do android"; "Sem barra proprio".
+  *(0.1.101-beta; falta conferir no celular.)* O som do juniorsoundays (Pixabay) fica em Opus dentro da `libsounds.a`, decodificado pelo libopus do vcpkg, e toca a cada passo à frente (aba, pasta, gaveta, player); a cada passo de volta toca o do Arnav Geddada. O clique, do DenielCZ, toca em todo botão que não leva a outro lugar. O app leva os três ao mesmo volume. A intensidade de tudo é a do volume de mídia do Android; a barra de volume do player saiu. Liga e desliga em Configurações → Aparência → Sons. Como funciona: `docs/voltar.md`.

@@ -2,18 +2,26 @@
 
 #include <QByteArray>
 #include <QFile>
+#include <QString>
 #include <QTest>
 #include <algorithm>
 #include <bit>
+#include <cmath>
 #include <cstddef>
+#include <cstdint>
 #include <cstdlib>
 #include <span>
+#include <vector>
 
 #include "addresses.h"
+#include "loudness.h"
 #include "opusfile.h"
 #include "sounds.h"
 
 using owl::presentation::sounds::decodeOpusFile;
+using owl::presentation::sounds::kLoudness;
+using owl::presentation::sounds::level;
+using owl::presentation::sounds::loudnessOf;
 using owl::presentation::sounds::Pcm;
 
 namespace {
@@ -45,6 +53,7 @@ class TestSounds : public QObject {
     QTest::addColumn<int>("channels");
     QTest::addColumn<int>("milliseconds");
     QTest::newRow("advance") << QStringLiteral(OWL_SOUND_ADVANCE) << 2 << 600;
+    QTest::newRow("back") << QStringLiteral(OWL_SOUND_BACK) << 1 << 750;
     QTest::newRow("click") << QStringLiteral(OWL_SOUND_CLICK) << 1 << 26;
   }
 
@@ -65,6 +74,39 @@ class TestSounds : public QObject {
     QVERIFY(std::abs(loudest) > 5000);
   }
 
+  // "Equaliza os soms pelo app": the same loudness for all; the click, too
+  // sharp to get there, as loud as its peak lets it.
+  void theSoundsAreAsLoudAsEachOther() {
+    for (const QString& address :
+         {QStringLiteral(OWL_SOUND_ADVANCE), QStringLiteral(OWL_SOUND_BACK),
+          QStringLiteral(OWL_SOUND_CLICK)}) {
+      auto pcm = decodeOpusFile(bytesOf(read(address)));
+      QVERIFY(pcm);
+      level(*pcm);
+      const double loudness = loudnessOf(*pcm);
+      QVERIFY2(std::abs(loudness - kLoudness) < 3.0,
+               qPrintable(address + QStringLiteral(": %1 dB").arg(loudness)));
+    }
+  }
+
+  // Quiet or loud, one level; no peak past the limit; silence stays silence.
+  void aSoundIsBroughtToTheLevel() {
+    for (const std::int16_t height : {300, 3000, 30000}) {
+      Pcm pcm{.channels = 1, .samples = {}};
+      for (int i = 0; i < Pcm::kRate / 5; ++i)
+        pcm.samples.push_back(
+            i / 24 % 2 == 0 ? height : static_cast<std::int16_t>(-height));
+      level(pcm);
+      QVERIFY(std::abs(loudnessOf(pcm) - kLoudness) < 0.1);
+    }
+    Pcm click{.channels = 1, .samples = {0, 20000, -20000, 0}};
+    level(click);
+    QVERIFY(std::abs(click.samples[1] - 29205) <= 1);
+    Pcm silence{.channels = 2, .samples = std::vector<std::int16_t>(960)};
+    level(silence);
+    QCOMPARE(silence.samples, std::vector<std::int16_t>(960));
+  }
+
   // A file cut anywhere, or no file of the kind: refused or shorter, never
   // read past its end.
   void aBrokenFileIsRefused() {
@@ -77,7 +119,7 @@ class TestSounds : public QObject {
 
   void theyStart() {
     using owl::presentation::sounds::Sound;
-    for (const Sound sound : {Sound::kAdvance, Sound::kClick}) {
+    for (const Sound sound : {Sound::kAdvance, Sound::kBack, Sound::kClick}) {
       const auto started = sounds_.play(sound);
       QVERIFY2(started, started ? "" : started.error().c_str());
     }

@@ -491,9 +491,8 @@ QML module `Config`: theme singleton (colors, sizes, icon names).
 - `qml/config/Config.qml`
 
 ## qml/controls/
-QML module `MediaControls`: playback bar (seek, volume, rate, transport buttons).
+QML module `MediaControls`: playback bar (seek, rate, transport buttons).
 
-- `qml/controls/AudioControl.qml`
 - `qml/controls/BarButton.qml`
 - `qml/controls/CMakeLists.txt`
 - `qml/controls/CenterTransport.qml`
@@ -516,8 +515,6 @@ QML module `MediaControls`: playback bar (seek, volume, rate, transport buttons)
 - `qml/controls/icons/Loop_Playlist.svg`
 - `qml/controls/icons/Menu_Icon.svg`
 - `qml/controls/icons/Menu_Icon_Dark.svg`
-- `qml/controls/icons/Mute_Icon.svg`
-- `qml/controls/icons/Mute_Icon_Dark.svg`
 - `qml/controls/icons/Next_Icon.svg`
 - `qml/controls/icons/Next_Icon_Dark.svg`
 - `qml/controls/icons/Play_Icon.svg`
@@ -535,8 +532,6 @@ QML module `MediaControls`: playback bar (seek, volume, rate, transport buttons)
 - `qml/controls/icons/Stop_Icon.svg`
 - `qml/controls/icons/Trash_Icon.svg`
 - `qml/controls/icons/Trash_Icon_Dark.svg`
-- `qml/controls/icons/Volume_Icon.svg`
-- `qml/controls/icons/Volume_Icon_Dark.svg`
 
 ## qml/ui/
 QML module `Ui` (was `MediaPlayer`), its files in folders by role; the module's CMakeLists.txt and the icons.
@@ -954,7 +949,9 @@ The app's local server: the Image Board Helper's bridge and the debug bridge.
 
 - `CMakeLists.txt`
 - `advance.opus`
+- `back.opus`
 - `click.opus`
+- `loudness` {cpp, h}
 - `opusfile` {cpp, h}
 - `sounds` {cpp, h}
 - `sounds.qrc`

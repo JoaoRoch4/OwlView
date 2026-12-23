@@ -144,9 +144,14 @@ class BackStack : public QObject {
   void changed();
   /**
    * A step forward: a place the history didn't have, after another. Not
-   * Back, nor a place gone back to, nor another tab of the same panel.
+   * another tab of the same panel.
    */
   void advanced();
+  /**
+   * A place before the current one, by Back, by the video's X or by hand (a
+   * drawer closed): once, however often the place is reported after it.
+   */
+  void wentBack();
 
  private:
   /** For you, where Back ends, now the only place. */

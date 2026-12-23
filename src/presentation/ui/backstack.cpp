@@ -2,19 +2,26 @@
 
 #include "backstack.h"
 
+#include <algorithm>
+#include <iterator>
+
 namespace owl::presentation::ui {
 
 void BackStack::visit(const BackPlace& place) {
   if (place.root()) {
+    const bool before = !atRoot();
     places_ = {place};
     emit changed();
+    if (before) emit wentBack();
     return;
   }
   for (qsizetype i = places_.size() - 1; i >= 0; --i) {
     if (places_[i].sameScreen(place)) {
+      const bool before = i + 1 < places_.size();
       places_.resize(i + 1);
       places_[i] = place;
       emit changed();
+      if (before) emit wentBack();
       return;
     }
   }
@@ -53,15 +60,21 @@ void BackStack::keepScroll(const QString& home, const QString& folder,
 BackPlace BackStack::startOver() {
   BackPlace home;
   home.home = BackPlace::kRootTab;
+  const bool before = !atRoot();
   places_ = {home};
   emit changed();
+  if (before) emit wentBack();
   return home;
 }
 
 BackPlace BackStack::leavePlayer() {
-  while (!places_.isEmpty() && places_.last().player) places_.removeLast();
-  if (places_.isEmpty()) return startOver();
+  const qsizetype size = places_.size();
+  const auto kept = std::ranges::find_if_not(places_.crbegin(), places_.crend(),
+                                             &BackPlace::player);
+  if (kept == places_.crend()) return startOver();
+  places_.resize(std::distance(kept, places_.crend()));
   emit changed();
+  if (places_.size() < size) emit wentBack();
   return places_.last();
 }
 
@@ -69,6 +82,7 @@ BackPlace BackStack::back() {
   if (places_.size() > 1) {
     places_.removeLast();
     emit changed();
+    emit wentBack();
     return places_.last();
   }
   // A panel alone (the app opened on a video, and nothing reported the
@@ -77,6 +91,7 @@ BackPlace BackStack::back() {
     places_.first().panel.clear();
     places_.first().tab.clear();
     emit changed();
+    emit wentBack();
     return places_.first();
   }
   // Nothing before (the app opened on a video, or the history ran out):
