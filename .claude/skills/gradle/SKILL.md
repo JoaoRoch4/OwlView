@@ -18,7 +18,7 @@ goes through `native maestro …`, one build at a time (the home `CLAUDE.md`).
 |---|---|---|
 | What | the APK's project, generated on every CMake build | Android Studio's entry point (the PC): a composite build that includes `build/build-no-op/android-build` |
 | Build script | `android/build.gradle.kts` (Kotlin DSL); `android/settings.gradle` sets `rootProject.buildFileName = 'build.gradle.kts'`, since the template's Groovy `build.gradle` sits beside it | `build.gradle.kts` (the `qtBuild` task runs `cmake --build --preset <qtPreset>`), `settings.gradle.kts` |
-| Wrapper | `android/gradle/wrapper/` (9.8.1, with `distributionSha256Sum`): the version the rule "Versões" means | `gradle/wrapper/` (9.9.0, `docs/android-studio.md`): Android Studio's only, not the one "Versões" names |
+| Wrapper | `android/gradle/wrapper/` (9.9.4, with `distributionSha256Sum`): the version the rule "Versões" means | `gradle/wrapper/` (9.9.4, `docs/android-studio.md`): Android Studio's only, not the one "Versões" names |
 | Properties | `android/gradle.properties`, copied over the template's; androiddeployqt appends its keys (`buildDir`, `qtAndroidDir`, the SDK versions, `legacyPackaging`…) | `gradle.properties` (the daemon's memory for Android Studio, `qtAndroidBuild`, `qtPreset`) |
 
 Edit `android/`, never `android-build/`: the next build copies over it. androiddeployqt

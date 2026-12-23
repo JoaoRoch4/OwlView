@@ -1,7 +1,7 @@
 // OwlView: Qt 6.12's template (<Qt>/src/android/templates/build.gradle, AGP
 // 9.2.1) in Kotlin (the user's request of 2026-11-28, "faz em kotlin"), with
 // yt-dlp's library and its FFmpeg added. The versions are the latest stable
-// ones (2026-10-17, the user's request): AGP 9.4.1, with Gradle 9.8.1 from
+// ones (2026-10-17, the user's request): AGP 9.4.1, with Gradle 9.9.4 from
 // gradle/wrapper next to this file, which overrides Qt's 9.5.1. Re-sync it
 // when Qt is upgraded.
 //

@@ -53,7 +53,7 @@ O PC Fedora usa os presets `pc-*` (o Qt do instalador oficial em `/opt/Qt/6.12.0
 | --- | --- |
 | minSdk / target / compile | 36 / 37 / `android-37.2` |
 | NDK | r30 (`30.0.16248370`) |
-| AGP / Gradle / JDK do Gradle | 9.4.1 / 9.8.1 / 25 (alvo Java 17) |
+| AGP / Gradle / JDK do Gradle | 9.4.1 / 9.9.4 / 27 na nuvem, 25 no celular (alvo Java 17) |
 | vcpkg | triplet `arm64-android36` (estático, `c++_shared`), host `arm64-termux`; a stl `owl` compilada do código em `.a` (`cmake/owl.cmake`) |
 | Compilador | LLVM 23 em toda parte (celular, nuvem, presets `termux*`) |
 | Pastas de build | `build/build-no-op` (preset `android`), `build/build-<preset>` para os outros |
