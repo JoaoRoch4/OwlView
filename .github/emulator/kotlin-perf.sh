@@ -173,7 +173,12 @@ joined() {
     $python/joined.mp4 < /dev/null; echo code \$?" >> "$out/ffmpeg.txt" 2>&1 || true
   adb shell "LD_LIBRARY_PATH=$python $lib/libffprobe.so -hide_banner \
     $python/joined.mp4" >> "$out/ffmpeg.txt" 2>&1 || true
+  # The same program without the launcher: is it the exec or the program?
+  adb shell "LD_LIBRARY_PATH=$lib:$python $lib/libffprobe_tool.so -version; \
+    echo tool \$?; env -i PATH=/system/bin $lib/libffprobe.so -version; \
+    echo launcher, no environment \$?" > "$out/ffmpeg-alone.txt" 2>&1 || true
   cat "$out/ffmpeg.txt"
+  cut -c1-200 "$out/ffmpeg-alone.txt"
   tr -d '\r' < "$out/ffmpeg.txt" | grep -qx 'code 0'
 }
 
