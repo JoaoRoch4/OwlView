@@ -112,6 +112,9 @@ class TestUiCredits : public QObject {
     QVERIFY(google.contains(QStringLiteral("WebP")));
     QVERIFY(textOf(ui, QStringLiteral("credit-owners-1"))
                 .contains(QStringLiteral("Microsoft — GitHub")));
+    // Out of ASCII, whole.
+    QVERIFY(textOf(ui, QStringLiteral("credit-owners-14"))
+                .contains(QStringLiteral("Kristian Høgsberg")));
     QVERIFY(textOf(ui, QStringLiteral("creditsOwners"))
                 .contains(QStringLiteral("belongs to its owner")));
   }

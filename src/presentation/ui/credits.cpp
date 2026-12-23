@@ -92,23 +92,40 @@ constexpr auto kPrograms = std::to_array<Line>({
 });
 
 constexpr auto kOwners = std::to_array<Line>({
-    {.text = "Google — Android, GoogleTest, AddressSanitizer, WebP",
+    {.text = "Google — Android, the Android SDK and NDK, GoogleTest, "
+             "AddressSanitizer, WebP",
      .url = OWL_GOOGLE_OPEN_URL},
     {.text = "Microsoft — GitHub, vcpkg, Visual Studio Code, TypeScript, "
              "Windows Media Video (WMV)",
      .url = OWL_MICROSOFT_OPEN_URL},
-    {.text = "LLVM Project — LLVM, Clang, clang-tools, compiler-rt, the "
-             "SPIR-V compiler",
+    {.text = "LLVM Project — LLVM, Clang, clangd, clang-tools, compiler-rt, "
+             "the SPIR-V compiler",
      .url = OWL_LLVM_URL},
     {.text = "The Qt Company — Qt, QML", .url = OWL_QT_URL},
     {.text = "Oracle — Java, JavaScript", .url = OWL_JAVA_URL},
     {.text = "Kotlin Foundation and JetBrains — Kotlin",
      .url = OWL_KOTLIN_FOUNDATION_URL},
-    {.text = "Python Software Foundation — Python", .url = OWL_PYTHON_URL},
+    {.text = "Python Software Foundation — Python, by Guido van Rossum",
+     .url = OWL_PYTHON_URL},
     {.text = "ISO/IEC — C, by Dennis Ritchie, and C++, by Bjarne Stroustrup",
      .url = OWL_ISOCPP_URL},
     {.text = "The Khronos Group — OpenGL ES, Vulkan, SPIR-V, KTX",
      .url = OWL_KHRONOS_URL},
+    {.text = "LunarG — the Vulkan SDK", .url = OWL_LUNARG_URL},
+    {.text = "Linus Torvalds — Linux", .url = OWL_LINUX_URL},
+    {.text = "GNU Project and Free Software Foundation — GNU, GCC",
+     .url = OWL_GNU_URL},
+    {.text = "mingw-w64 — MinGW-w64", .url = OWL_MINGW_URL},
+    {.text = "X.Org Foundation — X11", .url = OWL_XORG_URL},
+    {.text = "freedesktop.org — Wayland, by Kristian Høgsberg",
+     .url = OWL_WAYLAND_URL},
+    {.text = "KDE e.V. — KDE", .url = OWL_KDE_URL},
+    {.text = "GNOME Foundation — GNOME", .url = OWL_GNOME_URL},
+    {.text = "FFmpeg project — FFmpeg, by Fabrice Bellard",
+     .url = OWL_FFMPEG_URL},
+    {.text = "VideoLAN — VLC, dav1d", .url = OWL_VIDEOLAN_URL},
+    {.text = "mpv project — mpv", .url = OWL_MPV_URL},
+    {.text = "Niklas Haas — libplacebo", .url = OWL_LIBPLACEBO_URL},
 });
 
 QList<Credit> creditsOf(std::span<const Line> lines) {

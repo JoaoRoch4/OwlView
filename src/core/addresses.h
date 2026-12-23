@@ -353,6 +353,18 @@
 #define OWL_PYTHON_URL "https://www.python.org"
 #define OWL_ISOCPP_URL "https://isocpp.org"
 #define OWL_KHRONOS_URL "https://www.khronos.org"
+#define OWL_LUNARG_URL "https://www.lunarg.com"
+#define OWL_LINUX_URL "https://www.kernel.org"
+#define OWL_GNU_URL "https://www.gnu.org"
+#define OWL_MINGW_URL "https://www.mingw-w64.org"
+#define OWL_XORG_URL "https://www.x.org"
+#define OWL_WAYLAND_URL "https://wayland.freedesktop.org"
+#define OWL_KDE_URL "https://kde.org"
+#define OWL_GNOME_URL "https://www.gnome.org"
+#define OWL_FFMPEG_URL "https://ffmpeg.org"
+#define OWL_VIDEOLAN_URL "https://www.videolan.org"
+#define OWL_MPV_URL "https://mpv.io"
+#define OWL_LIBPLACEBO_URL "https://libplacebo.org"
 /** Where the credits and the licences are built in (cmake/credits.cmake). */
 #define OWL_CREDITS_FOLDER ":/credits/"
 
