@@ -1162,6 +1162,8 @@ Motor do VideoReducer (MIT, snake_case): converte vídeos pesados para 1080p H.2
 - `src/reduce/queue.hpp`
 - `src/reduce/scale.cpp`
 - `src/reduce/scale.hpp`
+- `src/reduce/scenecut.cpp`
+- `src/reduce/scenecut.hpp`
 
 ## src/ts/
 Protocolo em TypeScript para o servidor do Image Board Helper e a ponte de depuração; o dist/ fica versionado.

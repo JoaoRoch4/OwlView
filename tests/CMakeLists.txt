@@ -394,6 +394,7 @@ add_qt_test(reduceframes)
 target_sources(tst_reduceframes PRIVATE
     ${APP_SRC}/reduce/scale.hpp ${APP_SRC}/reduce/scale.cpp
     ${APP_SRC}/reduce/deinterlace.hpp ${APP_SRC}/reduce/deinterlace.cpp
+    ${APP_SRC}/reduce/scenecut.hpp ${APP_SRC}/reduce/scenecut.cpp
     ${APP_SRC}/reduce/av.hpp ${APP_SRC}/reduce/av.cpp)
 target_include_directories(tst_reduceframes PRIVATE ${APP_SRC}/reduce)
 target_link_libraries(tst_reduceframes PRIVATE PkgConfig::reduce_libav)

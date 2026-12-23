@@ -115,6 +115,12 @@ std::expected<void, Error> Encoder::submit(const InputSlot& slot,
   return {};
 }
 
+bool Encoder::request_key() {
+  const Format key(AMediaFormat_new());
+  AMediaFormat_setInt32(key.get(), "request-sync", 0);
+  return AMediaCodec_setParameters(codec_.get(), key.get()) == AMEDIA_OK;
+}
+
 std::expected<void, Error> Encoder::finish_input(const std::stop_token& st) {
   // A free buffer only comes back while the drain thread empties the output:
   // once it has stopped (cancel or failure), waiting here would never end.

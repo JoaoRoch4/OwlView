@@ -66,6 +66,11 @@ class Encoder {
   std::expected<std::optional<InputSlot>, Error> acquire(
       const std::stop_token& st);
   std::expected<void, Error> submit(const InputSlot& slot, std::int64_t pts_us);
+  /**
+   * The next frame submitted is a keyframe: a scene starts with it. False
+   * when the encoder doesn't take the request.
+   */
+  bool request_key();
   /** Marks the end of the input; returns early when stop is requested. */
   std::expected<void, Error> finish_input(const std::stop_token& st);
 

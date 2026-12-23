@@ -609,12 +609,13 @@ ReduceManager::Outcome ReduceManager::convert(const Job& job,
     // Which stage holds the others: what to make faster next.
     const vreduce::Timing& t = result->timing;
     const double each = 1000.0 / static_cast<double>(t.frames);
-    owl::core::applog::info(
-        owl::core::applog::kJobs,
-        "reduce: {:.2f}x, {} frames; ms a frame: decode {:.1f}, deinterlace "
-        "{:.1f}, scale {:.1f}, encoder {:.1f}",
-        result->speed, t.frames, t.decode * each, t.deinterlace * each,
-        t.scale * each, t.encoder * each);
+    owl::core::applog::info(owl::core::applog::kJobs,
+                            "reduce: {:.2f}x, {} frames, {} scenes; ms a "
+                            "frame: decode {:.1f}, deinterlace "
+                            "{:.1f}, scale {:.1f}, encoder {:.1f}",
+                            result->speed, t.frames, t.scenes, t.decode * each,
+                            t.deinterlace * each, t.scale * each,
+                            t.encoder * each);
   }
   if (!result) {
     outcome.cancelled = result.error().cancelled;

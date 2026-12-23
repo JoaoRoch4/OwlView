@@ -26,6 +26,7 @@
 #include "probe.hpp"
 #include "queue.hpp"
 #include "scale.hpp"
+#include "scenecut.hpp"
 
 namespace vreduce {
 
@@ -231,6 +232,7 @@ std::expected<Summary, Error> reduce(Job job, const PlanFn& on_plan,
       owl::async::thread<std::jthread>::create("reduce-scale", [&] {
         const owl::async::Busy busy("scale the video", kStepLimit);
         std::optional<Scaler> scaler;
+        SceneCut scenes;
         int src_w = 0;
         int src_h = 0;
         int src_format = -1;  // AVPixelFormat as AVFrame keeps it (an int).
@@ -289,6 +291,10 @@ std::expected<Summary, Error> reduce(Job job, const PlanFn& on_plan,
           if (!scaled) {
             failure.set(scaled.error());
             return;
+          }
+          if (scenes.starts(frame, t)) {
+            // An encoder that won't leaves the scene as it was before.
+            if (enc->request_key()) ++timing.scenes;
           }
           if (auto r = enc->submit(**slot, pts); !r) {
             failure.set(r.error());

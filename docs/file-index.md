@@ -1164,6 +1164,8 @@ VideoReducer engine (MIT, snake_case): converts heavy videos to 1080p H.264 thro
 - `src/reduce/queue.hpp`
 - `src/reduce/scale.cpp`
 - `src/reduce/scale.hpp`
+- `src/reduce/scenecut.cpp`
+- `src/reduce/scenecut.hpp`
 
 ## src/ts/
 TypeScript protocol for the Image Board Helper server and debug bridge; dist/ is committed.

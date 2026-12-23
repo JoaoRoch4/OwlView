@@ -75,18 +75,20 @@ static_assert(!fits(3840, 2160, 24));
 OutputPlan plan_output(int w, int h, double fps, int max_short = 1080);
 
 /**
- * Spike 1's CBR target: 6 Mb/s above 30 fps, 4 Mb/s at 30 or less, scaled by
- * area against 1920x1080, never under 2 Mb/s.
+ * The CBR target: 12 Mb/s above 30 fps, 8 Mb/s at 30 or less, scaled by area
+ * against 1920x1080, never under 4 Mb/s. Twice what it was until 2026-12-23,
+ * when the user saw pieces of earlier frames stay in the picture ("datamosh"):
+ * the phone's encoder, with no B-frames, needs more than x264 would.
  */
 constexpr int bitrate_for(int w, int h, double fps) {
   constexpr std::int64_t kReference = std::int64_t{1920} * 1080;
-  const std::int64_t base = fps > 30 ? 6'000'000 : 4'000'000;
+  const std::int64_t base = fps > 30 ? 12'000'000 : 8'000'000;
   const std::int64_t scaled = base * w * h / kReference;
-  return static_cast<int>(std::max<std::int64_t>(scaled, 2'000'000));
+  return static_cast<int>(std::max<std::int64_t>(scaled, 4'000'000));
 }
-static_assert(bitrate_for(1920, 1080, 60) == 6'000'000);
-static_assert(bitrate_for(1920, 1080, 30) == 4'000'000);
-static_assert(bitrate_for(1440, 1080, 30) == 3'000'000);  // Seen 2026-10-18.
-static_assert(bitrate_for(640, 360, 30) == 2'000'000);    // The floor.
+static_assert(bitrate_for(1920, 1080, 60) == 12'000'000);
+static_assert(bitrate_for(1920, 1080, 30) == 8'000'000);
+static_assert(bitrate_for(1440, 1080, 30) == 6'000'000);
+static_assert(bitrate_for(640, 360, 30) == 4'000'000);  // The floor.
 
 }  // namespace vreduce

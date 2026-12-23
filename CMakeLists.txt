@@ -1018,6 +1018,8 @@ if(ANDROID)
         src/reduce/scale.cpp
         src/reduce/deinterlace.hpp
         src/reduce/deinterlace.cpp
+        src/reduce/scenecut.hpp
+        src/reduce/scenecut.cpp
     )
     # The app's own FFmpeg (2026-10-20): vcpkg's 9.0.2 (vcpkg.json, shared by
     # the triplet), in place of the one Qt Multimedia ships, which is built

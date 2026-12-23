@@ -5,15 +5,18 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <cstring>
 #include <vector>
 
 #include "deinterlace.hpp"
 #include "scale.hpp"
+#include "scenecut.hpp"
 
 using vreduce::Deinterlacer;
 using vreduce::Frame;
 using vreduce::Nv12Layout;
 using vreduce::Scaler;
+using vreduce::SceneCut;
 
 namespace {
 
@@ -28,14 +31,14 @@ double luma(double x, double y, double moment) {
  * The scene as YUV 4:2:0, frame number's: whole, or with the odd lines from
  * half a frame later, as an interlaced camera films it.
  */
-Frame film(int width, int height, int number, bool interlaced) {
+Frame film(int width, int height, double number, bool interlaced) {
   Frame frame = vreduce::make_frame();
   frame->width = width;
   frame->height = height;
   frame->format = AV_PIX_FMT_YUV420P;
   frame->color_range = AVCOL_RANGE_MPEG;
   frame->colorspace = AVCOL_SPC_BT709;
-  frame->best_effort_timestamp = number;
+  frame->best_effort_timestamp = std::llround(number);
   frame->duration = 1;
   if (interlaced) {
     frame->flags |= AV_FRAME_FLAG_INTERLACED | AV_FRAME_FLAG_TOP_FIELD_FIRST;
@@ -175,8 +178,68 @@ class TestReduceFrames : public QObject {
     QVERIFY(!whole->takes(*film(320, 180, 0, true)));
   }
 
+  // Bars sweeping by faster than any film's are still one scene.
+  void motionIsNoCut() {
+    SceneCut scenes;
+    for (int i = 0; i < 40; ++i) {
+      QVERIFY2(!scenes.starts(*film(640, 360, i, false), i / 25.0),
+               qPrintable(QString::number(i)));
+    }
+  }
+
+  // A new scene is told from the old one going on, fast motion, a slow fade
+  // and a bright flash included.
+  void onlyANewSceneIsACut() {
+    SceneCut scenes;
+    for (int i = 0; i < 40; ++i) {
+      QVERIFY(!scenes.starts(*film(640, 360, i / 4.0, false), i / 25.0));
+    }
+    // Another scene, and it goes on: one cut.
+    QVERIFY(scenes.starts(*plain(220), 1.6));
+    QVERIFY(!scenes.starts(*plain(221), 1.64));
+    for (int level = 220; level > 40; level -= 4) {
+      QVERIFY(!scenes.starts(*plain(level), 2 + (220 - level) / 100.0));
+    }
+    // The flash and the way back from it: one keyframe, not two.
+    QVERIFY(scenes.starts(*plain(230), 5));
+    QVERIFY(!scenes.starts(*plain(44), 5.04));
+    QVERIFY(!scenes.starts(*plain(44), 6));
+  }
+
+  // 10-bit frames are read by their own scale.
+  void tenBitsToo() {
+    SceneCut scenes;
+    QVERIFY(!scenes.starts(*plain(60, AV_PIX_FMT_YUV420P10), 0));
+    QVERIFY(!scenes.starts(*plain(62, AV_PIX_FMT_YUV420P10), 0.04));
+    QVERIFY(scenes.starts(*plain(200, AV_PIX_FMT_YUV420P10), 1));
+    // The same light in 8 bits is the same scene.
+    QVERIFY(!scenes.starts(*plain(200), 2));
+  }
+
  private:
   static constexpr int kFrames = 8;
+
+  /** A frame of one light, level being of 8 bits. */
+  static Frame plain(int level, AVPixelFormat format = AV_PIX_FMT_YUV420P) {
+    Frame frame = vreduce::make_frame();
+    frame->width = 640;
+    frame->height = 360;
+    frame->format = format;
+    if (av_frame_get_buffer(frame.get(), 0) < 0) return nullptr;
+    for (int y = 0; y < 360; ++y) {
+      std::uint8_t* const row =
+          frame->data[0] + static_cast<std::ptrdiff_t>(y) * frame->linesize[0];
+      if (format == AV_PIX_FMT_YUV420P) {
+        std::memset(row, level, 640);
+        continue;
+      }
+      const auto wide = static_cast<std::uint16_t>(level * 4);
+      for (std::ptrdiff_t x = 0; x < 640; ++x) {
+        std::memcpy(row + 2 * x, &wide, sizeof(wide));
+      }
+    }
+    return frame;
+  }
 
   /** kFrames of the scene through a deinterlacer, to its end. */
   static std::vector<Frame> through(const AVFrame& like, bool interlaced,

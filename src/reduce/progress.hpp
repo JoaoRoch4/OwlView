@@ -47,6 +47,7 @@ struct Timing {
   double scale = 0;
   double encoder = 0;
   std::int64_t frames = 0;
+  std::int64_t scenes = 0; /**< Keyframes asked for where one started. */
 };
 
 /**
