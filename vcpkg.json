@@ -137,19 +137,5 @@
       ]
     },
     "taglib"
-  ],
-  "features": {
-    "ffmpeg-cli": {
-      "description": "FFmpeg's own ffmpeg program, with its H.264 encoder (OpenH264, built from source): the X11 tour's test videos (preset linux-ci). Fedora's ffmpeg-free has no H.264 encoder (the user, 2026-12-20: \"ffmpeg do vcpkg\").",
-      "dependencies": [
-        {
-          "name": "ffmpeg",
-          "features": [
-            "ffmpeg"
-          ],
-          "platform": "!android"
-        }
-      ]
-    }
-  }
+  ]
 }

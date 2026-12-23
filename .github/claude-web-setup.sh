@@ -48,8 +48,7 @@ fi
 # Qt for Android with the desktop Qt as its host (androiddeployqt, qmlcachegen...),
 # straight from download.qt.io by the repository's .github/qt-download.py, no aqt
 # (the user, 2026-12-20: "faz o OwlView parar de usar o AQT"). Ubuntu has no Qt
-# 6.12.1 of its own, so the desktop Qt comes from there too (the workflows'
-# Fedora container takes dnf's).
+# 6.12.1 of its own, so the desktop Qt comes from there too, as in the workflows.
 for d in OwlView "$(dirname "$0")/.."; do
   if [ -x "$d/.github/qt-download.py" ]; then
     python3 "$d/.github/qt-download.py" "$QT" "$R/Qt" android >/dev/null

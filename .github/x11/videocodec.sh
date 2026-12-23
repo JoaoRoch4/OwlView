@@ -3,9 +3,8 @@
 #
 # Sourced by the tours' media scripts: VIDEO_CODEC, the encoder arguments
 # for the test videos, H.264 as the phone's camera writes. libx264 where
-# this FFmpeg has it; in the cloud, vcpkg's FFmpeg (vcpkg.json's ffmpeg-cli,
-# x11.yml puts it first on PATH) with OpenH264's encoder, built from source;
-# else FFmpeg's own MPEG-4 Part 2 encoder, which every FFmpeg has. Each is
+# this FFmpeg has it (Ubuntu's does, the cloud's); libopenh264 where only it
+# works; else FFmpeg's own MPEG-4 Part 2 encoder, which every FFmpeg has. Each is
 # checked by encoding a frame: a listed encoder can still be a stub that
 # fails when it runs (Fedora's ffmpeg-free lists libopenh264 without
 # Cisco's library).

@@ -44,15 +44,14 @@ Workflows (build-apk, tests, tidy, x11, claude), apt package lists, CI helper sc
 
 - `.github/android-studio.sh`
 - `.github/apt-install.sh`
+- `.github/apt/build-apk.txt`
 - `.github/apt/claude-web.txt`
 - `.github/apt/codeindex.txt`
+- `.github/apt/tests.txt`
+- `.github/apt/x11.txt`
 - `.github/claude-web-setup.sh`
 - `.github/copilot-instructions.md`
 - `.github/copilot/settings.json`
-- `.github/dnf-install.sh`
-- `.github/dnf/build-apk.txt`
-- `.github/dnf/tests.txt`
-- `.github/dnf/x11.txt`
 - `.github/emulator/flashes.py`
 - `.github/emulator/run.sh`
 - `.github/llvm-apt.sh`
@@ -303,7 +302,6 @@ Design specs, plans, handoffs, notes.
 - `docs/android-studio.md`
 - `docs/android-studio.pt-BR.md`
 - `docs/api/namespaces.dox`
-- `docs/ci-fedora.md`
 - `docs/class-diagram.en.md`
 - `docs/class-diagram.md`
 - `docs/design.en.md`

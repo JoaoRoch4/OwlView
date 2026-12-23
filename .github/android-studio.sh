@@ -2,8 +2,9 @@
 # SPDX-License-Identifier: BSD-3-Clause
 #
 # Android Studio, the whole IDE (the user, 2026-12-20: "Instala o Android
-# Studio inteiro logo", in the cloud sessions' setup and in the workflows'
-# container): Google's Linux archive at a pinned version, checked against
+# Studio inteiro logo"), for the cloud sessions' setup; the workflows, which
+# never used it, stopped installing it on 2026-12-23. Google's Linux archive
+# at a pinned version, checked against
 # the SHA-256 the download page publishes, unpacked into <dest>/android-studio.
 # A finished install leaves `.owlview-version` there, and a second run with
 # the same version does nothing. The IDE brings its own JetBrains Runtime

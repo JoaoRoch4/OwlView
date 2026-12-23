@@ -37,7 +37,7 @@ Slowest blocks of the last build, from the container:
 
 ## The cloud
 
-- **Caches**: ccache per preset, vcpkg archives, the Android Qt (`qt-download-android-*`), and `builddir-*` (`unitybuild/` and `thinlto-cache/`). A cache's version includes its `path:` list: adding a path to an existing cache makes the next run restore nothing. New paths get a cache step of their own.
+- **Caches**: ccache per preset, vcpkg archives, the Android Qt and desktop Qt (`qt-android-*`, `qt-desktop-*`), and `builddir-*` (`unitybuild/` and `thinlto-cache/`). A cache's version includes its `path:` list: adding a path to an existing cache makes the next run restore nothing. New paths get a cache step of their own.
 - **No reconfigure inside a run**: nothing the build writes is in `CMAKE_CONFIGURE_DEPENDS` (the unity blocks' replan stamp was, until 2026-12-22: the qmllint step re-ran CMake, vcpkg and the merged blocks).
 - **After the caches are cleared** everything builds from nothing (vcpkg ~18 min): disk and time limits were set for cached builds. Build APK frees the runner's disk first. Refill everything at once with `gh workflow run warm-caches.yml`.
 - **Pushing to main cancels the running Build APK/Tests/X11 of the same group** (`cancel-in-progress`): hold workflow commits until a build someone waits for (an APK to install) ends, then push.

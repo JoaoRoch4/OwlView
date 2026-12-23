@@ -5,8 +5,7 @@
 # dispatched by hand only once it is on main). The debug APK of a Build APK run (-f variant=debug), the real
 # pack in one folder, swipes through it recorded, and how many frames flash
 # between two of them (.github/emulator/flashes.py). On the runner itself,
-# not in the Fedora container of the other workflows: the emulator needs the
-# runner's KVM.
+# whose KVM the emulator needs.
 #
 #   gh workflow run emulator.yml --ref <branch> [-f run_id=<Build APK debug run>]
 name: Emulator

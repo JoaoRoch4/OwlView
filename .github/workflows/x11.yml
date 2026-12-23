@@ -15,8 +15,7 @@ name: X11
 # um perf") perf records the app through the tour (run.sh's PERF=1), and
 # x11-shots gets perf-dsos.txt, perf-self.txt, perf-children.txt,
 # perf-app.txt and perf-threads.txt (run.sh says what each holds), the app
-# linked with its symbols; the container is then privileged, as perf_event_open and the runner's
-# perf_event_paranoid ask.
+# linked with its symbols.
 #
 # Also on a push that changes the tour's own files, any branch: a manual run
 # needs the workflow on the default branch first. And on a push that changes
@@ -61,49 +60,60 @@ permissions:
 jobs:
   x11:
     runs-on: ubuntu-24.04
-    # Fedora Rawhide since 2026-12-20, its Qt 6.12.1 and clang 23 from dnf
-    # (tests.yml says why, and why the caches are named in the workspace).
-    container:
-      image: fedora:rawhide
-      # perf (the perf input): perf_event_open, and the host's
-      # kernel.perf_event_paranoid, which only a privileged container sets.
-      options: ${{ inputs.perf && '--privileged' || '' }}
     # The first run builds vcpkg.json's libraries for x64-linux (libjxl,
     # LibRaw, libavif with dav1d…); later ones take them from the cache.
     timeout-minutes: 120
     env:
       QT_VERSION: '6.12.1'
+      VCPKG_BINARY_SOURCES: 'clear;files,${{ github.workspace }}/vcpkg-archives,readwrite'
       VCPKG_DISABLE_METRICS: '1'
-      CC: clang
-      CXX: clang++
-      # Fedora's Qt (the linux-ci preset's CMAKE_PREFIX_PATH).
-      QT_ROOT_DIR: /usr
     steps:
-      - name: git, tar and zstd
-        run: |
-          # A Rawhide mirror once held this silent for 7 minutes (2026-12-20,
-          # the other jobs took 5 s): a time limit, and another mirror.
-          for try in 1 2 3; do
-            timeout 180 dnf install -y -q --setopt=install_weak_deps=False git tar gzip zstd && break
-            echo "dnf: try $try failed or hung"; [ "$try" = 3 ] && exit 1
-            dnf clean metadata
-          done
-          git config --global --add safe.directory '*'
-
       - uses: actions/checkout@v7
 
-      # The build's, the X server, the tour's tools, Qt and its platforms,
-      # Mesa's software OpenGL and the emoji's fonts.
-      - name: Fedora packages and Qt (.github/dnf/x11.txt)
-        run: .github/dnf-install.sh .github/dnf/x11.txt "$QT_VERSION"
+      # The .deb files' cache, as tests.yml's: keyed by the runner's image,
+      # which may bring newer ones.
+      - name: The runner's image
+        id: image
+        run: echo "id=$ImageOS-$ImageVersion" >> "$GITHUB_OUTPUT"
 
-      - name: Paths in the workspace
-        run: echo "VCPKG_BINARY_SOURCES=clear;files,$GITHUB_WORKSPACE/vcpkg-archives,readwrite" >> "$GITHUB_ENV"
+      # clang 23, the phone's ~/llvm-23 (its NDK and presets move there from ~/llvm-22; .github/ndk-llvm.sh), instead of
+      # the runner's GCC: its repository before the packages.
+      - name: LLVM's apt repository (clang 23)
+        run: .github/llvm-apt.sh 23
+
+      - name: Ubuntu packages' cache
+        id: apt-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ runner.temp }}/apt-debs
+          key: apt-x11-${{ steps.image.outputs.id }}-${{ hashFiles('.github/apt/x11.txt', '.github/apt-install.sh', '.github/llvm-apt.sh') }}
+
+      # The build's, the X server, the tour's tools, the libraries Qt and its
+      # xcb platform load, Mesa's software OpenGL and the emoji's fonts
+      # (.github/apt/x11.txt). Downloaded every run until 2026-12-08, when
+      # the runner's first mirror (us-west-2.ec2.archive.ubuntu.com) stopped
+      # answering: apt waited its 30 s on it for each package before
+      # archive.ubuntu.com, and the step took 45 min three runs in a row
+      # (48082086565). Now from the cache, and on a miss 5 s per mirror.
+      - name: Ubuntu packages (.github/apt/x11.txt)
+        run: |
+          printf 'Acquire::http::Timeout "5";\nAcquire::https::Timeout "5";\n' |
+            sudo tee /etc/apt/apt.conf.d/99mirror-timeout >/dev/null
+          .github/apt-install.sh .github/apt/x11.txt "$RUNNER_TEMP/apt-debs"
+
+      # Saved right away, not by actions/cache's post step, which only runs
+      # when the whole job passes (tests.yml's, 2026-11-28).
+      - name: Save the Ubuntu packages' cache
+        if: ${{ !cancelled() && steps.apt-cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ runner.temp }}/apt-debs
+          key: ${{ steps.apt-cache.outputs.cache-primary-key }}
 
       - name: ccache's settings
         run: |
           {
-            echo "CCACHE_DIR=$GITHUB_WORKSPACE/.ccache"
+            echo "CCACHE_DIR=$RUNNER_TEMP/ccache"
             echo "CCACHE_BASEDIR=$GITHUB_WORKSPACE"
             echo "CCACHE_NOHASHDIR=1"
             echo "CCACHE_COMPILERCHECK=content"
@@ -114,9 +124,9 @@ jobs:
       - name: ccache's cache
         uses: actions/cache/restore@v6
         with:
-          path: .ccache
-          key: ccache-x11-fedora-clang23-${{ github.run_id }}
-          restore-keys: ccache-x11-fedora-clang23-
+          path: ${{ runner.temp }}/ccache
+          key: ccache-x11-x64-linux-clang23-${{ github.run_id }}
+          restore-keys: ccache-x11-x64-linux-clang23-
 
       # The unity blocks and their compile times (build/build-linux-ci/unitybuild,
       # 2026-11-23), so they stay put between runs and ccache hits them. A
@@ -127,32 +137,59 @@ jobs:
         with:
           path: |
             build/build-linux-ci/unitybuild
-          key: builddir-x11-fedora-clang23-${{ github.run_id }}
-          restore-keys: builddir-x11-fedora-clang23-
+          key: builddir-x11-x64-linux-clang23-${{ github.run_id }}
+          restore-keys: builddir-x11-x64-linux-clang23-
+
+      # Qt from download.qt.io, kept between runs: no aqt (the user,
+      # 2026-12-20: "faz o OwlView parar de usar o AQT"). What the
+      # linux-ci preset's CMAKE_PREFIX_PATH reads (QT_ROOT_DIR).
+      - name: Qt desktop's cache
+        id: qt-desktop
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ runner.temp }}/Qt/${{ env.QT_VERSION }}/gcc_64
+          key: qt-desktop-${{ env.QT_VERSION }}-${{ hashFiles('.github/qt-download.py') }}
+
+      - name: Qt ${{ env.QT_VERSION }}, desktop (.github/qt-download.py)
+        run: |
+          qt="$RUNNER_TEMP/Qt/$QT_VERSION/gcc_64"
+          [ "$CACHED" = true ] || .github/qt-download.py "$QT_VERSION" "$RUNNER_TEMP/Qt" desktop
+          test -f "$qt/lib/cmake/Qt6/Qt6Config.cmake"
+          echo "QT_ROOT_DIR=$qt" >> "$GITHUB_ENV"
+        env:
+          CACHED: ${{ steps.qt-desktop.outputs.cache-hit }}
+
+      # Saved right away, as the Ubuntu packages' (a red run keeps it too).
+      - name: Save Qt desktop's cache
+        if: ${{ steps.qt-desktop.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ runner.temp }}/Qt/${{ env.QT_VERSION }}/gcc_64
+          key: ${{ steps.qt-desktop.outputs.cache-primary-key }}
 
       # At the phone's commit, as build-apk.yml (each library's ABI hash
       # covers vcpkg's scripts).
       - name: vcpkg
         run: |
-          git clone --filter=blob:none https://github.com/microsoft/vcpkg /opt/vcpkg
-          git -C /opt/vcpkg checkout -q "$(cat .github/vcpkg-commit)"
-          /opt/vcpkg/bootstrap-vcpkg.sh -disableMetrics
-          echo "VCPKG_ROOT=/opt/vcpkg" >> "$GITHUB_ENV"
+          git clone --filter=blob:none https://github.com/microsoft/vcpkg "$RUNNER_TEMP/vcpkg"
+          git -C "$RUNNER_TEMP/vcpkg" checkout -q "$(cat .github/vcpkg-commit)"
+          "$RUNNER_TEMP/vcpkg/bootstrap-vcpkg.sh" -disableMetrics
+          echo "VCPKG_ROOT=$RUNNER_TEMP/vcpkg" >> "$GITHUB_ENV"
           mkdir -p vcpkg-archives
           # Downloads GitHub refuses the runners (.github/vcpkg-downloads/README.md).
-          mkdir -p /opt/vcpkg/downloads
-          cp .github/vcpkg-downloads/*.patch /opt/vcpkg/downloads/
+          mkdir -p "$RUNNER_TEMP/vcpkg/downloads"
+          cp .github/vcpkg-downloads/*.patch "$RUNNER_TEMP/vcpkg/downloads/"
 
       - name: vcpkg's binary cache
         uses: actions/cache/restore@v6
         with:
           path: vcpkg-archives
-          key: vcpkg-x11-fedora-clang23-${{ github.run_id }}
-          restore-keys: vcpkg-x11-fedora-clang23-
+          key: vcpkg-x11-x64-linux-clang23-${{ github.run_id }}
+          restore-keys: vcpkg-x11-x64-linux-clang23-
 
-      # With perf, the Release link keeps the app's symbols (CMakeLists.txt's
-      # MEDIAPLAYER_KEEP_SYMBOLS): stripped, perf only shows addresses.
       - name: Configure (preset linux-ci)
+        # With perf, the Release link keeps the app's symbols (CMakeLists.txt's
+        # MEDIAPLAYER_KEEP_SYMBOLS): stripped, perf only shows addresses.
         run: cmake --preset linux-ci ${{ inputs.perf && '-DMEDIAPLAYER_KEEP_SYMBOLS=ON' || '' }}
 
       # Right after the configure, which builds the libraries: kept even if
@@ -162,15 +199,15 @@ jobs:
         uses: actions/cache/save@v6
         with:
           path: vcpkg-archives
-          key: vcpkg-x11-fedora-clang23-${{ github.run_id }}
+          key: vcpkg-x11-x64-linux-clang23-${{ github.run_id }}
 
       # Only the newest of each kind on this branch (prune-caches.sh: the
       # old ones went past GitHub's 10 GB and evicted what builds need).
-      - name: Prune the old vcpkg-x11-fedora-clang23-*
+      - name: Prune the old vcpkg-x11-x64-linux-clang23-*
         if: ${{ !cancelled() }}
         env:
           GH_TOKEN: ${{ github.token }}
-        run: .github/prune-caches.sh vcpkg-x11-fedora-clang23- "vcpkg-x11-fedora-clang23-${{ github.run_id }}"
+        run: .github/prune-caches.sh vcpkg-x11-x64-linux-clang23- "vcpkg-x11-x64-linux-clang23-${{ github.run_id }}"
 
       - name: Build
         run: |
@@ -182,16 +219,16 @@ jobs:
         if: ${{ !cancelled() }}
         uses: actions/cache/save@v6
         with:
-          path: .ccache
-          key: ccache-x11-fedora-clang23-${{ github.run_id }}
+          path: ${{ runner.temp }}/ccache
+          key: ccache-x11-x64-linux-clang23-${{ github.run_id }}
 
       # Only the newest of each kind on this branch (prune-caches.sh: the
       # old ones went past GitHub's 10 GB and evicted what builds need).
-      - name: Prune the old ccache-x11-fedora-clang23-*
+      - name: Prune the old ccache-x11-x64-linux-clang23-*
         if: ${{ !cancelled() }}
         env:
           GH_TOKEN: ${{ github.token }}
-        run: .github/prune-caches.sh ccache-x11-fedora-clang23- "ccache-x11-fedora-clang23-${{ github.run_id }}"
+        run: .github/prune-caches.sh ccache-x11-x64-linux-clang23- "ccache-x11-x64-linux-clang23-${{ github.run_id }}"
 
       - name: Save the build dir's caches
         if: ${{ !cancelled() && hashFiles('build/build-linux-ci/unitybuild/blocks.tsv') != '' }}
@@ -199,21 +236,22 @@ jobs:
         with:
           path: |
             build/build-linux-ci/unitybuild
-          key: builddir-x11-fedora-clang23-${{ github.run_id }}
+          key: builddir-x11-x64-linux-clang23-${{ github.run_id }}
 
-      - name: Prune the old builddir-x11-fedora-clang23-*
+      - name: Prune the old builddir-x11-x64-linux-clang23-*
         if: ${{ !cancelled() && hashFiles('build/build-linux-ci/unitybuild/blocks.tsv') != '' }}
         env:
           GH_TOKEN: ${{ github.token }}
-        run: .github/prune-caches.sh builddir-x11-fedora-clang23- "builddir-x11-fedora-clang23-${{ github.run_id }}"
+        run: .github/prune-caches.sh builddir-x11-x64-linux-clang23- "builddir-x11-x64-linux-clang23-${{ github.run_id }}"
 
       - name: perf
         if: ${{ inputs.perf }}
         run: |
-          dnf install -y -q --setopt=install_weak_deps=False perf
-          # Ubuntu's runner kernel says 4 (no perf for anyone but root's
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends "linux-tools-$(uname -r)"
+          # The runner's kernel says 4 (no perf but for root's
           # capabilities); the symbols of the kernel's side too.
-          sysctl -w kernel.perf_event_paranoid=-1 kernel.kptr_restrict=0
+          sudo sysctl -w kernel.perf_event_paranoid=-1 kernel.kptr_restrict=0
           perf --version
 
       - name: Tour (${{ inputs.tour || 'basic' }}, ${{ inputs.screen || 'x11' }}${{ inputs.perf && ', perf' || '' }})
@@ -221,22 +259,14 @@ jobs:
           SCREEN: ${{ inputs.screen || 'x11' }}
           PERF: ${{ inputs.perf && '1' || '0' }}
         run: |
-          # The test videos by vcpkg's FFmpeg (vcpkg.json's ffmpeg-cli, on in
-          # linux-ci), whose H.264 encoder is OpenH264 built from source;
-          # Fedora's ffmpeg-free has none (the user, 2026-12-20: "ffmpeg do
-          # vcpkg").
-          tools=build/build-linux-ci/vcpkg_installed/x64-linux/tools/ffmpeg
-          test -x "$tools/ffmpeg"
-          export PATH="$PWD/$tools:$PATH"
-          ffmpeg -hide_banner -encoders 2>/dev/null | grep -E "libopenh264|libx264" || true
           app=$(find build/build-linux-ci -maxdepth 2 -type f -name MediaPlayerApp -perm -u+x | head -1)
-          .github/x11/run.sh "$app" "${{ inputs.tour || 'basic' }}" "$GITHUB_WORKSPACE/x11-shots"
+          .github/x11/run.sh "$app" "${{ inputs.tour || 'basic' }}" "$RUNNER_TEMP/x11-shots"
 
       - name: The pictures and the app's log
         if: always()
         uses: actions/upload-artifact@v7
         with:
           name: x11-shots
-          path: x11-shots
+          path: ${{ runner.temp }}/x11-shots
           if-no-files-found: ignore
           retention-days: 14

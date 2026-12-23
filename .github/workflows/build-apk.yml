@@ -53,39 +53,9 @@ permissions:
 jobs:
   apk:
     runs-on: ubuntu-24.04
-    # Fedora Rawhide since 2026-12-20 (the user: "faz o OwlView parar de usar
-    # o AQT, porque tanto o package quanto o DNF ele já tem o QT 6.12.1", "Aí
-    # você usa um container do Fedora aí na nuvem"): its Qt 6.12.1 is the
-    # host Qt (androiddeployqt, qmlcachegen, moc…), its clang 23 goes into
-    # the NDK, and the Android Qt comes from download.qt.io
-    # (.github/qt-download.py). Inside a container ${{ github.workspace }} and
-    # ${{ runner.temp }} keep the runner's own paths: the caches live in the
-    # workspace, named relative to it. The runner's Android SDK comes in at
-    # its own path, and what Free disk space deletes on the runner's disk
-    # under /host.
-    container:
-      image: fedora:rawhide
-      volumes:
-        - /usr/local/lib/android:/usr/local/lib/android
-        - /usr/share/dotnet:/host/dotnet
-        - /opt/ghc:/host/ghc
-        - /usr/local/.ghcup:/host/ghcup
-        - /opt/hostedtoolcache/CodeQL:/host/codeql
-        - /usr/local/share/powershell:/host/powershell
-        - /usr/share/swift:/host/swift
-        - /usr/local/share/chromium:/host/chromium
     timeout-minutes: 75
     env:
       QT_VERSION: '6.12.1'
-      # The runner's SDK (a volume above): the container has no ANDROID_HOME.
-      ANDROID_HOME: /usr/local/lib/android/sdk
-      # The Android Qt (.github/qt-download.py) and Fedora's, its host.
-      QT_ROOT_DIR: /opt/Qt/6.12.1/android_arm64_v8a
-      QT_HOST_PATH: /usr
-      QT_HOST_PATH_CMAKE_DIR: /usr/lib64/cmake
-      # No CC/CXX: vcpkg's autotools ports (x264) took CC=clang as the
-      # Android compiler and ran Fedora's clang, which has no Android runtime
-      # (2026-12-20); CMake finds Fedora's clang for the host tools itself.
       NDK_VERSION: '30.0.16248370'
       # The NDK's compiler since 2026-11-29 (the user's request: the phone's
       # LLVM 22 in the cloud too; LLVM 23 since 2026-12-05, "23 na nuvem tbm"),
@@ -97,6 +67,8 @@ jobs:
       # app at speed only (maxxxl, 2026-12-11: "faz build na nuvem").
       PRESET: ${{ inputs.variant == 'debug' && 'android-ci-debug' || inputs.variant == 'relDbg' && 'android-ci-relwithdebinfo' || inputs.variant == 'maxxxl' && 'android-ci-maxxxl' || 'android-ci-max' }}
       VARIANT: ${{ inputs.variant || 'release' }}
+      # vcpkg's built libraries, kept between runs by actions/cache below.
+      VCPKG_BINARY_SOURCES: 'clear;files,${{ github.workspace }}/vcpkg-archives,readwrite'
       VCPKG_DISABLE_METRICS: '1'
       # Also for a configure that runs without the preset (a later
       # `cmake --build build/build-ci` that re-runs CMake): without it vcpkg fetched
@@ -105,36 +77,7 @@ jobs:
       VCPKG_FORCE_SYSTEM_BINARIES: '1'
 
     steps:
-      # What actions/checkout and actions/cache need, before the checkout;
-      # the workspace belongs to the runner's user, not the container's root.
-      - name: git, tar and zstd
-        run: |
-          # A Rawhide mirror once held this silent for 7 minutes (2026-12-20,
-          # the other jobs took 5 s): a time limit, and another mirror.
-          for try in 1 2 3; do
-            timeout 180 dnf install -y -q --setopt=install_weak_deps=False git tar gzip zstd && break
-            echo "dnf: try $try failed or hung"; [ "$try" = 3 ] && exit 1
-            dnf clean metadata
-          done
-          git config --global --add safe.directory '*'
-
       - uses: actions/checkout@v7
-
-      - name: Fedora packages and Qt (.github/dnf/build-apk.txt)
-        run: .github/dnf-install.sh .github/dnf/build-apk.txt "$QT_VERSION"
-
-      # vcpkg's built libraries, kept between runs by actions/cache below.
-      #
-      # Gradle's too: setup-java caches ~/.gradle by $HOME, which the runner
-      # sets to /github/home in a container, while Java takes the user's home
-      # from /etc/passwd (/root). Until 2026-12-22 nothing was ever saved, so
-      # every build downloaded it all, and Maven Central answered 429.
-      - name: Paths in the workspace
-        run: |
-          {
-            echo "VCPKG_BINARY_SOURCES=clear;files,$GITHUB_WORKSPACE/vcpkg-archives,readwrite"
-            echo "GRADLE_USER_HOME=$HOME/.gradle"
-          } >> "$GITHUB_ENV"
 
       # Room on the runner's disk (2026-11-23: a relDbg built from nothing,
       # vcpkg included, filled it during qmllint, "No space left on
@@ -143,11 +86,13 @@ jobs:
       - name: Free disk space
         run: |
           df -h / | tail -1
-          for ndk in "$ANDROID_HOME"/ndk/*; do
-            [ "$(basename "$ndk")" = "$NDK_VERSION" ] || rm -rf "$ndk" &
+          sdk="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          for ndk in "$sdk"/ndk/*; do
+            [ "$(basename "$ndk")" = "$NDK_VERSION" ] || sudo rm -rf "$ndk" &
           done
-          # The runner's own folders, mounted under /host (container:).
-          for dir in /host/*; do find "$dir" -mindepth 1 -delete & done
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup \
+            /opt/hostedtoolcache/CodeQL /usr/local/share/powershell \
+            /usr/share/swift /usr/local/julia* /usr/local/share/chromium &
           wait
           df -h / | tail -1
 
@@ -162,6 +107,25 @@ jobs:
           # matches.
           cache-dependency-path: android/build.gradle.kts
 
+      # The Ubuntu packages, their .deb files kept between runs
+      # (.github/apt-install.sh): every run downloaded and installed them
+      # again. Keyed by the runner's image, which may bring newer ones.
+      - name: The runner's image
+        id: image
+        run: echo "id=$ImageOS-$ImageVersion" >> "$GITHUB_OUTPUT"
+
+      - name: LLVM's apt repository (clang ${{ env.LLVM_MAJOR }})
+        run: .github/llvm-apt.sh "$LLVM_MAJOR" --no-env
+
+      - name: Ubuntu packages' cache
+        uses: actions/cache@v6
+        with:
+          path: ${{ runner.temp }}/apt-debs
+          key: apt-build-apk-${{ steps.image.outputs.id }}-${{ hashFiles('.github/apt/build-apk.txt', '.github/apt-install.sh', '.github/llvm-apt.sh') }}
+
+      - name: Ubuntu packages (.github/apt/build-apk.txt)
+        run: .github/apt-install.sh .github/apt/build-apk.txt "$RUNNER_TEMP/apt-debs"
+
       # The compiler's cache between runs (the user's request of 2026-11-15:
       # each run compiled the whole app again): restored here from the
       # newest run's, saved under this run's id after the build, so only
@@ -175,7 +139,7 @@ jobs:
       - name: ccache's settings
         run: |
           {
-            echo "CCACHE_DIR=$GITHUB_WORKSPACE/.ccache"
+            echo "CCACHE_DIR=$RUNNER_TEMP/ccache"
             echo "CCACHE_BASEDIR=$GITHUB_WORKSPACE"
             echo "CCACHE_NOHASHDIR=1"
             echo "CCACHE_COMPILERCHECK=string:ndk-$NDK_VERSION-$(clang-$LLVM_MAJOR --version | head -n 1)"
@@ -187,9 +151,9 @@ jobs:
         if: ${{ !inputs.lint_only }}
         uses: actions/cache/restore@v6
         with:
-          path: .ccache
-          key: ccache-${{ env.PRESET }}-fedora-ndk${{ env.NDK_VERSION }}-clang${{ env.LLVM_MAJOR }}-${{ github.run_id }}
-          restore-keys: ccache-${{ env.PRESET }}-fedora-ndk${{ env.NDK_VERSION }}-clang${{ env.LLVM_MAJOR }}-
+          path: ${{ runner.temp }}/ccache
+          key: ccache-${{ env.PRESET }}-ndk${{ env.NDK_VERSION }}-clang${{ env.LLVM_MAJOR }}-${{ github.run_id }}
+          restore-keys: ccache-${{ env.PRESET }}-ndk${{ env.NDK_VERSION }}-clang${{ env.LLVM_MAJOR }}-
 
       # The build dir's own caches (2026-11-23): cmake/unity_blocks.py's
       # blocks and their compile times (build/build-ci/unitybuild), so the blocks
@@ -205,8 +169,8 @@ jobs:
           path: |
             build/build-ci/unitybuild
             build/build-ci/thinlto-cache
-          key: builddir-${{ env.PRESET }}-fedora-ndk${{ env.NDK_VERSION }}-clang${{ env.LLVM_MAJOR }}-${{ github.run_id }}
-          restore-keys: builddir-${{ env.PRESET }}-fedora-ndk${{ env.NDK_VERSION }}-clang${{ env.LLVM_MAJOR }}-
+          key: builddir-${{ env.PRESET }}-ndk${{ env.NDK_VERSION }}-clang${{ env.LLVM_MAJOR }}-${{ github.run_id }}
+          restore-keys: builddir-${{ env.PRESET }}-ndk${{ env.NDK_VERSION }}-clang${{ env.LLVM_MAJOR }}-
 
       # The platform and build-tools CMakeLists.txt and the preset pin, as on
       # the phone.
@@ -219,29 +183,63 @@ jobs:
 
       # r30's clang is 21; the phone's LLVM 23 takes its place.
       - name: clang ${{ env.LLVM_MAJOR }} in the NDK
-        run: .github/ndk-llvm.sh "$ANDROID_NDK_HOME" "/usr/lib64/llvm$LLVM_MAJOR"
+        run: .github/ndk-llvm.sh "$ANDROID_NDK_HOME" "/usr/lib/llvm-$LLVM_MAJOR"
 
-      # Android Studio, the whole IDE (the user, 2026-12-20: "Instala o Android
-      # Studio inteiro logo", also in the workflows' container): the build
-      # doesn't use it, Gradle and the SDK make the APK. Not cached: its 1.5 GB
-      # would push the vcpkg and ccache caches out of GitHub's 10 GB.
-      - name: Android Studio (.github/android-studio.sh)
-        run: .github/android-studio.sh /opt
-
-      # The Android Qt, kept between runs (install-qt-action kept aqt's): the
-      # same files every run until QT_VERSION or the script changes.
-      - name: The Android Qt's cache
-        id: qt-cache
-        uses: actions/cache@v6
+      # Qt from download.qt.io, kept between runs: no aqt (the user,
+      # 2026-12-20: "faz o OwlView parar de usar o AQT"). The Android one, then
+      # the desktop one, its host's tools (androiddeployqt, qmlcachegen, moc…).
+      - name: Qt android's cache
+        id: qt-android
+        uses: actions/cache/restore@v6
         with:
-          path: /opt/Qt
-          key: qt-download-android-${{ env.QT_VERSION }}-${{ hashFiles('.github/qt-download.py') }}
+          path: ${{ runner.temp }}/Qt/${{ env.QT_VERSION }}/android_arm64_v8a
+          key: qt-android-${{ env.QT_VERSION }}-${{ hashFiles('.github/qt-download.py') }}
 
-      - name: Qt ${{ env.QT_VERSION }} for Android (.github/qt-download.py)
+      - name: Qt ${{ env.QT_VERSION }}, android (.github/qt-download.py)
         run: |
-          .github/qt-download.py "$QT_VERSION" /opt/Qt android
-          test -f "$QT_ROOT_DIR/lib/cmake/Qt6/qt.toolchain.cmake"
-          echo "Android Qt: $QT_ROOT_DIR; host Qt: Fedora's $(rpm -q qt6-qtbase-devel)"
+          qt="$RUNNER_TEMP/Qt/$QT_VERSION/android_arm64_v8a"
+          [ "$CACHED" = true ] || .github/qt-download.py "$QT_VERSION" "$RUNNER_TEMP/Qt" android
+          test -f "$qt/lib/cmake/Qt6/Qt6Config.cmake"
+          echo "QT_ROOT_DIR=$qt" >> "$GITHUB_ENV"
+        env:
+          CACHED: ${{ steps.qt-android.outputs.cache-hit }}
+
+      # Saved right away, as the Ubuntu packages' (a red run keeps it too).
+      - name: Save Qt android's cache
+        if: ${{ steps.qt-android.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ runner.temp }}/Qt/${{ env.QT_VERSION }}/android_arm64_v8a
+          key: ${{ steps.qt-android.outputs.cache-primary-key }}
+
+      # The same cache as tests.yml and x11.yml.
+      - name: Qt desktop's cache
+        id: qt-desktop
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ runner.temp }}/Qt/${{ env.QT_VERSION }}/gcc_64
+          key: qt-desktop-${{ env.QT_VERSION }}-${{ hashFiles('.github/qt-download.py') }}
+
+      - name: Qt ${{ env.QT_VERSION }}, desktop (.github/qt-download.py)
+        run: |
+          qt="$RUNNER_TEMP/Qt/$QT_VERSION/gcc_64"
+          [ "$CACHED" = true ] || .github/qt-download.py "$QT_VERSION" "$RUNNER_TEMP/Qt" desktop
+          test -f "$qt/lib/cmake/Qt6/Qt6Config.cmake"
+          {
+            echo "QT_HOST_PATH=$qt"
+            echo "QT_HOST_PATH_CMAKE_DIR=$qt/lib/cmake"
+          } >> "$GITHUB_ENV"
+          test -x "$qt/bin/androiddeployqt"
+        env:
+          CACHED: ${{ steps.qt-desktop.outputs.cache-hit }}
+
+      # Saved right away, as the Ubuntu packages' (a red run keeps it too).
+      - name: Save Qt desktop's cache
+        if: ${{ steps.qt-desktop.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ runner.temp }}/Qt/${{ env.QT_VERSION }}/gcc_64
+          key: ${{ steps.qt-desktop.outputs.cache-primary-key }}
 
       # The manifest's builtin-baseline is a commit of vcpkg's own history: a
       # clone, not the runner's preinstalled copy, which may predate it. At
@@ -251,14 +249,14 @@ jobs:
       # cache and built every library again (FFmpeg, libjxl, LibRaw: 18 min).
       - name: vcpkg
         run: |
-          git clone --filter=blob:none https://github.com/microsoft/vcpkg /opt/vcpkg
-          git -C /opt/vcpkg checkout -q "$(cat .github/vcpkg-commit)"
-          /opt/vcpkg/bootstrap-vcpkg.sh -disableMetrics
-          echo "VCPKG_ROOT=/opt/vcpkg" >> "$GITHUB_ENV"
+          git clone --filter=blob:none https://github.com/microsoft/vcpkg "$RUNNER_TEMP/vcpkg"
+          git -C "$RUNNER_TEMP/vcpkg" checkout -q "$(cat .github/vcpkg-commit)"
+          "$RUNNER_TEMP/vcpkg/bootstrap-vcpkg.sh" -disableMetrics
+          echo "VCPKG_ROOT=$RUNNER_TEMP/vcpkg" >> "$GITHUB_ENV"
           mkdir -p vcpkg-archives
           # Downloads GitHub refuses the runners (.github/vcpkg-downloads/README.md).
-          mkdir -p /opt/vcpkg/downloads
-          cp .github/vcpkg-downloads/*.patch /opt/vcpkg/downloads/
+          mkdir -p "$RUNNER_TEMP/vcpkg/downloads"
+          cp .github/vcpkg-downloads/*.patch "$RUNNER_TEMP/vcpkg/downloads/"
 
       # The newest archives any run saved (never this key itself: the save
       # after the configure names them by their libraries' ABI hashes).
@@ -266,8 +264,8 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: vcpkg-archives
-          key: vcpkg-arm64-android36-fedora-ndk${{ env.NDK_VERSION }}-clang${{ env.LLVM_MAJOR }}-newest
-          restore-keys: vcpkg-arm64-android36-fedora-ndk${{ env.NDK_VERSION }}-clang${{ env.LLVM_MAJOR }}-
+          key: vcpkg-arm64-android36-ndk${{ env.NDK_VERSION }}-clang${{ env.LLVM_MAJOR }}-newest
+          restore-keys: vcpkg-arm64-android36-ndk${{ env.NDK_VERSION }}-clang${{ env.LLVM_MAJOR }}-
 
       # android-ci with the maximum optimization (ThinLTO, -O3, QML compiled
       # to C++): the user's choice for the cloud build, 2026-10-18.
@@ -288,15 +286,15 @@ jobs:
       - name: vcpkg's logs
         if: failure()
         run: |
-          for log in /opt/vcpkg/buildtrees/*/config-*-err.log \
-                     /opt/vcpkg/buildtrees/*/config-*-out.log \
-                     /opt/vcpkg/buildtrees/*/*-err.log; do
+          for log in "$RUNNER_TEMP"/vcpkg/buildtrees/*/config-*-err.log \
+                     "$RUNNER_TEMP"/vcpkg/buildtrees/*/config-*-out.log \
+                     "$RUNNER_TEMP"/vcpkg/buildtrees/*/*-err.log; do
             [ -s "$log" ] || continue
             echo "::group::$log"
             tail -n 80 "$log"
             echo "::endgroup::"
           done
-          find /opt/vcpkg/buildtrees -path '*CMakeFiles/CMake*.log' -print0 |
+          find "$RUNNER_TEMP"/vcpkg/buildtrees -path '*CMakeFiles/CMake*.log' -print0 |
             while IFS= read -r -d '' log; do
               echo "::group::$log"
               tail -n 60 "$log"
@@ -312,7 +310,7 @@ jobs:
             grep -qxF "$(basename "$zip" .zip)" <<< "$abis" || rm -- "$zip"
           done
           du -sh vcpkg-archives
-          echo "key=vcpkg-arm64-android36-fedora-ndk$NDK_VERSION-clang$LLVM_MAJOR-$(sha256sum <<< "$abis" | cut -c1-16)" >> "$GITHUB_OUTPUT"
+          echo "key=vcpkg-arm64-android36-ndk$NDK_VERSION-clang$LLVM_MAJOR-$(sha256sum <<< "$abis" | cut -c1-16)" >> "$GITHUB_OUTPUT"
 
       - name: Save vcpkg's binary cache
         uses: actions/cache/save@v6
@@ -322,11 +320,11 @@ jobs:
 
       # Only the newest of each kind on this branch (prune-caches.sh: the
       # old ones went past GitHub's 10 GB and evicted what builds need).
-      - name: Prune the old vcpkg-arm64-android36-fedora-ndk${{ env.NDK_VERSION }}-clang${{ env.LLVM_MAJOR }}-*
+      - name: Prune the old vcpkg-arm64-android36-ndk${{ env.NDK_VERSION }}-clang${{ env.LLVM_MAJOR }}-*
         if: ${{ !cancelled() }}
         env:
           GH_TOKEN: ${{ github.token }}
-        run: .github/prune-caches.sh vcpkg-arm64-android36-fedora-ndk${{ env.NDK_VERSION }}-clang${{ env.LLVM_MAJOR }}- "${{ steps.abi.outputs.key }}"
+        run: .github/prune-caches.sh vcpkg-arm64-android36-ndk${{ env.NDK_VERSION }}-clang${{ env.LLVM_MAJOR }}- "${{ steps.abi.outputs.key }}"
 
       - name: Build the APK (C++, QML, androiddeployqt, Gradle)
         if: ${{ !inputs.lint_only }}
@@ -340,16 +338,16 @@ jobs:
         if: ${{ !cancelled() && !inputs.lint_only }}
         uses: actions/cache/save@v6
         with:
-          path: .ccache
-          key: ccache-${{ env.PRESET }}-fedora-ndk${{ env.NDK_VERSION }}-clang${{ env.LLVM_MAJOR }}-${{ github.run_id }}
+          path: ${{ runner.temp }}/ccache
+          key: ccache-${{ env.PRESET }}-ndk${{ env.NDK_VERSION }}-clang${{ env.LLVM_MAJOR }}-${{ github.run_id }}
 
       # Only the newest of each kind on this branch (prune-caches.sh: the
       # old ones went past GitHub's 10 GB and evicted what builds need).
-      - name: Prune the old ccache-${{ env.PRESET }}-fedora-ndk${{ env.NDK_VERSION }}-clang${{ env.LLVM_MAJOR }}-*
+      - name: Prune the old ccache-${{ env.PRESET }}-ndk${{ env.NDK_VERSION }}-clang${{ env.LLVM_MAJOR }}-*
         if: ${{ !cancelled() && !inputs.lint_only }}
         env:
           GH_TOKEN: ${{ github.token }}
-        run: .github/prune-caches.sh ccache-${{ env.PRESET }}-fedora-ndk${{ env.NDK_VERSION }}-clang${{ env.LLVM_MAJOR }}- "ccache-${{ env.PRESET }}-fedora-ndk${{ env.NDK_VERSION }}-clang${{ env.LLVM_MAJOR }}-${{ github.run_id }}"
+        run: .github/prune-caches.sh ccache-${{ env.PRESET }}-ndk${{ env.NDK_VERSION }}-clang${{ env.LLVM_MAJOR }}- "ccache-${{ env.PRESET }}-ndk${{ env.NDK_VERSION }}-clang${{ env.LLVM_MAJOR }}-${{ github.run_id }}"
 
       - name: Save the build dir's caches
         if: ${{ !cancelled() && !inputs.lint_only && hashFiles('build/build-ci/unitybuild/blocks.tsv') != '' }}
@@ -358,13 +356,13 @@ jobs:
           path: |
             build/build-ci/unitybuild
             build/build-ci/thinlto-cache
-          key: builddir-${{ env.PRESET }}-fedora-ndk${{ env.NDK_VERSION }}-clang${{ env.LLVM_MAJOR }}-${{ github.run_id }}
+          key: builddir-${{ env.PRESET }}-ndk${{ env.NDK_VERSION }}-clang${{ env.LLVM_MAJOR }}-${{ github.run_id }}
 
-      - name: Prune the old builddir-${{ env.PRESET }}-fedora-ndk${{ env.NDK_VERSION }}-clang${{ env.LLVM_MAJOR }}-*
+      - name: Prune the old builddir-${{ env.PRESET }}-ndk${{ env.NDK_VERSION }}-clang${{ env.LLVM_MAJOR }}-*
         if: ${{ !cancelled() && !inputs.lint_only && hashFiles('build/build-ci/unitybuild/blocks.tsv') != '' }}
         env:
           GH_TOKEN: ${{ github.token }}
-        run: .github/prune-caches.sh builddir-${{ env.PRESET }}-fedora-ndk${{ env.NDK_VERSION }}-clang${{ env.LLVM_MAJOR }}- "builddir-${{ env.PRESET }}-fedora-ndk${{ env.NDK_VERSION }}-clang${{ env.LLVM_MAJOR }}-${{ github.run_id }}"
+        run: .github/prune-caches.sh builddir-${{ env.PRESET }}-ndk${{ env.NDK_VERSION }}-clang${{ env.LLVM_MAJOR }}- "builddir-${{ env.PRESET }}-ndk${{ env.NDK_VERSION }}-clang${{ env.LLVM_MAJOR }}-${{ github.run_id }}"
 
       # maxxxl is Gradle's release type too: unsigned, under its own name.
       - name: The unsigned APK, for ./buildApk.py --cloud

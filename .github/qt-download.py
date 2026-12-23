@@ -43,6 +43,7 @@ class Target:
     index: str  # the Updates.xml's folder, after REPOSITORY, with {tag}
     package: str  # the main package's name, with {tag}
     addon: str  # an add-on's package name, with {tag} and {addon}
+    extra: tuple[str, ...] = ()  # the main package's modules only it has
 
 
 TARGETS = {
@@ -57,6 +58,9 @@ TARGETS = {
         "linux_x64/desktop/qt6_{tag}/qt6_{tag}",
         "qt.qt6.{tag}.linux_gcc_64",
         "qt.qt6.{tag}.addons.{addon}.linux_gcc_64",
+        # The ICU this Qt links (no distribution ships that version), and the
+        # Wayland platform (x11.yml's SCREEN=wayland).
+        ("icu", "qtwayland"),
     ),
 }
 
@@ -71,7 +75,8 @@ def archives(version: str, target: Target, addons: tuple[str, ...]) -> list[str]
     tag = version.replace(".", "")
     base = f"{REPOSITORY}/{target.index.format(tag=tag)}"
     updates = ElementTree.fromstring(read_url(f"{base}/Updates.xml"))
-    wanted = {target.package.format(tag=tag): MODULES}
+    modules = MODULES + target.extra
+    wanted = {target.package.format(tag=tag): modules}
     for addon in addons:
         wanted[target.addon.format(tag=tag, addon=addon)] = (addon,)
     urls: list[str] = []
@@ -88,7 +93,7 @@ def archives(version: str, target: Target, addons: tuple[str, ...]) -> list[str]
             if archive and module in wanted[name] and "debug-symbols" not in archive:
                 urls.append(f"{base}/{name}/{stamp}{archive}")
                 found.append(module)
-    expected = sorted(MODULES + addons)
+    expected = sorted(modules + addons)
     if sorted(found) != expected:
         sys.exit(f"qt-download: Qt {version} ({target.folder}): found {sorted(found)}, "
                  f"expected {expected} in {base}/Updates.xml")

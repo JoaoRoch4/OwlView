@@ -63,7 +63,8 @@ still needs a green rerun. Chain it after the poll above, and notify.
 
 ## Caches
 
-ccache per preset, vcpkg archives, the Android Qt (`qt-download-android-*`; the jobs run in a `fedora:rawhide` container since 2026-12-20, `docs/ci-fedora.md`), and `builddir-*`
+ccache per preset, vcpkg archives, the Ubuntu packages (`apt-*`, `.github/apt-install.sh`), Qt (`qt-android-*`
+and `qt-desktop-*`, which every workflow shares), and `builddir-*`
 (`build/build-ci/unitybuild/`, `build/build-ci/thinlto-cache/`, `build/build-linux-ci/unitybuild/`: their path moved into build/ on 2026-12-03, so the first runs after it start those empty). `gh cache list` shows them;
 `.github/prune-caches.sh` keeps the newest of each prefix. Clearing them
 all (`gh cache delete --all`, only when the user asks) makes every next run
@@ -73,6 +74,11 @@ release 0/103 ccache hits against 90/102 (88 %), a job of 4.6 min warm;
 debug 3.8 min warm. A job that never succeeds never saves the caches the
 `actions/cache` post step keeps (Tests' vcpkg and apt). A cache's version includes its `path:` list:
 a new path gets a cache step of its own.
+
+The jobs run on the runner's Ubuntu, not in a container. From 2026-12-20 to
+2026-12-23 they ran in `fedora:rawhide`, for its Qt 6.12.1: every run
+downloaded its packages again (about a minute), Build APK also Android Studio
+(48 s, unused). The user had it undone; don't bring a container back.
 
 ## Auditing the runs for anomalies
 

@@ -1,0 +1,22 @@
+# tests.yml's Ubuntu packages (.github/apt-install.sh).
+# nasm: vcpkg's libvpx (FFmpeg's VP8/VP9, owl::fileinfo's FFmpeg) won't
+# build on x64 without it, as in build-apk.txt and x11.yml.
+ninja-build ccache nasm
+# The phone's compiler, from apt.llvm.org (.github/llvm-apt.sh adds it).
+clang-23 lld-23
+# What jurplel/install-qt-action installs for Qt 6 (its install-deps,
+# switched off so the files stay in the cache): the libraries the desktop
+# Qt and its tools load, and the headers its CMake packages look for.
+build-essential libgl1-mesa-dev libgstreamer-gl1.0-0 libpulse-dev
+libxcb-glx0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-randr0
+libxcb-render-util0 libxcb-render0 libxcb-shape0 libxcb-shm0 libxcb-sync1
+libxcb-util1 libxcb-xfixes0 libxcb-xinerama0 libxcb1 libxkbcommon-dev
+libxkbcommon-x11-0 libxcb-xkb-dev libxcb-cursor0
+# The home rail's gestures on X11 (tests.yml): the server, xdpyinfo to
+# wait for it, and ffmpeg to record it.
+xvfb x11-utils ffmpeg
+# GLES3/gl32.h, libGLESv2 and libEGL for owl::gl and owl::glesk (the vkl's
+# vkg), which the thumbnails' textures go through (the Android NDK has its own).
+libgles-dev libegl-dev
+# Unpacks Qt's archives (.github/qt-download.py).
+7zip

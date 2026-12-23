@@ -43,16 +43,24 @@ video "$home/Movies/Jogo da vida.mp4" \
   "life=size=640x360:mold=10:rate=25:ratio=0.1:death_color=#2b0f3a:life_color=#ff9e3d,scale=1280x720:flags=neighbor"
 video "$home/DCIM/Camera/VID_20261120_101500.mp4" "testsrc2=size=1920x1080:rate=30" 5
 
-# song <file> <title> <expression>: 20 s of MP3 with its tags.
+# song <file, no extension> <title> <expression>: 20 s of music with its
+# tags, an MP3, or an M4A where this FFmpeg has no MP3 encoder (vcpkg's has
+# none, and the tour stopped here on 2026-12-23).
+if ffmpeg -hide_banner -encoders 2>/dev/null | grep -w libmp3lame >/dev/null; then
+  SONG=(-c:a libmp3lame -q:a 6) SONG_EXT=mp3
+else
+  SONG=(-c:a aac -b:a 96k) SONG_EXT=m4a
+fi
 song() {
-  make -f lavfi -i "aevalsrc=$3:s=44100:d=20" -c:a libmp3lame -q:a 6 \
-    -metadata title="$2" -metadata artist="Oscilador" -metadata album="Ondas" "$1"
+  make -f lavfi -i "aevalsrc=$3:s=44100:d=20" "${SONG[@]}" \
+    -metadata title="$2" -metadata artist="Oscilador" -metadata album="Ondas" \
+    "$1.$SONG_EXT"
 }
-song "$home/Music/Sintetizador/01 Lá maior.mp3" "Lá maior" \
+song "$home/Music/Sintetizador/01 Lá maior" "Lá maior" \
   "0.3*sin(2*PI*440*t)+0.2*sin(2*PI*554.37*t)+0.2*sin(2*PI*659.25*t)"
-song "$home/Music/Sintetizador/02 Batimento.mp3" "Batimento" \
+song "$home/Music/Sintetizador/02 Batimento" "Batimento" \
   "0.4*sin(2*PI*220*t)*sin(2*PI*2*t)"
-song "$home/Music/Sintetizador/03 Sirene.mp3" "Sirene" \
+song "$home/Music/Sintetizador/03 Sirene" "Sirene" \
   "0.4*sin(2*PI*(300+200*sin(2*PI*0.5*t))*t)"
 
 # picture <file> <lavfi source>: one frame.
@@ -76,7 +84,7 @@ picture "$home/Pictures/Webtoon/Tira longa.png" \
 # a stub (no video thumbnails off Android), so the pictures, which have
 # theirs, lead "For you" (newest first).
 find "$home/Movies" "$home/Music" "$home/DCIM" "$home/Download" -type f \
-  \( -name '*.mp4' -o -name '*.mp3' \) -exec touch -d '-30 days' {} +
+  \( -name '*.mp4' -o -name '*.mp3' -o -name '*.m4a' \) -exec touch -d '-30 days' {} +
 
 # Brazilian Portuguese (Preferences: prefs/language), in --scratch's file
 # (under the organization main.cpp sets: Rocha since OwlView 0.0.1, until then
