@@ -946,9 +946,11 @@ O servidor local do app: a ponte do Image Board Helper e a ponte de depuração.
 A `libsounds.a`: os sons do app, arquivos Opus decodificados pelo libopus.
 
 - `CMakeLists.txt`
-- `advance.opus`
-- `back.opus`
-- `click.opus`
+- `README.md`
+- `advance/juniorsoundays.opus`
+- `back/arnav-geddada.opus`
+- `click/denielcz.opus`
+- `{converted,downloaded,failed,menu,removed,start,switch-off,switch-on}/.gitkeep`
 - `loudness` {cpp, h}
 - `opusfile` {cpp, h}
 - `sounds` {cpp, h}

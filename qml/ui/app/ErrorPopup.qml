@@ -16,6 +16,7 @@ AppDialog {
 
     width: Math.min(implicitWidth, (parent ? parent.width : implicitWidth) - 32)
 
+    onAboutToShow: UiSounds.play(UiSounds.Failed)
     onOpened: closeTimer.restart()
 
     ColumnLayout {

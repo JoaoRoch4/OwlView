@@ -11,36 +11,38 @@
 
 #include "applogcalls.h"
 #include "categories.h"
+#include "drawwindows.h"
 #include "preferences.h"
 
 namespace owl::presentation::ui {
 
 UiSounds::UiSounds(QObject* parent) : QObject(parent) {
-  click_.setSingleShot(true);
-  click_.setInterval(kClickWaitMs);
-  connect(&click_, &QTimer::timeout, this, [this] {
-    if (play(owl::presentation::sounds::Sound::kClick)) emit clicked();
+  waiting_.setSingleShot(true);
+  waiting_.setInterval(kWaitMs);
+  connect(&waiting_, &QTimer::timeout, this, [this] {
+    if (sounds(waiting_for_)) start(waiting_for_);
   });
 }
 
 void UiSounds::watch(QQuickWindow* window) {
   // Installed twice, a filter still runs once.
   if (window != nullptr) window->installEventFilter(this);
+  connect(owl::presentation::style::Modals::instance(),
+          &owl::presentation::style::Modals::openChanged, this,
+          &UiSounds::modalsChanged, Qt::UniqueConnection);
 }
 
-void UiSounds::advance() {
-  click_.stop();
-  if (play(owl::presentation::sounds::Sound::kAdvance)) emit advanced();
-}
-
-void UiSounds::goBack() {
-  click_.stop();
-  if (play(owl::presentation::sounds::Sound::kBack)) emit wentBack();
+void UiSounds::play(Situation situation) {
+  if (!sounds(situation)) return;
+  waiting_.stop();
+  since_played_.start();
+  start(situation);
 }
 
 bool UiSounds::eventFilter(QObject* watched, QEvent* event) {
   if (event->type() == QEvent::MouseButtonPress ||
       event->type() == QEvent::TouchBegin) {
+    since_played_.invalidate();
     const auto* window = qobject_cast<QQuickWindow*>(watched);
     const auto* press = static_cast<QPointerEvent*>(event);
     if (window != nullptr && press->pointCount() > 0)
@@ -50,7 +52,14 @@ bool UiSounds::eventFilter(QObject* watched, QEvent* event) {
   return QObject::eventFilter(watched, event);
 }
 
-void UiSounds::buttonClicked() { click_.start(); }
+void UiSounds::buttonClicked() {
+  // The menu it opened says more than its click.
+  if (!waiting_.isActive()) wait(Click);
+}
+
+void UiSounds::modalsChanged() {
+  if (owl::presentation::style::Modals::instance()->open()) wait(Menu);
+}
 
 void UiSounds::listen(QQuickItem* item, QPointF scene_at) {
   if (!item->isVisible() || !item->isEnabled()) return;
@@ -67,15 +76,28 @@ void UiSounds::listen(QQuickItem* item, QPointF scene_at) {
   for (QQuickItem* child : children) listen(child, scene_at);
 }
 
-bool UiSounds::play(owl::presentation::sounds::Sound sound) {
+bool UiSounds::sounds(Situation situation) const {
   const auto* prefs = owl::core::Preferences::instance();
-  if (prefs != nullptr && !prefs->uiSounds()) return false;
-  const auto started = sounds_.play(sound);
-  if (!started) {
+  return (prefs == nullptr || prefs->uiSounds()) &&
+         sounds_.has(static_cast<Sound>(situation));
+}
+
+void UiSounds::wait(Situation situation) {
+  if (!sounds_.has(static_cast<Sound>(situation))) return;
+  // What the tap did may have sounded before its click was heard of.
+  if (since_played_.isValid() && !since_played_.hasExpired(kWaitMs)) return;
+  waiting_for_ = situation;
+  waiting_.start();
+}
+
+void UiSounds::start(Situation situation) {
+  if (const auto started = sounds_.play(static_cast<Sound>(situation));
+      !started) {
     owl::core::applog::warning(owl::core::applog::kUi, "sounds: {}",
                                started.error());
+    return;
   }
-  return started.has_value();
+  emit played(situation);
 }
 
 }  // namespace owl::presentation::ui

@@ -78,8 +78,8 @@ const QByteArray kScene =
     "    BackStack {\n"
     "        id: steps\n"
     "        objectName: \"steps\"\n"
-    "        onAdvanced: UiSounds.advance()\n"
-    "        onWentBack: UiSounds.goBack()\n"
+    "        onAdvanced: UiSounds.play(UiSounds.Advance)\n"
+    "        onWentBack: UiSounds.play(UiSounds.Back)\n"
     "    }\n"
     "    HomeScreen {\n"
     "        id: home\n"
@@ -267,19 +267,25 @@ class TestUiHomeSteps : public QObject {
                        ->singletonInstance<owl::presentation::ui::UiSounds*>(
                            "io.qt.filenameprovider", "UiSounds");
     QVERIFY(sounds);
-    QSignalSpy played(sounds, &owl::presentation::ui::UiSounds::advanced);
-    QSignalSpy back(sounds, &owl::presentation::ui::UiSounds::wentBack);
+    using owl::presentation::ui::UiSounds;
+    int forward = 0;
+    int back = 0;
+    connect(sounds, &UiSounds::played, this,
+            [&forward, &back](UiSounds::Situation situation) {
+              forward += situation == UiSounds::Advance ? 1 : 0;
+              back += situation == UiSounds::Back ? 1 : 0;
+            });
     QVERIFY(scene.scrolledFolder() > 0);
-    QTRY_COMPARE(played.count(), 2);
+    QTRY_COMPARE(forward, 2);
     QVERIFY(scene.chooseATile());
-    QTRY_COMPARE(played.count(), 3);
+    QTRY_COMPARE(forward, 3);
     QVERIFY(scene.back());
     QTRY_VERIFY(scene.shown());
     QVERIFY(scene.back());
     QTRY_VERIFY(!scene.inFolder());
     QCoreApplication::processEvents();
-    QCOMPARE(played.count(), 3);
-    QCOMPARE(back.count(), 2);
+    QCOMPARE(forward, 3);
+    QCOMPARE(back, 2);
 
     scene.prefs.setUiSounds(false);
     QSignalSpy advanced(scene.steps(),
@@ -288,7 +294,7 @@ class TestUiHomeSteps : public QObject {
     QVERIFY(row);
     scene.ui.tap(row);
     QTRY_COMPARE(advanced.count(), 1);
-    QCOMPARE(played.count(), 3);
+    QCOMPARE(forward, 3);
   }
 
   // The X (the user: "com o X voltando também"): the same as Back.

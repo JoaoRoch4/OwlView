@@ -283,12 +283,14 @@ class TestDownloadManager : public QObject {
     const QString gone = dir.filePath(QStringLiteral("gone"));
     owl::jobs::DownloadManager downloads;
     downloads.setFolder(owl::jobs::DownloadManager::Videos, gone);
+    QSignalSpy lost(&downloads, &owl::jobs::DownloadManager::lost);
     QVERIFY(downloads.download(QStringLiteral("https://x.test/v")));
     QTRY_COMPARE_WITH_TIMEOUT(
         statusAt(downloads, 0),
         static_cast<int>(owl::jobs::DownloadManager::Failed), kTimeoutMs);
     QVERIFY2(detailAt(downloads, 0).contains(gone),
              qPrintable(detailAt(downloads, 0)));
+    QTRY_COMPARE(lost.count(), 1);
     QVERIFY(ytdlp.starts().isEmpty());
   }
 

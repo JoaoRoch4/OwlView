@@ -287,6 +287,8 @@ class DownloadManager : public QAbstractListModel {
    * is past the hardware decoder, or starts one for reduce).
    */
   void saved(const QUrl& file, bool reduce);
+  /** A download failed (UiSounds). */
+  void lost();
   /**
    * A link went into the list (the online list takes it, Main.qml), and
    * later yt-dlp's name for it.

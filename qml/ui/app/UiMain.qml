@@ -298,8 +298,8 @@ BackScope {
 
     BackStack {
         id: backStack
-        onAdvanced: UiSounds.advance()
-        onWentBack: UiSounds.goBack()
+        onAdvanced: UiSounds.play(UiSounds.Advance)
+        onWentBack: UiSounds.play(UiSounds.Back)
     }
 
     // An open drawer pauses the video (by a button or a pull from the edge).
@@ -852,7 +852,9 @@ BackScope {
 
         // Past the hardware decoder: a conversion offered, once measured, or
         // started for a download asked to be converted (⚡ 1080p).
+        onLost: UiSounds.play(UiSounds.Failed)
         onSaved: (file, reduce) => {
+            UiSounds.play(UiSounds.Downloaded)
             if (reduce)
                 reduceManager.reduceIfHeavy(file)
             else
@@ -866,6 +868,8 @@ BackScope {
         id: reduceManager
 
         session: session
+        onConverted: UiSounds.play(UiSounds.Converted)
+        onLost: UiSounds.play(UiSounds.Failed)
         onHeavyFileFound: (source, summary) => {
             reducePrompt.offerDownloaded(source, fileOps.fileName(source), summary)
         }
@@ -948,6 +952,7 @@ BackScope {
             errorPopup.errorMsg = message
             errorPopup.open()
         }
+        onRemoved: UiSounds.play(UiSounds.Removed)
         onReduceRequested: url => reducePrompt.ask(url, fileOps.fileName(url))
         onAddToRequested: url => playlistsDialog.addTo(url)
     }
@@ -1311,8 +1316,9 @@ BackScope {
         root.applyWindowState()
         // Memory back to the system when the app leaves the screen.
         MemoryCare.watch(root.window)
-        // A click for every button.
+        // The buttons and the menus sound by themselves.
         UiSounds.watch(root.window)
+        UiSounds.play(UiSounds.Start)
         session.restoreQueue(lists.savedQueue)
         // A web link another app opened asks first (LinkChoice), on Home.
         const asks = root.source.toString().length > 0 && OpenWith.startAsks()

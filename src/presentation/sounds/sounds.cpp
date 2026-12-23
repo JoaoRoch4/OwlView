@@ -4,15 +4,17 @@
 
 #include <QByteArray>
 #include <QDataStream>
+#include <QDir>
 #include <QFile>
 #include <QIODevice>
 #include <QSoundEffect>
 #include <QString>
+#include <QStringList>
 #include <QUrl>
-#include <algorithm>
 #include <array>
 #include <bit>
 #include <span>
+#include <utility>
 
 #include "addresses.h"
 #include "loudness.h"
@@ -25,6 +27,21 @@ static void initSoundsResource() { Q_INIT_RESOURCE(sounds); }
 namespace owl::presentation::sounds {
 
 namespace {
+
+/** The folders' names, which are the resource's too. */
+constexpr auto kFolders = std::to_array<SoundFolder>({
+    {Sound::kAdvance, "advance"},
+    {Sound::kBack, "back"},
+    {Sound::kClick, "click"},
+    {Sound::kMenu, "menu"},
+    {Sound::kSwitchOn, "switch-on"},
+    {Sound::kSwitchOff, "switch-off"},
+    {Sound::kDownloaded, "downloaded"},
+    {Sound::kConverted, "converted"},
+    {Sound::kRemoved, "removed"},
+    {Sound::kFailed, "failed"},
+    {Sound::kStart, "start"},
+});
 
 /** pcm as a WAV file, the one format QSoundEffect reads without a decoder. */
 QByteArray wavOf(const Pcm& pcm) {
@@ -53,8 +70,8 @@ QByteArray wavOf(const Pcm& pcm) {
 
 /** The sound of a resource, ready to play. */
 std::expected<std::unique_ptr<QSoundEffect>, std::string> load(
-    const char* address) {
-  QFile file(QString::fromLatin1(address));
+    const std::string& address) {
+  QFile file(QString::fromStdString(address));
   if (!file.open(QIODevice::ReadOnly))
     return std::unexpected(file.errorString().toStdString());
   const QByteArray opus = file.readAll();
@@ -74,30 +91,38 @@ std::expected<std::unique_ptr<QSoundEffect>, std::string> load(
 
 }  // namespace
 
-Sounds::Sounds() { initSoundsResource(); }
+std::span<const SoundFolder> soundFolders() { return kFolders; }
+
+Sounds::Sounds() {
+  initSoundsResource();
+  for (const SoundFolder& folder : kFolders) {
+    const QDir files(QStringLiteral(OWL_SOUNDS) +
+                     QString::fromLatin1(folder.name));
+    const QStringList names = files.entryList(QDir::Files, QDir::Name);
+    for (const QString& name : names) {
+      folders_[folder.sound].clips.push_back(
+          {files.filePath(name).toStdString(), nullptr});
+    }
+  }
+}
 
 Sounds::~Sounds() = default;
 
+bool Sounds::has(Sound sound) const { return folders_.contains(sound); }
+
 std::expected<void, std::string> Sounds::play(Sound sound) {
-  struct Entry {
-    Sound sound;
-    const char* address;
-    std::unique_ptr<QSoundEffect> Sounds::* effect;
-  };
-  static constexpr auto kSounds = std::to_array<Entry>(
-      {{Sound::kAdvance, OWL_SOUND_ADVANCE, &Sounds::advance_},
-       {Sound::kBack, OWL_SOUND_BACK, &Sounds::back_},
-       {Sound::kClick, OWL_SOUND_CLICK, &Sounds::click_}});
-  const auto* entry = std::ranges::find(kSounds, sound, &Entry::sound);
-  if (entry == kSounds.end()) return std::unexpected("no such sound");
-  auto& effect = this->*(entry->effect);
-  if (!effect) {
-    auto loaded = load(entry->address);
-    if (!loaded) return std::unexpected(loaded.error());
-    effect = std::move(*loaded);
+  const auto found = folders_.find(sound);
+  if (found == folders_.end()) return std::unexpected("no file for it");
+  Folder& folder = found->second;
+  Clip& clip = folder.clips[folder.next];
+  folder.next = (folder.next + 1) % folder.clips.size();
+  if (!clip.effect) {
+    auto loaded = load(clip.address);
+    if (!loaded) return std::unexpected(clip.address + ": " + loaded.error());
+    clip.effect = std::move(*loaded);
   }
   // Still loading, it plays as soon as it is ready.
-  effect->play();
+  clip.effect->play();
   return {};
 }
 

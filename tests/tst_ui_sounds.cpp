@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 #include <QByteArray>
+#include <QList>
 #include <QPointF>
 #include <QQmlEngine>
 #include <QQuickItem>
@@ -10,6 +11,8 @@
 #include <QStandardPaths>
 #include <QString>
 #include <QTest>
+#include <QVariant>
+#include <algorithm>
 
 #include "preferences.h"
 #include "uiharness.h"
@@ -22,6 +25,21 @@ namespace {
 
 using owl::presentation::ui::UiSounds;
 
+// How many times each situation sounded.
+class Heard {
+ public:
+  explicit Heard(UiSounds* sounds) : played_(sounds, &UiSounds::played) {}
+  int count(UiSounds::Situation situation) const {
+    return static_cast<int>(std::ranges::count(
+        played_, situation, [](const QList<QVariant>& arguments) {
+          return arguments.constFirst().value<UiSounds::Situation>();
+        }));
+  }
+
+ private:
+  QSignalSpy played_;
+};
+
 // A plain button, one that opens a place (as UiMain reports it, a moment
 // later), one switched off, and a tap that is no button's.
 const QByteArray kScene =
@@ -30,15 +48,28 @@ const QByteArray kScene =
     "import io.qt.filenameprovider\n"
     "Column {\n"
     "    width: 360\n"
-    "    height: 400\n"
+    "    height: 600\n"
     "    Button { objectName: \"plain\"; width: 200; height: 60 }\n"
     "    Button {\n"
     "        objectName: \"opens\"; width: 200; height: 60\n"
-    "        onClicked: Qt.callLater(UiSounds.advance)\n"
+    "        onClicked: Qt.callLater(() => UiSounds.play(UiSounds.Advance))\n"
     "    }\n"
     "    Button {\n"
     "        objectName: \"closes\"; width: 200; height: 60\n"
-    "        onClicked: Qt.callLater(UiSounds.goBack)\n"
+    "        onClicked: Qt.callLater(() => UiSounds.play(UiSounds.Back))\n"
+    "    }\n"
+    "    Button {\n"
+    "        objectName: \"atonce\"; width: 200; height: 60\n"
+    "        onClicked: UiSounds.play(UiSounds.Back)\n"
+    "    }\n"
+    "    Button {\n"
+    "        objectName: \"switch\"; width: 200; height: 60\n"
+    "        onClicked: UiSounds.play(UiSounds.SwitchOn)\n"
+    "    }\n"
+    "    Button {\n"
+    "        objectName: \"menu\"; width: 200; height: 60\n"
+    "        DrawMenu { id: draw }\n"
+    "        onClicked: draw.open = !draw.open\n"
     "    }\n"
     "    Button {\n"
     "        objectName: \"off\"; width: 200; height: 60; enabled: false\n"
@@ -85,10 +116,10 @@ class TestUiSounds : public QObject {
   void aButtonClicks() {
     Scene scene;
     QVERIFY(scene.open());
-    QSignalSpy clicked(scene.sounds, &UiSounds::clicked);
+    const Heard heard(scene.sounds);
     for (int taps = 1; taps <= 3; ++taps) {
       scene.tap(QStringLiteral("plain"));
-      QTRY_COMPARE(clicked.count(), taps);
+      QTRY_COMPARE(heard.count(UiSounds::Click), taps);
     }
   }
 
@@ -96,52 +127,91 @@ class TestUiSounds : public QObject {
   void aStepForwardTakesTheClicksPlace() {
     Scene scene;
     QVERIFY(scene.open());
-    QSignalSpy clicked(scene.sounds, &UiSounds::clicked);
-    QSignalSpy advanced(scene.sounds, &UiSounds::advanced);
+    const Heard heard(scene.sounds);
     scene.tap(QStringLiteral("opens"));
-    QTRY_COMPARE(advanced.count(), 1);
+    QTRY_COMPARE(heard.count(UiSounds::Advance), 1);
     // The next click sounds: nothing of the first one was left waiting.
     scene.tap(QStringLiteral("plain"));
-    QTRY_COMPARE(clicked.count(), 1);
-    QCOMPARE(advanced.count(), 1);
+    QTRY_COMPARE(heard.count(UiSounds::Click), 1);
+    QCOMPARE(heard.count(UiSounds::Advance), 1);
   }
 
   // So does the sound of going back.
   void aStepBackTakesItToo() {
     Scene scene;
     QVERIFY(scene.open());
-    QSignalSpy clicked(scene.sounds, &UiSounds::clicked);
-    QSignalSpy back(scene.sounds, &UiSounds::wentBack);
+    const Heard heard(scene.sounds);
     scene.tap(QStringLiteral("closes"));
-    QTRY_COMPARE(back.count(), 1);
+    QTRY_COMPARE(heard.count(UiSounds::Back), 1);
     scene.tap(QStringLiteral("plain"));
-    QTRY_COMPARE(clicked.count(), 1);
-    QCOMPARE(back.count(), 1);
+    QTRY_COMPARE(heard.count(UiSounds::Click), 1);
+    QCOMPARE(heard.count(UiSounds::Back), 1);
   }
 
   // Dragged off, switched off, or no button at all: no click.
   void onlyAClickSounds() {
     Scene scene;
     QVERIFY(scene.open());
-    QSignalSpy clicked(scene.sounds, &UiSounds::clicked);
-    scene.ui.drag(scene.ui.find(QStringLiteral("plain")), QPointF(0, 300));
+    const Heard heard(scene.sounds);
+    scene.ui.drag(scene.ui.find(QStringLiteral("plain")), QPointF(0, 500));
     scene.tap(QStringLiteral("off"));
     scene.tap(QStringLiteral("tile"));
     scene.tap(QStringLiteral("plain"));
-    QTRY_COMPARE(clicked.count(), 1);
+    QTRY_COMPARE(heard.count(UiSounds::Click), 1);
+  }
+
+  // What the tap did sounded before the button's own click was heard of (a
+  // QML handler runs first): still alone.
+  void aSoundAtOnceTakesItToo() {
+    Scene scene;
+    QVERIFY(scene.open());
+    const Heard heard(scene.sounds);
+    scene.tap(QStringLiteral("atonce"));
+    QCOMPARE(heard.count(UiSounds::Back), 1);
+    QTest::qWait(UiSounds::kWaitMs * 3);
+    QCOMPARE(heard.count(UiSounds::Click), 0);
+  }
+
+  // A situation whose folder is empty leaves the click its place.
+  void anEmptyFolderIsSilent() {
+    Scene scene;
+    QVERIFY(scene.open());
+    const Heard heard(scene.sounds);
+    const owl::presentation::sounds::Sounds files;
+    const bool has = files.has(owl::presentation::sounds::Sound::kSwitchOn);
+    scene.tap(QStringLiteral("switch"));
+    QTRY_COMPARE(heard.count(UiSounds::Click) + heard.count(UiSounds::SwitchOn),
+                 1);
+    QCOMPARE(heard.count(UiSounds::SwitchOn), has ? 1 : 0);
+  }
+
+  // A button that opens a menu: the menu's sound, or its click while the
+  // menus have none; the one that closes it only clicks.
+  void aMenuTakesTheClicksPlace() {
+    Scene scene;
+    QVERIFY(scene.open());
+    const Heard heard(scene.sounds);
+    const owl::presentation::sounds::Sounds files;
+    const int menus =
+        files.has(owl::presentation::sounds::Sound::kMenu) ? 1 : 0;
+    scene.tap(QStringLiteral("menu"));
+    QTRY_COMPARE(heard.count(UiSounds::Menu) + heard.count(UiSounds::Click), 1);
+    QCOMPARE(heard.count(UiSounds::Menu), menus);
+    scene.tap(QStringLiteral("menu"));
+    QTRY_COMPARE(heard.count(UiSounds::Click), 2 - menus);
+    QCOMPARE(heard.count(UiSounds::Menu), menus);
   }
 
   void theSwitchSilencesBoth() {
     Scene scene;
     QVERIFY(scene.open());
+    const Heard heard(scene.sounds);
     scene.prefs.setUiSounds(false);
-    QSignalSpy clicked(scene.sounds, &UiSounds::clicked);
-    QSignalSpy advanced(scene.sounds, &UiSounds::advanced);
     scene.tap(QStringLiteral("plain"));
     scene.tap(QStringLiteral("opens"));
-    QTest::qWait(UiSounds::kClickWaitMs * 3);
-    QCOMPARE(clicked.count(), 0);
-    QCOMPARE(advanced.count(), 0);
+    QTest::qWait(UiSounds::kWaitMs * 3);
+    QCOMPARE(heard.count(UiSounds::Click), 0);
+    QCOMPARE(heard.count(UiSounds::Advance), 0);
   }
 };
 

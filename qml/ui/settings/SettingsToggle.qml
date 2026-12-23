@@ -24,7 +24,13 @@ AbstractButton {
     Accessible.role: Accessible.CheckBox
     Accessible.name: control.label
     Accessible.checked: control.on
-    onClicked: control.flipped()
+    onClicked: {
+        const before = control.on
+        control.flipped()
+        // The owner may not have flipped it (a permission asked first).
+        if (control.on !== before)
+            UiSounds.play(control.on ? UiSounds.SwitchOn : UiSounds.SwitchOff)
+    }
 
     background: Rectangle {
         radius: 6

@@ -948,9 +948,11 @@ The app's local server: the Image Board Helper's bridge and the debug bridge.
 `libsounds.a`: the app's sounds, Opus files decoded by libopus.
 
 - `CMakeLists.txt`
-- `advance.opus`
-- `back.opus`
-- `click.opus`
+- `README.md`
+- `advance/juniorsoundays.opus`
+- `back/arnav-geddada.opus`
+- `click/denielcz.opus`
+- `{converted,downloaded,failed,menu,removed,start,switch-off,switch-on}/.gitkeep`
 - `loudness` {cpp, h}
 - `opusfile` {cpp, h}
 - `sounds` {cpp, h}

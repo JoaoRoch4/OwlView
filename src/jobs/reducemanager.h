@@ -171,6 +171,9 @@ class ReduceManager : public QAbstractListModel {
   void countsChanged();
   /** An offerIfHeavy video past the decoder; summary as summary() words it. */
   void heavyFileFound(const QUrl& source, const QString& summary);
+  /** A conversion ended with its copy, or without one (UiSounds). */
+  void converted();
+  void lost();
 
  private:
   struct Entry {

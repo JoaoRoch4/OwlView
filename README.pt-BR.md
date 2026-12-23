@@ -77,6 +77,6 @@ BSD-3-Clause (o código do demo do Qt e o deste projeto), com estas exceções:
 - O FFmpeg compilado pelo projeto é LGPL-2.1-or-later.
 - A LibRaw é linkada estaticamente sob `LGPL-2.1-only OR CDDL-1.0`: quem distribuir o APK precisa entregar junto as fontes e os objetos dela, ou seguir a CDDL.
 - Os ícones do Lucide, usados nos cabeçalhos das gavetas, são ISC.
-- Os sons da interface (`src/presentation/sounds/`) são do [Pixabay](https://pixabay.com/): `advance.opus`, de [juniorsoundays](https://pixabay.com/users/juniorsoundays-19205462/), `back.opus`, de [Arnav Geddada](https://pixabay.com/users/arnav_geddada-51302802/), e `click.opus`, de [DenielCZ](https://pixabay.com/users/denielcz-50993549/), sob a [licença de conteúdo do Pixabay](https://pixabay.com/service/license-summary/), que proíbe distribuí-los sozinhos.
+- Os sons da interface (`src/presentation/sounds/`) são do [Pixabay](https://pixabay.com/): `advance/`, de [juniorsoundays](https://pixabay.com/users/juniorsoundays-19205462/), `back/`, de [Arnav Geddada](https://pixabay.com/users/arnav_geddada-51302802/), e `click/`, de [DenielCZ](https://pixabay.com/users/denielcz-50993549/), sob a [licença de conteúdo do Pixabay](https://pixabay.com/service/license-summary/), que proíbe distribuí-los sozinhos.
 
 Os textos das licenças estão em [`LICENSES/`](LICENSES).

@@ -674,6 +674,11 @@ void ReduceManager::finish(int id, const Outcome& outcome) {
   save();
   emit countsChanged();
   updateService();
+  if (entry->status == Done) {
+    emit converted();
+  } else if (!entry->fits) {
+    emit lost();
+  }
 }
 
 QString ReduceManager::place(Entry& entry, const QString& part,

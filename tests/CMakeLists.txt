@@ -376,6 +376,8 @@ add_qt_test(appaccess ${APP_SRC}/android/app/appaccess.h ${APP_SRC}/android/app/
 add_subdirectory(${APP_SRC}/presentation/sounds sounds)
 add_qt_test(sounds)
 target_link_libraries(tst_sounds PRIVATE sounds)
+target_compile_definitions(tst_sounds PRIVATE
+    SOUNDS_SOURCE_DIR="${APP_SRC}/presentation/sounds")
 # Android's Back through the places the app went (BackStack).
 add_qt_test(backstack ${APP_SRC}/presentation/ui/backstack.h ${APP_SRC}/presentation/ui/backstack.cpp)
 add_qt_test(linkkinds ${APP_SRC}/connection/link/linkkinds.h ${APP_SRC}/connection/link/linkkinds.cpp

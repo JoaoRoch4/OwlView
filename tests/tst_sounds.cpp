@@ -1,8 +1,11 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 #include <QByteArray>
+#include <QDir>
+#include <QDirIterator>
 #include <QFile>
 #include <QString>
+#include <QStringList>
 #include <QTest>
 #include <algorithm>
 #include <bit>
@@ -52,9 +55,13 @@ class TestSounds : public QObject {
     QTest::addColumn<QString>("address");
     QTest::addColumn<int>("channels");
     QTest::addColumn<int>("milliseconds");
-    QTest::newRow("advance") << QStringLiteral(OWL_SOUND_ADVANCE) << 2 << 600;
-    QTest::newRow("back") << QStringLiteral(OWL_SOUND_BACK) << 1 << 750;
-    QTest::newRow("click") << QStringLiteral(OWL_SOUND_CLICK) << 1 << 26;
+    QTest::newRow("advance")
+        << QStringLiteral(OWL_SOUNDS "advance/juniorsoundays.opus") << 2 << 600;
+    QTest::newRow("back") << QStringLiteral(OWL_SOUNDS
+                                            "back/arnav-geddada.opus")
+                          << 1 << 750;
+    QTest::newRow("click") << QStringLiteral(OWL_SOUNDS "click/denielcz.opus")
+                           << 1 << 26;
   }
 
   // Whole, to the sample: the encoder's padding is gone.
@@ -74,19 +81,23 @@ class TestSounds : public QObject {
     QVERIFY(std::abs(loudest) > 5000);
   }
 
-  // "Equaliza os soms pelo app": the same loudness for all; the click, too
-  // sharp to get there, as loud as its peak lets it.
+  // "Equaliza os soms pelo app": the same loudness for all, whatever is in
+  // the folders; a click, too sharp to get there, as loud as its peak lets it.
   void theSoundsAreAsLoudAsEachOther() {
-    for (const QString& address :
-         {QStringLiteral(OWL_SOUND_ADVANCE), QStringLiteral(OWL_SOUND_BACK),
-          QStringLiteral(OWL_SOUND_CLICK)}) {
+    QDirIterator files(QStringLiteral(OWL_SOUNDS), QDir::Files,
+                       QDirIterator::Subdirectories);
+    int count = 0;
+    while (files.hasNext()) {
+      const QString address = files.next();
       auto pcm = decodeOpusFile(bytesOf(read(address)));
-      QVERIFY(pcm);
+      QVERIFY2(pcm, qPrintable(address));
       level(*pcm);
       const double loudness = loudnessOf(*pcm);
       QVERIFY2(std::abs(loudness - kLoudness) < 3.0,
                qPrintable(address + QStringLiteral(": %1 dB").arg(loudness)));
+      ++count;
     }
+    QVERIFY(count >= 3);
   }
 
   // Quiet or loud, one level; no peak past the limit; silence stays silence.
@@ -110,19 +121,34 @@ class TestSounds : public QObject {
   // A file cut anywhere, or no file of the kind: refused or shorter, never
   // read past its end.
   void aBrokenFileIsRefused() {
-    const QByteArray file = read(QStringLiteral(OWL_SOUND_ADVANCE));
+    const QByteArray file =
+        read(QStringLiteral(OWL_SOUNDS "advance/juniorsoundays.opus"));
     QVERIFY(!decodeOpusFile({}));
     QVERIFY(!decodeOpusFile(bytesOf(QByteArray(500, 'x'))));
     for (qsizetype size = 1; size < file.size(); size += 97)
       QVERIFY(!decodeOpusFile(bytesOf(file.first(size))));
   }
 
-  void theyStart() {
-    using owl::presentation::sounds::Sound;
-    for (const Sound sound : {Sound::kAdvance, Sound::kBack, Sound::kClick}) {
-      const auto started = sounds_.play(sound);
-      QVERIFY2(started, started ? "" : started.error().c_str());
+  // A folder for each situation ("cria várias pastas para várias situações
+  // para colocar um som"), none without a line of the table, each sound in it
+  // playing in its turn; an empty one has nothing to play.
+  void aFolderForEachSituation() {
+    QStringList named;
+    for (const auto& folder : owl::presentation::sounds::soundFolders()) {
+      const QString name = QString::fromLatin1(folder.name);
+      named.append(name);
+      const QStringList files = QDir(QStringLiteral(OWL_SOUNDS) + name)
+                                    .entryList(QDir::Files, QDir::Name);
+      QCOMPARE(sounds_.has(folder.sound), !files.isEmpty());
+      for (int turn = 0; turn <= files.size(); ++turn) {
+        const auto started = sounds_.play(folder.sound);
+        QCOMPARE(started.has_value(), !files.isEmpty());
+      }
     }
+    named.sort();
+    QCOMPARE(QDir(QStringLiteral(SOUNDS_SOURCE_DIR))
+                 .entryList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name),
+             named);
   }
 };
 

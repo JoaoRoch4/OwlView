@@ -1634,6 +1634,8 @@ void DownloadManager::finish(const Job& job, const Outcome& outcome) {
   // One the app had already was offered (or converted) then.
   if (entry->status == Done && !outcome.already) {
     emit saved(entry->file, entry->reduce);
+  } else if (entry->status == Failed) {
+    emit lost();
   }
 }
 
