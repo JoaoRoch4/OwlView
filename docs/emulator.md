@@ -11,3 +11,15 @@ O usuário, 2026-12-22: "Roda num emulador". A sessão do Claude na nuvem não t
   4. Toca a primeira foto pelo comando `play` e faz swipes de verdade (`input swipe`) para o próximo e de volta, gravando a tela (`screenrecord`).
 - **O que mede** (`.github/emulator/flashes.py`): o brilho de cada quadro da gravação, a 30 por segundo. Por swipe, conta os quadros dos 2,5 s seguintes mais escuros que o que havia antes e que o que assentou depois: a piscada. Também desenha uma faixa com os quadros de cada swipe.
 - **O resultado:** o artifact `emulator-out`, com os prints, a gravação, as faixas, o `flashes.txt`, o estado e o log da ponte e o logcat.
+
+## O perf do Kotlin
+
+O usuário, 2026-12-23: "Faz um perf no Kotlin que a gente só fez em C++". O `perf` do `x11.yml` só vê o C++, e o app de Linux não tem Kotlin. Aqui quem mede é a própria ART (`am profile`), que grava cada método que entra e sai, com o relógio de parede e o da CPU. Parede alta com CPU baixa é espera: outro processo do Android ainda não respondeu.
+
+```sh
+gh workflow run emulator.yml --ref <branch> -f perf=true -f "run_id=<Build APK debug> [<outro, para comparar>]"
+```
+
+- **As cenas** (`.github/emulator/kotlin-perf.sh`): o app abre; sai e volta cinco vezes; toca um vídeo com os botões de mídia; abre as três gavetas. Cada uma duas vezes: amostrada a cada 1 ms (os tempos) e com toda chamada (a contagem; os tempos dela saem inflados).
+- **O relatório** (`.github/emulator/arttrace.py`, o `report.txt` do artifact, também no log do passo): toda chamada da thread do Qt para o Java, o Kotlin do app em cada outra thread e as mensagens da thread principal do Android mais longas que um quadro, cada uma com o caminho em que o tempo foi.
+- **O que vale para o celular:** quem espera e pelo quê. Os milissegundos são do emulador, com o C++ em debug e traduzido de ARM.

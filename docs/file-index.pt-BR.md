@@ -52,7 +52,10 @@ Workflows (build-apk, tests, tidy, x11, claude), listas de pacotes do apt, scrip
 - `.github/claude-web-setup.sh`
 - `.github/copilot-instructions.md`
 - `.github/copilot/settings.json`
+- `.github/emulator/app.sh`
+- `.github/emulator/arttrace.py`
 - `.github/emulator/flashes.py`
+- `.github/emulator/kotlin-perf.sh`
 - `.github/emulator/run.sh`
 - `.github/llvm-apt.sh`
 - `.github/ndk-llvm.sh`
@@ -1353,6 +1356,7 @@ Projeto CMake separado: um Qt Test por tst_<name>.cpp; os tst_ui_* testam a tela
 - `tests/tst_viewmodes.cpp`
 - `tests/tst_viewtops.cpp`
 - `tests/tst_android_entries.py`
+- `tests/tst_arttrace.py`
 - `tests/tst_unity_blocks.py`
 - `tests/tst_ytdlp_zipapp.py`
 - `tests/tst_ytdlpattempts.cpp`

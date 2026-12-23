@@ -150,6 +150,11 @@ if(Python3_Interpreter_FOUND)
         COMMAND ${Python3_EXECUTABLE}
             ${CMAKE_CURRENT_SOURCE_DIR}/tst_unity_blocks.py
             ${CMAKE_CURRENT_SOURCE_DIR}/../cmake/unity_blocks.py)
+    # The report of the Kotlin's perf (.github/emulator/kotlin-perf.sh).
+    add_test(NAME arttrace
+        COMMAND ${Python3_EXECUTABLE}
+            ${CMAKE_CURRENT_SOURCE_DIR}/tst_arttrace.py
+            ${CMAKE_CURRENT_SOURCE_DIR}/../.github/emulator/arttrace.py)
     # The app's entries in Android: the manifest's aliases, their names, the
     # places PlayerActivity.kt knows.
     add_test(NAME android_entries

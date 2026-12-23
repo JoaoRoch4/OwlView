@@ -13,66 +13,23 @@ set -euo pipefail
 
 apk=$1
 out=$2
-pkg=com.rocha.owlview.debug
-activity=com.rocha.owlview.PlayerActivity
-port=8746  # The .debug app's debug bridge (src/core/addresses.h).
-token=emulator-run-$RANDOM$RANDOM$RANDOM
-dir=/sdcard/Pictures/OwlEmu
-here=$(dirname "$0")
-real="$here/../x11/media/real"
 mkdir -p "$out"
-
-shot() { adb exec-out screencap -p > "$out/$1.png"; }
-api() { curl -s --max-time 10 -H "Authorization: Bearer $token" "$@"; }
-command() {
-  api -X POST -H 'Content-Type: application/json' -d "$1" \
-    "http://127.0.0.1:$port/debug/command" | tee -a "$out/commands.txt"
-  echo >> "$out/commands.txt"
-}
+# shellcheck source=app.sh
+. "$(dirname "$0")/app.sh"
 
 adb wait-for-device
 adb shell getprop ro.product.cpu.abilist | tee "$out/abilist.txt"
 adb shell getprop ro.build.version.release | tee "$out/android.txt"
-adb install -r -g "$apk" 2>&1 | tee "$out/install.txt"
-adb shell appops set "$pkg" MANAGE_EXTERNAL_STORAGE allow
-# Android's own dialogs covered the screen in the first full run and took
-# every swipe: the full screen tip ("Viewing full screen") and the app's
-# battery request ("Let app always run in background?"). The tip marked
-# seen, the app on the battery whitelist: neither shows.
-adb shell settings put secure immersive_mode_confirmations confirmed
-adb shell dumpsys deviceidle whitelist +"$pkg"
-adb shell cmd appops set "$pkg" RUN_ANY_IN_BACKGROUND allow
-
-# Pictures and videos taking turns, by name: the folder's order.
-adb shell mkdir -p "$dir"
-pictures=("$real"/*.jpg)
-videos=("$real"/*.mp4)
-n=0
-for i in "${!pictures[@]}"; do
-  adb push -q "${pictures[$i]}" "$dir/$(printf %02d $n)-$(basename "${pictures[$i]}")"
-  n=$((n + 1))
-  if [ "$i" -lt "${#videos[@]}" ]; then
-    adb push -q "${videos[$i]}" "$dir/$(printf %02d $n)-$(basename "${videos[$i]}")"
-    n=$((n + 1))
-  fi
-done
-adb shell ls "$dir" | tee "$out/folder.txt"
+install_app "$apk"
+push_pack
 first=$(adb shell ls "$dir" | head -n 1 | tr -d '\r')
 
-# The bridge's token, where the debuggable app reads it (run-as).
-adb shell "run-as $pkg sh -c 'mkdir -p files && echo $token > files/debug-bridge.token'"
+write_token
 adb logcat -c
 adb logcat -v time > "$out/logcat.txt" 2>&1 &
 logcat=$!
 adb shell am start -S -n "$pkg/$activity" --es devArgs --debug-bridge
-adb forward "tcp:$port" "tcp:$port"
-for _ in $(seq 1 90); do
-  if api "http://127.0.0.1:$port/debug/state" > "$out/state-start.json" &&
-     [ -s "$out/state-start.json" ]; then
-    break
-  fi
-  sleep 2
-done
+wait_for_bridge
 sleep 5
 shot 01-start
 
