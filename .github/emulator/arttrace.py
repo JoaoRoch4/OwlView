@@ -34,7 +34,10 @@ QT = "qtMainLoopThread"  # The GUI's: what blocks it blocks every touch.
 BASE = re.compile(
     r"java\.lang\.Thread\.run|java\.util\.concurrent\."
     r"|org\.qtproject\.qt\.android\.\S*(QtThread|startQtApplication"
-    r"|startQtNativeApplication|waitForServiceSetup)")
+    r"|startQtNativeApplication|waitForServiceSetup|startApplication\$)"
+    # The Runnables they start in: one whose child is a call has it above.
+    r"|org\.qtproject\.qt\.android\.QtNative\$\$ExternalSyntheticLambda\d+"
+    r"\.run")
 DISPATCH = "android.os.Handler.dispatchMessage"
 FRAME_US = 16_667  # A message of the main thread longer than this drops one.
 ROWS = 14

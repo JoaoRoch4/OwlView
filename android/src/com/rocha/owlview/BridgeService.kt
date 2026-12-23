@@ -45,10 +45,17 @@ class BridgeService : Service() {
         // src/core/addresses.h), the text until the app says what it did.
         private val ADDRESS = "${BuildConfig.OWL_BRIDGE_HOST}:${BuildConfig.OWL_BRIDGE_PORT}"
 
-        // In the foreground with its notification. Written on the main
-        // thread, read by update() on the app's.
+        // In the foreground with its notification. The main thread says when
+        // it is and when it is gone, stop() when it is about to be; start()
+        // and update() read it on the app's.
         @Volatile
         private var shown = false
+
+        // The notification start() made, for onStartCommand(), which runs on
+        // the main thread: made there, it asked Android four things in the
+        // middle of the app's return, 27 ms of it (the perf of 2026-12-23).
+        @Volatile
+        private var made: Notification? = null
 
         // What dumpsys prints while the debug bridge listens, set by the app
         // (src/connection/bridge/bridgeserver.cpp): "agent <host>:<port>
@@ -71,9 +78,12 @@ class BridgeService : Service() {
         }
 
         // From the app on screen: Android refuses to start a foreground
-        // service from the background. when: the last contact, in ms since
-        // the epoch (0 for none). open and close: the actions' labels, in the
-        // app's language (the C++'s tr()). False when it refused all the same.
+        // service from the background. Running already, it isn't started
+        // again, which the main thread would have to answer at each return to
+        // the app: its notification alone is renewed. when: the last contact,
+        // in ms since the epoch (0 for none). open and close: the actions'
+        // labels, in the app's language (the C++'s tr()). False when it
+        // refused all the same.
         @JvmStatic
         fun start(
             context: Context,
@@ -83,14 +93,12 @@ class BridgeService : Service() {
             open: String?,
             close: String?,
         ): Boolean {
-            val intent = Intent(context, BridgeService::class.java)
-                .putExtra("title", title)
-                .putExtra("text", text)
-                .putExtra("when", `when`)
-                .putExtra("open", open)
-                .putExtra("close", close)
+            val app = context.applicationContext
+            val notification = build(app, title, text, `when`, open, close)
+            if (renew(app, notification)) return true
+            made = notification
             return try {
-                context.startForegroundService(intent)
+                app.startForegroundService(Intent(app, BridgeService::class.java))
                 true
             } catch (e: RuntimeException) {
                 // ForegroundServiceStartNotAllowedException (the app left the
@@ -116,15 +124,27 @@ class BridgeService : Service() {
             open: String?,
             close: String?,
         ) {
-            val app = context.applicationContext
             if (!shown) return
-            val notifications = app.getSystemService(NotificationManager::class.java) ?: return
-            notifications.notify(NOTIFICATION, build(app, title, text, `when`, open, close))
-            if (!shown) notifications.cancel(NOTIFICATION)
+            val app = context.applicationContext
+            renew(app, build(app, title, text, `when`, open, close))
         }
 
+        // The notification in place of the running service's; false when there
+        // is none, or it went meanwhile.
+        private fun renew(app: Context, notification: Notification): Boolean {
+            if (!shown) return false
+            val notifications = app.getSystemService(NotificationManager::class.java) ?: return false
+            notifications.notify(NOTIFICATION, notification)
+            if (shown) return true
+            notifications.cancel(NOTIFICATION)
+            return false
+        }
+
+        // Not shown any more from here on, before Android gets to
+        // onDestroy(): a start() right after has to start it again.
         @JvmStatic
         fun stop(context: Context) {
+            shown = false
             context.stopService(Intent(context, BridgeService::class.java))
         }
 
@@ -211,15 +231,10 @@ class BridgeService : Service() {
             AppExit.close(this)
             return START_NOT_STICKY
         }
-        val title = intent?.getStringExtra("title")
-        val text = intent?.getStringExtra("text")
-        val `when` = intent?.getLongExtra("when", 0) ?: 0
-        val open = intent?.getStringExtra("open")
-        val close = intent?.getStringExtra("close")
         try {
             startForeground(
                 NOTIFICATION,
-                build(this, title ?: "Image Board Helper", text ?: ADDRESS, `when`, open, close),
+                made ?: build(this, "Image Board Helper", ADDRESS, 0, null, null),
                 ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE,
             )
             shown = true

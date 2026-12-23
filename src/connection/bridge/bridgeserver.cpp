@@ -573,9 +573,9 @@ void BridgeServer::updateService() {
     return;
   }
   // Android refuses a foreground service started from the background: the
-  // next time the app is on screen (update()). Started again each time,
-  // which only posts its notification again (with the text as it is now),
-  // in case Android stopped it.
+  // next time the app is on screen (update()). Asked again each time, in
+  // case Android stopped it: running, it only gets its notification with the
+  // text as it is now (BridgeService.kt).
   if (qGuiApp->applicationState() != Qt::ApplicationActive) return;
   // Its notification needs POST_NOTIFICATIONS (Android 13+).
   owl::android::notify::askForNotifications();
