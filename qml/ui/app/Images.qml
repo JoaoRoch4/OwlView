@@ -3,12 +3,13 @@
 
 pragma Singleton
 import QtQml
-import Config
+import io.qt.filenameprovider
 
 QtObject {
-    // The theme's variant (Config.iconName).
-    function iconSource(fileName: string): url {
-        return Qt.resolvedUrl("../icons/" + Config.iconName(fileName))
+    // What stands for a file with no picture (icons/types/), by its extension
+    // or its kind: FileIcons (C++) says which.
+    function fileIcon(extension: string, kind: int): url {
+        return Qt.resolvedUrl("../icons/types/" + FileIcons.nameOf(extension, kind) + ".svg")
     }
 
     // An icon with one variant only: X.svg.

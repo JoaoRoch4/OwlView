@@ -470,8 +470,7 @@ ColumnLayout {
                 height: width
                 sourceSize.width: width
                 sourceSize.height: height
-                opacity: 0.5
-                source: Images.iconSource(tile.ext === "m4a" ? "Music_Icon" : "Movie_Icon")
+                source: Images.fileIcon(tile.ext, ItemKind.None)
             }
 
             ExtBadge {
@@ -675,7 +674,7 @@ ColumnLayout {
             width: tileWidth
             mediaSource: file
             thumbnailUrl: thumbnail
-            icon: Images.iconSource(ext === "m4a" ? "Music_Icon" : "Movie_Icon")
+            icon: Images.fileIcon(ext, ItemKind.None)
             fileType: ext
             label: title
             detailText: detail

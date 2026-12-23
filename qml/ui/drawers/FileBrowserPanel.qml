@@ -404,7 +404,7 @@ MediaDrawer {
                     shape: aspect
                     preview: root.preview
                     previewable: kind === ItemKind.Video
-                    icon: Images.iconSource(kind === ItemKind.Audio ? "Music_Icon" : "Movie_Icon")
+                    icon: Images.fileIcon(ext, kind)
                     fileType: ext
                     durationText: duration > 0 && kind !== ItemKind.Image ? TimeText.clock(duration) : ""
                     roomForDuration: showDuration
@@ -436,7 +436,7 @@ MediaDrawer {
                     thumbnailUrl: thumbnail
                     preview: root.preview
                     previewable: kind === ItemKind.Video
-                    icon: Images.iconSource(kind === ItemKind.Audio ? "Music_Icon" : "Movie_Icon")
+                    icon: Images.fileIcon(ext, kind)
                     fileType: ext
                     durationText: duration > 0 && kind !== ItemKind.Image ? TimeText.clock(duration) : ""
                     label: name

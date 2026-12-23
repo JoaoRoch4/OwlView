@@ -139,10 +139,21 @@ qt_add_qml_module(Ui
         "icons/more_vert.svg"
         "icons/Shadow@2x.png"
         "icons/Default_CoverArt.svg"
-        "icons/Movie_Icon_Dark.svg"
-        "icons/Movie_Icon.svg"
-        "icons/Music_Icon_Dark.svg"
-        "icons/Music_Icon.svg"
+        # A file with no picture (FileIcons, C++), in the app's two colours. The
+        # types the app doesn't list wait in icons/types/later/, out of the
+        # APK (the user, 2026-12-23: "E os outros gurda pra depois").
+        "icons/types/cone.svg"
+        "icons/types/film.svg"
+        "icons/types/gif.svg"
+        "icons/types/ico.svg"
+        "icons/types/music.svg"
+        "icons/types/picture.svg"
+        "icons/types/png.svg"
+        "icons/types/raw.svg"
+        "icons/types/tiff.svg"
+        "icons/types/vector.svg"
+        "icons/types/video.svg"
+        "icons/types/wave.svg"
         # From Qt's File System Explorer example (BSD-3-Clause), drawn in
         # currentColor and colored in FileBrowserPanel.qml.
         "icons/file_drawer.svg"

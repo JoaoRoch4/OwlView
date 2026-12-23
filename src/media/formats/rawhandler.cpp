@@ -8,20 +8,14 @@
 #include <QFileInfo>
 #include <QString>
 #include <algorithm>
-#include <array>
 #include <cstddef>
 #include <string_view>
+
+#include "rawformats.h"
 
 namespace owl::media::formats {
 
 namespace {
-
-/** The extensions claimed (raw.json's keys), in order for binary_search. */
-constexpr std::array<std::string_view, 25> kRawFormats{
-    "3fr", "arw", "cr2", "cr3", "crw", "dcr", "dng", "erf", "iiq",
-    "kdc", "mef", "mos", "mrw", "nef", "nrw", "orf", "pef", "raf",
-    "raw", "rw2", "rwl", "sr2", "srf", "srw", "x3f"};
-static_assert(std::ranges::is_sorted(kRawFormats));
 
 bool isRawFormat(const QByteArray& format) {
   const QByteArray lower = format.toLower();

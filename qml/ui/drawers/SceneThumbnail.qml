@@ -28,7 +28,7 @@ Rectangle {
     required property url thumbnail
     // None: no scenes (the downloads).
     property ScenePreview preview: null
-    // Shown while there is no thumbnail, at iconSize, half see-through.
+    // Shown while there is no thumbnail, at iconSize.
     property url icon
     property int iconSize: 48
     // Only a video has scenes; the others leave the hold to their row.
@@ -163,7 +163,6 @@ Rectangle {
         height: root.iconSize
         sourceSize.width: root.iconSize
         sourceSize.height: root.iconSize
-        opacity: 0.5
         source: root.icon
     }
 

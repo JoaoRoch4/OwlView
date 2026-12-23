@@ -358,7 +358,7 @@
         <translation>Retomar tudo</translation>
     </message>
     <message>
-        <location line="+366"/>
+        <location line="+365"/>
         <source>Nothing downloaded yet</source>
         <translation>Nada baixado ainda</translation>
     </message>
@@ -383,7 +383,7 @@
         <translation>Áudio</translation>
     </message>
     <message>
-        <location line="-568"/>
+        <location line="-567"/>
         <source>Open post page</source>
         <translation>Abrir página do post</translation>
     </message>

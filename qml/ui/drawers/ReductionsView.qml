@@ -85,7 +85,7 @@ Item {
                     source: line.output.toString() !== "" ? line.output : line.source
                     thumbnail: line.thumbnail
                     previewEnabled: false
-                    icon: Images.iconSource("Movie_Icon")
+                    icon: Images.fileIcon("", ItemKind.Video)
                     iconSize: 24
                 }
 

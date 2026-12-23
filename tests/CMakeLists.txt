@@ -423,6 +423,10 @@ add_qt_test(stripreader ${APP_SRC}/media/images/stripreader.h
 add_qt_test(masonrylayout ${APP_SRC}/library/reorderable.h ${APP_SRC}/presentation/ui/masonrylayout.h ${APP_SRC}/presentation/ui/masonrylayout.cpp
     ${APP_SRC}/library/home/homeitems.h ${APP_SRC}/library/home/homestream.h ${APP_SRC}/library/home/homestream.cpp
     ${APP_SRC}/media/formats/mediakind.h ${APP_SRC}/media/formats/mediakind.cpp)
+# The icon of a file with no picture, by its type (2026-12-23).
+add_qt_test(fileicons
+    ${APP_SRC}/media/formats/fileicons.h ${APP_SRC}/media/formats/fileicons.cpp ${APP_SRC}/media/formats/rawformats.h
+    ${APP_SRC}/media/formats/mediakind.h ${APP_SRC}/media/formats/mediakind.cpp)
 add_qt_test(mediakind ${APP_SRC}/media/formats/mediakind.h ${APP_SRC}/media/formats/mediakind.cpp)
 add_qt_test(preferences ${APP_SRC}/core/preferences.h ${APP_SRC}/core/preferences.cpp
     ${APP_SRC}/android/app/applocale.h ${APP_SRC}/android/app/applocale.cpp)
@@ -652,6 +656,8 @@ qt_add_qml_module(AppTypes
     OUTPUT_DIRECTORY app/io/qt/filenameprovider
     SOURCES
         ${LIBRARY_SOURCES} ${APP_SRC}/library/seendata.h
+        # The files' icons (Images.fileIcon).
+        ${APP_SRC}/media/formats/fileicons.h ${APP_SRC}/media/formats/fileicons.cpp ${APP_SRC}/media/formats/rawformats.h
         ${APP_SRC}/library/home/positionbook.h ${APP_SRC}/library/home/positionbook.cpp
         ${APP_SRC}/library/historylist.h ${APP_SRC}/library/historylist.cpp
         ${APP_SRC}/presentation/ui/backstack.h ${APP_SRC}/presentation/ui/backstack.cpp
@@ -860,6 +866,8 @@ add_ui_test(homesteps)
 add_ui_test(sounds)
 # The playback bar's menu, the speeds, in the app's glass.
 add_ui_test(ratemenu)
+# The same icons, drawn, over what is behind them.
+add_ui_test(fileicons)
 add_ui_test(playlistsearch)
 add_ui_test(appearance)
 add_ui_test(infowindow)

@@ -252,7 +252,10 @@ qt_add_executable(MediaPlayerApp
     src/media/info/inforeader.cpp
     src/presentation/ui/info.h
     src/presentation/ui/info.cpp
+    src/media/formats/fileicons.h
+    src/media/formats/fileicons.cpp
     src/media/formats/mediakind.h
+    src/media/formats/rawformats.h
     src/media/formats/mediakind.cpp
     src/media/images/animatedpicture.h
     src/media/images/animatedpicture.cpp

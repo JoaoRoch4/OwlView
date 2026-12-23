@@ -533,10 +533,6 @@ QML module `Ui` (was `MediaPlayer`), its files in folders by role; the module's 
 
 - `qml/ui/CMakeLists.txt`
 - `qml/ui/icons/Default_CoverArt.svg`
-- `qml/ui/icons/Movie_Icon.svg`
-- `qml/ui/icons/Movie_Icon_Dark.svg`
-- `qml/ui/icons/Music_Icon.svg`
-- `qml/ui/icons/Music_Icon_Dark.svg`
 - `qml/ui/icons/Shadow.png`
 - `qml/ui/icons/Shadow@2x.png`
 - `qml/ui/icons/archive.svg`
@@ -582,6 +578,40 @@ QML module `Ui` (was `MediaPlayer`), its files in folders by role; the module's 
 - `qml/ui/icons/square.svg`
 - `qml/ui/icons/star.svg`
 - `qml/ui/icons/tag.svg`
+- `qml/ui/icons/types/cone.svg`
+- `qml/ui/icons/types/film.svg`
+- `qml/ui/icons/types/gif.svg`
+- `qml/ui/icons/types/ico.svg`
+- `qml/ui/icons/types/later/7z.svg`
+- `qml/ui/icons/types/later/ai.svg`
+- `qml/ui/icons/types/later/bin.svg`
+- `qml/ui/icons/types/later/c4d.svg`
+- `qml/ui/icons/types/later/cdr.svg`
+- `qml/ui/icons/types/later/css.svg`
+- `qml/ui/icons/types/later/dll.svg`
+- `qml/ui/icons/types/later/dwt.svg`
+- `qml/ui/icons/types/later/epub.svg`
+- `qml/ui/icons/types/later/html.svg`
+- `qml/ui/icons/types/later/indd.svg`
+- `qml/ui/icons/types/later/iso.svg`
+- `qml/ui/icons/types/later/js.svg`
+- `qml/ui/icons/types/later/m3u.svg`
+- `qml/ui/icons/types/later/odt.svg`
+- `qml/ui/icons/types/later/pr.svg`
+- `qml/ui/icons/types/later/psd.svg`
+- `qml/ui/icons/types/later/py.svg`
+- `qml/ui/icons/types/later/rtf.svg`
+- `qml/ui/icons/types/later/swf.svg`
+- `qml/ui/icons/types/later/txt.svg`
+- `qml/ui/icons/types/later/zip.svg`
+- `qml/ui/icons/types/music.svg`
+- `qml/ui/icons/types/picture.svg`
+- `qml/ui/icons/types/png.svg`
+- `qml/ui/icons/types/raw.svg`
+- `qml/ui/icons/types/tiff.svg`
+- `qml/ui/icons/types/vector.svg`
+- `qml/ui/icons/types/video.svg`
+- `qml/ui/icons/types/wave.svg`
 - `qml/ui/icons/x.svg`
 
 ## qml/ui/app/
@@ -797,12 +827,14 @@ The image format plugins (AVIF, JPEG XL, RAW, HEIF) and what a file is (MediaKin
 
 - `avif` {json}
 - `avifhandler` {cpp, h}
+- `fileicons` {cpp, h}
 - `heif` {json}
 - `heifhandler` {cpp, h}
 - `jxl` {json}
 - `jxlhandler` {cpp, h}
 - `mediakind` {cpp, h}
 - `raw` {json}
+- `rawformats` {h}
 - `rawhandler` {cpp, h}
 
 ### src/media/thumbs/
@@ -1103,6 +1135,7 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/tst_enumor.cpp`
 - `tests/tst_filebrowser.cpp`
 - `tests/tst_filefetch.cpp`
+- `tests/tst_fileicons.cpp`
 - `tests/tst_fileinfokind.cpp`
 - `tests/tst_fileinfolibraries.cpp`
 - `tests/tst_fileinfomodel.cpp`
@@ -1136,6 +1169,7 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/tst_owlsync.cpp`
 - `tests/tst_owlwatchdog.cpp`
 - `tests/tst_threadwatch.cpp`
+- `tests/tst_ui_fileicons.cpp`
 - `tests/tst_ui_modal.cpp`
 - `tests/tst_m3ufile.cpp`
 - `tests/tst_masonrylayout.cpp`
