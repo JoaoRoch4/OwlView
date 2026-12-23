@@ -6,7 +6,7 @@
 # through the same scenes while ART traces its methods, twice each: sampled
 # every millisecond, for the times, and every call, for how many there are
 # (tracing each call makes them slower). Writes into <out>/<n>: the traces,
-# report.txt (arttrace.py) and logcat.
+# report.txt (arttrace.py), stacks.txt (lldb_stacks.py) and logcat.
 #
 #   .github/emulator/kotlin-perf.sh <out> <apk>...
 #
@@ -86,6 +86,30 @@ playing() {
   done
 }
 
+# The threads' native stacks by lldb while the app goes out and back
+# (lldb_stacks.py; the user, 2026-12-23: "Usa o lldb"). The last scene: adbd
+# as root, for lldb-server to attach, and an app stopped at each sample. What
+# goes wrong here is said and loses nothing of the rest.
+stacks() {
+  local tools=${ANDROID_NDK_LATEST_HOME:-$ANDROID_NDK_HOME}/toolchains/llvm/prebuilt/linux-x86_64
+  local servers=("$tools"/lib/clang/*/lib/linux/x86_64/lldb-server) pid lldb
+  adb root > /dev/null && timeout 60 adb wait-for-device
+  adb push -q "${servers[-1]}" /data/local/tmp/lldb-server
+  adb shell chmod 755 /data/local/tmp/lldb-server
+  pid=$(adb shell pidof "$pkg" | tr -d '\r')
+  adb shell /data/local/tmp/lldb-server platform --server \
+    --listen unix-abstract:///owl-lldb > "$out/lldb-server.txt" 2>&1 &
+  sleep 2
+  OWL_PID=$pid OWL_OUT=$out/stacks.txt OWL_SAMPLES=120 \
+    OWL_REMOTE=unix-abstract-connect:///owl-lldb timeout 240 \
+    "$tools/bin/lldb.sh" -b -o "command script import $here/lldb_stacks.py" \
+    > "$out/lldb.txt" 2>&1 &
+  lldb=$!
+  while kill -0 "$lldb" 2> /dev/null; do back; done
+  wait "$lldb" || true
+  adb shell pkill lldb-server || true
+}
+
 # The settings list the permissions; the browser, the storage's volumes.
 panels() {
   for which in settings browser playlist; do
@@ -124,11 +148,13 @@ for apk in "$@"; do
   traced playing playing
   traced panels panels
   shot end
+  stacks || true
   kill "$logcat" || true
   # A trace that can't be read is said in the report, with the others in it.
   python3 "$here/arttrace.py" "$out"/*.trace > "$out/report.txt" ||
     echo "::warning::not every trace could be read ($apk)"
   cat "$out/report.txt"
+  cat "$out/stacks.txt" 2> /dev/null || tail -n 20 "$out/lldb.txt" || true
   grep -q ' ms ' "$out/report.txt" ||
     { echo "::error::no call traced ($apk)"; bad=1; }
 done

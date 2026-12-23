@@ -56,6 +56,7 @@ Workflows (build-apk, tests, tidy, x11, claude), listas de pacotes do apt, scrip
 - `.github/emulator/arttrace.py`
 - `.github/emulator/flashes.py`
 - `.github/emulator/kotlin-perf.sh`
+- `.github/emulator/lldb_stacks.py`
 - `.github/emulator/run.sh`
 - `.github/llvm-apt.sh`
 - `.github/ndk-llvm.sh`
