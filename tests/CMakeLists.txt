@@ -348,6 +348,9 @@ target_link_libraries(tst_fileinfotags PRIVATE owl::fileinfo)
 # decoder doesn't take: the APK's own FFmpeg there, vcpkg's here (dav1d reads
 # the AV1 of data/video/). Compiled here, not in app_under_test: only this
 # test links FFmpeg's libraries.
+# Found here again: cmake/owl.cmake finds it inside a function, which keeps
+# the variables pkg_check_modules() reads.
+find_package(PkgConfig REQUIRED)
 pkg_check_modules(soft_libav REQUIRED IMPORTED_TARGET
     libavformat libavcodec libavutil libswscale)
 add_qt_test(softframes)
