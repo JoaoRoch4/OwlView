@@ -341,6 +341,24 @@ class TestScriptBridge : public QObject {
     QCOMPARE(answers(at, first), 0);
   }
 
+  // The page the script learns the address on needs no address, and leaves
+  // the notification asking for one until the script comes with it.
+  void servesThePageToConnectOn() {
+    owl::core::Preferences prefs(nullptr);
+    prefs.setScriptBridge(true);
+    FakeApp app;
+    owl::connection::bridge::BridgeServer server(&app, nullptr, 0);
+    QTRY_VERIFY(server.listening());
+    const QByteArray page = ask(server.port(), "GET /connect HTTP/1.1\r\n\r\n");
+    QCOMPARE(statusOf(page), 200);
+    QVERIFY(page.contains("\r\nContent-Type: text/html"));
+    QVERIFY(page.contains("id=\"ibh\""));
+    QVERIFY(!page.contains(prefs.bridgeAddress().toLatin1()));
+    QTRY_COMPARE(server.notificationText(),
+                 QStringLiteral("Connecting the script · Address ") +
+                     prefs.bridgeAddress());
+  }
+
   // The protocol from the resources answers, in Qt's engine.
   void answersTheStatus() {
     owl::core::Preferences prefs(nullptr);

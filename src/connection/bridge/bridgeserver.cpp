@@ -21,6 +21,9 @@
 
 #ifdef Q_OS_ANDROID
 #include <QJniObject>
+#else
+#include <QDesktopServices>
+#include <QUrl>
 #endif
 
 namespace owl::connection::bridge {
@@ -168,6 +171,23 @@ void BridgeServer::switchDebug(bool on) {
   emit debugChanged();
 }
 
+void BridgeServer::connectScript() {
+  if (!listening()) return;
+  const owl::core::LocalAddress at{scriptAddress().host,
+                                   static_cast<quint16>(script_.port)};
+  const QString page = QStringLiteral("http://%1/connect").arg(at.text());
+#ifdef Q_OS_ANDROID
+  service_errand_.send([page] {
+    QJniObject::callStaticMethod<void>(
+        kService, "openPage", "(Landroid/content/Context;Ljava/lang/String;)V",
+        androidContext().object(),
+        QJniObject::fromString(page).object<jstring>());
+  });
+#else
+  QDesktopServices::openUrl(QUrl(page));
+#endif
+}
+
 void BridgeServer::update() {
   // The app is here because the tile was tapped, with none to answer it.
   if (tile_.takeOpened()) {
@@ -309,6 +329,8 @@ void BridgeServer::contact(const QString& event) {
     Token token;
   };
   static constexpr auto kEventTexts = std::to_array<EventText>({
+      {QLatin1StringView("connect"), QT_TR_NOOP("Connecting the script"),
+       Token::kUnknown},
       {QLatin1StringView("status"), QT_TR_NOOP("Status checked"), Token::kPast},
       {QLatin1StringView("queued"), QT_TR_NOOP("Download received"),
        Token::kPast},

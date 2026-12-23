@@ -2229,7 +2229,7 @@
         <translation>Log do userscript</translation>
     </message>
     <message>
-        <location line="+41"/>
+        <location line="+51"/>
         <source>Copied</source>
         <translation>Copiado</translation>
     </message>
@@ -2239,7 +2239,7 @@
         <translation>Copiar</translation>
     </message>
     <message>
-        <location line="-54"/>
+        <location line="-64"/>
         <source>On; a notification keeps it answering while you are in the browser.</source>
         <translation>Ligado; uma notificação o mantém respondendo enquanto você está no navegador.</translation>
     </message>
@@ -2249,7 +2249,12 @@
         <translation>Endereço (o “Endereço do app” do script)</translation>
     </message>
     <message>
-        <location line="+46"/>
+        <location line="+19"/>
+        <source>Connect the script</source>
+        <translation>Conectar o script</translation>
+    </message>
+    <message>
+        <location line="+36"/>
         <source>New address</source>
         <translation>Novo endereço</translation>
     </message>
@@ -2853,17 +2858,17 @@
 <context>
     <name>owl::connection::bridge::BridgeServer</name>
     <message>
-        <location filename="../src/connection/bridge/bridgeserver.cpp" line="+360"/>
+        <location filename="../src/connection/bridge/bridgeserver.cpp" line="+382"/>
         <source>Debug bridge</source>
         <translation>Ponte de debug</translation>
     </message>
     <message>
-        <location line="-266"/>
+        <location line="-285"/>
         <source>Waiting for the script</source>
         <translation>Esperando o script</translation>
     </message>
     <message>
-        <location line="+170"/>
+        <location line="+187"/>
         <source>The server&apos;s protocol didn&apos;t load (%1).</source>
         <translation>O protocolo do servidor não carregou (%1).</translation>
     </message>
@@ -2874,6 +2879,11 @@
     </message>
     <message>
         <location line="+49"/>
+        <source>Connecting the script</source>
+        <translation>Conectando o script</translation>
+    </message>
+    <message>
+        <location line="+2"/>
         <source>Status checked</source>
         <translation>Status consultado</translation>
     </message>

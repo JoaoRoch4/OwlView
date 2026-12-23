@@ -47,6 +47,10 @@ class TestLocalAddress : public QObject {
     const QString secret = owl::core::drawSecret();
     QCOMPARE(secret.size(), 24);
     QVERIFY(secret != owl::core::drawSecret());
+    for (const QChar c : secret) {
+      QVERIFY2(c.isLetterOrNumber() && c.unicode() < 0x80, qPrintable(secret));
+      QVERIFY2(!QStringLiteral("0O1lI").contains(c), qPrintable(secret));
+    }
   }
 };
 

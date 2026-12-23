@@ -6,10 +6,12 @@ import android.app.Notification
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
+import android.net.Uri
 import android.os.IBinder
 import android.util.Log
 import java.io.FileDescriptor
@@ -146,6 +148,24 @@ class BridgeService : Service() {
         fun stop(context: Context) {
             shown = false
             context.stopService(Intent(context, BridgeService::class.java))
+        }
+
+        // The server's own page (bridgeserver.cpp's connectScript()), in
+        // Firefox, where the userscript is; in the phone's browser without
+        // it.
+        @JvmStatic
+        fun openPage(context: Context, page: String) {
+            val view = Intent(Intent.ACTION_VIEW, Uri.parse(page))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            try {
+                context.startActivity(Intent(view).setPackage(BuildConfig.OWL_FIREFOX_PACKAGE))
+            } catch (_: ActivityNotFoundException) {
+                try {
+                    context.startActivity(view)
+                } catch (e: ActivityNotFoundException) {
+                    Log.w(TAG, "no browser: $e")
+                }
+            }
         }
 
         // The APK's version name, for the server's status; empty if unknown.

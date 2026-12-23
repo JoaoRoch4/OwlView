@@ -20,7 +20,7 @@ O contrato: `ACTION_VIEW` no link do vídeo, `type=video/*`, `package=com.exampl
 
 Em **Configurações → Image Board Helper**, o app abre um servidor num endereço que só o celular alcança (desligado por padrão). O contrato é o `types/qtmediaplayer.d.ts` do userscript, copiado byte a byte em `src/ts/contract.d.ts`.
 
-- O endereço (`127.x.y.z:porta`) é sorteado na primeira vez que o servidor liga, com os botões Copiar e Novo endereço. Você o digita no painel do script, e ele é também a senha: todo pedido leva `Authorization: Bearer <endereço>`. Ele nunca é lido da URL, e a comparação leva o mesmo tempo para qualquer valor.
+- O endereço (`127.x.y.z:porta`) é sorteado na primeira vez que o servidor liga, com os botões Copiar e Novo endereço. O botão **Conectar o script** o leva ao script: abre no Firefox uma página do próprio app, onde o script pergunta e o guarda. Também dá para digitá-lo no painel. Ele é também a senha: todo pedido leva `Authorization: Bearer <endereço>`. Ele nunca é lido da URL, e a comparação leva o mesmo tempo para qualquer valor.
 - `GET /v1/status` → `{app, version, api: 1}`
 - `POST /v1/download {url, referer?, title?, reduce, post?}` → 202 `{id}` (`post` é o post do image board, com as tags quando o script as leu; um post que o app já tem não é baixado de novo)
 - `GET /v1/download/<id>` → status, progresso, arquivo, erro e, com `reduce`, a conversão

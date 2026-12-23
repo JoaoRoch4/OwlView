@@ -37,13 +37,13 @@ namespace owl::connection::bridge {
  * Android a foreground
  * service (BridgeService.kt) with an ongoing notification keeps the app alive
  * in the background, so the port answers while the user is in Firefox; the
- * notification says what the last request did and when, and the token until
- * a request gets past it, and its actions open Firefox and close the app.
+ * notification says what the last request did and when, and the address until
+ * a request comes with it, and its actions open Firefox and close the app.
  *
  * The debug app's debug bridge (/debug/…, DebugBridge) is a second listener
  * of the same server, at an address, on a port and with a token drawn as it
  * is switched on (localaddress.h), whatever the settings say of the script's
- * (the user, 2026-12-08): the script's stays on kPort in every app. Each
+ * (the user, 2026-12-08): the script's stays at the settings' address. Each
  * listener answers its own routes alone (bridge.mts's routeOn()), so the
  * script's token, which the notification shows, never reaches /debug/…. The
  * service runs while either listens.
@@ -113,6 +113,13 @@ class BridgeServer : public QObject {
    * --debug-bridge too.
    */
   Q_INVOKABLE void switchDebug(bool on);
+  /**
+   * Opens the server's own page in Firefox, else in the phone's browser,
+   * where the userscript reads the address (the user, 2026-12-23: "Sim e o
+   * host pode ser o proprio app"; bridge.mts's CONNECT_PAGE). Nothing while
+   * it doesn't listen.
+   */
+  Q_INVOKABLE void connectScript();
   QString status() const { return status_; }
   /**
    * The notification's text: the status, and the address while no request

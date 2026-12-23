@@ -70,6 +70,16 @@ ColumnLayout {
             wrapMode: Text.WrapAnywhere
         }
 
+        // The server's own page in Firefox, where the script takes the
+        // address by itself (the user, 2026-12-23).
+        DialogButton {
+            objectName: "bridgeConnect"
+            text: qsTr("Connect the script")
+            kind: "primary"
+            enabled: root.server.listening
+            onClicked: root.server.connectScript()
+        }
+
         RowLayout {
             spacing: 8
 
@@ -80,7 +90,6 @@ ColumnLayout {
 
                 objectName: "bridgeCopy"
                 text: copied ? qsTr("Copied") : qsTr("Copy")
-                kind: "primary"
                 onClicked: {
                     Clipboard.setText(Preferences.bridgeAddress)
                     copyButton.copied = true

@@ -3,6 +3,7 @@
 #include <QAbstractItemModel>
 #include <QByteArray>
 #include <QClipboard>
+#include <QDesktopServices>
 #include <QDir>
 #include <QFile>
 #include <QGuiApplication>
@@ -11,6 +12,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QQuickItem>
+#include <QScopeGuard>
 #include <QSettings>
 #include <QStandardPaths>
 #include <QString>
@@ -18,6 +20,7 @@
 #include <QTcpSocket>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QUrl>
 #include <QVariant>
 #include <optional>
 
@@ -99,6 +102,17 @@ int postLog(int port, const QString& token, const QByteArray& body) {
   return reply.mid(9, 3).toInt();
 }
 
+// Stands in for the phone's browser.
+class Browser : public QObject {
+  Q_OBJECT
+
+ public:
+  QUrl opened;
+
+ public slots:
+  void open(const QUrl& url) { opened = url; }
+};
+
 // The settings' Image Board Helper section on the real server.
 struct Scene {
   owl::core::Preferences prefs{
@@ -175,6 +189,27 @@ class TestUiScriptBridge : public QObject {
     scene.ui.tap(toggle);
     QTRY_VERIFY(!scene.server.listening());
     QVERIFY(!scene.prefs.scriptBridge());
+  }
+
+  // Connect opens the server's own page in the browser, where the script
+  // takes the address (the user, 2026-12-23); the server serves it, without
+  // the address in it.
+  void connectOpensTheServersPage() {
+    Browser browser;
+    QDesktopServices::setUrlHandler(QStringLiteral("http"), &browser, "open");
+    const auto reset = qScopeGuard(
+        [] { QDesktopServices::unsetUrlHandler(QStringLiteral("http")); });
+    Scene scene;
+    scene.prefs.setScriptBridge(true);
+    QVERIFY(scene.open());
+    QTRY_VERIFY(scene.server.listening());
+    QQuickItem* button = scene.find("bridgeConnect");
+    QVERIFY(button);
+    QTRY_VERIFY(button->isVisible() && button->isEnabled());
+    scene.ui.tap(button);
+    QCOMPARE(browser.opened, QUrl(QStringLiteral("http://127.0.0.1:%1/connect")
+                                      .arg(scene.server.port())));
+    scene.ui.shot(QStringLiteral("connect"));
   }
 
   // The debug bridge has a switch of its own (the user, 2026-12-23), kept in
