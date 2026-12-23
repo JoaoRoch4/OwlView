@@ -260,6 +260,13 @@ class TestUiHomeRail : public QObject {
     scene.ui.tap(scene.ui.find(QStringLiteral("rail_settings")));
     QTRY_COMPARE(chosen.count(), 1);
     QCOMPARE(chosen.at(0).at(0).toString(), QStringLiteral("settings"));
+    // The technical info and Quit (the user, 2026-12-23), under it.
+    scene.ui.tap(scene.ui.find(QStringLiteral("rail_info")));
+    QTRY_COMPARE(chosen.count(), 2);
+    QCOMPARE(chosen.at(1).at(0).toString(), QStringLiteral("info"));
+    scene.ui.tap(scene.ui.find(QStringLiteral("rail_quit")));
+    QTRY_COMPARE(chosen.count(), 3);
+    QCOMPARE(chosen.at(2).at(0).toString(), QStringLiteral("quit"));
     QTRY_VERIFY_WITH_TIMEOUT(scene.hidden(), kIdleHidesMs);
   }
 

@@ -77,6 +77,7 @@ qt_add_qml_module(Ui
         "player/IdleHide.qml"
         "settings/AppearanceSettings.qml"
         "settings/LogSettings.qml"
+        "settings/CreditGroup.qml"
         "settings/CreditsSettings.qml"
         "windows/LogView.qml"
         "windows/LogWindow.qml"
@@ -242,6 +243,8 @@ qt_add_qml_module(Ui
         "icons/playlist.svg"
         "icons/archive.svg"
         "icons/settings.svg"
+        "icons/info.svg"
+        "icons/power.svg"
     DEPENDENCIES
         TARGET Config
         TARGET MediaControls

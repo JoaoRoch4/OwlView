@@ -1,12 +1,16 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 #include <QDesktopServices>
+#include <QList>
+#include <QPointF>
 #include <QQuickItem>
 #include <QString>
 #include <QTest>
 #include <QUrl>
 #include <QVariant>
+#include <algorithm>
 
+#include "credits.h"
 #include "preferences.h"
 #include "uiharness.h"
 
@@ -32,41 +36,110 @@ class Opened : public QObject {
 
 }  // namespace
 
-// Settings → Credits (the user, 2026-12-23): SVG Repo's line as they wrote
-// it, a link, and Phosphor's credit with the MIT notice.
+// Settings → Credits (the user, 2026-12-23: "creditos pra todo mundo", "Ai
+// poe o link do gh das bibliotecas usadas").
 class TestUiCredits : public QObject {
   Q_OBJECT
 
+  owl::core::Preferences prefs_{nullptr};
+
+  static QQuickItem* page(UiHarness& ui) {
+    return ui.load(QStringLiteral("Ui"), QStringLiteral("CreditsSettings"),
+                   {{QStringLiteral("width"), 340}});
+  }
+  static QString textOf(const UiHarness& ui, const QString& name) {
+    const QQuickItem* item = ui.find(name);
+    return item && item->isVisible() ? item->property("text").toString()
+                                     : QString();
+  }
+
  private slots:
-  void theCreditsAndTheLicence() {
-    owl::core::Preferences prefs(nullptr);
+  // SVG Repo's line as they ask for it, a link; Phosphor's MIT notice opens
+  // under its line, and closes.
+  void theIconsAndTheLicence() {
     Opened opened;
     UiHarness ui;
-    QQuickItem* page =
-        ui.load(QStringLiteral("Ui"), QStringLiteral("CreditsSettings"),
-                {{QStringLiteral("width"), 340}});
-    QVERIFY(page);
-    const QQuickItem* repo = ui.find(QStringLiteral("credit-0"));
-    QVERIFY(repo && repo->isVisible());
-    QVERIFY(repo->property("text").toString().contains(
-        QStringLiteral("Icons from SVG Repo — https://www.svgrepo.com")));
-    QVERIFY(!ui.find(QStringLiteral("creditNotice-0"))->isVisible());
-    const QQuickItem* phosphor = ui.find(QStringLiteral("credit-1"));
-    QVERIFY(phosphor && phosphor->isVisible());
-    QVERIFY(phosphor->property("text").toString().contains(
-        QStringLiteral("Phosphor Icons (MIT)")));
-    const QQuickItem* notice = ui.find(QStringLiteral("creditNotice-1"));
-    QVERIFY(notice && notice->isVisible());
-    const QString text = notice->property("text").toString();
-    QVERIFY(text.contains(QStringLiteral("Copyright (c) 2023 Phosphor Icons")));
-    QVERIFY(text.contains(QStringLiteral("shall be included in all copies")));
-    QVERIFY(text.contains(QStringLiteral("WITHOUT WARRANTY OF ANY KIND")));
+    QVERIFY(page(ui));
+    QVERIFY(textOf(ui, QStringLiteral("credit-icons-0"))
+                .contains(QStringLiteral(
+                    "Icons from SVG Repo — https://www.svgrepo.com")));
+    QVERIFY(!ui.find(QStringLiteral("creditOpen-icons-0"))->isVisible());
+    QVERIFY(textOf(ui, QStringLiteral("credit-icons-1"))
+                .contains(QStringLiteral("Phosphor Icons (MIT)")));
+    const QString notice = QStringLiteral("creditNotice-icons-1");
+    QVERIFY(textOf(ui, notice).isEmpty());
     ui.shot(QStringLiteral("page"));
+    QQuickItem* arrow = ui.find(QStringLiteral("creditOpen-icons-1"));
+    QVERIFY(arrow);
+    ui.tap(arrow);
+    const QString text = textOf(ui, notice);
+    QVERIFY(text.contains(QStringLiteral("Copyright (c) 2023 Phosphor Icons")));
+    QVERIFY(text.contains(QStringLiteral("WITHOUT WARRANTY OF ANY KIND")));
+    ui.shot(QStringLiteral("licence"));
+    ui.tap(arrow);
+    QVERIFY(textOf(ui, notice).isEmpty());
     // A tap on SVG Repo's line opens its page.
-    const QPointF tap = repo->mapToScene(QPointF(20, 10));
+    const QPointF tap =
+        ui.find(QStringLiteral("credit-icons-0"))->mapToScene(QPointF(20, 10));
     QTest::mouseClick(&ui.view(), Qt::LeftButton, Qt::NoModifier,
                       tap.toPoint());
     QTRY_COMPARE(opened.last, QUrl(QStringLiteral("https://www.svgrepo.com")));
+  }
+
+  // Everyone has a line that opens a page, and every licence named has its
+  // text built in.
+  void everyoneIsThere() {
+    using owl::presentation::ui::Credit;
+    using owl::presentation::ui::Credits;
+    const QList<Credit> all = Credits::app() + Credits::icons() +
+                              Credits::sounds() + Credits::programs() +
+                              Credits::libraries();
+    for (const Credit& credit : all) {
+      QVERIFY(!credit.text.isEmpty());
+      QVERIFY2(credit.licence.isEmpty() ||
+                   !Credits::notice(credit.licence).isEmpty(),
+               qPrintable(credit.text));
+    }
+    QVERIFY(Credits::notice(QStringLiteral("nobody")).isEmpty());
+  }
+
+  // vcpkg's own list of what this build has: opus from its GitHub.
+  void theLibrariesComeFromVcpkg() {
+    using owl::presentation::ui::Credits;
+    using owl::presentation::ui::Library;
+    const QList<Library> all = Credits::built();
+    const auto opus =
+        std::ranges::find(all, QStringLiteral("opus"), &Library::name);
+    QVERIFY(opus != all.end());
+    QCOMPARE(opus->url, QStringLiteral("https://github.com/xiph/opus"));
+    QVERIFY(!opus->version.isEmpty());
+    QVERIFY(!opus->version.contains(u'#'));
+    QVERIFY(std::ranges::none_of(all, [](const Library& one) {
+      return one.name.startsWith(QStringLiteral("vcpkg-"));
+    }));
+    UiHarness ui;
+    QVERIFY(page(ui));
+    QVERIFY(textOf(ui, QStringLiteral("credit-libraries-0"))
+                .contains(all.front().name));
+    // The author's notice about AI, after everyone.
+    const QQuickItem* notice = ui.find(QStringLiteral("creditsAi"));
+    QVERIFY(notice && notice->isVisible());
+    QVERIFY(notice->property("text").toString().contains(
+        QStringLiteral("with the help of AI")));
+    const QQuickItem* last =
+        ui.find(QStringLiteral("credit-libraries-%1").arg(all.size() - 1));
+    QVERIFY(last);
+    QVERIFY(notice->mapToScene({}).y() > last->mapToScene({}).y());
+  }
+
+  // Hidden (another tab open), the page makes no line at all.
+  void hiddenItMakesNothing() {
+    UiHarness ui;
+    QQuickItem* credits = page(ui);
+    QVERIFY(credits);
+    QVERIFY(ui.find(QStringLiteral("credit-icons-0")));
+    credits->setVisible(false);
+    QTRY_VERIFY(!ui.find(QStringLiteral("credit-icons-0")));
   }
 };
 

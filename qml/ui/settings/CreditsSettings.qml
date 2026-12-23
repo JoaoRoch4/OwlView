@@ -1,52 +1,64 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
-pragma ComponentBehavior: Bound
-
 import QtQuick
 import QtQuick.Layouts
 import io.qt.filenameprovider
 
-// Settings → Credits: where the icons come from (Credits, C++), each line a
-// link to its page, with the licence's notice under it when it asks for one.
+// Settings → Credits (Credits, C++): everyone whose work is in the app,
+// and the author's notice at the end. Its lines are made only while the
+// tab shows: there is one for each library.
 ColumnLayout {
-    spacing: 12
+    id: root
 
-    SectionLabel {
-        Layout.leftMargin: 4
-        text: qsTr("Icons")
+    readonly property list<credit> none: []
+
+    spacing: 4
+
+    CreditGroup {
+        Layout.fillWidth: true
+        name: "app"
+        title: qsTr("The app")
+        credits: root.visible ? Credits.app : root.none
     }
 
-    Repeater {
-        model: Credits.icons
+    CreditGroup {
+        Layout.fillWidth: true
+        name: "icons"
+        title: qsTr("Icons")
+        credits: root.visible ? Credits.icons : root.none
+    }
 
-        delegate: ColumnLayout {
-            id: entry
+    CreditGroup {
+        Layout.fillWidth: true
+        name: "sounds"
+        title: qsTr("Sounds")
+        credits: root.visible ? Credits.sounds : root.none
+    }
 
-            required property credit modelData
-            required property int index
+    CreditGroup {
+        Layout.fillWidth: true
+        name: "programs"
+        title: qsTr("Programs")
+        credits: root.visible ? Credits.programs : root.none
+    }
 
-            Layout.fillWidth: true
-            Layout.leftMargin: 4
-            Layout.rightMargin: 4
-            spacing: 8
+    CreditGroup {
+        Layout.fillWidth: true
+        name: "libraries"
+        title: qsTr("Libraries")
+        credits: root.visible ? Credits.libraries : root.none
+    }
 
-            DrawnText {
-                objectName: "credit-" + entry.index
-                Layout.fillWidth: true
-                look: LinkText
-                textFormat: Text.StyledText
-                text: LinkText.inLink(entry.modelData.url, entry.modelData.text)
-                wrapMode: Text.Wrap
-            }
-
-            DrawnText {
-                objectName: "creditNotice-" + entry.index
-                Layout.fillWidth: true
-                visible: entry.modelData.notice !== ""
-                look: DetailText
-                text: entry.modelData.notice
-                wrapMode: Text.Wrap
-            }
-        }
+    // The author's own notice (the user, 2026-12-23).
+    DrawnText {
+        objectName: "creditsAi"
+        Layout.fillWidth: true
+        Layout.leftMargin: 4
+        Layout.rightMargin: 4
+        Layout.topMargin: 20
+        Layout.bottomMargin: 8
+        look: DetailText
+        text: qsTr("This app was developed with the help of AI. However, all of its content was reviewed and supervised by the author. Any error the AI may have caused is the author's responsibility.")
+        wrapMode: Text.Wrap
     }
 }

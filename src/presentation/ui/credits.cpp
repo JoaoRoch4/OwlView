@@ -2,45 +2,158 @@
 
 #include "credits.h"
 
+#include <QFile>
+#include <QIODevice>
+#include <QStringList>
+#include <QtVersion>
+#include <algorithm>
+#include <array>
+#include <iterator>
+#include <span>
+
 #include "addresses.h"
 
 namespace owl::presentation::ui {
 
 namespace {
 
-/** The MIT licence as Phosphor Icons' repository has it. */
-constexpr char kPhosphorLicence[] =
-    "MIT License\n\n"
-    "Copyright (c) 2023 Phosphor Icons\n\n"
-    "Permission is hereby granted, free of charge, to any person "
-    "obtaining a copy of this software and associated documentation "
-    "files (the \"Software\"), to deal in the Software without "
-    "restriction, including without limitation the rights to use, copy, "
-    "modify, merge, publish, distribute, sublicense, and/or sell copies "
-    "of the Software, and to permit persons to whom the Software is "
-    "furnished to do so, subject to the following conditions:\n\n"
-    "The above copyright notice and this permission notice shall be "
-    "included in all copies or substantial portions of the Software.\n\n"
-    "THE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, "
-    "EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF "
-    "MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND "
-    "NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT "
-    "HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, "
-    "WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, "
-    "OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER "
-    "DEALINGS IN THE SOFTWARE.";
+/** A credit written by hand; licence names a file of licences/. */
+struct Line {
+  const char* text;
+  const char* url;
+  const char* licence = "";
+};
+
+constexpr auto kApp = std::to_array<Line>({
+    {.text = "OwlView — JoaoRoch4 (BSD-3-Clause)", .url = OWL_PROJECT_URL},
+    {.text = "owl-stl — JoaoRoch4", .url = OWL_STL_URL},
+    {.text = "Media player example — The Qt Company (BSD-3-Clause)",
+     .url = OWL_QT_DEMO_URL,
+     .licence = "qt-example"},
+});
+
+constexpr auto kIcons = std::to_array<Line>({
+    {.text = "Icons from SVG Repo — " OWL_SVG_REPO_URL,
+     .url = OWL_SVG_REPO_URL},
+    {.text = "Phosphor Duotone — Phosphor Icons (MIT)",
+     .url = OWL_PHOSPHOR_URL,
+     .licence = "phosphor"},
+});
+
+constexpr auto kSounds = std::to_array<Line>({
+    {.text = "Sound Effect by juniorsoundays from Pixabay",
+     .url = OWL_PIXABAY_USER_URL "juniorsoundays-19205462/"},
+    {.text = "Sound Effect by Arnav Geddada from Pixabay",
+     .url = OWL_PIXABAY_USER_URL "arnav_geddada-51302802/"},
+    {.text = "Sound Effect by DenielCZ from Pixabay",
+     .url = OWL_PIXABAY_USER_URL "denielcz-50993549/"},
+});
+
+constexpr auto kPrograms = std::to_array<Line>({
+    {.text = "Qt " QT_VERSION_STR " — The Qt Company (LGPL-3.0)",
+     .url = OWL_QT_SOURCE_URL,
+     .licence = "lgpl-3.0"},
+    {.text = "yt-dlp (Unlicense)",
+     .url = OWL_YTDLP_SOURCE_URL,
+     .licence = "yt-dlp"},
+    {.text = "gallery-dl — Mike Fährmann (GPL-2.0)",
+     .url = OWL_GALLERYDL_SOURCE_URL,
+     .licence = "gpl-2.0"},
+    {.text = "youtubedl-android (GPL-3.0)",
+     .url = OWL_YTDL_ANDROID_URL,
+     .licence = "gpl-3.0"},
+    {.text = "Python — Python Software Foundation (PSF-2.0)",
+     .url = OWL_PYTHON_SOURCE_URL,
+     .licence = "python"},
+    {.text = "Requests, for gallery-dl (Apache-2.0)",
+     .url = OWL_REQUESTS_URL,
+     .licence = "apache-2.0"},
+    {.text = "urllib3, for gallery-dl (MIT)",
+     .url = OWL_URLLIB3_URL,
+     .licence = "urllib3"},
+    {.text = "idna, for gallery-dl (BSD-3-Clause)",
+     .url = OWL_IDNA_URL,
+     .licence = "idna"},
+    {.text = "charset-normalizer, for gallery-dl (MIT)",
+     .url = OWL_CHARSET_NORMALIZER_URL,
+     .licence = "charset-normalizer"},
+    {.text = "certifi, for gallery-dl (MPL-2.0)",
+     .url = OWL_CERTIFI_URL,
+     .licence = "certifi"},
+    {.text = "AndroidX — The Android Open Source Project (Apache-2.0)",
+     .url = OWL_ANDROIDX_SOURCE_URL,
+     .licence = "apache-2.0"},
+    {.text = "Kotlin — JetBrains (Apache-2.0)",
+     .url = OWL_KOTLIN_SOURCE_URL,
+     .licence = "apache-2.0"},
+    {.text = "Shizuku API — RikkaW (MIT)",
+     .url = OWL_SHIZUKU_SOURCE_URL,
+     .licence = "shizuku-api"},
+});
+
+QList<Credit> creditsOf(std::span<const Line> lines) {
+  QList<Credit> credits;
+  credits.reserve(std::ssize(lines));
+  for (const Line& line : lines) {
+    credits.append({.text = QString::fromUtf8(line.text),
+                    .url = QString::fromUtf8(line.url),
+                    .licence = QString::fromUtf8(line.licence)});
+  }
+  return credits;
+}
+
+/** A file of cmake/credits.cmake's; empty when it isn't there. */
+QString builtIn(const QString& name) {
+  QFile file(QStringLiteral(OWL_CREDITS_FOLDER) + name);
+  return file.open(QIODevice::ReadOnly) ? QString::fromUtf8(file.readAll())
+                                        : QString();
+}
 
 }  // namespace
 
-QList<Credit> Credits::icons() {
-  return {
-      {.text = QStringLiteral("Icons from SVG Repo — " OWL_SVG_REPO_URL),
-       .url = QStringLiteral(OWL_SVG_REPO_URL),
-       .notice = {}},
-      {.text = QStringLiteral("Phosphor Duotone — Phosphor Icons (MIT)"),
-       .url = QStringLiteral(OWL_PHOSPHOR_URL),
-       .notice = QString::fromLatin1(kPhosphorLicence)},
-  };
+QList<Library> librariesOf(const QString& table) {
+  constexpr qsizetype kFields = 4;
+  QList<Library> libraries;
+  const QStringList lines = table.split(u'\n', Qt::SkipEmptyParts);
+  for (const QString& line : lines) {
+    const QStringList fields = line.split(u'\t');
+    if (fields.size() != kFields || fields.at(0).isEmpty()) continue;
+    libraries.append({.name = fields.at(0),
+                      .version = fields.at(1),
+                      .licence = fields.at(2),
+                      .url = fields.at(3)});
+  }
+  return libraries;
+}
+
+QList<Credit> Credits::app() { return creditsOf(kApp); }
+
+QList<Credit> Credits::icons() { return creditsOf(kIcons); }
+
+QList<Credit> Credits::sounds() { return creditsOf(kSounds); }
+
+QList<Credit> Credits::programs() { return creditsOf(kPrograms); }
+
+QList<Library> Credits::built() {
+  return librariesOf(builtIn(QStringLiteral("libraries.tsv")));
+}
+
+QList<Credit> Credits::libraries() {
+  QList<Credit> credits;
+  const QList<Library> all = built();
+  for (const Library& library : all) {
+    QString text = library.name + u' ' + library.version;
+    if (!library.licence.isEmpty()) {
+      text += QStringLiteral(" (%1)").arg(library.licence);
+    }
+    credits.append({.text = text, .url = library.url, .licence = library.name});
+  }
+  return credits;
+}
+
+QString Credits::notice(const QString& licence) {
+  if (licence.isEmpty()) return {};
+  return builtIn(QStringLiteral("licences/%1.txt").arg(licence));
 }
 
 }  // namespace owl::presentation::ui

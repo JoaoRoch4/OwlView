@@ -5,11 +5,13 @@
 // its arguments; the log commands act on the real log; an unknown name says
 // so and offers the names that look like it.
 
+#include <QCoreApplication>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QSignalSpy>
 #include <QStandardPaths>
 #include <QTest>
+#include <QTimer>
 
 #include "appcommands.h"
 #include "applog.h"
@@ -78,6 +80,15 @@ class TestAppCommands : public QObject {
     const QString reply = app.run(QStringLiteral("info"));
     QVERIFY2(reply.contains(QStringLiteral("cpu: ")), qPrintable(reply));
     QVERIFY2(reply.contains(QStringLiteral("\nqt: ")), qPrintable(reply));
+  }
+
+  // `quit` ends the app as the server's Close does: the event loop returns.
+  void quitEndsTheApp() {
+    commands::AppCommands app;
+    QSignalSpy quitting(qApp, &QCoreApplication::aboutToQuit);
+    QTimer::singleShot(0, qApp, [&app] { app.run(QStringLiteral("quit")); });
+    QCOMPARE(QCoreApplication::exec(), 0);
+    QCOMPARE(quitting.count(), 1);
   }
 
   // An unknown name answers so, with the names that look like it.

@@ -11,40 +11,74 @@
 
 namespace owl::presentation::ui {
 
-/** One credit: a line, the page it opens, and the licence's own text. */
+/** One credit: a line, the page it opens, and its licence. */
 struct Credit {
   Q_GADGET
   QML_VALUE_TYPE(credit)
   QML_STRUCTURED_VALUE
   Q_PROPERTY(QString text MEMBER text FINAL)
+  /** Empty: the line opens nothing. */
   Q_PROPERTY(QString url MEMBER url FINAL)
-  /** Empty when the licence asks for none. */
-  Q_PROPERTY(QString notice MEMBER notice FINAL)
+  /** What Credits::notice() reads; empty without a text of its own. */
+  Q_PROPERTY(QString licence MEMBER licence FINAL)
 
  public:
   QString text;
   QString url;
-  QString notice;
+  QString licence;
 
   friend bool operator==(const Credit&, const Credit&) = default;
 };
 
+/** A library built into the app, as vcpkg describes it. */
+struct Library {
+  QString name;
+  QString version;
+  QString licence; /**< Its SPDX name; empty when vcpkg has none. */
+  QString url;     /**< Its GitHub repository, else its own page. */
+
+  friend bool operator==(const Library&, const Library&) = default;
+};
+
+/** The lines of :/credits/libraries.tsv (cmake/credits.cmake). */
+QList<Library> librariesOf(const QString& table);
+
 /**
- * Settings → Credits: where the icons come from (the user, 2026-12-23: the
- * line of SVG Repo in the app, with the creators' credits and the licences).
- * Never translated: the names and the licences are their owners' own words.
+ * Settings → Credits: everyone whose work is in the app (the user,
+ * 2026-12-23: "creditos pra todo mundo"): the icons, the sounds, the
+ * programs inside the APK, and each library with its GitHub page and its
+ * authors' own notice. Never translated: the names and the licences are
+ * their owners' own words.
  */
 class Credits : public QObject {
   Q_OBJECT
   QML_ELEMENT
   QML_SINGLETON
+  Q_PROPERTY(QList<owl::presentation::ui::Credit> app READ app CONSTANT FINAL)
   Q_PROPERTY(
       QList<owl::presentation::ui::Credit> icons READ icons CONSTANT FINAL)
+  Q_PROPERTY(
+      QList<owl::presentation::ui::Credit> sounds READ sounds CONSTANT FINAL)
+  Q_PROPERTY(QList<owl::presentation::ui::Credit> programs READ programs
+                 CONSTANT FINAL)
+  Q_PROPERTY(QList<owl::presentation::ui::Credit> libraries READ libraries
+                 CONSTANT FINAL)
 
  public:
   using QObject::QObject;
 
+  /** The app itself, and what it started from. */
+  static QList<Credit> app();
   static QList<Credit> icons();
+  static QList<Credit> sounds();
+  /** Qt, and what the APK carries beside the libraries. */
+  static QList<Credit> programs();
+  static QList<Credit> libraries();
+  /** The libraries as vcpkg names them, for the technical info. */
+  static QList<Library> built();
+
+  /** A licence's whole text, read when it is asked for. */
+  Q_INVOKABLE static QString notice(const QString& licence);
 };
 
 }  // namespace owl::presentation::ui

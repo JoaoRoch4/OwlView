@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <array>
 
+#include "appexit.h"
 #include "applog.h"
 #include "applogcalls.h"
 #include "deviceinfo.h"
@@ -196,6 +197,12 @@ constexpr auto kCommands = std::to_array<Command>({
      [](const Call&) {
        return Reply{.text =
                         owl::core::deviceinfo::lines().join(QLatin1Char('\n'))};
+     }},
+    {QLatin1StringView("quit"),
+     QLatin1StringView("ends the app: the lists saved, the server closed"),
+     [](const Call&) {
+       owl::android::app::closeApp();
+       return Reply{};
      }},
     {QLatin1StringView("filter"),
      QLatin1StringView("shows only the lines with the text; none shows all"),

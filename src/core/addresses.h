@@ -319,6 +319,32 @@
 #define OWL_SVG_REPO_URL "https://www.svgrepo.com"
 /** Phosphor Icons' repository, with the licence. */
 #define OWL_PHOSPHOR_URL "https://github.com/phosphor-icons/core"
+/** The app's own repository, and its library's. */
+#define OWL_PROJECT_URL "https://github.com/JoaoRoch4/OwlView"
+#define OWL_STL_URL "https://github.com/JoaoRoch4/owl-stl"
+/** Qt's: the example the app started from, and its source. */
+#define OWL_QT_DEMO_URL "https://github.com/qt/qtdoc"
+#define OWL_QT_SOURCE_URL "https://github.com/qt"
+/** The sounds' authors: their names go after it. */
+#define OWL_PIXABAY_USER_URL "https://pixabay.com/users/"
+/**
+ * What the APK carries beside vcpkg's libraries, whose pages come from
+ * vcpkg itself (cmake/credits.cmake).
+ */
+#define OWL_YTDLP_SOURCE_URL "https://github.com/yt-dlp/yt-dlp"
+#define OWL_GALLERYDL_SOURCE_URL "https://github.com/mikf/gallery-dl"
+#define OWL_YTDL_ANDROID_URL "https://github.com/JunkFood02/youtubedl-android"
+#define OWL_PYTHON_SOURCE_URL "https://github.com/python/cpython"
+#define OWL_REQUESTS_URL "https://github.com/psf/requests"
+#define OWL_URLLIB3_URL "https://github.com/urllib3/urllib3"
+#define OWL_IDNA_URL "https://github.com/kjd/idna"
+#define OWL_CHARSET_NORMALIZER_URL "https://github.com/jawah/charset_normalizer"
+#define OWL_CERTIFI_URL "https://github.com/certifi/python-certifi"
+#define OWL_ANDROIDX_SOURCE_URL "https://github.com/androidx/androidx"
+#define OWL_KOTLIN_SOURCE_URL "https://github.com/JetBrains/kotlin"
+#define OWL_SHIZUKU_SOURCE_URL "https://github.com/RikkaApps/Shizuku-API"
+/** Where the credits and the licences are built in (cmake/credits.cmake). */
+#define OWL_CREDITS_FOLDER ":/credits/"
 
 /** @} */
 
