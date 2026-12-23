@@ -5,12 +5,22 @@
 # kotlin-perf.sh), which source it with $out set: installs it with its
 # permissions, gives it the real pack, and talks to its debug bridge.
 
-pkg=com.rocha.owlview.debug
 activity=com.rocha.owlview.PlayerActivity
-port=8746  # The .debug app's debug bridge (src/core/serveraddresses.h).
 token=emulator-run-$RANDOM$RANDOM$RANDOM
 dir=/sdcard/Pictures/OwlEmu
 real="$(dirname "${BASH_SOURCE[0]}")/../x11/media/real"
+
+# The APK's package, .debug or .reldebug, and where its debug bridge listens
+# (src/core/serveraddresses.h).
+use_app() {
+  local tools=("$ANDROID_HOME"/build-tools/*/)
+  pkg=$("${tools[-1]}aapt2" dump packagename "$1")
+  case $pkg in
+    *.debug) port=8746 ;;
+    *.reldebug) port=8747 ;;
+    *) echo "::error::$pkg isn't a debuggable app"; return 1 ;;
+  esac
+}
 
 shot() { adb exec-out screencap -p > "$out/$1.png"; }
 api() { curl -s --max-time 10 -H "Authorization: Bearer $token" "$@"; }

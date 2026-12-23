@@ -113,6 +113,7 @@ Projeto Gradle (Kotlin DSL, `build.gradle.kts`), fontes Kotlin (activity, servi√
 
 - `android/AndroidManifest.xml`
 - `android/build.gradle.kts`
+- `android/proguard-rules.pro`
 - `android/gallerydl/Makefile`
 - `android/gallerydl/requirements.txt`
 - `android/gradle.properties`
@@ -201,6 +202,7 @@ Auxiliares do CMake (blocos unity, banco de dados do clangd, ...).
 - `cmake/emit_ast.py`
 - `cmake/format.py`
 - `cmake/gallerydl_zipapp.py`
+- `cmake/jni_check.py`
 - `cmake/nologmacros.cmake`
 - `cmake/owl.cmake`
 - `cmake/ownlibs/CMakeLists.txt`
@@ -1357,6 +1359,7 @@ Projeto CMake separado: um Qt Test por tst_<name>.cpp; os tst_ui_* testam a tela
 - `tests/tst_viewtops.cpp`
 - `tests/tst_android_entries.py`
 - `tests/tst_arttrace.py`
+- `tests/tst_jni_check.py`
 - `tests/tst_unity_blocks.py`
 - `tests/tst_ytdlp_zipapp.py`
 - `tests/tst_ytdlpattempts.cpp`

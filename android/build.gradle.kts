@@ -177,13 +177,23 @@ configure<com.android.build.api.dsl.ApplicationExtension> {
     // their own. The labels go to the manifest's ${appLabel}:
     // QT_ANDROID_APP_NAME no longer names the app.
     buildTypes {
+        // R8 in the release and the reldebug (the user, 2026-12-23: "Faz só
+        // pra versaao release e reldbg"): what the app's Kotlin and Java
+        // don't reach goes. Not the resources, which Qt finds by name.
+        val rules = arrayOf(getDefaultProguardFile("proguard-android-optimize.txt"), file("proguard-rules.pro"))
         getByName("release") {
             manifestPlaceholders["appLabel"] = "OwlView"
+            isMinifyEnabled = true
+            proguardFiles(*rules)
         }
         getByName("debug") {
             applicationIdSuffix = flavour.getProperty("debugSuffix", ".debug")
             manifestPlaceholders["appLabel"] =
                 flavour.getProperty("debugLabel", "OwlView (debug)")
+            if (flavour.getProperty("debugSuffix") == ".reldebug") {
+                isMinifyEnabled = true
+                proguardFiles(*rules)
+            }
         }
     }
 

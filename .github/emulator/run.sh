@@ -20,6 +20,7 @@ mkdir -p "$out"
 adb wait-for-device
 adb shell getprop ro.product.cpu.abilist | tee "$out/abilist.txt"
 adb shell getprop ro.build.version.release | tee "$out/android.txt"
+use_app "$apk"
 install_app "$apk"
 push_pack
 first=$(adb shell ls "$dir" | head -n 1 | tr -d '\r')

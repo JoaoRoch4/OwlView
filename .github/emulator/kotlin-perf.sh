@@ -22,8 +22,6 @@ mkdir -p "$out"
 # shellcheck source=app.sh
 . "$here/app.sh"
 remote=/data/local/tmp/owl-perf
-launch=(am start -W -n "$pkg/$activity" -a android.intent.action.MAIN
-        -c android.intent.category.LAUNCHER)
 
 # Android writes the trace after it answers: wait for the size to settle.
 fetch() {
@@ -108,6 +106,9 @@ for apk in "$@"; do
   out=$all/$number
   mkdir -p "$out"
   echo "$apk" | tee "$out/apk.txt"
+  use_app "$apk"
+  launch=(am start -W -n "$pkg/$activity" -a android.intent.action.MAIN
+          -c android.intent.category.LAUNCHER)
   # Each run signs with a debug key of its own, and both start alike: with
   # no data. The emulator's app, nobody's.
   adb uninstall "$pkg" > /dev/null 2>&1 || true

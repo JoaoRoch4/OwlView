@@ -17,7 +17,7 @@ on:
   workflow_dispatch:
     inputs:
       run_id:
-        description: "A Build APK run with variant=debug, whose MediaPlayerApp-debug APK is installed; blank: the branch's newest good one"
+        description: "A Build APK run with variant=debug or relDbg, whose APK is installed; blank: the branch's newest good one"
         required: false
       perf:
         description: "Trace the Kotlin (.github/emulator/kotlin-perf.sh) in place of the swipes; run_id may then name several runs, by spaces"
@@ -68,11 +68,11 @@ jobs:
           [ -n "$RUN_ID" ] || { echo "::error::no Build APK debug run on $BRANCH"; exit 1; }
           echo "the APK of run $RUN_ID"
           for id in $RUN_ID; do
-            gh run download "$id" -R "$GITHUB_REPOSITORY" -n MediaPlayerApp-debug -D "apk/$id"
+            gh run download "$id" -R "$GITHUB_REPOSITORY" -p 'MediaPlayerApp-*' -D "apk/$id"
           done
-          ls -la apk/*
+          ls -la apk/*/*
           # In the order asked for, for the step that runs them.
-          for id in $RUN_ID; do ls "apk/$id"/*.apk; done > apks.txt
+          for id in $RUN_ID; do ls "apk/$id"/*/*.apk; done > apks.txt
 
       - name: KVM for the emulator
         run: |

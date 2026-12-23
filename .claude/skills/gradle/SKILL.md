@@ -52,6 +52,9 @@ Android Studio: `docs/android-studio.md` (debug variant only).
   plus Kotlin's compile daemon. When the low-memory killer fires, Termux, the container
   and every session go with it. `maestro step gradle-stop <preset>` stops a build's daemons,
   and the maestro stops Kotlin's idle compile daemons before and after a build.
+- **R8** (`isMinifyEnabled`, 2026-12-23) runs for the release and the reldebug only, on
+  `android/proguard-rules.pro`; it runs again only when Kotlin, Java or a library changed.
+  After a new JNI call into a library: a `-keep` there, then `cmake/jni_check.py src <apk>`.
 - **Caches:** `org.gradle.caching=true` (the build cache gives back dexing and resource
   merging); **no configuration cache** (the Kotlin plugin's `compileReleaseKotlin`
   can't be stored, tried 2026-11-20).

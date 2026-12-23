@@ -150,6 +150,11 @@ if(Python3_Interpreter_FOUND)
         COMMAND ${Python3_EXECUTABLE}
             ${CMAKE_CURRENT_SOURCE_DIR}/tst_unity_blocks.py
             ${CMAKE_CURRENT_SOURCE_DIR}/../cmake/unity_blocks.py)
+    # What finds a JNI name the APK doesn't have.
+    add_test(NAME jni_check
+        COMMAND ${Python3_EXECUTABLE}
+            ${CMAKE_CURRENT_SOURCE_DIR}/tst_jni_check.py
+            ${CMAKE_CURRENT_SOURCE_DIR}/../cmake/jni_check.py)
     # The report of the Kotlin's perf (.github/emulator/kotlin-perf.sh).
     add_test(NAME arttrace
         COMMAND ${Python3_EXECUTABLE}

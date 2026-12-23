@@ -381,6 +381,16 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: .github/prune-caches.sh builddir-${{ env.PRESET }}-ndk${{ env.NDK_VERSION }}-clang${{ env.LLVM_MAJOR }}- "builddir-${{ env.PRESET }}-ndk${{ env.NDK_VERSION }}-clang${{ env.LLVM_MAJOR }}-${{ github.run_id }}"
 
+      # R8 can't see what the C++ calls by name (android/proguard-rules.pro):
+      # each name of src/ looked up in the APK. Before the uploads, so an APK
+      # that lost one is no artifact.
+      - name: The JNI names in the APK
+        if: ${{ !inputs.lint_only }}
+        run: |
+          python3 cmake/jni_check.py src \
+            "$(ls build/build-ci/android-build/build/outputs/apk/*/*.apk | head -n 1)" \
+            "$(ls "$ANDROID_HOME"/build-tools/*/dexdump | tail -n 1)"
+
       # maxxxl is Gradle's release type too: unsigned, under its own name.
       - name: The unsigned APK, for ./buildApk.py --cloud
         if: ${{ !inputs.lint_only && (env.VARIANT == 'release' || env.VARIANT == 'maxxxl') }}
