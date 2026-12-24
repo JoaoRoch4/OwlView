@@ -933,6 +933,7 @@ Thumbnails and previews: ThumbService and its queue and pages, frames of a video
 - `gpuastc` {cpp, h}
 - `gpuformats` {cpp, h}
 - `halve.comp.gles`
+- `liftedframes` {cpp, h}
 - `previewrub` {cpp, h}
 - `scenepreview` {cpp, h}
 - `scrubplace` {h}
@@ -1455,6 +1456,7 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/tst_android_entries.py`
 - `tests/tst_arttrace.py`
 - `tests/tst_jni_check.py`
+- `tests/tst_liftedframes.cpp`
 - `tests/tst_unity_blocks.py`
 - `tests/tst_ytdlp_zipapp.py`
 - `tests/tst_ytdlpattempts.cpp`

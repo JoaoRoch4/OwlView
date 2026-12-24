@@ -413,6 +413,46 @@ class TestUiSceneThumbnail : public QObject {
     QCOMPARE(preview.starts, 1);
   }
 
+  // The finger lifted off a playing video: the thumbnail shows its last
+  // picture for as long as its place is kept, a list line's too, and the
+  // cover once it is dropped (the Image Board Helper's cover).
+  void theLastPictureStays() {
+    owl::core::Preferences prefs(nullptr);
+    owl::media::thumbs::ScenePreview preview;
+    preview.plays_on_start = true;
+    UiHarness ui;
+    QVERIFY(ui.loadInline(
+        kRow, {{QStringLiteral("preview"), QVariant::fromValue(&preview)}}));
+    QTRY_VERIFY(ui.find(QStringLiteral("thumb0")));
+    QQuickItem* thumb = ui.find(QStringLiteral("thumb0"));
+    const QUrl source =
+        QUrl::fromLocalFile(QStringLiteral(TESTS_DATA_DIR "/media/long.mp4"));
+    thumb->setProperty("source", source);
+    QQuickItem* lifted =
+        UiHarness::inside(thumb, QStringLiteral("liftedFrame"));
+    QVERIFY(lifted);
+    QVERIFY(!lifted->isVisible());
+    ui.press(thumb);
+    ui.keep(400);
+    QTRY_COMPARE(preview.starts, 1);
+    const auto played = [thumb] {
+      return thumb->property("played").value<QObject*>();
+    };
+    QTRY_VERIFY(played() && played()->property("shows").toBool());
+    // Past HoldPlaces::kLeastMs.
+    QTRY_VERIFY_WITH_TIMEOUT(played()->property("position").toReal() > 1200,
+                             15'000);
+    QVERIFY(!lifted->isVisible());
+    ui.lift();
+    QTRY_COMPARE(preview.stops, 1);
+    QVERIFY(preview.placeOf(source) > 1000);
+    QTRY_VERIFY(lifted->isVisible());
+    QVERIFY(!preview.liftedFrame(source).isEmpty());
+    ui.shot(QStringLiteral("lifted"));
+    preview.forgetPlace(source);
+    QTRY_VERIFY(!lifted->isVisible());
+  }
+
   // Without the hold, a slide is the row's: it scrolls, nothing previews.
   void aQuickSlideScrollsTheRow() {
     owl::core::Preferences prefs(nullptr);

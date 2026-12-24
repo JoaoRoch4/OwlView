@@ -933,6 +933,7 @@ Miniaturas e prévias: o ThumbService com a fila e as páginas dele, os quadros 
 - `gpuastc` {cpp, h}
 - `gpuformats` {cpp, h}
 - `halve.comp.gles`
+- `liftedframes` {cpp, h}
 - `previewrub` {cpp, h}
 - `scenepreview` {cpp, h}
 - `scrubplace` {h}
@@ -1451,6 +1452,7 @@ Projeto CMake separado: um Qt Test por tst_<name>.cpp; os tst_ui_* testam a tela
 - `tests/tst_android_entries.py`
 - `tests/tst_arttrace.py`
 - `tests/tst_jni_check.py`
+- `tests/tst_liftedframes.cpp`
 - `tests/tst_unity_blocks.py`
 - `tests/tst_ytdlp_zipapp.py`
 - `tests/tst_ytdlpattempts.cpp`
