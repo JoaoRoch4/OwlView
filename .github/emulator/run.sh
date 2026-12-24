@@ -118,9 +118,17 @@ if ! wait_for 240 all_pages; then
   cache_failed=1
 fi
 echo "thumbnail cache: $(pages) pages of $n files, from $before" | tee "$out/cache.txt"
-sleep 3
-api "http://127.0.0.1:$port/debug/log" | grep -o 'thumb cache: [^"]*' \
-  | tee -a "$out/cache.txt" || true
+# Its last line, "thumb cache: 14 of 14 files in … ms": the window over the
+# app closes only then (a page may come from the gallery's own threads first).
+cache_line() {
+  api "http://127.0.0.1:$port/debug/log" | grep -o 'thumb cache: [0-9]* of [^"]*' \
+    > "$out/cache-line.txt"
+}
+if ! wait_for 120 cache_line; then
+  echo "::error::the thumbnail cache never said it ended"
+  cache_failed=1
+fi
+tee -a "$out/cache.txt" < "$out/cache-line.txt"
 adb shell am start -n "$pkg/$activity" > /dev/null
 sleep 2
 shot 07-cache-ready
