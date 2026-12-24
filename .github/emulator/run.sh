@@ -104,6 +104,7 @@ fi
 pages() { adb shell run-as "$pkg" find . -name '*.ktx2' | grep -c ktx2 || true; }
 adb shell run-as "$pkg" find . -name '*.ktx2' -delete
 before=$(pages)
+command '{"name":"log","args":{"state":"on"}}'  # Its line says it ended.
 command '{"name":"thumbCache"}'
 sleep 1
 shot 06-thumb-cache
@@ -111,11 +112,15 @@ adb shell input keyevent KEYCODE_HOME
 sleep 1
 adb shell dumpsys activity services "$pkg" > "$out/services-cache.txt"
 all_pages() { [ "$(pages)" -ge "$n" ]; }
-if ! wait_for 60 all_pages; then
+# The debug build's encoder isn't optimized: 13 files took 69 s here.
+if ! wait_for 240 all_pages; then
   echo "::error::the thumbnail cache isn't whole: $(pages) of $n (from $before)"
   cache_failed=1
 fi
 echo "thumbnail cache: $(pages) pages of $n files, from $before" | tee "$out/cache.txt"
+sleep 3
+api "http://127.0.0.1:$port/debug/log" | grep -o 'thumb cache: [^"]*' \
+  | tee -a "$out/cache.txt" || true
 adb shell am start -n "$pkg/$activity" > /dev/null
 sleep 2
 shot 07-cache-ready
