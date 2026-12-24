@@ -59,6 +59,29 @@ const QByteArray kScene =
     "    }\n"
     "}\n";
 
+// The bar's button while a video from the web is held for more to come: the
+// player is paused, and still it is playing to who looks.
+const QByteArray kWaiting =
+    "import QtQuick\n"
+    "import QtMultimedia\n"
+    "import MediaControls\n"
+    "Item {\n"
+    "    id: scene\n"
+    "    width: 360\n"
+    "    height: 802\n"
+    "    property int stops: 0\n"
+    "    property alias playing: bar.playing\n"
+    "    MediaPlayer { id: player }\n"
+    "    PlaybackControl {\n"
+    "        id: bar\n"
+    "        width: parent.width\n"
+    "        compact: true\n"
+    "        mediaPlayer: player\n"
+    "        waiting: scene.stops === 0\n"
+    "        onWaitStopped: scene.stops++\n"
+    "    }\n"
+    "}\n";
+
 // Ten minutes of silence (8 kHz, 8 bit): a song's bar, whose slider moves a
 // pixel in some seconds.
 constexpr quint32 kSeconds = 600;
@@ -154,6 +177,38 @@ class TestUiSeekBar : public QObject {
     scene.root->setProperty("covered", false);
     QVERIFY(scene.shown() >= held + 1000);
     QTRY_VERIFY(scene.shown() > held + 2000);
+  }
+
+  // How far a video from the web came, a paler part of the bar; none for a
+  // file (the user, 2026-12-24).
+  void whatCameIsPaler() {
+    Scene scene;
+    QVERIFY(scene.open());
+    QQuickItem* reach = nullptr;
+    const QList<QQuickItem*> all =
+        scene.root->findChildren<QQuickItem*>(QStringLiteral("reach"));
+    for (QQuickItem* item : all) {
+      if (item->parentItem()->isVisible()) reach = item;
+    }
+    QVERIFY(reach);
+    QVERIFY(!reach->isVisible());
+    scene.ui.find(QStringLiteral("seekBar"))->setProperty("reach", 0.5);
+    QTRY_VERIFY(reach->isVisible());
+    QVERIFY(qAbs(reach->width() - reach->parentItem()->width() / 2) < 1);
+    scene.ui.shot(QStringLiteral("reach"));
+  }
+
+  // Held for more to come, the button pauses: it won't play on by itself.
+  void theButtonStopsAWait() {
+    const owl::core::Preferences prefs(nullptr);
+    UiHarness ui;
+    QQuickItem* root = ui.loadInline(kWaiting, {});
+    QVERIFY(root);
+    QVERIFY(root->property("playing").toBool());
+    // The middle of the row: play and pause.
+    QTest::mouseClick(&ui.view(), Qt::LeftButton, {}, QPoint(180, 38));
+    QTRY_COMPARE(root->property("stops").toInt(), 1);
+    QVERIFY(!root->property("playing").toBool());
   }
 
   // In sight, a frame when the clock or the slider's pixel changes: three

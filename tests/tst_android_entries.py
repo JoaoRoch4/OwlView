@@ -57,7 +57,7 @@ class TestAndroidEntries(unittest.TestCase):
     def test_the_entries_are_there(self) -> None:
         self.assertLessEqual(
             {"ShareDownload", "SharePlay", "ViewPicture", "PlayMusic",
-             "Gallery", "Files"}, set(aliases()))
+             "Gallery", "Files", "WatchLink", "DownloadLink"}, set(aliases()))
 
     def test_each_opens_the_player_with_qts_meta_data(self) -> None:
         for name, alias in aliases().items():
@@ -90,6 +90,28 @@ class TestAndroidEntries(unittest.TestCase):
         pictures = mime_types(aliases()["ViewPicture"])
         self.assertIn("image/jpeg", pictures)
         self.assertTrue(all(kind.startswith("image/") for kind in pictures))
+
+    def test_a_link_is_watched_or_downloaded(self) -> None:
+        # The user, 2026-12-24: the choice in Android's sheet, not in the app.
+        def filters(element: ET.Element) -> list[bytes]:
+            return [ET.tostring(intent).strip()
+                    for intent in element.iter("intent-filter")]
+
+        watch = filters(aliases()["WatchLink"])
+        self.assertGreater(len(watch), 5)
+        self.assertEqual(watch, filters(aliases()["DownloadLink"]))
+        # And in no third entry: only a type of its own, the script's.
+        root = ET.parse(ANDROID / "AndroidManifest.xml").getroot()
+        web = [
+            intent for intent in next(root.iter("activity")).iter("intent-filter")
+            if any(d.get(NS + "scheme") == "https" for d in intent.iter("data"))
+        ]
+        self.assertEqual(["${OWL_LINK_TYPE}"], [
+            data.attrib[NS + "mimeType"]
+            for intent in web for data in intent.iter("data")
+            if NS + "mimeType" in data.attrib
+        ])
+        self.assertEqual(1, len(web))
 
     def test_the_players_places_are_entries(self) -> None:
         source = next(ANDROID.glob("src/**/PlayerActivity.kt")).read_text(

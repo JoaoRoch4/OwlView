@@ -164,7 +164,8 @@ BackScope {
             root.hideControlsNow()
             return
         }
-        if (mediaPlayer.playbackState === MediaPlayer.PlayingState) {
+        if (root.playing) {
+            session.stream.stopWaiting()
             mediaPlayer.pause()
             gestures.showIcon("pause")
         } else {
@@ -312,12 +313,17 @@ BackScope {
         onWentBack: UiSounds.play(UiSounds.Back)
     }
 
+    // It plays, or waits for more of a video from the web to play on.
+    readonly property bool playing: session.stream.waiting
+                                    || mediaPlayer.playbackState === MediaPlayer.PlayingState
+
     // An open drawer pauses the video (by a button or a pull from the edge).
     // Only one that plays (pause() would load a stopped one), and not music.
     function pauseForDrawer(open: bool) {
-        if (open && mediaPlayer.hasVideo
-                && mediaPlayer.playbackState === MediaPlayer.PlayingState)
+        if (open && mediaPlayer.hasVideo && root.playing) {
+            session.stream.stopWaiting()
             mediaPlayer.pause()
+        }
     }
 
     MouseArea {
@@ -342,6 +348,7 @@ BackScope {
     // (the user's request of 2026-11-16).
     readonly property bool pausedVideo: mediaPlayer.hasVideo && !root.showingImage
                                         && mediaPlayer.playbackState === MediaPlayer.PausedState
+                                        && !session.stream.waiting
 
     // Anything open over the player keeps the controls up (README §1): the
     // panels, the bar's popups, the menus and dialogs.
@@ -393,8 +400,8 @@ BackScope {
     }
 
     // What is under way before playing (yt-dlp resolving a link: the first
-    // time it also unpacks itself), so the wait isn't a blank screen.
-    // What is under way before playing (a link resolving).
+    // time it also unpacks itself; a video from the web coming), so the wait
+    // isn't a blank screen.
     StatusNotice {
         text: session.status
     }
@@ -514,7 +521,7 @@ BackScope {
         id: scenePreview
 
         // Play mode plays a held picture only while this doesn't play.
-        mainPlaying: mediaPlayer.playbackState === MediaPlayer.PlayingState
+        mainPlaying: root.playing
         // A thumbnail's rub: that video starts there when it plays soon.
         onPlaceKept: (source, position) => session.startNextAt(source, position)
     }
@@ -524,6 +531,7 @@ BackScope {
         id: seekPreview
 
         source: mediaPlayer.source
+        stream: session.stream
     }
 
     // How the player plays what is on show (C++), the info window's last
@@ -587,6 +595,7 @@ BackScope {
 
         player: session
         showingImage: root.showingImage
+        dragFrame: scrubTimer.from >= 0 || dragEnd.running ? seekPreview.frame : ""
         covered: home.visible
         onComicTapped: root.tapVideo(true)
         onComicNext: controls.bar.playNextFile()
@@ -618,7 +627,7 @@ BackScope {
             id: gestures
 
             anchors.fill: parent
-            playing: mediaPlayer.playbackState === MediaPlayer.PlayingState
+            playing: root.playing
             // Zoomed in: one finger moves the picture, a double tap zooms out.
             zoomed: videoOutput.zoom.zoomed
             onPanned: (dx, dy) => videoOutput.zoom.pan(dx, dy)
@@ -642,9 +651,13 @@ BackScope {
                 }
                 if (scrubTimer.from < 0) {
                     scrubTimer.from = mediaPlayer.position
+                    dragEnd.stop()
                 }
                 scrubTimer.target = Math.max(0, Math.min(mediaPlayer.duration,
                                                          scrubTimer.from + seconds * 1000))
+                // The frame there, over the video; only what has none (a
+                // song) has the player seek along.
+                seekPreview.request(scrubTimer.target)
                 if (!scrubTimer.running) {
                     scrubTimer.start()
                 }
@@ -658,6 +671,7 @@ BackScope {
                     mediaPlayer.position = Math.max(0, Math.min(mediaPlayer.duration,
                                                                 scrubTimer.from + seconds * 1000))
                     scrubTimer.from = -1
+                    dragEnd.restart()
                 }
                 gestures.showBadge(controls.seeker.getTime(mediaPlayer.position), false)
             }
@@ -1094,7 +1108,22 @@ BackScope {
         readonly property ScrubPaceAnim anim: ScrubPaceAnim {}
 
         interval: scrubTimer.anim.waitDuration
-        onTriggered: mediaPlayer.position = scrubTimer.target
+        onTriggered: {
+            if (seekPreview.frame.toString() === "") {
+                mediaPlayer.position = scrubTimer.target
+            }
+        }
+    }
+
+    // The drag ended: its last frame stays over the video until the player
+    // has its own there, later when that comes from the web.
+    Timer {
+        id: dragEnd
+
+        readonly property ScrubPaceAnim anim: ScrubPaceAnim {}
+
+        interval: dragEnd.anim.waitDuration * 2
+        onTriggered: session.stream.waiting ? dragEnd.restart() : seekPreview.clear()
     }
 
     // The menu a hold on the paused video opens, for what is on show.

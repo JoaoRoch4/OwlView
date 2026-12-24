@@ -20,11 +20,6 @@ class Thumbnailer {
 
   /** Scene number scene of source. */
   static QString sceneFileFor(const QUrl& source, int scene);
-  /**
-   * The frame of source at second, 512 px wide. Its name ends
-   * `-t<second>-512.jpg` (the 320 px ones of before aren't taken for it).
-   */
-  static QString seekFileFor(const QUrl& source, qint64 second);
 };
 
 }  // namespace owl::media::thumbs

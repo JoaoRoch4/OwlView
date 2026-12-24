@@ -852,6 +852,7 @@ The app's commands (AppCommands): one table that the log window's box, the debug
 What plays: PlayerSession, the video's aspect, frame pacing, the screen's rate, the info tab's sections.
 
 - `boostlimiter` {cpp, h}
+- `buffergate` {cpp, h}
 - `framepacing` {cpp, h}
 - `imageinfo` {cpp, h}
 - `mediainfo` {cpp, h}
@@ -860,6 +861,7 @@ What plays: PlayerSession, the video's aspect, frame pacing, the screen's rate, 
 - `playersession` {cpp, h}
 - `screenrate` {cpp, h}
 - `soundboost` {cpp, h}
+- `streambuffer` {cpp, h}
 - `videoaspect` {cpp, h}
 - `videocover` {cpp, h}
 
@@ -999,9 +1001,11 @@ Long work in the background: DownloadManager, ReduceManager.
 ### src/connection/web/
 The web: yt-dlp, libcurl fetches, certificates.
 
+- `byteranges` {cpp, h}
 - `curlcerts` {cpp, h}
 - `filefetch` {cpp, h}
 - `imagefetch` {cpp, h}
+- `streamfetch` {cpp, h}
 - `ytdlp` {cpp, h}
 - `ytdlpattempts` {cpp, h}
 
@@ -1221,6 +1225,8 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/tst_backstack.cpp`
 - `tests/tst_boostlimiter.cpp`
 - `tests/tst_boardlogins.cpp`
+- `tests/tst_buffergate.cpp`
+- `tests/tst_byteranges.cpp`
 - `tests/tst_colors.cpp`
 - `tests/tst_debugbridge.cpp`
 - `tests/tst_devicelist.cpp`
@@ -1269,6 +1275,9 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/tst_owlsync.cpp`
 - `tests/tst_owlwatchdog.cpp`
 - `tests/tst_reduceframes.cpp`
+- `tests/tst_seekpreview.cpp`
+- `tests/tst_streambuffer.cpp`
+- `tests/tst_streamfetch.cpp`
 - `tests/tst_threadwatch.cpp`
 - `tests/tst_loopbeat.cpp`
 - `tests/tst_ui_accesssettings.cpp`
@@ -1410,6 +1419,7 @@ Small media files the fileinfo tests read (make.sh makes them; fate.cmake fetche
 - `tests/data/media/cover.mp3`
 - `tests/data/media/fate.cmake`
 - `tests/data/media/h264_sdr.mp4`
+- `tests/data/media/long.mp4`
 - `tests/data/media/make.sh`
 - `tests/data/media/tracks.mkv`
 

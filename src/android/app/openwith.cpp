@@ -358,10 +358,9 @@ bool OpenWith::startAsks() {
   const QUrl url = startUrl();
   if (url.isEmpty()) return false;
   const QJniObject intent = startIntent();
-  const bool from_script = intent.callMethod<jboolean>(
-      "hasExtra", "(Ljava/lang/String;)Z",
-      QJniObject::fromString(QStringLiteral(OWL_EXTRA_MODE)).object<jstring>());
-  return owl::connection::link::linkprompt::asks(url, from_script);
+  const bool said = QJniObject::callStaticMethod<jboolean>(
+      kActivity, "saysWhich", "(Landroid/content/Intent;)Z", intent.object());
+  return owl::connection::link::linkprompt::asks(url, said);
 #else
   return false;
 #endif

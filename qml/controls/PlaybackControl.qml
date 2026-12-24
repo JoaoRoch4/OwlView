@@ -24,7 +24,10 @@ Item {
     required property MediaPlayer mediaPlayer
     // Portrait's two rows.
     property bool compact: false
-    readonly property bool playing: root.mediaPlayer.playbackState === MediaPlayer.PlayingState
+    // A video from the web, held until more of it comes: it plays on by
+    // itself, so the button pauses.
+    property bool waiting: false
+    readonly property bool playing: root.waiting || root.mediaPlayer.playbackState === MediaPlayer.PlayingState
     property bool shuffle: false
     // PlayerSession.LoopMode: 0 off, 1 the current entry, 2 the playlist.
     property int loopMode: 0
@@ -43,6 +46,8 @@ Item {
     readonly property url loopIcon: ControlImages.barIcon(root.loopMode === 1 ? "repeat-1" : "repeat")
     readonly property url playIcon: ControlImages.barIcon(root.playing ? "pause" : "play")
 
+    // Paused while it waited: it won't play on.
+    signal waitStopped()
     signal playNextFile()
     signal playPreviousFile()
     signal shuffleTapped()
@@ -59,6 +64,10 @@ Item {
     }
 
     function togglePlay() {
+        if (root.waiting) {
+            root.waitStopped()
+            return
+        }
         root.playing ? root.mediaPlayer.pause() : root.mediaPlayer.play()
     }
 

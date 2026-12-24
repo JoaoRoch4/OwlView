@@ -24,6 +24,9 @@ Slider {
     property color fillStart: Config.highlightColor
     property color fillMiddle: slider.fillStart
     property color fillEnd: slider.fillStart
+    // How far what it shows came (a video from the web), 0 to 1: a paler part
+    // under the filled one (the user, 2026-12-24).
+    property real reach: 0
     // The filled part shines around it, in its own colours (the theme Vice
     // City; a horizontal slider's).
     property bool neon: false
@@ -53,6 +56,18 @@ Slider {
             radius: slider.thickness / 2
             color: Config.highlightColor
             opacity: 0.25
+        }
+
+        Rectangle {
+            objectName: "reach"
+            visible: slider.reach > 0 && slider.horizontal
+            x: track.x
+            y: track.y
+            width: track.width * Math.min(1, slider.reach)
+            height: track.height
+            radius: track.radius
+            color: track.color
+            opacity: 0.35
         }
 
         // Its shine: the start's, the middle's and the end's, one into the next.

@@ -81,6 +81,10 @@ PlayerSession::PlayerSession(QObject* parent) : QObject(parent) {
           [this](const QUrl& page, const QString& message) {
             if (keyOf(page) == key_) emit linkFailed(message);
           });
+  connect(&stream_, &StreamBuffer::changed, this, [this] {
+    emit statusChanged();
+    if (playing() != was_playing_) updatePlaying();
+  });
   connect(&rest_, &PlayerRest::restNow, this, &PlayerSession::rest);
   connect(&rest_, &PlayerRest::wakeNow, this, [this] { wake(false); });
   // Active or Inactive (the notification shade): still on the screen.
@@ -132,6 +136,7 @@ PlayerSession::PlayerSession(QObject* parent) : QObject(parent) {
   connect(&notification_,
           &owl::android::notify::MediaNotification::pauseRequested, this,
           [this] {
+            stream_.stopWaiting();
             if (player_) player_->pause();
           });
   connect(&notification_,
@@ -144,6 +149,7 @@ PlayerSession::PlayerSession(QObject* parent) : QObject(parent) {
           &owl::android::notify::MediaNotification::stopRequested, this,
           [this] {
             // Swiped from the recent apps: the music stops, the place is kept.
+            stream_.stopWaiting();
             if (player_) player_->pause();
             notification_.hide();
             notified_.clear();
@@ -188,25 +194,7 @@ void PlayerSession::setPlayer(QMediaPlayer* player) {
         connect(player_, &QMediaPlayer::seekableChanged, this,
                 &PlayerSession::applyResume),
         connect(player_, &QMediaPlayer::playbackStateChanged, this,
-                [this](QMediaPlayer::PlaybackState state) {
-                  rest_.setPlaying(state == QMediaPlayer::PlayingState);
-                  if (owl::media::thumbs::ThumbService* thumbs =
-                          owl::media::thumbs::ThumbService::instance()) {
-                    thumbs->setPlaying(state == QMediaPlayer::PlayingState);
-                  }
-                  updateKeepScreenOn();
-                  updateNotification();
-                  if (state == QMediaPlayer::PlayingState) {
-                    save_timer_.start();
-                    if (offered_) {
-                      offered_ = false;
-                      emit resumedPlaying();
-                    }
-                    return;
-                  }
-                  save_timer_.stop();
-                  notePosition();
-                }),
+                &PlayerSession::updatePlaying),
         connect(player_, &QMediaPlayer::errorOccurred, this,
                 &PlayerSession::playbackError),
         connect(player_, &QMediaPlayer::metaDataChanged, this,
@@ -227,8 +215,7 @@ void PlayerSession::setPlayer(QMediaPlayer* player) {
             player_, &QMediaPlayer::positionChanged, this,
             [this](qint64 position) {
               if (!notification_.shown()) return;
-              const bool playing =
-                  player_->playbackState() == QMediaPlayer::PlayingState;
+              const bool playing = this->playing();
               const qint64 expected =
                   notified_position_ +
                   (playing && notified_clock_.isValid()
@@ -251,6 +238,34 @@ void PlayerSession::setPlayer(QMediaPlayer* player) {
   }
   applyModes();
   emit playerChanged();
+}
+
+bool PlayerSession::playing() const {
+  return player_ && (player_->playbackState() == QMediaPlayer::PlayingState ||
+                     stream_.waiting());
+}
+
+void PlayerSession::updatePlaying() {
+  const bool playing = this->playing();
+  rest_.setPlaying(playing);
+  if (owl::media::thumbs::ThumbService* thumbs =
+          owl::media::thumbs::ThumbService::instance()) {
+    thumbs->setPlaying(playing);
+  }
+  updateKeepScreenOn();
+  updateNotification();
+  const bool was = std::exchange(was_playing_, playing);
+  if (!playing) {
+    save_timer_.stop();
+    notePosition();
+    return;
+  }
+  if (was) return;
+  save_timer_.start();
+  if (offered_) {
+    offered_ = false;
+    emit resumedPlaying();
+  }
 }
 
 void PlayerSession::setLinks(owl::library::MediaList* links) {
@@ -329,7 +344,7 @@ void PlayerSession::unload() {
   updateNotification();
 }
 
-void PlayerSession::letGo() {
+void PlayerSession::letGo(bool keep_stream) {
   setVideoFps(0);
   setVideoAspect(0, 0);
   key_.clear();
@@ -339,7 +354,7 @@ void PlayerSession::letGo() {
   setTall(false);
   disconnect(cover_connection_);
   cover_.clear();
-  if (player_) player_->setSource(QUrl());
+  if (player_) stream_.set(player_, QUrl(), keep_stream);
 }
 
 void PlayerSession::setTall(bool tall) {
@@ -719,7 +734,7 @@ void PlayerSession::load(const QUrl& source, bool play, bool chosen) {
     key_.clear();
     loaded_key_.clear();
     player_->stop();
-    player_->setSource(QUrl());
+    stream_.set(player_, QUrl());
     key_ = keyOf(source);
     seek_to_ = startOf(key_);
     resolver_.resolve(source);
@@ -738,13 +753,26 @@ void PlayerSession::load(const QUrl& source, bool play, bool chosen) {
 
 void PlayerSession::startMedia(const QUrl& url) {
   loaded_key_ = key_;
-  player_->setSource(url);
+  if (StreamBuffer::takes(url)) {
+    stream_.open(player_, url);
+  } else {
+    stream_.set(player_, url);
+  }
   watchFrames();
   if (seek_to_ == 0 && play_after_seek_) player_->play();
 }
 
 void PlayerSession::playbackError(QMediaPlayer::Error /*error*/,
                                   const QString& message) {
+  // A link that can't be brought ahead (a list of pieces, a server without
+  // Range): the player gets it as it is, and what follows is about that.
+  if (stream_.refused()) {
+    const QUrl url = player_->source();
+    stream_.set(player_, url);
+    watchFrames();
+    if (seek_to_ == 0 && play_after_seek_) player_->play();
+    return;
+  }
   // Once per load, a link is tried again the slow way, and what was learnt of
   // its site corrected: one played straight because it was learnt to be a
   // direct file wasn't one, or YouTube refused a stream got without its JS
@@ -764,7 +792,7 @@ void PlayerSession::playbackError(QMediaPlayer::Error /*error*/,
     streams_.remove(key_);
     loaded_key_.clear();
     player_->stop();
-    player_->setSource(QUrl());
+    stream_.set(player_, QUrl());
     resolver_.resolve(link_);
     return;
   }
@@ -801,7 +829,7 @@ void PlayerSession::showImage(const QUrl& source) {
   offered_ = false;
   auto_full_screen_ = false;
   player_->stop();
-  player_->setSource(QUrl());
+  stream_.set(player_, QUrl());
   updateNotification();  // Come from a rest, the player was empty already.
   key_ = keyOf(source);
   // Its shape turns the phone in full screen, as a video's does.
@@ -863,7 +891,7 @@ void PlayerSession::rest() {
   key_.clear();
   loaded_key_.clear();
   player_->stop();
-  letGo();
+  letGo(true);
   owl::core::applog::info(owl::core::applog::kMedia,
                           "player: at rest, its media let go of");
   emit rested();
@@ -1121,7 +1149,7 @@ void PlayerSession::updateNotification() {
     artist = meta.stringValue(QMediaMetaData::AlbumArtist);
   }
   if (artist.isEmpty() && queue_) artist = queue_->title();
-  const bool playing = player_->playbackState() == QMediaPlayer::PlayingState;
+  const bool playing = this->playing();
   // Empty until it is made, off this thread: pictureMade brings us back.
   owl::media::thumbs::ThumbService* thumbs =
       owl::media::thumbs::ThumbService::instance();
@@ -1146,8 +1174,7 @@ void PlayerSession::updateKeepScreenOn() {
   // The screen sleeps as usual for audio, when paused or stopped, and when
   // the settings say so.
   const owl::core::Preferences* prefs = owl::core::Preferences::instance();
-  const bool keep = player_ && player_->hasVideo() &&
-                    player_->playbackState() == QMediaPlayer::PlayingState &&
+  const bool keep = player_ && player_->hasVideo() && playing() &&
                     (!prefs || prefs->keepScreenOn());
   if (keep == keep_screen_on_) return;
   keep_screen_on_ = keep;

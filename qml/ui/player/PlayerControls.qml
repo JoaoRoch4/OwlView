@@ -167,6 +167,7 @@ Item {
         mediaPlayer: root.player
         compact: root.compact
         seekable: !root.showingImage
+        reach: root.playerSession.stream.reach
         previewFrame: root.preview.frame
         onPreviewRequested: (ms) => root.preview.request(ms)
         onPreviewEnded: root.preview.clear()
@@ -186,6 +187,8 @@ Item {
         compact: root.compact
         isPlaylistVisible: root.playlistOpen
         still: root.showingImage
+        waiting: root.playerSession.stream.waiting
+        onWaitStopped: root.playerSession.stream.stopWaiting()
         shuffle: root.playerSession.shuffle
         loopMode: root.playerSession.loopMode
 

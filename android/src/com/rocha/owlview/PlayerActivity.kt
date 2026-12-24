@@ -59,13 +59,25 @@ class PlayerActivity : QtActivity() {
         @JvmStatic
         fun viewMode(intent: Intent): String {
             val mode = intent.getStringExtra(EXTRA_MODE)
+            if (mode == null && entryOf(intent) == "DownloadLink") return "download"
             return if (mode == "download" || mode == "reduce") mode else ""
         }
+
+        // Whether the link comes with the answer already: Image Board
+        // Helper's (EXTRA_MODE), or opened by the entry to watch it. The
+        // rest is asked about in the app (LinkChoice.qml).
+        @JvmStatic
+        fun saysWhich(intent: Intent): Boolean =
+            intent.hasExtra(EXTRA_MODE) || entryOf(intent) == "WatchLink"
+
+        // The manifest's entry an intent came through, without its package.
+        private fun entryOf(intent: Intent): String? =
+            intent.component?.className?.substringAfterLast('.')
 
         // Whether intent came through the "Download video" entry.
         @JvmStatic
         fun isShareDownload(intent: Intent): Boolean =
-            intent.component?.className?.endsWith(".ShareDownload") == true
+            entryOf(intent) == "ShareDownload"
 
         // The place an entry opened with no file leads to (the manifest's
         // Gallery, PlayMusic and Files): "gallery", "music" or "files";
@@ -73,7 +85,7 @@ class PlayerActivity : QtActivity() {
         @JvmStatic
         fun placeOf(intent: Intent): String {
             if (intent.action != Intent.ACTION_MAIN) return ""
-            val entry = intent.component?.className?.substringAfterLast('.')
+            val entry = entryOf(intent)
             return PLACES.firstOrNull { it.entry == entry }?.place ?: ""
         }
 
@@ -188,7 +200,7 @@ class PlayerActivity : QtActivity() {
             ShortcutManagerCompat.pushDynamicShortcut(
                 this,
                 ShortcutInfoCompat.Builder(this, "share-play")
-                    .setShortLabel("Play video")
+                    .setShortLabel(getString(R.string.link_watch))
                     .setIcon(icon)
                     .setIntent(open)
                     .setLongLived(true)
@@ -198,7 +210,7 @@ class PlayerActivity : QtActivity() {
             ShortcutManagerCompat.pushDynamicShortcut(
                 this,
                 ShortcutInfoCompat.Builder(this, "share-download")
-                    .setShortLabel("Download video")
+                    .setShortLabel(getString(R.string.link_download))
                     .setIcon(icon)
                     .setIntent(open)
                     .setLongLived(true)
@@ -242,9 +254,7 @@ class PlayerActivity : QtActivity() {
                 intent.action == Intent.ACTION_VIEW && data != null -> {
                     val mode = viewMode(intent)
                     if (mode.isEmpty()) {
-                        // From the Image Board Helper (EXTRA_MODE "play"): it
-                        // plays without asking to watch or download it.
-                        opened(data.toString(), titleOf(intent), intent.hasExtra(EXTRA_MODE))
+                        opened(data.toString(), titleOf(intent), saysWhich(intent))
                     } else {
                         fetch(
                             data.toString(),

@@ -28,6 +28,8 @@ Item {
     readonly property bool isMediaSliderPressed: wideSlider.pressed || narrowSlider.pressed
     property alias showSeeker: showSeekerAnim
     property alias hideSeeker: hideSeekerAnim
+    // How far a video from the web came, 0 to 1; 0 for a file.
+    property real reach: 0
     // The frame under the finger while it drags (SeekPreview, in C++); empty
     // while there is none.
     property url previewFrame
@@ -82,6 +84,7 @@ Item {
         fillMiddle: Config.playedMiddleColor
         fillEnd: Config.playedEndColor
         neon: Config.neon
+        reach: root.reach
         enabled: root.mediaPlayer.seekable
         to: 1.0
 
@@ -212,6 +215,7 @@ Item {
             width: bubble.frameWidth
             height: Math.round(bubble.frameWidth * 9 / 16)
             source: root.previewFrame
+            cache: false
             fillMode: Image.PreserveAspectFit
             visible: root.previewFrame.toString() !== "" && status === Image.Ready
         }

@@ -32,11 +32,6 @@ QString hashOf(const QUrl& source) {
 
 }  // namespace
 
-QString Thumbnailer::seekFileFor(const QUrl& source, qint64 second) {
-  return thumbnailDir() + QLatin1Char('/') + hashOf(source) +
-         QStringLiteral("-t%1-512.jpg").arg(second);
-}
-
 QString Thumbnailer::sceneFileFor(const QUrl& source, int scene) {
   return thumbnailDir() + QLatin1Char('/') + hashOf(source) +
          QStringLiteral("-scene%1.jpg").arg(scene);

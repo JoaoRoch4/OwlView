@@ -47,6 +47,7 @@ void applySoundBoost(double decibels);
 }  // namespace media::playback
 
 namespace media::thumbs {
+class SeekProvider;
 class ThumbProvider;
 class ThumbService;
 }  // namespace media::thumbs
@@ -100,6 +101,7 @@ using library::database::MediaDb;
 using library::database::MediaIndex;
 using library::database::readFileTags;
 using media::images::StripProvider;
+using media::thumbs::SeekProvider;
 using media::images::StripReader;
 using media::playback::applySoundBoost;
 using media::thumbs::ThumbProvider;
