@@ -27,7 +27,7 @@ BackScope {
     // continua tocando atrás").
     enabled: !Modals.open
 
-    canGoBack: root.overlayOpen || !home.visible || home.railExpanded || !backStack.atRoot
+    canGoBack: selectionBar.visible || root.overlayOpen || !home.visible || home.railExpanded || !backStack.atRoot
     onGoBack: root.back()
 
     // The window (Main.qml's): full screen, and for the C++ objects that
@@ -153,7 +153,11 @@ BackScope {
             return
         }
         if (root.showingImage) {
-            if (controls.seeker.opacity)
+            // An animated one pauses and goes on, as a video does.
+            if (controls.seeker.opacity && centre && session.imageAnimated) {
+                gestures.showIcon(videoOutput.moving.toggle())
+                root.pokeControls()
+            } else if (controls.seeker.opacity)
                 root.hideControlsNow()
             else
                 root.pokeControls()
@@ -235,6 +239,16 @@ BackScope {
         home.visible = true
     }
 
+    // Tags tapped in an info window: Home's search for them, over whatever
+    // was on show; Back returns there.
+    function searchTags(text: string): void {
+        if (home.visible)
+            root.closeOverlays()
+        else
+            root.showHome()
+        home.searchTags(text)
+    }
+
     function hideHome() {
         home.visible = false
     }
@@ -256,6 +270,10 @@ BackScope {
     // where it was. The open rail folds first; For you with nothing before
     // it lets the app go. Whether it took it.
     function back(): bool {
+        if (selectionBar.visible) {
+            Selection.clear()
+            return true
+        }
         if (home.visible && !root.overlayOpen) {
             if (home.closeRail())
                 return true
@@ -920,12 +938,9 @@ BackScope {
                 root.showPlaylist()
                 return
             }
-            if (playlist.holds(playlistsDialog.adding)) {
-                playerToast.show(qsTr("Already in %1").arg(playlist.title))
-                return
-            }
-            playlist.append([playlistsDialog.adding])
-            playerToast.show(qsTr("Added to %1").arg(playlist.title))
+            const added = playlist.appendNew(playlistsDialog.adding)
+            playerToast.show(added > 0 ? qsTr("Added to %1").arg(playlist.title)
+                                       : qsTr("Already in %1").arg(playlist.title))
         }
     }
 
@@ -1049,6 +1064,8 @@ BackScope {
         onRemoved: UiSounds.play(UiSounds.Removed)
         onReduceRequested: url => reducePrompt.ask(url, fileOps.fileName(url))
         onAddToRequested: url => playlistsDialog.addTo(url)
+        onAddManyToRequested: sources => playlistsDialog.addAll(sources)
+        onTagSearchRequested: text => root.searchTags(text)
     }
 
     // A web link another app opened (AutorTodo, 2026-11-28): watch it now
@@ -1192,6 +1209,25 @@ BackScope {
         onTriggered: session.stream.waiting ? dragEnd.restart() : seekPreview.clear()
     }
 
+    // What to do with the files ticked, over the list they are in: Home's, or
+    // the file browser's.
+    SelectionBar {
+        id: selectionBar
+
+        readonly property bool inBrowser: fileBrowser.open && fileBrowser.tab === "files"
+
+        objectName: "selectionBar"
+        z: 3
+        fileActions: fileOps
+        backdrop: selectionBar.inBrowser ? fileBrowser : home
+        offered: selectionBar.inBrowser || (home.visible && !root.overlayOpen)
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: 12 + root.SafeArea.margins.bottom
+        width: Math.min(460, parent.width - 16)
+        onAllAsked: Selection.add(selectionBar.inBrowser ? fileBrowser.shownFiles() : home.shownFiles())
+    }
+
     // The menu a hold on the paused video opens, for what is on show.
     ItemActions {
         id: playingActions
@@ -1249,6 +1285,7 @@ BackScope {
         source: session.image.toString() !== "" ? session.image : mediaPlayer.source
         extra: mediaInfo.sections
         onAboutToShow: mediaInfo.refresh()
+        onSearchFor: (text) => root.searchTags(text)
     }
 
     // The same window on the app itself: the phone, its CPU, GPU and memory,

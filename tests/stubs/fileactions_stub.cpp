@@ -17,6 +17,27 @@ QList<FileAction> FileActions::actionsFor(
                      .danger = false}};
 }
 
+QList<FileAction> FileActions::actionsForMany(
+    const QList<QUrl>& sources) const {
+  if (sources.isEmpty()) return {};
+  const auto one = [](const char* key, const char* icon, bool confirm) {
+    return FileAction{.key = QString::fromLatin1(key),
+                      .text = QString::fromLatin1(key),
+                      .icon = QString::fromLatin1(icon),
+                      .ask = confirm ? QStringLiteral("confirm") : QString(),
+                      .question = {},
+                      .danger = false};
+  };
+  return {one("copy", "copy", false), one("trash", "trash", true),
+          one("hide", "", false)};
+}
+
+void FileActions::runMany(const QString& key, const QList<QUrl>& sources) {
+  QStringList words{key};
+  for (const QUrl& source : sources) words.append(source.toString());
+  ran.append(words.join(QLatin1Char(' ')));
+}
+
 QString FileActions::fileName(const QUrl& url) const {
   return QFileInfo(url.path()).fileName();
 }

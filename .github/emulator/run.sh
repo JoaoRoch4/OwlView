@@ -118,14 +118,62 @@ if ! wait_for 240 all_pages; then
   cache_failed=1
 fi
 echo "thumbnail cache: $(pages) pages of $n files, from $before" | tee "$out/cache.txt"
-sleep 3
-api "http://127.0.0.1:$port/debug/log" | grep -o 'thumb cache: [^"]*' \
-  | tee -a "$out/cache.txt" || true
+# Its last line, "thumb cache: 14 of 14 files in … ms": the window over the
+# app closes only then (a page may come from the gallery's own threads first).
+cache_line() {
+  api "http://127.0.0.1:$port/debug/log" | grep -o 'thumb cache: [0-9]* of [^"]*' \
+    > "$out/cache-line.txt"
+}
+if ! wait_for 120 cache_line; then
+  echo "::error::the thumbnail cache never said it ended"
+  cache_failed=1
+fi
+tee -a "$out/cache.txt" < "$out/cache-line.txt"
 adb shell am start -n "$pkg/$activity" > /dev/null
 sleep 2
 shot 07-cache-ready
 
+# Many files at once (2026-12-24): one ticked by its square, then all, then
+# the trash; they leave the folder.
+tap() {
+  api -X POST -H 'Content-Type: application/json' -d "{\"objectName\":\"$1\"}" \
+    "http://127.0.0.1:$port/debug/tap" | tee -a "$out/taps.txt"
+  echo " $1" >> "$out/taps.txt"
+  sleep 2
+}
+files() { adb shell ls "$dir" | tr -d '\r' | grep -c . || true; }
+tap thumbCacheButton  # Close.
+# The rail lies over the left column's corners until it hides, and a tap there
+# is the rail's: home again, and a longer wait, until one is ticked.
+ticked() {
+  command '{"name":"home","args":{"tab":"foryou"}}'
+  sleep 8
+  tap pickBox
+  api "http://127.0.0.1:$port/debug/tree" | grep -q '"selectionAll"'
+}
+if ! wait_for 4 ticked; then
+  echo "::error::no thumbnail was ticked"
+  many_failed=1
+fi
+shot 08-ticked
+tap selectionAll
+tap selection-trash
+shot 09-asked
+# What Android's media index knows of them, before (the app has it read the
+# others in: MediaScan.kt).
+adb shell content query --uri content://media/external/file --projection _data \
+  --where "\"_data like '%OwlEmu/%'\"" > "$out/index.txt" 2>&1 || true
+tap selectionConfirmYes
+no_files() { [ "$(files)" -eq 0 ]; }
+if ! wait_for 90 no_files; then
+  echo "::error::$(files) files stayed after the trash"
+  many_failed=1
+fi
+echo "files left: $(files)" | tee "$out/many.txt"
+api "http://127.0.0.1:$port/debug/log" | grep -o 'trash: [^"]*' >> "$out/many.txt" || true
+shot 10-trashed
+
 api "http://127.0.0.1:$port/debug/state" > "$out/state-end.json" || true
 api "http://127.0.0.1:$port/debug/log" > "$out/app-log.json" || true
 kill "$logcat" || true
-[ -z "${pip_failed:-}${cache_failed:-}" ]
+[ -z "${pip_failed:-}${cache_failed:-}${many_failed:-}" ]

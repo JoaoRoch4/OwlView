@@ -2,6 +2,56 @@
 
 O que já foi concluído, tirado do `TODO.md` em 2026-11-10 (os itens marcados `[x]`, com as notas e o que ainda falta conferir no celular). Cada item fica na seção em que estava.
 
+## Revisão do TODO de 2026-12-24
+
+O usuário: "dá uma revisada no To-Do". Itens que o código já tinha, ou que perderam o sentido.
+
+- [x] **Playwright no celular** (2026-11-28): o MCP do `.mcp.json` procurava o Google Chrome, que não existe para Linux ARM64, e o Chromium do Fedora aborta no proot (código 134). Um servidor `Playwright` no escopo local (`claude mcp add -s local`, só nesta máquina; o `.mcp.json` do PC fica como está) com `--browser firefox --headless --isolated`, e o Firefox 1578 que o `@playwright/mcp` 0.0.86 espera em `~/.cache/ms-playwright`. Vale a partir do próximo `/mcp` ou sessão.
+  - *Revisão de 2026-12-24:* já estava marcado como feito.
+
+- [x] **Uma classe pai dos menus de contexto, filha de `DrawWindows`** (2026-11-28): `DrawContextMenu` (C++, `drawwindows.h`) com as medidas do README §11 que o `ItemActions.qml` tinha à mão (280 de largura, linhas de 48, coluna de ícone de 56, margens de 8) e o tom e a sombra do `DrawMenu`; os tipos `DrawItemMenu` (o item segurado) e `DrawVideoMenu` (o vídeo pausado, com o submenu de aspecto). O `SmoothMenu` recebe o `draw` tipado. Os menus de ordenar e de visualização não são de contexto e ficam com o `DrawMenu`.
+  - *Revisão de 2026-12-24:* o `DrawContextMenu`, o `DrawItemMenu` e o `DrawVideoMenu` estão em `src/presentation/style/drawwindows.h`.
+
+- [x] **"Slide ou play" como opção nas Settings** (pedido do usuário de 2026-10-24, ainda aberto).
+  - *Revisão de 2026-12-24:* é o "Segurar a miniatura" de Configurações → Reprodução (`Preferences::holdPreview`: cenas ou tocar).
+
+- [x] **Durações na grade de uma pasta e na busca da Home** (do item "Tela inicial", 2026-10-24): elas não pedem as durações ao `ThumbService` (`want()`) nem se refazem quando chegam, então um arquivo que nenhuma gaveta sondou mostra "MP4" no lugar da duração, e um vídeo em pé sai cortado em vez de com faixas laterais.
+  - *Revisão de 2026-12-24:* o `HomeFeed::wantShown()` pede as durações de tudo o que a lista mostra, a pasta e a busca incluídas.
+
+- [x] **Miniaturas pela GPU** (2026-10-24, o usuário: "medir primeiro, mas depois"): comparar, num vídeo real no celular, o `MediaMetadataRetriever` de hoje (já decodifica no hardware; a CPU faz a conversão de cor, a cópia do `Bitmap` e o WebP) com um player escondido + `QVideoSink` + `QVideoFrame::toImage()` na GPU com o vídeo principal pausado; trocar só se ganhar em tempo e memória.
+  - *Revisão de 2026-12-24:* ficou para trás: as miniaturas são KTX2 desde 2026-12-18, com o ASTC e a pirâmide feitos na GPU (`GpuAstc`), sem o WebP.
+
+- [x] **PR #2 (draft)** `claude/confident-mayer-f6bbsc`: build para Linux desktop (preset `linux`). Testado só num container de nuvem; falta no PC do usuário e conferir que o preset `android` ainda configura no Termux. Decidir o destino dele.
+  - *Revisão de 2026-12-24:* o PR foi fechado sem merge em 2026-11-25.
+
+- [x] **As pastas de build em `build/` e o `ready-apk/`** (2026-12-05, branch `claude/project-thread-61g10y`): o primeiro `./buildApk.py` depois do merge move o `build/` antigo para `build/build-no-op/` e cada `build-*/` para `build/build-*/` (linhas `build layout: …` no começo), e o build seguinte de cada pasta reconfigura (o ccache poupa a compilação). Conferir que o `-x` linka com o cache do ThinLTO movido, que o `clangd` acha `build/build-no-op/clangd`, que o `-t` abre o `build/build-termux/MediaPlayerApp`, e que o APK assinado aparece em `ready-apk/com.rocha.owlview-<versão>.apk` (o `-g` também). Recompilar o ELF (`python3 buildapk/build_elf.py`): até lá o worker roda o Python. Na nuvem, os caches `builddir-*` mudaram de caminho e começam vazios uma vez: um `gh workflow run warm-caches.yml` depois do merge. No PC, o Android Studio lê `build/build-no-op/android-build` (`gradle.properties`).
+  - *Revisão de 2026-12-24:* é do `buildApk.py`, que saiu em 2026-12-05; o maestro usa as pastas novas, e os APKs da nuvem são assinados e guardados por ele.
+
+- [x] **Se o `./buildApk.py -g` recusar o APK da nuvem** (anotado em 2026-11-20, a pedido do usuário): desde `68ba42a` um achado do qmllint deixa o Build APK vermelho, e o `--cloud` só aceita uma execução verde, mesmo com o APK compilado. Olhe primeiro o passo "qmllint" da execução (`gh run view <id> --log | grep "to fix"`): a divisão do `Main.qml` em `UiMain.qml` e componentes pode deixar alguns achados no começo. O X11 também pode falhar por um erro de execução do QML (`.github/x11/run.sh`, o log do app no artifact `x11-shots`).
+  - *Revisão de 2026-12-24:* é do `buildApk.py`; os achados do qmllint foram zerados, e os maxxxl da `main` saem verdes.
+
+- [x] **Os downloads voltaram** (0.1.134-beta, 2026-12-23, sem o R8): baixar o mesmo vídeo que falhava com `ExtraFieldUtils`; o primeiro download demora mais, porque descompacta o Python do yt-dlp.
+  - *Revisão de 2026-12-24:* os prints do usuário de 2026-12-24 mostram os downloads andando (de 82 links para 73).
+
+- [x] **As permissões em Kotlin** (o usuário, 2026-11-25: "pra depois reescrever o java de permissões em kotlin"; *convertido no OwlView 0.0.1 com todo o Java, e as assinaturas JNI conferidas contra o C++; falta o Build APK da nuvem e o celular*): o `AppAccess.java` (155 linhas: o "All files access", a otimização de bateria) e a parte de permissões do `PlayerActivity.java` (as de mídia do Android 13+, as notificações) passam a `.kt`, como o resto do lado Android novo (a regra de 2026-11-23). Os nomes dos métodos que o C++ chama pelo JNI ficam iguais (`@JvmStatic`), ou o C++ muda junto; um build da nuvem confirma.
+  - *Revisão de 2026-12-24:* todo o lado Android é Kotlin desde o OwlView 0.0.1, e o app instalado pede as permissões por ele.
+
+- [x] **A chave da API do rule34 no app** (o usuário, 2026-11-18, "depois"; o primeiro passo da janela de posts acima). Como o script faz (`src/thumbs/marks.ts` do IBH), para o app fazer igual:
+  - *Revisão de 2026-12-24:* a chave chega pelo script (`POST /v1/login`, `ScriptBridge::saveLogin`) e o app a usa nos pedidos dele (`tagapi::lookUp`). Colar a chave à mão no app não foi feito, porque o script a manda.
+  - **A chave:** o usuário cola o que a página de opções da conta do rule34 mostra; vale o texto que tem `api_key=<32+ hex>` e `user_id=<n>`, guardado como `&api_key=…&user_id=…` (`parseApiKey`); outro texto é recusado com aviso, vazio apaga. O painel mostra "definida (user N)", nunca a chave.
+  - **Os pedidos:** `GET https://api.rule34.xxx/index.php?page=dapi&s=post&q=index&json=1` + a consulta (`&id=…`, `&tags=…&pid=…&limit=…`) + a chave. Uma recusa vem em texto puro (`authentication`, `api_key`, `access denied`), não JSON: a chave fica marcada como recusada até ser trocada, sem repetir pedidos. No app, pelo libcurl (`FileFetch`/`curlcerts`), fora da thread da interface.
+  - **Onde guardar:** como o token do servidor, no `Preferences` (QSettings), em Configurações → Image Board Helper, com o mesmo campo de senha; nunca em log.
+  - **Um teste por regra que existe nos dois lados** (a regra do CLAUDE.md do IBH): os mesmos textos colados aceitos e recusados no `parseApiKey` do script e no do app.
+
+- [x] **`fmt`** (vcpkg): linkado mas não usado. Usar ou tirar do `vcpkg.json`. (O `reflectcpp` já é usado: `StateFile`, `LinkResolver`, `ThumbService`.)
+  - *2026-12-24:* saiu do `vcpkg.json` e do `CMakeLists.txt` na 0.1.146-beta: o app usa o `std::format`.
+
+- [x] **Tocar numa imagem animada** (GIF/WebP) pausar e continuar a animação; hoje o toque só mostra os controles.
+  - *2026-12-24:* na 0.1.146-beta, com os controles à mostra, um toque no meio pausa e continua, como num vídeo (`MovingPicture.qml`).
+
+- [x] **`TestDownloadManager::fourRunAtOnce` falha às vezes** (2026-11-28): no Tests `46184584439` (0.0.95) o `QTRY_COMPARE_WITH_TIMEOUT(countOf(downloads, DownloadManager::Done), 5, kTimeoutMs)` da linha 279 viu 4 de 5 em 15 s, e o `tst_downloadmanager` inteiro levou 52,4 s; no seguinte (`46195017246`, sem mudança no `DownloadManager`) passou em 5,8 s. Parece a carga do runner, não está provado: ler o `release()` do `FakeYtDlp` e a fila (o 5º só começa quando um dos 4 termina) com a skill `systematic-debugging` antes de mexer no tempo.
+  - *2026-12-24:* o teste não existe mais: o app baixa 2 de cada vez, e o caso é o `twoDownloadAtOnce`.
+
 ## Agora
 
 - [x] **O sistema de threads do vkl no `owl::async`** (2026-12-22, 0.1.97-beta, `063ae36`; o usuário: "Junta e ajeita as threads da gpu do vlk com o novo modelo", "Usar a stl no vkl"; Tests `51120565922`, Build APK `51120570339` e, em debug, `51120574866`, X11 `51120570464`). As threads e as travas do vkl são as da owl-stl desde o PR 7 do Upper-Level-Vulkan, e a owl-stl 0.27.0 (o PR 23 dela) o traz para cá com os atributos do clang. No app, a thread do encoder ASTC passou de `vkl-astc` para `astc-owl` e entrou no registro e no watchdog, com o trabalho que está fazendo e o `gpu_timeout` como limite. Falta conferir no celular. O semáforo do Vulkan ficou no `TODO.md`.

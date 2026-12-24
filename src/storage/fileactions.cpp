@@ -16,6 +16,7 @@
 #include <QMimeType>
 #include <algorithm>
 #include <array>
+#include <utility>
 
 #include "addresses.h"
 #include "applogcalls.h"
@@ -201,6 +202,11 @@ void FileActions::setDownloads(owl::jobs::DownloadManager* downloads) {
 
 QString FileActions::clipboardText() const {
   if (clipboard_.isEmpty()) return QString();
+  if (clipboard_.size() > 1) {
+    const auto many = static_cast<int>(clipboard_.size());
+    return cut_ ? tr("%n file(s) to move here", nullptr, many)
+                : tr("%n file(s) to copy here", nullptr, many);
+  }
   const QString name = fileName(clipboard_.first());
   return cut_ ? tr("“%1” to move here").arg(name)
               : tr("“%1” to copy here").arg(name);
@@ -682,8 +688,19 @@ void FileActions::rename(const QUrl& url, const QString& name) {
 
 bool FileActions::trashQuietly(const QString& path) {
 #ifdef Q_OS_ANDROID
-  const QJniObject item = mediaUri(path);
-  if (!item.isValid()) return false;
+  QJniObject item = mediaUri(path);
+  if (!item.isValid()) {
+    // Not in Android's index, which its trash works on: read in first.
+    const bool found = QJniObject::callStaticMethod<jboolean>(
+        OWL_JNI_CLASS("MediaScan"), "index",
+        "(Landroid/content/Context;Ljava/lang/String;)Z", context().object(),
+        javaString(path).object<jstring>());
+    item = mediaUri(path);
+    owl::core::applog::info(
+        owl::core::applog::kStorage, "trash: {} wasn't in the media index, {}",
+        path, found && item.isValid() ? "now it is" : "and Android won't");
+    if (!item.isValid()) return false;
+  }
   // An app with "All files access" may trash any item by itself.
   QJniObject values("android/content/ContentValues");
   const QJniObject one = QJniObject::callStaticObjectMethod(
@@ -716,59 +733,217 @@ bool FileActions::trashQuietly(const QString& path) {
 #endif
 }
 
-void FileActions::trash(const QUrl& url) {
-  const QString path = url.toLocalFile();
-  const QString name = QFileInfo(path).fileName();
-#ifdef Q_OS_ANDROID
-  const QJniObject item = mediaUri(path);
-  if (!item.isValid()) {
-    emit failed(tr("“%1” isn't in Android's media index, so it can't go to "
-                   "the trash; it can be deleted for good.")
-                    .arg(name));
-    return;
-  }
-  // First by itself.
-  if (trashQuietly(path)) {
-    gone(url);
-    return;
-  }
-  const QJniObject resolver = contentResolver();
-  // Else Android asks the user (Android 11 and later); the answer isn't
-  // reported back, so the file is checked when the app is back on screen.
-  if (QNativeInterface::QAndroidApplication::sdkVersion() < 30) {
-    emit failed(tr("Android refused to move “%1” to the trash.").arg(name));
-    return;
-  }
-  QJniObject items("java/util/ArrayList");
-  items.callMethod<jboolean>("add", "(Ljava/lang/Object;)Z", item.object());
-  const QJniObject request = QJniObject::callStaticObjectMethod(
-      "android/provider/MediaStore", "createTrashRequest",
-      "(Landroid/content/ContentResolver;Ljava/util/Collection;Z)"
-      "Landroid/app/PendingIntent;",
-      resolver.object(), items.object(), static_cast<jboolean>(true));
-  if (!request.isValid()) {
-    emit failed(tr("Android refused to move “%1” to the trash.").arg(name));
-    return;
-  }
-  pending_trash_.append(path);
-  const QJniObject sender = request.callObjectMethod(
-      "getIntentSender", "()Landroid/content/IntentSender;");
-  QNativeInterface::QAndroidApplication::runOnAndroidMainThread([sender] {
-    QJniEnvironment env;
-    context().callMethod<void>(
-        "startIntentSenderForResult",
-        "(Landroid/content/IntentSender;ILandroid/content/Intent;III)V",
-        sender.object(), static_cast<jint>(1), static_cast<jobject>(nullptr),
-        static_cast<jint>(0), static_cast<jint>(0), static_cast<jint>(0));
-    env.checkAndClearExceptions();
+QString FileActions::named(const QStringList& names) {
+  if (names.size() == 1) return tr("“%1”").arg(names.front());
+  return tr("%n file(s)", nullptr, static_cast<int>(names.size()));
+}
+
+void FileActions::trashMany(const QList<QUrl>& sources) {
+  // Off the GUI thread: Android's media index is asked for each.
+  jobStarted();
+  owl::external::qt::async::start(pool_, "file trash", [this, sources] {
+    QList<QUrl> trashed;
+    QStringList refused;
+    for (const QUrl& source : sources) {
+      const QString path = source.toLocalFile();
+      if (trashQuietly(path)) {
+        trashed.append(source);
+      } else {
+        refused.append(path);
+      }
+    }
+    QMetaObject::invokeMethod(
+        this,
+        [this, trashed, refused] {
+          jobEnded();
+          for (const QUrl& source : trashed) gone(source);
+          if (!refused.isEmpty()) askToTrash(refused);
+        },
+        Qt::QueuedConnection);
   });
-#else
-  if (trashQuietly(path)) {
-    gone(url);
-  } else {
-    emit failed(tr("Couldn't move “%1” to the trash.").arg(name));
+}
+
+void FileActions::askToTrash(const QStringList& paths) {
+  QStringList unknown;
+  const auto name = [](const QString& path) {
+    return QFileInfo(path).fileName();
+  };
+#ifdef Q_OS_ANDROID
+  // Android asks the user (Android 11 and later), once for them all; the
+  // answer isn't reported back, so the files are checked when the app is back
+  // on screen.
+  QJniObject items("java/util/ArrayList");
+  QStringList asked;
+  for (const QString& path : paths) {
+    const QJniObject item = mediaUri(path);
+    if (!item.isValid()) {
+      unknown.append(name(path));
+      continue;
+    }
+    items.callMethod<jboolean>("add", "(Ljava/lang/Object;)Z", item.object());
+    asked.append(path);
   }
+  if (!asked.isEmpty()) {
+    const QJniObject request = QJniObject::callStaticObjectMethod(
+        "android/provider/MediaStore", "createTrashRequest",
+        "(Landroid/content/ContentResolver;Ljava/util/Collection;Z)"
+        "Landroid/app/PendingIntent;",
+        contentResolver().object(), items.object(),
+        static_cast<jboolean>(true));
+    if (request.isValid()) {
+      pending_trash_.append(asked);
+      const QJniObject sender = request.callObjectMethod(
+          "getIntentSender", "()Landroid/content/IntentSender;");
+      QNativeInterface::QAndroidApplication::runOnAndroidMainThread([sender] {
+        QJniEnvironment env;
+        context().callMethod<void>(
+            "startIntentSenderForResult",
+            "(Landroid/content/IntentSender;ILandroid/content/Intent;III)V",
+            sender.object(), static_cast<jint>(1),
+            static_cast<jobject>(nullptr), static_cast<jint>(0),
+            static_cast<jint>(0), static_cast<jint>(0));
+        env.checkAndClearExceptions();
+      });
+    } else {
+      QStringList names;
+      for (const QString& path : asked) names.append(name(path));
+      emit failed(
+          tr("Android refused to move %1 to the trash.").arg(named(names)));
+    }
+  }
+  if (!unknown.isEmpty()) {
+    emit failed(tr("Not in Android's media index, so not in the trash: %1. "
+                   "Deleting for good works.")
+                    .arg(named(unknown)));
+  }
+#else
+  for (const QString& path : paths) unknown.append(name(path));
+  emit failed(tr("Couldn't move %1 to the trash.").arg(named(unknown)));
 #endif
+}
+
+void FileActions::hideMany(const QList<QUrl>& sources) {
+  jobStarted();
+  owl::external::qt::async::start(pool_, "file hide", [this, sources] {
+    QList<std::pair<QUrl, QUrl>> hidden;
+    QStringList failures;
+    for (const QUrl& source : sources) {
+      const QFileInfo file(source.toLocalFile());
+      if (file.fileName().startsWith(QLatin1Char('.'))) continue;
+      const QString to =
+          freeTarget(file.absolutePath(), QLatin1Char('.') + file.fileName());
+      if (QDir().rename(file.absoluteFilePath(), to)) {
+        hidden.append({source, QUrl::fromLocalFile(to)});
+      } else {
+        failures.append(file.fileName());
+      }
+    }
+    QMetaObject::invokeMethod(
+        this,
+        [this, hidden, failures] {
+          jobEnded();
+          for (const auto& [from, to] : hidden) {
+            if (session_) session_->fileMoved(from, to);
+            emit moved(from, to);
+          }
+          if (!failures.isEmpty()) {
+            emit failed(tr("Couldn't hide %1.").arg(named(failures)));
+          }
+        },
+        Qt::QueuedConnection);
+  });
+}
+
+QList<FileAction> FileActions::actionsForMany(
+    const QList<QUrl>& sources) const {
+  if (sources.isEmpty()) return {};
+  QList<FileAction> actions;
+  actions.append(
+      withIcon(action("addTo", tr("Add to a playlist…")), "playlist"));
+  if (!std::ranges::all_of(sources, &QUrl::isLocalFile)) {
+    actions.append(action("end", tr("Add to the end of the playlist")));
+    return actions;
+  }
+  actions.append(withIcon(action("copy", tr("Copy")), "copy"));
+  actions.append(withIcon(action("cut", tr("Cut")), "cut"));
+  // Asked, unlike one file's: "Select all" can tick the whole gallery.
+  actions.append(withIcon(action("trash", tr("Move to the trash"), "confirm",
+                                 tr("Move %n file(s) to the trash?", nullptr,
+                                    static_cast<int>(sources.size()))),
+                          "trash"));
+  actions.append(action("end", tr("Add to the end of the playlist")));
+  actions.append(action("hide", tr("Hide")));
+  actions.append(action("delete", tr("Delete for good"), "confirm",
+                        tr("Delete %n file(s) for good? It can't be undone.",
+                           nullptr, static_cast<int>(sources.size())),
+                        true));
+  return actions;
+}
+
+void FileActions::runMany(const QString& key, const QList<QUrl>& sources) {
+  // As run()'s table, for a list: what each key asks and does.
+  struct ManyAction {
+    QLatin1StringView key;
+    bool local_only = false;
+    bool all_files = false;
+    void (*act)(FileActions& self, const QList<QUrl>& sources) = nullptr;
+  };
+  static constexpr auto kKeep = [](FileActions& self,
+                                   const QList<QUrl>& sources, bool cut) {
+    self.clipboard_ = sources;
+    self.cut_ = cut;
+    emit self.clipboardChanged();
+  };
+  static constexpr auto kActions = std::to_array<ManyAction>({
+      {.key = QLatin1StringView("addTo"),
+       .act =
+           [](FileActions& self, const QList<QUrl>& all) {
+             emit self.addManyToRequested(all);
+           }},
+      {.key = QLatin1StringView("end"),
+       .act =
+           [](FileActions& self, const QList<QUrl>& all) {
+             // One insert and one save, for thousands too.
+             if (self.session_) self.session_->add(all);
+           }},
+      {.key = QLatin1StringView("copy"),
+       .local_only = true,
+       .act = [](FileActions& self,
+                 const QList<QUrl>& all) { kKeep(self, all, false); }},
+      {.key = QLatin1StringView("cut"),
+       .local_only = true,
+       .act = [](FileActions& self,
+                 const QList<QUrl>& all) { kKeep(self, all, true); }},
+      {.key = QLatin1StringView("hide"),
+       .local_only = true,
+       .all_files = true,
+       .act = [](FileActions& self,
+                 const QList<QUrl>& all) { self.hideMany(all); }},
+      {.key = QLatin1StringView("trash"),
+       .local_only = true,
+       .act = [](FileActions& self,
+                 const QList<QUrl>& all) { self.trashMany(all); }},
+      {.key = QLatin1StringView("delete"),
+       .local_only = true,
+       .all_files = true,
+       .act = [](FileActions& self,
+                 const QList<QUrl>& all) { self.deleteMany(all); }},
+  });
+  const auto found = std::ranges::find_if(
+      kActions, [&key](const ManyAction& one) { return key == one.key; });
+  if (found == kActions.end()) return;
+  QList<QUrl> there = sources;
+  if (found->local_only) {
+    there.removeIf([](const QUrl& source) { return !isLocal(source); });
+  }
+  if (there.isEmpty()) return;
+  if (found->all_files && !FileBrowser::hasAllFilesAccess()) {
+    FileBrowser::openAllFilesAccess();
+    emit failed(
+        tr("This needs “All files access”: switch it on, then try again."));
+    return;
+  }
+  found->act(*this, there);
 }
 
 void FileActions::checkPendingTrash() {
@@ -779,27 +954,40 @@ void FileActions::checkPendingTrash() {
   }
 }
 
-void FileActions::deleteForGood(const QUrl& url) {
+void FileActions::deleteMany(const QList<QUrl>& sources) {
   // Off the GUI thread: a folder of thousands of files over FUSE took
   // seconds. One at a time with the copies, so never under a copy's feet.
-  const QString path = url.toLocalFile();
-  if (deleting_.contains(path)) return;  // Asked again while under way.
-  deleting_.insert(path);
+  QList<QUrl> going;
+  for (const QUrl& source : sources) {
+    const QString path = source.toLocalFile();
+    if (deleting_.contains(path)) continue;  // Asked again while under way.
+    deleting_.insert(path);
+    going.append(source);
+  }
+  if (going.isEmpty()) return;
   jobStarted();
-  owl::external::qt::async::start(pool_, "file info", [this, url, path] {
-    const QFileInfo file(path);
-    const bool deleted =
-        file.isDir() ? QDir(path).removeRecursively() : QFile::remove(path);
+  owl::external::qt::async::start(pool_, "file delete", [this, going] {
+    QList<QUrl> deleted;
+    QStringList failures;
+    for (const QUrl& source : going) {
+      const QFileInfo file(source.toLocalFile());
+      if (file.isDir() ? QDir(file.filePath()).removeRecursively()
+                       : QFile::remove(file.filePath())) {
+        deleted.append(source);
+      } else {
+        failures.append(file.fileName());
+      }
+    }
     QMetaObject::invokeMethod(
         this,
-        [this, url, path, deleted] {
-          deleting_.remove(path);
+        [this, going, deleted, failures] {
+          for (const QUrl& source : going) {
+            deleting_.remove(source.toLocalFile());
+          }
           jobEnded();
-          if (deleted) {
-            gone(url);
-          } else {
-            emit failed(
-                tr("Couldn't delete “%1”.").arg(QFileInfo(path).fileName()));
+          for (const QUrl& source : deleted) gone(source);
+          if (!failures.isEmpty()) {
+            emit failed(tr("Couldn't delete %1.").arg(named(failures)));
           }
         },
         Qt::QueuedConnection);

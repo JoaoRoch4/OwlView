@@ -57,7 +57,7 @@ QObject                  (docs/class-diagram.md)
         ├── DrawPanel    quadrado, luz do topo, brilho        → as gavetas (MediaDrawer)
         ├── DrawScreen   a tela inteira, sem sombra, brilho   → as janelas com abas (TabWindow: SettingsPanel)
         ├── DrawBar      quadrado                             → trilho, linha do topo da Home, cabeçalho das gavetas
-        └── DrawControls quadrado, ou 22 flutuante            → a barra do player, sem desfoque
+        └── DrawControls quadrado, ou 22 flutuante            → a barra do player, sem desfoque; a SelectionBar, flutuante e com desfoque
 ```
 
 - **O renderizador é um só:** `GlassSurface { draw: DrawX {} }`. Um `Popup`/`Menu` o usa como `background:`; um painel o põe por baixo do conteúdo. Nada de `RectangularShadow`, tint ou gradiente próprio numa janela.

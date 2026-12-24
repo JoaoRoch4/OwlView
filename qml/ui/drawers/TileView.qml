@@ -3,6 +3,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import QtQuick.Controls.Material
 import Config
 import io.qt.filenameprovider
 
@@ -109,6 +110,8 @@ ListView {
     function toTop(): void {
         scrollTop.run()
     }
+
+    ScrollBar.vertical: ListScrollBar {}
 
     ScrollTop {
         id: scrollTop

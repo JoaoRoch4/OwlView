@@ -36,6 +36,8 @@ Item {
     property string actionIcon
     // Not a file on the phone (a link): the history marks it with a globe.
     property bool online: false
+    // Has the square that ticks it (Selection): the file browser's.
+    property bool pickable: false
     // The ≡ handle (the playlist, not while searching).
     property bool handle: false
     property bool handleEnabled: true
@@ -120,12 +122,24 @@ Item {
             thumbnail: root.thumbnailUrl
             preview: root.preview
             previewEnabled: root.previewable
+                            && !(tap.pressed && pick.pressed(root, tap.point.pressPosition.x,
+                                                             tap.point.pressPosition.y))
             // A rub spans the line, not the 64 dp picture.
             rubArea: root
             icon: root.icon
             iconSize: 36
             extension: root.fileType
             fillMode: Image.PreserveAspectFit
+
+            PickBox {
+                id: pick
+
+                source: root.mediaSource
+                visible: root.pickable
+                anchors.left: parent.left
+                anchors.top: parent.top
+                anchors.margins: 2
+            }
         }
 
         EqualizerBars {
@@ -219,6 +233,8 @@ Item {
     }
 
     TapHandler {
+        id: tap
+
         longPressThreshold: Preferences.holdSeconds
         onPressedChanged: {
             if (pressed)
@@ -233,6 +249,8 @@ Item {
                 return
             if (root.pressedOn(actionLabel, x, y))
                 root.actionClicked()
+            else if (root.pickable && (Selection.active || pick.pressed(root, x, y)))
+                Selection.toggle(root.mediaSource)
             else
                 root.tapped()
         }
@@ -240,6 +258,7 @@ Item {
             const x = point.pressPosition.x
             const y = point.pressPosition.y
             if (root.pressedOn(handleLabel, x, y) || root.pressedOn(actionLabel, x, y)
+                    || pick.pressed(root, x, y)
                     || (root.previewable && root.pressedOn(picture, x, y))) {
                 return
             }

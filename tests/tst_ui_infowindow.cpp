@@ -13,8 +13,10 @@
 #include <QGuiApplication>
 #include <QPointF>
 #include <QQuickItem>
+#include <QSignalSpy>
 #include <QSize>
 #include <QStandardPaths>
+#include <QStringList>
 #include <QTemporaryDir>
 #include <QTest>
 #include <QUrl>
@@ -131,6 +133,63 @@ class TestUiInfoWindow : public QObject {
     QVERIFY2(chips.contains(QStringLiteral("creator:some_artist")),
              qPrintable(chips.join(u',')));
     QVERIFY(chips.contains(QStringLiteral("solo")));
+  }
+
+  // A tap on a tag searches for it; a hold picks it, taps pick more, and the
+  // foot searches for them all (the user, 2026-12-24).
+  void tagsAreSearchedFor() {
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    owl::library::database::MediaDb db(
+        dir.filePath(QStringLiteral("media.db")));
+    const QString path = dir.filePath(QStringLiteral("sample.jpg"));
+    QVERIFY(
+        QFile::copy(QStringLiteral(TESTS_DATA_DIR "/tags/sample.jpg"), path));
+    QVERIFY(db.putFileTags(path, 1,
+                           {{QStringLiteral("character"), QStringLiteral("b")},
+                            {QString(), QStringLiteral("solo")},
+                            {QString(), QStringLiteral("long_hair")}}));
+    UiHarness ui;
+    QObject* window = openOn(ui, QUrl::fromLocalFile(path));
+    QVERIFY(window);
+    QSignalSpy searched(window, SIGNAL(searchFor(QString)));
+    QVERIFY(searched.isValid());
+    const auto tag = [&ui](int index) {
+      return ui.find(named("infoTag", owl::fileinfo::Section::kTags, index));
+    };
+    const auto name = [&tag](int index) {
+      return tag(index)->property("modelData").toString();
+    };
+    QVERIFY(QTest::qWaitFor(
+        [&] { return tag(2) != nullptr && tag(2)->isVisible(); }, 20000));
+    const QString first = name(0);
+    const QString third = name(2);
+    QVERIFY(!shows(ui, QStringLiteral("infoTagFoot")));
+
+    ui.hold(tag(0));
+    QTRY_VERIFY(shows(ui, QStringLiteral("infoTagFoot")));
+    ui.tap(tag(1));
+    ui.tap(tag(2));
+    ui.tap(tag(1));  // Not that one after all.
+    QTRY_COMPARE(window->property("picked").toStringList(),
+                 (QStringList{first, third}));
+    ui.shot(QStringLiteral("tags-picked"));
+    QCOMPARE(searched.count(), 0);
+    ui.tap(ui.find(QStringLiteral("infoTagSearch")));
+    QTRY_COMPARE(searched.count(), 1);
+    QCOMPARE(searched.at(0).at(0).toString(), first + u' ' + third);
+
+    // Opened again: none picked, and one tap is enough.
+    QTRY_VERIFY(!window->property("visible").toBool());
+    QMetaObject::invokeMethod(window, "open");
+    QVERIFY(QTest::qWaitFor(
+        [&] { return tag(2) != nullptr && tag(2)->isVisible(); }, 20000));
+    QVERIFY(!shows(ui, QStringLiteral("infoTagFoot")));
+    QGuiApplication::clipboard()->clear();
+    ui.tap(tag(2));
+    QTRY_COMPARE(searched.count(), 2);
+    QCOMPARE(searched.at(1).at(0).toString(), third);
+    QVERIFY(QGuiApplication::clipboard()->text().isEmpty());
   }
 
   // A picture with no tags inside it, with tags in the app's database

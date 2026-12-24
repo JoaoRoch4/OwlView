@@ -12,6 +12,7 @@
 #include <QList>
 #include <QObject>
 #include <QString>
+#include <QStringList>
 #include <QUrl>
 #include <optional>
 
@@ -86,6 +87,8 @@ class InfoReader : public QObject {
   Q_INVOKABLE void refresh();
   /** The page as text, for "Copy all" (textOf()). */
   Q_INVOKABLE QString text() const;
+  /** What the search bar gets for tags of the page (textForTags). */
+  Q_INVOKABLE QString searchText(const QStringList& tags) const;
 
  signals:
   void sourceChanged();

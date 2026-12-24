@@ -211,6 +211,7 @@ add_qt_test(notificationart
 # The notifications' calls to Android, off the GUI thread.
 add_qt_test(latestcall
     ${APP_SRC}/android/notify/latestcall.h ${APP_SRC}/android/notify/latestcall.cpp)
+add_qt_test(selection ${APP_SRC}/storage/selection.h ${APP_SRC}/storage/selection.cpp)
 add_qt_test(thumbqueue ${APP_SRC}/media/thumbs/thumbqueue.h)
 add_qt_test(scrubplace ${APP_SRC}/media/thumbs/scrubplace.h)
 add_qt_test(thumbprobe ${APP_SRC}/media/thumbs/thumbprobe.h)
@@ -423,6 +424,7 @@ target_link_libraries(tst_infopage PRIVATE owl::fileinfo)
 add_qt_test(inforeader)
 target_sources(tst_inforeader PRIVATE ${APP_SRC}/media/info/inforeader.h
     ${APP_SRC}/media/info/inforeader.cpp
+    ${APP_SRC}/library/search/searchquery.h ${APP_SRC}/library/search/searchquery.cpp
     # A post's tags written into the files it reads (tagfile.h).
     ${APP_SRC}/library/post/tagfile.h ${APP_SRC}/library/post/tagfile.cpp
     ${APP_SRC}/library/post/gifxmp.h ${APP_SRC}/library/post/gifxmp.cpp
@@ -559,6 +561,7 @@ add_qt_test(drawtext ${APP_SRC}/presentation/style/draw.h ${APP_SRC}/presentatio
     ${APP_SRC}/core/preferences.h ${APP_SRC}/core/preferences.cpp ${APP_SRC}/core/localaddress.h ${APP_SRC}/core/localaddress.cpp
     ${APP_SRC}/android/app/applocale.h ${APP_SRC}/android/app/applocale.cpp)
 # Every tab bar's state, the settings' sections first (2026-11-24).
+add_qt_test(headerrow ${APP_SRC}/presentation/ui/headerrow.h ${APP_SRC}/presentation/ui/headerrow.cpp)
 add_qt_test(tabs ${APP_SRC}/presentation/ui/tabs.h ${APP_SRC}/presentation/ui/tabs.cpp)
 # Closing the app (the bridge notification's Close): off Android it quits
 # the event loop, as main()'s app.exec() sees it.
@@ -817,6 +820,8 @@ qt_add_qml_module(AppTypes
         ${APP_SRC}/presentation/style/lamp.h ${APP_SRC}/presentation/style/lamp.cpp
         ${APP_SRC}/presentation/style/render.h ${APP_SRC}/presentation/style/render.cpp ${APP_SRC}/presentation/style/staticvalues.h
         # Every tab bar's state (SettingsPanel's SettingsTabs).
+        ${APP_SRC}/presentation/ui/headerrow.h ${APP_SRC}/presentation/ui/headerrow.cpp
+        ${APP_SRC}/android/screen/camerahole.h ${APP_SRC}/android/screen/camerahole.cpp
         ${APP_SRC}/presentation/ui/tabs.h ${APP_SRC}/presentation/ui/tabs.cpp
         ${APP_SRC}/presentation/ui/credits.h ${APP_SRC}/presentation/ui/credits.cpp
         # The technical info, with the app's version.
@@ -847,6 +852,7 @@ qt_add_qml_module(AppTypes
         ${APP_SRC}/core/memorydump.h ${APP_SRC}/core/memorydump.cpp
         ${APP_SRC}/media/thumbs/previewrub.h ${APP_SRC}/media/thumbs/previewrub.cpp
         stubs/fileactions_stub.h stubs/fileactions_stub.cpp
+        ${APP_SRC}/storage/selection.h ${APP_SRC}/storage/selection.cpp
         # The paused video's menu (tst_ui_aspectmenu): ItemActions' info
         # panel, and the aspect it chooses.
         ${APP_SRC}/presentation/ui/info.h ${APP_SRC}/presentation/ui/info.cpp
@@ -1031,6 +1037,7 @@ add_ui_test(scrolltop)
 add_ui_test(idlehide)
 add_ui_test(backscope)
 add_ui_test(thumbsettings)
+add_ui_test(selection)
 # A tap on a Permissions row asks for that access (2026-12-23).
 add_ui_test(accesssettings)
 # Settings → Playback's sound boost, a slider (2026-12-23).

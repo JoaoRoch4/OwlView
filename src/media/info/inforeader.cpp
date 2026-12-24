@@ -21,6 +21,7 @@
 #include "mediadb.h"
 #include "mediaentry.h"
 #include "posttags.h"
+#include "searchquery.h"
 
 // In the OwlView every file is read with FFmpeg, TagLib and Exiv2 (the
 // user, 2026-12-08): one switched off would make its fields vanish, and a
@@ -260,6 +261,10 @@ void InfoReader::word() {
 }
 
 QString InfoReader::text() const { return textOf(page_); }
+
+QString InfoReader::searchText(const QStringList& tags) const {
+  return owl::library::search::textForTags(tags);
+}
 
 void InfoReader::setExtra(
     const QList<owl::presentation::ui::InfoSection>& extra) {

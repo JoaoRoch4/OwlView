@@ -35,6 +35,8 @@ Item {
     readonly property rect videoRect: Qt.rect(root.x + videoSurface.x + videoSurface.contentRect.x,
                                               root.y + videoSurface.y + videoSurface.contentRect.y,
                                               videoSurface.contentRect.width, videoSurface.contentRect.height)
+    // The animated picture, for a tap to hold it still.
+    readonly property alias moving: movingPicture
     // The pinch (zoomed, pan, reset), for the gestures.
     readonly property alias zoom: pinch
 
@@ -147,12 +149,12 @@ Item {
             sourceSize.height: height * Screen.devicePixelRatio * 3
         }
 
-        AnimatedImage {
+        MovingPicture {
+            id: movingPicture
+
             anchors.fill: parent
             visible: root.player.imageAnimated
             source: root.player.imageAnimated ? root.player.image : ""
-            fillMode: Image.PreserveAspectFit
-            asynchronous: true
         }
 
         // An SVG (VectorPicture.qml), loaded only while one shows.

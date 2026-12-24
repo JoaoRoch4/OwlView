@@ -69,6 +69,16 @@ Item {
         }
     }
 
+    // Ticks it (Selection), on the picture's corner.
+    PickBox {
+        id: pick
+
+        source: root.item.source
+        anchors.left: frame.left
+        anchors.top: frame.top
+        anchors.margins: 2
+    }
+
     Column {
         anchors.left: frame.right
         anchors.leftMargin: 12
@@ -120,6 +130,8 @@ Item {
         onTapped: (eventPoint) => {
             if (root.inMenu(eventPoint.position.x))
                 root.held(root.width - menu.touchSize / 2, root.height / 2)
+            else if (Selection.active || pick.pressed(root, eventPoint.position.x, eventPoint.position.y))
+                Selection.toggle(root.item.source)
             else
                 root.tapped()
         }

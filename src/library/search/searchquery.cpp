@@ -102,4 +102,13 @@ QString replaceTypedWord(const QString& text, const QString& tag) {
   return text.left(space + 1) + typedWord(text).prefix + tag + QLatin1Char(' ');
 }
 
+QString textForTags(const QStringList& tags) {
+  QStringList words;
+  for (const QString& tag : tags) {
+    const QString word = tag.simplified().replace(u' ', u'_');
+    if (!word.isEmpty() && !words.contains(word)) words.append(word);
+  }
+  return words.join(u' ');
+}
+
 }  // namespace owl::library::search

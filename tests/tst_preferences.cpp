@@ -24,6 +24,7 @@ class TestPreferences : public QObject {
   void defaultsMatchTheHandoff() {
     const owl::core::Preferences prefs(nullptr);
     QVERIFY(prefs.resume());
+    QVERIFY(!prefs.scrollBar());
     QVERIFY(prefs.keepScreenOn());
     QVERIFY(prefs.autoPictureInPicture());
     QVERIFY(prefs.offerReduce());
@@ -132,6 +133,7 @@ class TestPreferences : public QObject {
     {
       owl::core::Preferences prefs(nullptr);
       prefs.setResume(false);
+      prefs.setScrollBar(true);
       prefs.setKeepScreenOn(false);
       prefs.setHoldSeconds(1.0);
       prefs.setOfferReduce(false);
@@ -154,6 +156,7 @@ class TestPreferences : public QObject {
     QCOMPARE(prefs.fullScreenFill(), owl::core::Preferences::WholeVideo);
     QVERIFY(!prefs.immersive());
     QVERIFY(!prefs.resume());
+    QVERIFY(prefs.scrollBar());
     QVERIFY(!prefs.keepScreenOn());
     QVERIFY(!prefs.autoPictureInPicture());
     QCOMPARE(prefs.holdSeconds(), 1.0);

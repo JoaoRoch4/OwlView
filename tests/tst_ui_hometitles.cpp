@@ -3,6 +3,7 @@
 #include <QByteArray>
 #include <QLatin1String>
 #include <QList>
+#include <QPointF>
 #include <QQuickItem>
 #include <QSettings>
 #include <QSignalSpy>
@@ -320,6 +321,29 @@ class TestUiHomeTitles : public QObject {
     QSignalSpy asked(scene.tools(), SIGNAL(addFolder()));
     scene.ui.tap(add);
     QTRY_COMPARE(asked.count(), 1);
+  }
+
+  // The scroll bar (Settings → Appearance), off at first; dragged down, the
+  // list goes far at once.
+  void theScrollBarDragsTheList() {
+    MasonryScene scene;
+    scene.feed.setView(owl::presentation::ui::TileLayout::Masonry);
+    scene.stream.setItems(media(60, 1.0));
+    QVERIFY(scene.open());
+    QTRY_VERIFY(!scene.tiles().isEmpty());
+    const auto bar = [&scene] {
+      return scene.ui.find(QStringLiteral("listScrollBar"));
+    };
+    QVERIFY(bar() == nullptr || !bar()->isVisible());
+    scene.prefs.setScrollBar(true);
+    QTRY_VERIFY(bar() != nullptr && bar()->isVisible());
+    const double before = scene.root->property("contentY").toDouble();
+    auto* handle = bar()->property("contentItem").value<QQuickItem*>();
+    QVERIFY(handle);
+    QTRY_VERIFY(handle->height() > 0);
+    scene.ui.drag(handle, QPointF(0, 300));
+    QTRY_VERIFY(scene.root->property("contentY").toDouble() > before + 600);
+    scene.ui.shot(QStringLiteral("scrollbar"));
   }
 };
 

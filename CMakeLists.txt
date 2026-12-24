@@ -102,7 +102,6 @@ if(ANDROID)
     endfunction()
 endif()
 # From vcpkg.json, built by Termux's vcpkg for arm64-android36 (the preset).
-find_package(fmt CONFIG REQUIRED)
 # Reads yt-dlp's JSON into a struct (LinkResolver).
 find_package(reflectcpp CONFIG REQUIRED)
 # Downloads and decodes links' thumbnails (imagefetch): libcurl over mbedTLS,
@@ -159,6 +158,8 @@ qt_add_executable(MediaPlayerApp
     src/core/enumor.h
     src/storage/documents.h
     src/storage/documents.cpp
+    src/storage/selection.h
+    src/storage/selection.cpp
     src/storage/fileactions.h
     src/storage/fileactions.cpp
     src/storage/filebrowser.h
@@ -186,6 +187,8 @@ qt_add_executable(MediaPlayerApp
     src/presentation/ui/justify.cpp
     src/android/screen/pictureinpicture.h
     src/android/screen/pictureinpicture.cpp
+    src/android/screen/camerahole.h
+    src/android/screen/camerahole.cpp
     src/android/screen/screenbrightness.h
     src/android/screen/screenbrightness.cpp
     src/android/screen/systemgestures.h
@@ -208,6 +211,8 @@ qt_add_executable(MediaPlayerApp
     src/presentation/style/render.h
     src/presentation/style/render.cpp
     src/presentation/style/staticvalues.h
+    src/presentation/ui/headerrow.h
+    src/presentation/ui/headerrow.cpp
     src/presentation/ui/tabs.h
     src/presentation/ui/tabs.cpp
     src/presentation/ui/appinfo.h
@@ -1088,7 +1093,6 @@ target_link_libraries(MediaPlayerApp PRIVATE
     Qt6::Quick
     Qt6::Multimedia
     Qt6::Network
-    fmt::fmt
     reflectcpp::reflectcpp
     TagLib::tag
     Exiv2::exiv2lib

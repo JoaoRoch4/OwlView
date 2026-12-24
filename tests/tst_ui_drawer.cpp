@@ -4,7 +4,10 @@
 #include <QElapsedTimer>
 #include <QFile>
 #include <QPointF>
+#include <QQmlComponent>
+#include <QQmlEngine>
 #include <QQuickItem>
+#include <QRectF>
 #include <QSettings>
 #include <QSignalSpy>
 #include <QStandardPaths>
@@ -13,7 +16,10 @@
 #include <QUrl>
 #include <QVariant>
 #include <algorithm>
+#include <memory>
+#include <utility>
 
+#include "camerahole.h"
 #include "devicelist.h"
 #include "fileactions_stub.h"
 #include "mediaindex.h"
@@ -127,6 +133,54 @@ class TestUiDrawer : public QObject {
     QDir().mkpath(
         QStandardPaths::writableLocation(QStandardPaths::AppDataLocation));
     QSettings().clear();
+  }
+
+  // The camera's hole over the drawer: no button of the header is behind it,
+  // and the header is no taller for it (the user, 2026-12-24).
+  void theHeaderLeavesTheCameraItsPlace() {
+    Scene scene;
+    QVERIFY(scene.open());
+    const QQuickItem* header = scene.ui.find(QStringLiteral("drawerHeader"));
+    const QQuickItem* search = scene.ui.find(QStringLiteral("headerSearch"));
+    QVERIFY(header && search);
+    const QQuickItem* row = search->parentItem();
+    const qreal height = header->height();
+    // As Android's cutout, which the test's window has none of.
+    QQmlComponent hole(qmlEngine(scene.drawer));
+    hole.setData(
+        "import QtQuick\n"
+        "QtObject {\n"
+        "    required property Item item\n"
+        "    Component.onCompleted: item.SafeArea.additionalMargins.top = 40\n"
+        "}\n",
+        QUrl());
+    const std::unique_ptr<QObject> made(hole.createWithInitialProperties(
+        {{QStringLiteral("item"), QVariant::fromValue(scene.drawer)}}));
+    QVERIFY2(made, qPrintable(hole.errorString()));
+    auto* camera = qmlEngine(scene.drawer)
+                       ->singletonInstance<owl::android::screen::CameraHole*>(
+                           "io.qt.filenameprovider", "CameraHole");
+    QVERIFY(camera);
+    const qreal middle = header->mapToScene({header->width() / 2, 0}).x();
+    const QRectF place(middle - 14, 0, 28, 40);
+    // How many show, and whether one is behind the camera.
+    const auto behind = [&] {
+      int shown = 0;
+      bool one = false;
+      for (const QQuickItem* item : row->childItems()) {
+        if (!item->isVisible() || item->width() <= 0) continue;
+        ++shown;
+        const qreal x = item->mapToScene(QPointF()).x();
+        one = one || (x < place.right() && x + item->width() > place.left());
+      }
+      return std::pair(shown, one);
+    };
+    const auto [shown, before] = behind();
+    QVERIFY(before);
+    camera->setTop(place);
+    QTRY_COMPARE(behind(), std::pair(shown, false));
+    QCOMPARE(header->height(), height);
+    scene.ui.shot(QStringLiteral("camera"));
   }
 
   // The header goes a second after a touch on the drawer (the user's

@@ -5,6 +5,7 @@
 
 #include <QList>
 #include <QString>
+#include <QStringList>
 
 namespace owl::library::search {
 
@@ -77,6 +78,11 @@ Typed typedWord(const QString& text);
  * space after: a suggestion picked.
  */
 QString replaceTypedWord(const QString& text, const QString& tag);
+/**
+ * The bar's text that looks for all of tags, each as the info window shows it
+ * ("solo", "creator:some_artist"): its spaces as `_`, a term being a word.
+ */
+QString textForTags(const QStringList& tags);
 
 }  // namespace owl::library::search
 

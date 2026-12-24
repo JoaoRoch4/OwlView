@@ -168,3 +168,14 @@ O que já foi concluído do `AutorTodo.md`, recortado de lá ao terminar (marcad
   *(0.1.125-beta.)* A biblioteca do app mostrava uns 30 mil nomes de funções, os dela e os das bibliotecas dentro dela, e o linker guardava todas, para o caso de alguém pedir. Agora a release mostra uma só, o `main`, que o Qt procura para abrir o app, e o que ninguém chama sai. O custo: se a release cair, o log do Android traz endereços em vez de nomes; a `.debug` e a `.reldebug` continuam com todos.
 - [✓] Introduzir modo PIP
   *(0.1.136-beta, 2026-12-24, "Faz o pip do owlview"; falta conferir no celular.)* Sair do app com um vídeo tocando leva o vídeo para uma janelinha por cima dos outros apps, a do próprio Android (picture-in-picture). O app diz ao Android, enquanto o vídeo toca, a forma dele e onde ele está na tela, e o Android faz o resto ao sair. Os botões da janelinha são os da notificação do player (anterior, tocar/pausar, próximo), porque o app já tinha essa sessão de mídia. Há um botão no alto do player e uma chave em Configurações → Reprodução. O X da janelinha pausa; um toque nela volta ao app. O mini player **dentro** do app continua no `TODO.md`.
+
+## Revisão do To-Do de 2026-12-24
+
+- [✓] um botão de desligar na barra lateral, que fecha o app e desliga o servidor
+  *(0.1.118-beta; falta conferir no celular.)* O "Sair", no fim do trilho da Home. Ele encerra o app inteiro, o servidor junto; se um download ou uma conversão estiver andando, pergunta antes. O "Fechar" da notificação do servidor faz o mesmo.
+- [✓] bloco para selecionar os arquivos e fazer operações em pilha
+  *(0.1.142-beta, 2026-12-24, "cria um quadradinho no canto esquerdo para operações de arquivos em escala"; falta conferir no celular.)* Cada miniatura da Home e da gaveta de arquivos tem um quadradinho no canto esquerdo. Com algum marcado, um toque marca em vez de abrir, e uma barra embaixo age em todos: playlist, copiar, recortar, lixeira, ocultar e excluir. O trabalho com os arquivos roda numa thread à parte, então a tela não trava, e a pergunta é uma só.
+- [✓] tela de log na versão de debug do app, com barra de comandos
+  *(Está em todas as versões, em Configurações → Log → Abrir o log.)* A janela mostra as últimas linhas, com filtro por nível, e a caixa de baixo aceita comandos (`help` lista todos). Ela também exporta tudo para a pasta Download.
+- [✓] scrollbar opcional
+  *(0.1.146-beta, 2026-12-24; falta conferir no celular.)* Uma chave em Configurações → Aparência, desligada no começo. Ligada, as listas da Home e das gavetas mostram uma barra à direita que se arrasta para ir longe de uma vez. É a `ScrollBar` do Qt, que aqui só recebe a regra de quando aparecer (`ListScrollBar.qml`).

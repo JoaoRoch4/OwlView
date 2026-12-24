@@ -49,6 +49,15 @@ SlidingPanel {
     // free), headerHeight puts it below.
     property real bodyTop: 0
     property alias headerHideAfter: headerHide.hideAfter
+    // The camera's hole, over the header when the app has the whole screen
+    // (no status bar above it): its buttons leave that place empty
+    // (HeaderRow; the user, 2026-12-24: "O simbolo de download fica
+    // exatamente em baixo da camera", "Não era pra descer, era só pra não ter
+    // um ícone ali"). Counted from the header's lines, 4 dp clear each side.
+    readonly property bool underCamera: root.SafeArea.margins.top > 0 && CameraHole.top.width > 0
+    readonly property real cameraX: CameraHole.top.x - 4 - look.sideMargin
+                                    - (root.fromLeft || !root.parent ? 0 : root.parent.width - root.width)
+    readonly property real cameraWidth: root.underCamera ? CameraHole.top.width + 8 : 0
     readonly property real headerRoom: headerBar.height * headerHide.shown
     readonly property real headerHeight: headerBar.height
     // The header's lines (the drawer's buttons, its search).
@@ -70,6 +79,8 @@ SlidingPanel {
     DrawBar {
         id: barLook
     }
+
+    Component.onCompleted: CameraHole.refresh()
 
     // Taps on the panel stay on it, away from the video below.
     MouseArea {
@@ -123,8 +134,14 @@ SlidingPanel {
         target: root
 
         function onOpenChanged(): void {
-            if (root.open)
+            if (root.open) {
                 headerHide.wake()
+                CameraHole.refresh()
+            }
+        }
+
+        function onLandscapeChanged(): void {
+            CameraHole.refresh()
         }
     }
 

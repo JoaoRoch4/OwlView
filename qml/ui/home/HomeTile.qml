@@ -43,10 +43,12 @@ Item {
         return !root.bare && x >= root.width - menu.touchSize && y <= menu.touchSize
     }
 
-    // A finger on the ⋮ never starts the preview.
+    // A finger on the ⋮ or on the square never starts the preview.
     readonly property bool pressOnMenu: tap.pressed
-                                        && root.inMenu(tap.point.pressPosition.x,
-                                                       tap.point.pressPosition.y)
+                                        && (root.inMenu(tap.point.pressPosition.x,
+                                                        tap.point.pressPosition.y)
+                                            || pick.pressed(root, tap.point.pressPosition.x,
+                                                            tap.point.pressPosition.y))
 
     Connections {
         target: picture
@@ -112,9 +114,28 @@ Item {
                 source: root.item.kind === ItemKind.Image ? root.item.source : ""
             }
 
+            // Ticks it (Selection); the ring says so from afar.
+            PickBox {
+                id: pick
+
+                source: root.item.source
+                visible: !root.bare
+                anchors.left: parent.left
+                anchors.top: parent.top
+                anchors.margins: 6
+            }
+
+            Rectangle {
+                anchors.fill: parent
+                visible: pick.picked
+                color: "transparent"
+                border.width: 3
+                border.color: Config.highlightColor
+            }
+
             NewBadge {
                 visible: root.item.isNew && !root.bare
-                anchors.left: parent.left
+                anchors.left: pick.right
                 anchors.top: parent.top
                 anchors.margins: 6
             }
@@ -222,11 +243,13 @@ Item {
                 return
             if (root.inMenu(eventPoint.position.x, eventPoint.position.y))
                 root.held(root.width - menu.touchSize / 2, menu.touchSize / 2)
+            else if (Selection.active || pick.pressed(root, eventPoint.position.x, eventPoint.position.y))
+                Selection.toggle(root.item.source)
             else
                 root.tapped()
         }
         onLongPressed: {
-            if (!root.previewable)
+            if (!root.previewable && !root.pressOnMenu)
                 root.held(tap.point.pressPosition.x, tap.point.pressPosition.y)
         }
     }

@@ -73,6 +73,7 @@ Preferences* g_instance = nullptr;
 Preferences::Preferences(QObject* parent) : QObject(parent) {
   settings_.beginGroup(QStringLiteral("prefs"));
   resume_ = settings_.value("resume", true).toBool();
+  scroll_bar_ = settings_.value("scrollBar", false).toBool();
   keep_screen_on_ = settings_.value("keepScreenOn", true).toBool();
   auto_picture_in_picture_ =
       settings_.value("autoPictureInPicture", true).toBool();
@@ -160,6 +161,10 @@ bool Preferences::isHoldChoice(double seconds) {
 
 void Preferences::setResume(bool resume) {
   if (store(resume_, resume, "resume")) emit resumeChanged();
+}
+
+void Preferences::setScrollBar(bool shown) {
+  if (store(scroll_bar_, shown, "scrollBar")) emit scrollBarChanged();
 }
 
 void Preferences::setKeepScreenOn(bool keep) {

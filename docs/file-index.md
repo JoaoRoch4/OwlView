@@ -161,6 +161,7 @@ Gradle project (Kotlin DSL, `build.gradle.kts`), Kotlin sources (activity, foreg
 - `android/src/com/rocha/owlview/GalleryDl.kt`
 - `android/src/com/rocha/owlview/HeifDecoder.kt`
 - `android/src/com/rocha/owlview/MainThread.kt`
+- `android/src/com/rocha/owlview/MediaScan.kt`
 - `android/src/com/rocha/owlview/Notices.kt`
 - `android/src/com/rocha/owlview/PictureInPicture.kt`
 - `android/src/com/rocha/owlview/PlaybackService.kt`
@@ -550,6 +551,7 @@ QML module `Ui` (was `MediaPlayer`), its files in folders by role; the module's 
 - `qml/ui/icons/arrow-up.svg`
 - `qml/ui/icons/aspect-ratio.svg`
 - `qml/ui/icons/check.svg`
+- `qml/ui/icons/checks.svg`
 - `qml/ui/icons/chevron-down.svg`
 - `qml/ui/icons/chevron-up.svg`
 - `qml/ui/icons/columns-2.svg`
@@ -625,6 +627,7 @@ QML module `Ui` (was `MediaPlayer`), its files in folders by role; the module's 
 - `qml/ui/icons/square.svg`
 - `qml/ui/icons/star.svg`
 - `qml/ui/icons/tag.svg`
+- `qml/ui/icons/trash.svg`
 - `qml/ui/icons/types/cone.svg`
 - `qml/ui/icons/types/film.svg`
 - `qml/ui/icons/types/gif.svg`
@@ -675,6 +678,7 @@ The window (Main.qml), the hub (UiMain.qml), Back, notices and popups.
 - `qml/ui/app/RestartButton.qml`
 - `qml/ui/app/StatusNotice.qml`
 - `qml/ui/app/Toast.qml`
+- `qml/ui/app/SelectionBar.qml`
 - `qml/ui/app/TopCorner.qml`
 - `qml/ui/app/UiMain.qml`
 - `qml/ui/app/UrlPopup.qml`
@@ -745,6 +749,7 @@ The video stage, the playback controls and the gestures over it.
 - `qml/ui/player/ControlsSurface.qml`
 - `qml/ui/player/FullScreenFillChoice.qml`
 - `qml/ui/player/IdleHide.qml`
+- `qml/ui/player/MovingPicture.qml`
 - `qml/ui/player/PinchZoom.qml`
 - `qml/ui/player/PlayerControls.qml`
 - `qml/ui/player/PlayerMenuBar.qml`
@@ -788,8 +793,10 @@ Shared pieces: dialogs, buttons, tabs, fields, text, menus.
 - `qml/ui/widgets/HeaderButton.qml`
 - `qml/ui/widgets/Icon.qml`
 - `qml/ui/widgets/IconTabs.qml`
+- `qml/ui/widgets/ListScrollBar.qml`
 - `qml/ui/widgets/OnScreenImage.qml`
 - `qml/ui/widgets/OutlinedField.qml`
+- `qml/ui/widgets/PickBox.qml`
 - `qml/ui/widgets/ScrollGoal.qml`
 - `qml/ui/widgets/ScrollTop.qml`
 - `qml/ui/widgets/SearchBox.qml`
@@ -995,6 +1002,7 @@ The file system: the file browser and its actions, folders, Android's document t
 - `filebrowser` {cpp, h}
 - `foldermedia` {cpp, h}
 - `folderpicker` {cpp, h}
+- `selection` {cpp, h}
 - `treepath` {cpp, h}
 - `viewtops` {cpp, h}
 - `volumes` {cpp, h}
@@ -1087,6 +1095,7 @@ The screen's state: tabs, Back, layouts, hit tests, panels' info, the keyboard a
 - `backstack` {cpp, h}
 - `clipboard` {cpp, h}
 - `credits` {cpp, h}
+- `headerrow` {cpp, h}
 - `hittest` {cpp, h}
 - `info` {cpp, h}
 - `inforows` {h}
@@ -1144,6 +1153,7 @@ The program yt-dlp runs as its ffmpeg and ffprobe: it starts FFmpeg's own on the
 The screen and touch: frame rate hints, immersive mode, system gestures, haptics.
 
 - `framehint` {cpp, h}
+- `camerahole` {cpp, h}
 - `haptics` {cpp, h}
 - `immersive` {cpp, h}
 - `pictureinpicture` {cpp, h}
@@ -1265,6 +1275,7 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/tst_gpuastc.cpp`
 - `tests/tst_gputexture.cpp`
 - `tests/tst_hdelegate.cpp`
+- `tests/tst_headerrow.cpp`
 - `tests/tst_historylist.cpp`
 - `tests/tst_homefeed.cpp`
 - `tests/tst_homestream.cpp`
@@ -1288,6 +1299,7 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/tst_pictureinpicture.cpp`
 - `tests/tst_reduceframes.cpp`
 - `tests/tst_seekpreview.cpp`
+- `tests/tst_selection.cpp`
 - `tests/tst_streambuffer.cpp`
 - `tests/tst_streamfetch.cpp`
 - `tests/tst_threadwatch.cpp`
@@ -1398,6 +1410,7 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/tst_ui_scrolltop.cpp`
 - `tests/tst_ui_searchbox.cpp`
 - `tests/tst_ui_seekbar.cpp`
+- `tests/tst_ui_selection.cpp`
 - `tests/tst_ui_sounds.cpp`
 - `tests/tst_ui_statusnotice.cpp`
 - `tests/tst_ui_tabwindow.cpp`

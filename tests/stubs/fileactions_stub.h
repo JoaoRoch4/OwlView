@@ -68,7 +68,13 @@ class FileActions : public QObject {
                        const QString& name = QString(),
                        owl::library::MediaList* list = nullptr);
 
-  // "<key> <url>" of each run(), oldest first.
+  // The bar's buttons and its menu's rows, as the real one words them.
+  Q_INVOKABLE QList<owl::storage::FileAction> actionsForMany(
+      const QList<QUrl>& sources) const;
+  Q_INVOKABLE void runMany(const QString& key, const QList<QUrl>& sources);
+
+  // "<key> <url>" of each run(), and "<key> <url> <url>…" of each runMany(),
+  // oldest first.
   QStringList ran;
 
  signals:
@@ -77,6 +83,10 @@ class FileActions : public QObject {
   void failed(const QString& message);
   void reduceRequested(const QUrl& url);
   void addToRequested(const QUrl& url);
+  void addManyToRequested(const QList<QUrl>& sources);
+  void tagSearchRequested(const QString& text);
+  void moved(const QUrl& from, const QUrl& to);
+  void removed(const QUrl& url);
 };
 
 }  // namespace owl::storage

@@ -40,6 +40,23 @@ class TestPlaylistModel : public QObject {
         !other.holds(QUrl::fromLocalFile(QStringLiteral("/m/Movies/a.mp4"))));
   }
 
+  // Many files ticked at once (Selection, 2026-12-24): only the ones it
+  // doesn't have, each once.
+  void appendNewSkipsWhatItHas() {
+    owl::library::playlist::PlaylistModel model;
+    model.clear();
+    const QUrl a = QUrl::fromLocalFile(QStringLiteral("/m/a.mp4"));
+    const QUrl b = QUrl::fromLocalFile(QStringLiteral("/m/b.mp4"));
+    const QUrl c = QUrl::fromLocalFile(QStringLiteral("/m/c.mp4"));
+    model.append({a});
+    QCOMPARE(model.appendNew({b, a, b, c}), 2);
+    QCOMPARE(model.count(), 3);
+    QCOMPARE(model.source(1), b);
+    QCOMPARE(model.source(2), c);
+    QCOMPARE(model.appendNew({a, c}), 0);
+    QCOMPARE(model.count(), 3);
+  }
+
   void appendThenNextWrapsOnlyWithLoop() {
     owl::library::playlist::PlaylistModel model;
     model.clear();
