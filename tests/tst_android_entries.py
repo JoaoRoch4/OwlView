@@ -129,7 +129,7 @@ class TestAndroidEntries(unittest.TestCase):
             for place in re.findall(r'Notices\.tap\(context, "(\w+)"\)',
                                     service.read_text(encoding="utf-8"))
         }
-        self.assertEqual({"downloads", "conversions"}, asked)
+        self.assertEqual({"downloads", "conversions", "player"}, asked)
         self.assertEqual(known, asked)
         screen = (ANDROID.parent / "qml/ui/app/UiMain.qml").read_text(
             encoding="utf-8")

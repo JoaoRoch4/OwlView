@@ -67,7 +67,7 @@ class OpenWith : public QObject {
   /**
    * The place the app was started at, from an entry of its own in the
    * manifest: "gallery", "music" or "files"; or from a notification's tap,
-   * "downloads" or "conversions"; empty for any other start.
+   * "downloads", "conversions" or "player"; empty for any other start.
    */
   Q_INVOKABLE static QString startPlace();
   /**

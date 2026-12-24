@@ -1061,6 +1061,9 @@ BackScope {
             // A notification's tap, the drawer over whatever is on show.
             fileBrowser.tabs.current = place
             root.showBrowser()
+        } else if (place === "player" && session.currentSource.toString() !== "") {
+            root.closeOverlays()
+            root.hideHome()
         }
     }
 

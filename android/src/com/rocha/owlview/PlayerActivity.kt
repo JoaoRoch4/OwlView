@@ -82,7 +82,7 @@ class PlayerActivity : QtActivity() {
 
         // Where a notification's tap leads (Notices.tap()): what it tells of.
         const val EXTRA_PLACE = BuildConfig.OWL_EXTRA_PLACE
-        val NOTICE_PLACES = listOf("downloads", "conversions")
+        val NOTICE_PLACES = listOf("downloads", "conversions", "player")
 
         // The place an entry opened with no file leads to (the manifest's
         // Gallery, PlayMusic and Files): "gallery", "music" or "files"; or a
