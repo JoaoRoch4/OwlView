@@ -88,6 +88,7 @@ if ! wait_for 6 pinned; then
   echo "::error::a playing video didn't go to the small window"
   pip_failed=1
 fi
+sleep 3  # It is still shrinking.
 shot 04-small-window
 adb shell dumpsys activity activities > "$out/activities-pip.txt"
 adb shell am start -n "$pkg/$activity" > /dev/null

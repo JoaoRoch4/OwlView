@@ -13,7 +13,7 @@ export const MAX_GESTURE_MS = 5000
 export const HOLD_MS = 800
 
 /** The app's commands (AppCommands, src/core/commands); any other name is refused here. */
-export const COMMANDS = ['home', 'drawer', 'showTab', 'scrollTo', 'play', 'redoThumbs', 'setPreference', 'help', 'clear', 'level', 'log', 'threads', 'info', 'filter']
+export const COMMANDS = ['home', 'drawer', 'showTab', 'scrollTo', 'play', 'redoThumbs', 'thumbCache', 'setPreference', 'help', 'clear', 'level', 'log', 'threads', 'info', 'filter']
 
 /** What Android's shell tells of the app (ShellService.kt has their commands); any other name is refused here. */
 export const REPORTS = ['logcat', 'crashes', 'exits', 'memory', 'frames', 'threads', 'process', 'heat']

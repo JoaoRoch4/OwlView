@@ -3,9 +3,11 @@
 // curl), over a stand-in for the app's DebugBridge.
 
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { describe, test } from 'node:test'
 
 import { type Answer, type BridgeRequest, feed, newParser, type Reply, respond, route } from './bridge.mts'
+import { COMMANDS } from './debug.mts'
 
 const TOKEN = 's3cr3t-token_ABC'
 const AUTH = `Bearer ${TOKEN}`
@@ -243,6 +245,18 @@ describe('debug routes', () => {
     assert.equal(reply.status, 200)
     assert.equal(json(reply).done, true)
     assert.deepEqual(debug.commands, [{ name: 'drawer', args: '{"which":"playlist"}' }])
+  })
+
+  // Two lists of the same names, the app's and the one that turns the others
+  // away: a command only in the app's never reached it (thumbCache,
+  // 2026-12-24). quit stays out: the bridge would go with the app.
+  test("the app's own commands, but quit", () => {
+    const table = readFileSync(new URL('../core/commands/appcommands.cpp', import.meta.url), 'utf8')
+    const from = table.indexOf('constexpr auto kCommands')
+    assert.ok(from >= 0)
+    const names = [...table.slice(from, table.indexOf('\n});', from)).matchAll(/\n {4}\{QLatin1StringView\("(\w+)"\)/g)]
+      .map((found) => found[1])
+    assert.deepEqual([...COMMANDS].sort(), names.filter((name) => name !== 'quit').sort())
   })
 
   test('a command with no args gets {}', () => {
