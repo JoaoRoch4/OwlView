@@ -379,6 +379,8 @@ qt_add_executable(MediaPlayerApp
     src/library/playlist/snapshotqueue.h
     src/library/playlist/snapshotqueue.cpp
     src/media/thumbs/holdplaces.h
+    src/media/thumbs/liftedframes.h
+    src/media/thumbs/liftedframes.cpp
     src/media/thumbs/scenepreview.h
     src/library/seendata.h
     src/library/seedlists.h

@@ -166,6 +166,22 @@ Rectangle {
         extension: root.extension
     }
 
+    // What the video showed when the finger lifted, for the minute its place
+    // is kept, as the Image Board Helper's cover (the user: "Eu quero um
+    // comportamento mais parecido com o que o IBH faz"); held again, it
+    // stands there until the video plays on. No sourceSize: the picture is
+    // the frame's size already, and only so does Qt find it.
+    Image {
+        id: lifted
+
+        objectName: "liftedFrame"
+        anchors.fill: parent
+        source: root.preview !== null && root.preview.places >= 0
+                ? root.preview.liftedFrame(root.source) : ""
+        fillMode: root.fillMode
+        visible: status === Image.Ready
+    }
+
     readonly property bool playingPreview: root.previewing && root.preview.playing
     // The video playing in the frame while held (Play mode), if any.
     readonly property PlayingPreview played: player.item as PlayingPreview
@@ -192,6 +208,11 @@ Rectangle {
         // Where it starts: where the last rub on this video left it
         // (ScenePreview.placeOf), 0 for the start.
         property real startAt: 0
+        // What it shows, for ScenePreview.stopOn().
+        readonly property Item picture: output
+        // A frame came: before it there is nothing to keep, and what the
+        // last hold left stays.
+        readonly property bool shows: output.sourceRect.width > 0
         readonly property real position: media.position
         readonly property real duration: media.duration
 
@@ -392,7 +413,15 @@ Rectangle {
         // Held again soon, it goes on from here.
         if (root.played !== null)
             root.preview.liftedAt(root.source, root.played.position)
-        root.preview.stop()
+        root.endPreview()
+    }
+
+    // The preview ends; a playing one leaves its last picture here.
+    function endPreview(): void {
+        if (root.played !== null && root.played.shows)
+            root.preview.stopOn(root.played.picture)
+        else
+            root.preview.stop()
     }
 
     // Moves the playing preview where the finger slides it (the Image Board
@@ -473,7 +502,7 @@ Rectangle {
             root.rubbed = false
             rub.lift()
             if (root.previewing)
-                root.preview.stop()
+                root.endPreview()
         }
     }
 

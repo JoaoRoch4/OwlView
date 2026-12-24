@@ -301,6 +301,7 @@ add_qt_test(videoaspect ${APP_SRC}/media/playback/videoaspect.h ${APP_SRC}/media
     ${APP_SRC}/android/app/applocale.h ${APP_SRC}/android/app/applocale.cpp)
 # Where a held thumbnail plays on from (2026-12-24).
 add_qt_test(holdplaces ${APP_SRC}/media/thumbs/holdplaces.h)
+add_qt_test(liftedframes ${APP_SRC}/media/thumbs/liftedframes.h ${APP_SRC}/media/thumbs/liftedframes.cpp)
 add_qt_test(previewrub ${APP_SRC}/media/thumbs/previewrub.h ${APP_SRC}/media/thumbs/previewrub.cpp)
 # The downloads' list, cancel and retry: yt-dlp is the host's own (QProcess)
 # here, and the storage a temporary folder (stubs/filebrowser_stub.cpp).
@@ -922,6 +923,7 @@ qt_add_qml_module(AppTypes
         ${APP_SRC}/android/app/logcat.h ${APP_SRC}/android/app/logcat.cpp
         stubs/filebrowser_stub.cpp
         stubs/scenepreview_stub.h
+        ${APP_SRC}/media/thumbs/liftedframes.h ${APP_SRC}/media/thumbs/liftedframes.cpp
         stubs/playersession_stub.h
         # Image Board Helper's section (tst_ui_scriptbridge): the real server,
         # with the protocol below.

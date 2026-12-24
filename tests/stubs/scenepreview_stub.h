@@ -10,6 +10,8 @@
 #include <QString>
 #include <QUrl>
 
+#include "liftedframes.h"
+
 namespace owl::media::thumbs {
 
 // The screen tests' ScenePreview (src/scenepreview.h): the held thumbnail's
@@ -29,7 +31,13 @@ class ScenePreview : public QObject {
   Q_PROPERTY(int places READ places NOTIFY placesChanged FINAL)
 
  public:
-  using QObject::QObject;
+  explicit ScenePreview(QObject* parent = nullptr) : QObject(parent) {
+    connect(&lifted_, &LiftedFrames::settled, this, [this] {
+      ++places_changed_;
+      emit placesChanged();
+      stop();
+    });
+  }
 
   QUrl source() const { return source_; }
   QUrl frame() const { return {}; }
@@ -50,7 +58,20 @@ class ScenePreview : public QObject {
     ++starts;
     emit sourceChanged();
   }
+  // The real LiftedFrames, so that a test sees the picture it keeps.
+  Q_INVOKABLE void stopOn(QQuickItem* picture) {
+    if (lifted_.taking()) return;
+    if (source_.isEmpty() || placeOf(source_) < 0) {
+      stop();
+      return;
+    }
+    lifted_.take(picture, source_);
+  }
+  Q_INVOKABLE QUrl liftedFrame(const QUrl& source) const {
+    return placeOf(source) < 0 ? QUrl() : lifted_.of(source);
+  }
   Q_INVOKABLE void stop() {
+    lifted_.abandon();
     source_.clear();
     playing_ = false;
     ++stops;
@@ -74,6 +95,7 @@ class ScenePreview : public QObject {
   }
   Q_INVOKABLE void forgetPlace(const QUrl& source) {
     places_.remove(source);
+    lifted_.drop(source);
     ++places_changed_;
     emit placesChanged();
   }
@@ -106,6 +128,7 @@ class ScenePreview : public QObject {
   bool main_playing_ = false;
   QHash<QUrl, qint64> places_;
   int places_changed_ = 0;
+  LiftedFrames lifted_;
 };
 
 }  // namespace owl::media::thumbs

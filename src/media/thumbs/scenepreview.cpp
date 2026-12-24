@@ -41,8 +41,15 @@ ScenePreview::ScenePreview(QObject* parent) : QObject(parent) {
   places_timer_.setInterval(static_cast<int>(HoldPlaces::kLifeMs));
   connect(&places_timer_, &QTimer::timeout, this, [this] {
     if (!places_.expire(QDateTime::currentMSecsSinceEpoch())) return;
+    for (const QUrl& source : lifted_.sources()) {
+      if (placeOf(source) < 0) lifted_.drop(source);
+    }
     ++places_changed_;
     emit placesChanged();
+  });
+  connect(&lifted_, &LiftedFrames::settled, this, [this] {
+    notePlaces();
+    stop();
   });
   pool_.setMaxThreadCount(1);
   timer_.setInterval(kTickMs);
@@ -128,7 +135,21 @@ void ScenePreview::liftedAt(const QUrl& source, qint64 position_ms) {
 
 void ScenePreview::forgetPlace(const QUrl& source) {
   places_.forget(source);
+  lifted_.drop(source);
   notePlaces();
+}
+
+void ScenePreview::stopOn(QQuickItem* picture) {
+  if (lifted_.taking()) return;  // Asked already.
+  if (source_.isEmpty() || placeOf(source_) < 0) {
+    stop();
+    return;
+  }
+  lifted_.take(picture, source_);
+}
+
+QUrl ScenePreview::liftedFrame(const QUrl& source) const {
+  return placeOf(source) < 0 ? QUrl() : lifted_.of(source);
 }
 
 qint64 ScenePreview::placeOf(const QUrl& source) const {
@@ -151,6 +172,7 @@ void ScenePreview::setMainPlaying(bool playing) {
 
 void ScenePreview::stop() {
   ++generation_;
+  lifted_.abandon();
   pool_.clear();  // A grab still queued never starts.
   timer_.stop();
   if (std::exchange(borrowed_, false)) {

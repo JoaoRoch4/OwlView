@@ -16,6 +16,7 @@
 #include <atomic>
 
 #include "holdplaces.h"
+#include "liftedframes.h"
 
 namespace owl::media::thumbs {
 
@@ -94,6 +95,17 @@ class ScenePreview : public QObject {
    * the video itself, tapped, starts as always.
    */
   Q_INVOKABLE void liftedAt(const QUrl& source, qint64 position_ms);
+  /**
+   * stop(), once what picture shows (the playing video's item) is kept as the
+   * lifted one's, when it has a place to go on from: call liftedAt() or
+   * keepPlace() before.
+   */
+  Q_INVOKABLE void stopOn(QQuickItem* picture);
+  /**
+   * What source's video showed when the finger lifted, as long as its place
+   * is kept; empty for none. A binding reads places with it.
+   */
+  Q_INVOKABLE QUrl liftedFrame(const QUrl& source) const;
   /** source's thumbnail plays from the start again. */
   Q_INVOKABLE void forgetPlace(const QUrl& source);
   /**
@@ -135,6 +147,7 @@ class ScenePreview : public QObject {
   HoldPlaces places_;
   int places_changed_ = 0;
   QTimer places_timer_; /**< A place's minute, up. */
+  LiftedFrames lifted_;
 };
 
 }  // namespace owl::media::thumbs
