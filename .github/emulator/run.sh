@@ -79,7 +79,8 @@ wait_for() {
   return 1
 }
 command "{\"name\":\"play\",\"args\":{\"url\":\"file://$dir/99-long.mp4\"}}"
-adb shell am start -n "$pkg/$activity" --es com.rocha.owlview.extra.PLACE player > /dev/null
+adb shell am start -a android.intent.action.MAIN -n "$pkg/$activity" \
+  --es com.rocha.owlview.extra.PLACE player > /dev/null
 sleep 2
 api "http://127.0.0.1:$port/debug/state" > "$out/state-player.json" || true
 adb shell input keyevent KEYCODE_HOME
