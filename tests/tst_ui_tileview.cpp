@@ -9,6 +9,7 @@
 #include <QStandardPaths>
 #include <QTest>
 
+#include "preferences.h"
 #include "tilelayout.h"
 #include "ui/uiharness.h"
 
@@ -87,6 +88,8 @@ class Entries : public QStandardItemModel {
 };
 
 struct Scene {
+  // The app's singleton, which the scroll bar reads (main()'s in the app).
+  owl::core::Preferences prefs{nullptr};
   UiHarness ui;
   Entries entries;
   QQuickItem* root = nullptr;
