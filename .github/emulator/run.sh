@@ -143,9 +143,18 @@ tap() {
 }
 files() { adb shell ls "$dir" | tr -d '\r' | grep -c . || true; }
 tap thumbCacheButton  # Close.
-command '{"name":"home","args":{"tab":"foryou"}}'
-sleep 2
-tap pickBox
+# The rail lies over the left column's corners until it hides, and a tap there
+# is the rail's: home again, and a longer wait, until one is ticked.
+ticked() {
+  command '{"name":"home","args":{"tab":"foryou"}}'
+  sleep 8
+  tap pickBox
+  api "http://127.0.0.1:$port/debug/tree" | grep -q '"selectionAll"'
+}
+if ! wait_for 4 ticked; then
+  echo "::error::no thumbnail was ticked"
+  many_failed=1
+fi
 shot 08-ticked
 tap selectionAll
 tap selection-trash
