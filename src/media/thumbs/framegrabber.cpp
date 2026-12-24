@@ -152,6 +152,12 @@ QImage FrameGrabber::frame(qint64 at_ms, int max_side) {
   return image;
 }
 
+QImage FrameGrabber::softFrame(qint64 at_ms, int max_side) {
+  if (!source_.isLocalFile()) return QImage();
+  SoftFrames frames(source_.toLocalFile(), SoftFrames::Care::kWholeOneCore);
+  return frames.keyFrame(at_ms, QSize(max_side, max_side));
+}
+
 SoftFrames* FrameGrabber::soft() {
   if (!soft_ && source_.isLocalFile()) {
     soft_ = std::make_unique<SoftFrames>(source_.toLocalFile());
@@ -256,6 +262,12 @@ bool FrameGrabber::writeFrame(qint64 at_ms, const QString& file, int width,
 bool FrameGrabber::writeCoverArt(const QString& file) {
   Q_UNUSED(file)
   return false;
+}
+
+QImage FrameGrabber::softFrame(qint64 at_ms, int max_side) {
+  Q_UNUSED(at_ms)
+  Q_UNUSED(max_side)
+  return QImage();
 }
 
 QSize FrameGrabber::videoSize() const { return QSize(); }

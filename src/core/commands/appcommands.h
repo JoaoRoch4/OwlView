@@ -88,6 +88,8 @@ class AppCommands : public QObject {
   void homeRequested(const QString& tab);
   /** A drawer: playlist, browser, settings; empty closes them. */
   void drawerRequested(const QString& which);
+  /** Every thumbnail missing made now (ThumbCache), or that ended. */
+  void thumbCacheRequested(bool stop);
   /** The log window empties its list. */
   void clearRequested();
   /** The log window shows only the lines with text; empty shows all. */

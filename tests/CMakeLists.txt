@@ -219,6 +219,13 @@ add_qt_test(framepacing ${APP_SRC}/media/playback/framepacing.h ${APP_SRC}/media
 # (2026-11-28).
 # The thumbnails' pages on disk, plain and compressed side by side
 # (2026-11-28).
+# Every thumbnail at once, a thread a core (2026-12-24).
+add_qt_test(thumbcache ${APP_SRC}/media/thumbs/thumbcache.h ${APP_SRC}/media/thumbs/thumbcache.cpp
+    ${APP_SRC}/android/notify/latestcall.h ${APP_SRC}/android/notify/latestcall.cpp
+    ${APP_SRC}/android/notify/progressnotification.h ${APP_SRC}/android/notify/progressnotification.cpp
+    ${APP_SRC}/android/notify/notifications.h ${APP_SRC}/android/notify/notifications.cpp
+    ${APP_SRC}/core/statefile.h ${APP_SRC}/core/statefile.cpp
+    ${APP_SRC}/media/thumbs/thumbservice.h stubs/thumbservice_stub.cpp)
 add_qt_test(thumbpages ${APP_SRC}/media/thumbs/thumbpages.h ${APP_SRC}/media/thumbs/thumbpages.cpp)
 # The thumbnails' texture factory: a KTX2 page's levels for the GPU (owl::gl).
 add_qt_test(compressedtexture ${APP_SRC}/media/thumbs/compressedtexture.h
@@ -915,6 +922,8 @@ qt_add_qml_module(AppTypes
         ${APP_SRC}/media/thumbs/gpuastc.h ${APP_SRC}/media/thumbs/gpuastc.cpp
         ${APP_SRC}/media/thumbs/gpuformats.h ${APP_SRC}/media/thumbs/gpuformats.cpp
         ${APP_SRC}/media/thumbs/compressedtexture.h ${APP_SRC}/media/thumbs/compressedtexture.cpp
+        # The button that makes every thumbnail (tst_ui_thumbsettings).
+        ${APP_SRC}/media/thumbs/thumbcache.h ${APP_SRC}/media/thumbs/thumbcache.cpp
     DEPENDENCIES QtQuick
 )
 include(${CMAKE_CURRENT_SOURCE_DIR}/../cmake/credits.cmake)

@@ -33,9 +33,10 @@ class SoftFrames {
   /**
    * How a frame is decoded: whole, for a thumbnail that stays; or quick, for
    * one a finger passes by: without the filter that smooths the blocks'
-   * edges, not seen once scaled down.
+   * edges, not seen once scaled down. kWholeOneCore is kWhole on the calling
+   * thread alone, for a video on every core at once (ThumbCache).
    */
-  enum class Care { kWhole, kQuick };
+  enum class Care { kWhole, kQuick, kWholeOneCore };
 
   explicit SoftFrames(const QString& path, Care care = Care::kWhole);
   explicit SoftFrames(std::unique_ptr<Reader> reader, Care care = Care::kQuick);

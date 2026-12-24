@@ -2688,6 +2688,82 @@
     </message>
 </context>
 <context>
+    <name>ThumbCacheDialog</name>
+    <message>
+        <location filename="../qml/ui/settings/ThumbCacheDialog.qml" line="+35"/>
+        <source>Thumbnail cache ready</source>
+        <translation>Cache de thumbnails pronto</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Stopped</source>
+        <translation>Parado</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>No more room</source>
+        <translation>Sem espaço</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Looking for files…</source>
+        <translation>Procurando arquivos…</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Creating the thumbnail cache</source>
+        <translation>Criando o cache de thumbnails</translation>
+    </message>
+    <message>
+        <location line="+25"/>
+        <source>%1 of %2</source>
+        <translation>%1 de %2</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>%1 left</source>
+        <translation>faltam %1</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Every file has its thumbnail.</source>
+        <translation>Todo arquivo já tem a sua thumbnail.</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Every core of the phone is on it, and it gets hot. You can leave the app: it goes on.</source>
+        <translation>Todos os núcleos do celular estão nisso, e ele esquenta. Pode sair do app: continua.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The storage left, or the thumbnails&apos; own limit, is spent. What was made stays.</source>
+        <translation>Acabou o espaço livre, ou o limite das próprias thumbnails. O que foi feito fica.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>What was made stays. The next time goes on from here.</source>
+        <translation>O que foi feito fica. Da próxima vez, continua daqui.</translation>
+    </message>
+    <message numerus="yes">
+        <location line="+1"/>
+        <source>%n file(s) had no picture to show.</source>
+        <translation>
+            <numerusform>%n arquivo não tinha imagem para mostrar.</numerusform>
+            <numerusform>%n arquivos não tinham imagem para mostrar.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>Stop</source>
+        <translation>Parar</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Close</source>
+        <translation>Fechar</translation>
+    </message>
+</context>
+<context>
     <name>ThumbSettings</name>
     <message>
         <location filename="../qml/ui/settings/ThumbSettings.qml" line="+20"/>
@@ -2696,11 +2772,21 @@
     </message>
     <message>
         <location line="+1"/>
-        <source>Less space, slower to make. Off, they are made at once.</source>
-        <translation>Menos espaço, mais lentas de fazer. Desligado, saem na hora.</translation>
+        <source>Up to half the space, with hardly any loss. For the ones made from now on; Redo thumbnails to change the rest.</source>
+        <translation>Até metade do espaço, quase sem perda. Vale para as feitas daqui em diante; Refazer miniaturas muda as outras.</translation>
     </message>
     <message>
-        <location line="+13"/>
+        <location line="+8"/>
+        <source>Create the thumbnail cache</source>
+        <translation>Criar cache de thumbnails</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Makes every thumbnail the gallery lacks, now, with the whole processor. The app stops for it.</source>
+        <translation>Faz agora todas as que faltam na galeria, com o processador inteiro. O app para para isso.</translation>
+    </message>
+    <message>
+        <location line="+14"/>
         <source>Thumbnails cleared</source>
         <translation>Miniaturas apagadas</translation>
     </message>
@@ -2746,7 +2832,7 @@
         <translation>Brilho %1 %</translation>
     </message>
     <message>
-        <location line="+285"/>
+        <location line="+295"/>
         <source>Already in %1</source>
         <translation>Já está em %1</translation>
     </message>
@@ -2756,7 +2842,7 @@
         <translation>Adicionado a %1</translation>
     </message>
     <message>
-        <location line="+101"/>
+        <location line="+107"/>
         <source>Queued in Conversions</source>
         <translation>Na fila de Conversões</translation>
     </message>
@@ -2766,7 +2852,7 @@
         <translation>Reduzindo para 1080p — veja em Conversões</translation>
     </message>
     <message>
-        <location line="+95"/>
+        <location line="+98"/>
         <source>Downloading %1 to convert it to 1080p</source>
         <translation>Baixando %1 para convertê-lo para 1080p</translation>
     </message>
@@ -3487,6 +3573,19 @@
         <location line="+0"/>
         <source>4:3</source>
         <translation>4:3</translation>
+    </message>
+</context>
+<context>
+    <name>owl::media::thumbs::ThumbCache</name>
+    <message>
+        <location filename="../src/media/thumbs/thumbcache.cpp" line="+153"/>
+        <source>Creating the thumbnail cache</source>
+        <translation>Criando o cache de thumbnails</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>%1 of %2</source>
+        <translation>%1 de %2</translation>
     </message>
 </context>
 <context>

@@ -170,6 +170,7 @@ Gradle project (Kotlin DSL, `build.gradle.kts`), Kotlin sources (activity, foreg
 - `android/src/com/rocha/owlview/ScreenLight.kt`
 - `android/src/com/rocha/owlview/ShellService.kt`
 - `android/src/com/rocha/owlview/ShizukuReports.kt`
+- `android/src/com/rocha/owlview/ThumbCacheService.kt`
 - `android/src/com/rocha/owlview/TreePicker.kt`
 - `android/src/com/rocha/owlview/YtDlpLines.kt`
 - `android/src/org/qtproject/qt/android/QtCameraRoom.kt`
@@ -770,6 +771,7 @@ The settings panel and its pages.
 - `qml/ui/settings/SettingsToggle.qml`
 - `qml/ui/settings/TagScanSettings.qml`
 - `qml/ui/settings/SoundBoost.qml`
+- `qml/ui/settings/ThumbCacheDialog.qml`
 - `qml/ui/settings/ThumbSettings.qml`
 
 ## qml/ui/widgets/
@@ -911,6 +913,7 @@ Thumbnails and previews: ThumbService and its queue and pages, frames of a video
 - `scrubplace` {h}
 - `seekpreview` {cpp, h}
 - `softframes` {cpp, h}
+- `thumbcache` {cpp, h}
 - `thumbnailer` {cpp, h}
 - `thumbpages` {cpp, h}
 - `thumbprobe` {h}
@@ -1285,6 +1288,7 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/tst_streamfetch.cpp`
 - `tests/tst_threadwatch.cpp`
 - `tests/tst_loopbeat.cpp`
+- `tests/tst_thumbcache.cpp`
 - `tests/tst_ui_accesssettings.cpp`
 - `tests/tst_ui_credits.cpp`
 - `tests/tst_ui_fileicons.cpp`

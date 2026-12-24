@@ -23,6 +23,7 @@
 #include <QQuickTextureFactory>
 #include <QRegularExpression>
 #include <QStandardPaths>
+#include <QStorageInfo>
 #include <QTimeZone>
 #include <algorithm>
 #include <chrono>
@@ -79,16 +80,17 @@ constexpr qint64 kLargePicturesSince = 1797822000;
 /** Qt's limit before then, in bytes (its PNG reader asks 4 a pixel). */
 constexpr qint64 kQtPictureLimitBytes = qint64{256} << 20;
 /**
- * Past this the oldest pages go, down to the second. Sized for the BMP pages
- * of before (about 0.8 MB a 16:9 video); a KTX2 page of 640 is some 0.3 MB.
+ * Past this the oldest pages go, down to the second. A KTX2 page of 640 is
+ * some 0.3 MB: room for the whole gallery, some ten thousand, since the user
+ * makes them all at once (ThumbCache, 2026-12-24; 1 GB before, and the next
+ * start would have removed what it made past that).
  */
-constexpr qint64 kPagesMaxBytes = static_cast<qint64>(1024) << 20;
-constexpr qint64 kPagesKeepBytes = static_cast<qint64>(768) << 20;
-/**
- * The pages made ahead stop here: at kPagesMaxBytes the next sweep would
- * remove others for them, and they would be made again at every start.
- */
-constexpr qint64 kAheadMostBytes = kPagesKeepBytes;
+constexpr qint64 kPagesMaxBytes = static_cast<qint64>(4096) << 20;
+constexpr qint64 kPagesKeepBytes = static_cast<qint64>(3072) << 20;
+/** The pages made ahead, which nobody asked for, stop here. */
+constexpr qint64 kAheadMostBytes = static_cast<qint64>(768) << 20;
+/** makePage() leaves the phone this much storage. */
+constexpr qint64 kStorageLeft = static_cast<qint64>(1024) << 20;
 /** With the phone hot, nothing is made ahead for this long. */
 constexpr std::chrono::seconds kAheadRest{60};
 constexpr int kChangedDelayMs = 200;
@@ -526,7 +528,7 @@ void ThumbService::serve(const QUrl& source, const QString& key,
   auto page = thumbpages::load(pagesDir(), key, response->level(), size,
                                gpuformats::gpu());
   if (page) {
-    if (page->format() == owl::texture::Gpu::kAstc4x4) {
+    if (page->format() != owl::texture::Gpu::kRgba8) {
       response->finish(
           std::make_shared<const owl::texture::KtxTex>(std::move(*page)));
     } else {
@@ -571,7 +573,8 @@ void ThumbService::queueEncode(const QUrl& source, const QString& key,
 std::deque<ThumbService::Encode>::iterator ThumbService::nextEncode(
     std::size_t at) {
   // The CPU's encoder has threads of its own: one page at a time there.
-  if (at > 0 && (gpu_refused_ || !gpuformats::astcOnGpu())) {
+  // kSmall has only the thread it is on.
+  if (at > 0 && !compress_ && (gpu_refused_ || !gpuformats::astcOnGpu())) {
     return encodes_.end();
   }
   const auto free = [this](const Encode& e) {
@@ -623,8 +626,9 @@ std::optional<qint64> ThumbService::writePage(const Encode& page) {
   took.start();
   // ASTC made on the GPU for a GPU that samples it; the CPU's UASTC when
   // there is no encoder, or when it fails.
-  bool gpu = gpuformats::astcOnGpu() && GpuAstc::shared().ready();
-  if (!gpu && page.ahead) {
+  const bool small = compress_;
+  bool gpu = !small && gpuformats::astcOnGpu() && GpuAstc::shared().ready();
+  if (!small && !gpu && page.ahead) {
     // The encoder is gone since this was queued (the GPU hung or was reset):
     // nobody waits for it, so not on the CPU, and nothing more ahead.
     const QMutexLocker lock(&mutex_);
@@ -632,9 +636,10 @@ std::optional<qint64> ThumbService::writePage(const Encode& page) {
     ahead_.giveBack(page.source);
     return std::nullopt;
   }
-  auto written = thumbpages::keep(
-      pagesDir(), page.key, page.picture,
-      gpu ? thumbpages::Encoder::kGpu : thumbpages::Encoder::kCpu);
+  auto written = thumbpages::keep(pagesDir(), page.key, page.picture,
+                                  small ? thumbpages::Encoder::kSmall
+                                  : gpu ? thumbpages::Encoder::kGpu
+                                        : thumbpages::Encoder::kCpu);
   if (!written && gpu) {
     owl::core::applog::warning(owl::core::applog::kMedia,
                                "thumbs: ktx2 on the GPU failed: {}",
@@ -662,7 +667,9 @@ std::optional<qint64> ThumbService::writePage(const Encode& page) {
   owl::core::applog::info(
       owl::core::applog::kMedia, "thumbs: ktx2 {}x{} {} B in {} ms ({}{})",
       page.picture.width(), page.picture.height(), *written, took.elapsed(),
-      gpu ? "ASTC on the GPU" : "UASTC on the CPU",
+      small ? "ASTC 6x6 on the CPU"
+      : gpu ? "ASTC on the GPU"
+            : "UASTC on the CPU",
       page.ahead ? ", ahead" : "");
   return *written;
 }
@@ -721,12 +728,15 @@ int ThumbService::sideAhead(const QString& key) const {
 
 std::optional<std::chrono::milliseconds> ThumbService::aheadPause(
     Lane lane) const {
-  if (lane == Lane::kNoDecoder || !asked_.isValid()) return std::nullopt;
+  // While makePage() has every core, they are its.
+  if (lane == Lane::kNoDecoder || !asked_.isValid() || !paging_.isEmpty()) {
+    return std::nullopt;
+  }
   AheadConditions as_is;
   as_is.work_waiting = !jobs_.empty() || !probes_.empty();
   // A preview has the decoder, and somebody looks at it.
   as_is.playing = playing_ || borrowed_ > 0;
-  as_is.gpu = !gpu_refused_ && gpuformats::astcOnGpu();
+  as_is.quick = compress_ || (!gpu_refused_ && gpuformats::astcOnGpu());
   as_is.on_screen = on_screen_;
   as_is.stopped_off_screen = stopped_off_screen_;
   as_is.pages_waiting = static_cast<int>(encodes_.size());
@@ -735,6 +745,94 @@ std::optional<std::chrono::milliseconds> ThumbService::aheadPause(
   as_is.since_asked = std::chrono::milliseconds(asked_.elapsed());
   as_is.rest = std::chrono::milliseconds(ahead_rest_.remainingTime());
   return aheadWait(as_is);
+}
+
+QList<QUrl> ThumbService::withoutPage() const {
+  std::vector<QUrl> gallery;
+  QHash<QString, Facts> facts;
+  {
+    const QMutexLocker lock(&mutex_);
+    gallery = ahead_.sources();
+    facts = facts_;
+  }
+  // One listing, not a look at the disk for each of thousands.
+  QSet<QString> pages;
+  for (const QDirListing::DirEntry& entry :
+       QDirListing(pagesDir(), QDirListing::IteratorFlag::FilesOnly)) {
+    pages.insert(entry.fileName());
+  }
+  QList<QUrl> missing;
+  for (const QUrl& source : gallery) {
+    const QString key = keyOf(source);
+    const Facts known = facts.value(key);
+    if (known.no_picture && now() - known.tried < kRetrySeconds) continue;
+    if (pages.contains(QFileInfo(thumbpages::path(pagesDir(), key)).fileName()))
+      continue;
+    missing.append(source);
+  }
+  return missing;
+}
+
+std::expected<qint64, QString> ThumbService::encodePage(const QString& key,
+                                                        const QImage& picture) {
+  using thumbpages::Encoder;
+  if (compress_) {
+    return thumbpages::keep(pagesDir(), key, picture, Encoder::kSmall);
+  }
+  // Off the screen Android may take the GPU away.
+  const bool on_screen = [this] {
+    const QMutexLocker lock(&mutex_);
+    return on_screen_;
+  }();
+  if (on_screen && !gpu_refused_ && gpuformats::astcOnGpu() &&
+      !gpu_paging_.test_and_set()) {
+    std::expected<qint64, QString> written =
+        std::unexpected(QStringLiteral("no encoder"));
+    if (GpuAstc::shared().ready()) {
+      written = thumbpages::keep(pagesDir(), key, picture, Encoder::kGpu);
+    }
+    gpu_paging_.clear();
+    if (written) return written;
+  }
+  return thumbpages::keep(pagesDir(), key, picture, Encoder::kThisCore);
+}
+
+ThumbService::PageMade ThumbService::makePage(const QUrl& source) {
+  const QString key = keyOf(source);
+  int side = 0;
+  {
+    const QMutexLocker lock(&mutex_);
+    if (pages_bytes_.value_or(0) >= kPagesKeepBytes) return PageMade::kFull;
+    // A lane has it: its page is on the way.
+    if (std::ranges::find(making_, key) != making_.end()) {
+      return PageMade::kMade;
+    }
+    paging_.insert(key);
+    side = sideAhead(key);
+  }
+  if (side <= 0) side = kDefault;
+  PageMade result = PageMade::kNoPicture;
+  if (QStorageInfo(pagesDir()).bytesAvailable() < kStorageLeft) {
+    result = PageMade::kFull;
+  } else if (const QImage top = make(source, key, Purpose::kPage, side);
+             !top.isNull()) {
+    const auto written = encodePage(key, top);
+    if (written) {
+      result = PageMade::kMade;
+      const QMutexLocker lock(&mutex_);
+      if (pages_bytes_) *pages_bytes_ += *written;
+    } else {
+      owl::core::applog::warning(owl::core::applog::kMedia,
+                                 "thumbs: page not written: {}",
+                                 written.error());
+    }
+  }
+  {
+    const QMutexLocker lock(&mutex_);
+    paging_.remove(key);
+  }
+  wake_.wakeAll();  // A frame may have asked for it meanwhile.
+  return result;
 }
 
 QUrl ThumbService::takeAhead(Lane lane) {
@@ -780,7 +878,7 @@ void ThumbService::makeAhead(const QUrl& source, const QString& key) {
     const QMutexLocker lock(&mutex_);
     side = sideAhead(key);
   }
-  const QImage top = make(source, key, false, side, true);
+  const QImage top = make(source, key, Purpose::kAhead, side);
   // A frame came to it meanwhile: this picture, unless it needs a larger one.
   std::shared_ptr<Job> job;
   {
@@ -849,6 +947,7 @@ void ThumbService::cancel(ThumbResponse* response) {
 bool ThumbService::mayTake(Lane lane, const Job& job) const {
   // Never one another lane is making: both would write its pages.
   return laneTakes(lane, needsDecoder(job.source)) &&
+         !paging_.contains(job.key) &&
          std::ranges::find(making_, job.key) == making_.end();
 }
 
@@ -923,7 +1022,7 @@ void ThumbService::run(Lane lane) {
     if (!job) {
       QElapsedTimer took;
       took.start();
-      make(probe, keyOf(probe), true, 0);
+      make(probe, keyOf(probe), Purpose::kProbe, 0);
       // A slow one holds every picture on screen back (2026-11-18: probes
       // of 40 s each): where it was, never the whole address.
       if (took.elapsed() > 2000) {
@@ -940,7 +1039,7 @@ void ThumbService::run(Lane lane) {
     }
     QElapsedTimer took;
     took.start();
-    const QImage top = make(job->source, job->key, false, side);
+    const QImage top = make(job->source, job->key, Purpose::kFrame, side);
     if (took.elapsed() > 2000) {
       // The file's name too, never its folders or query (2026-12-16, the
       // user: "O app precisa de mais log"), and whether it made one.
@@ -1005,8 +1104,9 @@ void ThumbService::watch() {
                           state.isEmpty() ? QStringLiteral("all done") : state);
 }
 
-QImage ThumbService::make(const QUrl& source, const QString& key, bool probe,
-                          int side, bool ahead) {
+QImage ThumbService::make(const QUrl& source, const QString& key,
+                          Purpose purpose, int side) {
+  const bool probe = purpose == Purpose::kProbe;
   Facts facts;
   QString remote;
   {
@@ -1071,7 +1171,15 @@ QImage ThumbService::make(const QUrl& source, const QString& key, bool probe,
         // 2026-11-18): FrameGrabber decodes it with FFmpeg (SoftFrames).
         const qint64 at =
             facts.duration_ms > 0 ? facts.duration_ms * 3 / 10 : 0;
-        top = grabber.frame(at, side);
+        if (purpose == Purpose::kPage) {
+          top = grabber.softFrame(at, side);
+          if (top.isNull()) {
+            const QMutexLocker one(&one_decoder_);
+            top = grabber.frame(at, side);
+          }
+        } else {
+          top = grabber.frame(at, side);
+        }
         if (top.isNull()) top = fitted(grabber.coverArt(), side);
       }
     }
@@ -1087,7 +1195,9 @@ QImage ThumbService::make(const QUrl& source, const QString& key, bool probe,
       if (const int got = std::max(top.width(), top.height()); got < side) {
         most_.insert(key, got);
       }
-      queueEncode(source, key, top, ahead);
+      if (purpose != Purpose::kPage) {
+        queueEncode(source, key, top, purpose == Purpose::kAhead);
+      }
     }
     facts.no_picture = false;
   } else if (!probe) {

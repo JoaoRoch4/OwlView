@@ -396,6 +396,8 @@ qt_add_executable(MediaPlayerApp
     src/media/thumbs/thumbnailer.cpp
     src/media/thumbs/thumbservice.h
     src/media/thumbs/thumbservice.cpp
+    src/media/thumbs/thumbcache.h
+    src/media/thumbs/thumbcache.cpp
     src/media/thumbs/thumbpages.h
     src/media/thumbs/thumbpages.cpp
     src/media/thumbs/aheadplan.h

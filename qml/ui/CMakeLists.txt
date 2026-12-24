@@ -118,6 +118,7 @@ qt_add_qml_module(Ui
         "settings/SettingsToggle.qml"
         "settings/ScriptBridgeSettings.qml"
         "settings/TagScanSettings.qml"
+        "settings/ThumbCacheDialog.qml"
         "settings/ThumbSettings.qml"
         "settings/AccessSettings.qml"
         "settings/SoundBoost.qml"

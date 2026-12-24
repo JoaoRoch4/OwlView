@@ -777,6 +777,16 @@ BackScope {
 
     // Paused from elsewhere too (the notification, another app's sound, a
     // drawer): the controls come up, and stay while it is.
+    // Every core goes to the thumbnail cache: a video would only stutter.
+    Connections {
+        target: ThumbCache
+
+        function onStageChanged() {
+            if (ThumbCache.stage === ThumbCache.Looking)
+                mediaPlayer.pause()
+        }
+    }
+
     // The small window over the other apps (C++).
     Connections {
         target: PictureInPicture
@@ -976,6 +986,12 @@ BackScope {
             if (tab !== "")
                 home.show(tab)
             root.showHome()
+        }
+        onThumbCacheRequested: (stop) => {
+            if (stop)
+                ThumbCache.stop()
+            else
+                ThumbCache.start()
         }
         onDrawerRequested: (which) => {
             if (which === "playlist")
