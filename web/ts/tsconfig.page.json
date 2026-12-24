@@ -1,0 +1,12 @@
+{
+  // What the browser runs, beside the engine in the site (site.mts).
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "types": [],
+    "noEmit": false,
+    "allowImportingTsExtensions": false,
+    "rewriteRelativeImportExtensions": true,
+    "outDir": "../../build/web/page"
+  },
+  "include": ["page.mts", "doubles.mts", "app/*.mts"]
+}
