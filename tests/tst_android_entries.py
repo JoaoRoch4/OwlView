@@ -71,10 +71,12 @@ class TestAndroidEntries(unittest.TestCase):
                 })
 
     def test_their_names_are_in_both_languages(self) -> None:
+        # The aliases, and the quick settings tile, which is a service.
+        root = ET.parse(ANDROID / "AndroidManifest.xml").getroot()
         used = {
             label.removeprefix("@string/")
-            for alias in aliases().values()
-            if (label := alias.attrib[NS + "label"]).startswith("@string/")
+            for entry in [*aliases().values(), *root.iter("service")]
+            if (label := entry.get(NS + "label", "")).startswith("@string/")
         }
         self.assertTrue(used)
         self.assertEqual(used, strings("values"))

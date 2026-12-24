@@ -182,29 +182,21 @@ configure<com.android.build.api.dsl.ApplicationExtension> {
     // their own. The labels go to the manifest's ${appLabel}:
     // QT_ANDROID_APP_NAME no longer names the app.
     buildTypes {
-        // R8 in the release and the reldebug (the user, 2026-12-23: "Faz só
-        // pra versaao release e reldbg"): what the app's Kotlin and Java
-        // don't reach goes, and then the resources that code alone used
-        // (what is found by name: res/raw/keep_owlview.xml).
-        val rules = arrayOf(getDefaultProguardFile("proguard-android-optimize.txt"), file("proguard-rules.pro"))
+        // No R8 in any of them (the user, 2026-12-23: "Entao tira o r8"). It
+        // can't see what a library makes by reflection, any more than what
+        // the C++ calls by name: from 0.1.121 to 0.1.133 it left
+        // commons-compress without the classes yt-dlp's Python is unzipped
+        // with, and every download failed.
         getByName("release") {
             manifestPlaceholders["appLabel"] = "OwlView"
             // The server's tile (BridgeTile.kt), in this app alone.
             manifestPlaceholders["bridgeTile"] = "true"
-            isMinifyEnabled = true
-            isShrinkResources = true
-            proguardFiles(*rules)
         }
         getByName("debug") {
             applicationIdSuffix = flavour.getProperty("debugSuffix", ".debug")
             manifestPlaceholders["appLabel"] =
                 flavour.getProperty("debugLabel", "OwlView (debug)")
             manifestPlaceholders["bridgeTile"] = "false"
-            if (flavour.getProperty("debugSuffix") == ".reldebug") {
-                isMinifyEnabled = true
-                isShrinkResources = true
-                proguardFiles(*rules)
-            }
         }
     }
 

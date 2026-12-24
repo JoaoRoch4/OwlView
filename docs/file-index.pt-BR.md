@@ -114,7 +114,6 @@ Projeto Gradle (Kotlin DSL, `build.gradle.kts`), fontes Kotlin (activity, servi√
 
 - `android/AndroidManifest.xml`
 - `android/build.gradle.kts`
-- `android/proguard-rules.pro`
 - `android/gallerydl/Makefile`
 - `android/gallerydl/requirements.txt`
 - `android/gradle.properties`
@@ -144,7 +143,6 @@ Projeto Gradle (Kotlin DSL, `build.gradle.kts`), fontes Kotlin (activity, servi√
 - `android/res/drawable-xxxhdpi/ic_launcher_monochrome.png`
 - `android/res/drawable/ic_tile_bridge.xml`
 - `android/res/mipmap-anydpi/ic_launcher.xml`
-- `android/res/raw/keep_owlview.xml`
 - `android/res/values-pt-rBR/activities.xml`
 - `android/res/values/activities.xml`
 - `android/res/values/ic_launcher_background.xml`

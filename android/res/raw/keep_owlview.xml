@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- What the resource shrinker can't see used (build.gradle.kts): QtLoader
-     and QtActivityBase ask for these by name, and yt-dlp's library for its
-     raw file. Read by the build, never packaged. -->
-<resources xmlns:tools="http://schemas.android.com/tools"
-    tools:keep="@array/bundled_libs,@array/load_local_libs,@array/qt_libs,@string/app_name,@string/bundle_local_qt_libs,@string/fatal_error_msg,@string/system_libs_prefix,@string/use_local_qt_libs,@raw/ytdlp" />
