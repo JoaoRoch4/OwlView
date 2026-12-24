@@ -69,6 +69,9 @@ class Failure {
   std::optional<Error> error_;
 };
 
+/** The threads each picture is scaled by. */
+constexpr int kScaleThreads = 4;
+
 double seconds_since(Clock::time_point t) {
   return std::chrono::duration<double>(Clock::now() - t).count();
 }
@@ -102,10 +105,17 @@ std::expected<Summary, Error> reduce(Job job, const PlanFn& on_plan,
   }
   auto dec = Decoder::open(in->video_params(), job.decode_threads);
   if (!dec) return std::unexpected(dec.error());
-  auto enc = Encoder::open(plan, default_encoder_config());
+  // The source's own range: a full one squeezed into the limited one lost a
+  // seventh of its levels (the user, 2026-12-24: "ve porque o reducer ainda
+  // produz faixa Limitada (TV)"), and a limited one stretched gains none.
+  const bool full_range =
+      is_full_range(in->video_params()->color_range,
+                    static_cast<AVPixelFormat>(in->video_params()->format));
+  auto enc = Encoder::open(plan, default_encoder_config(full_range));
   if (!enc) return std::unexpected(enc.error());
-  auto mux = Muxer::open(job.out, plan.w, plan.h, plan.fps, in->video_params(),
-                         in->audio_params(), in->audio_time_base());
+  auto mux = Muxer::open(job.out, plan.w, plan.h, plan.fps, full_range,
+                         in->video_params(), in->audio_params(),
+                         in->audio_time_base());
   if (!mux) return std::unexpected(mux.error());
 
   Failure failure(stopper);
@@ -255,7 +265,7 @@ std::expected<Summary, Error> reduce(Job job, const PlanFn& on_plan,
             auto s = Scaler::open(frame.width, frame.height,
                                   static_cast<AVPixelFormat>(frame.format),
                                   frame.color_range, frame.colorspace, plan.w,
-                                  plan.h);
+                                  plan.h, kScaleThreads, full_range);
             if (!s) {
               failure.set(s.error());
               return;

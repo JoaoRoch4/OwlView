@@ -111,6 +111,49 @@ class TestReduceFrames : public QObject {
     QCOMPARE(four[std::size_t{704} * 368], std::uint8_t{128});
   }
 
+  // The copy keeps the source's range (the user, 2026-12-24: "ve porque o
+  // reducer ainda produz faixa Limitada (TV)"): black and white stay where
+  // they were, and only a change of range moves them.
+  void theRangeIsTheSources_data() {
+    QTest::addColumn<bool>("full_in");
+    QTest::addColumn<bool>("full_out");
+    QTest::addColumn<int>("level");
+    QTest::addColumn<int>("made");
+    QTest::newRow("full white") << true << true << 255 << 255;
+    QTest::newRow("full black") << true << true << 0 << 0;
+    QTest::newRow("limited white") << false << false << 235 << 235;
+    QTest::newRow("full to limited") << true << false << 255 << 235;
+  }
+  void theRangeIsTheSources() {
+    QFETCH(bool, full_in);
+    QFETCH(bool, full_out);
+    QFETCH(int, level);
+    QFETCH(int, made);
+    const Frame source = film(1280, 720, 0, false);
+    for (int y = 0; y < source->height; ++y) {
+      std::memset(source->data[0] +
+                      static_cast<std::ptrdiff_t>(y) * source->linesize[0],
+                  level, static_cast<std::size_t>(source->width));
+    }
+    auto scaler = Scaler::open(1280, 720, AV_PIX_FMT_YUV420P,
+                               full_in ? AVCOL_RANGE_JPEG : AVCOL_RANGE_MPEG,
+                               AVCOL_SPC_BT709, 640, 360, 4, full_out);
+    QVERIFY(scaler.has_value());
+    std::vector<std::uint8_t> out(std::size_t{640} * 360 * 3 / 2);
+    QVERIFY(
+        scaler->scale(*source, out.data(), out.size(), {640, 360}).has_value());
+    QVERIFY2(std::abs(int{out[std::size_t{640} * 180 + 320]} - made) <= 1,
+             qPrintable(QString::number(out[std::size_t{640} * 180 + 320])));
+  }
+
+  void whatSaysFullRange() {
+    using vreduce::is_full_range;
+    QVERIFY(is_full_range(AVCOL_RANGE_JPEG, AV_PIX_FMT_YUV420P));
+    QVERIFY(is_full_range(AVCOL_RANGE_UNSPECIFIED, AV_PIX_FMT_YUVJ420P));
+    QVERIFY(!is_full_range(AVCOL_RANGE_MPEG, AV_PIX_FMT_YUV420P));
+    QVERIFY(!is_full_range(AVCOL_RANGE_UNSPECIFIED, AV_PIX_FMT_YUV420P));
+  }
+
   void aBufferTooSmallIsAnError() {
     const Frame source = film(1280, 720, 0, false);
     auto scaler = Scaler::open(1280, 720, AV_PIX_FMT_YUV420P, AVCOL_RANGE_MPEG,

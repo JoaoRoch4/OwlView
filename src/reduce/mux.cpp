@@ -24,7 +24,7 @@ constexpr AVRational us = {1, 1'000'000};
 }  // namespace
 
 std::expected<Muxer, Error> Muxer::open(const std::string& path, int w, int h,
-                                        double fps,
+                                        double fps, bool full_range,
                                         const AVCodecParameters* video_in,
                                         const AVCodecParameters* audio,
                                         AVRational audio_tb) {
@@ -40,7 +40,7 @@ std::expected<Muxer, Error> Muxer::open(const std::string& path, int w, int h,
   vp->codec_id = AV_CODEC_ID_H264;
   vp->width = w;
   vp->height = h;
-  vp->color_range = AVCOL_RANGE_MPEG;
+  vp->color_range = full_range ? AVCOL_RANGE_JPEG : AVCOL_RANGE_MPEG;
   vp->color_primaries = AVCOL_PRI_BT709;
   vp->color_trc = AVCOL_TRC_BT709;
   vp->color_space = AVCOL_SPC_BT709;

@@ -31,9 +31,9 @@ struct EncoderConfig {
 /**
  * Spike 1's configuration (docs/spikes/encoder-quality.md in VideoReducer):
  * CBR, High 4.2, a keyframe every 2 s, no B-frames, NV12 input, BT.709
- * limited-range output.
+ * output in the source's range.
  */
-EncoderConfig default_encoder_config();
+EncoderConfig default_encoder_config(bool full_range);
 
 /** One encoded frame, Annex B, with its presentation time. */
 struct EncodedPacket {
