@@ -568,8 +568,15 @@ void DownloadManager::downloadList(const QUrl& page) {
           return;
         }
         // Asked for in the list's order; the newest is on top on screen.
+        owl::media::thumbs::ThumbService* thumbs =
+            owl::media::thumbs::ThumbService::instance();
         for (const owl::connection::link::LinkListEntry& entry :
              list->entries) {
+          if (thumbs) {
+            thumbs->setRemoteImage(entry.page, list->cover.isEmpty()
+                                                   ? entry.thumbnail
+                                                   : list->cover);
+          }
           queue(entry.page, QUrl(), entry.title, false);
         }
       });
@@ -1453,8 +1460,12 @@ DownloadManager::Outcome DownloadManager::fetch(const Job& job) {
   const QList<owl::connection::web::ytdlp::Attempt> attempts =
       owl::connection::web::ytdlp::attemptsFor(job.page);
   owl::connection::web::ytdlp::Run run;
+  // The sound alone gets its cover and its tags (the user, 2026-12-24: "E
+  // capa do album").
+  bool dressed = job.quality == AudioOnly;
   for (qsizetype i = 0; i < attempts.size(); ++i) {
     QStringList options = attempts[i].options;
+    if (dressed) options << owl::connection::web::ytdlp::songOptions(job.page);
     options << QStringLiteral("--no-playlist") << QStringLiteral("-f")
             << formatFor(job.quality)
             // Video and audio joined (by FFmpeg) into an MP4, which every
@@ -1486,6 +1497,17 @@ DownloadManager::Outcome DownloadManager::fetch(const Job& job) {
     }
     run = owl::connection::web::ytdlp::run(job.page, options,
                                            processId(job.run), on_line);
+    // The song came, only its cover or its tags couldn't be put in: again
+    // without, which finds it there.
+    if (dressed && run.error.contains(QLatin1String("Postprocessing"),
+                                      Qt::CaseInsensitive)) {
+      owl::core::applog::warning(owl::core::applog::kJobs,
+                                 "yt-dlp: {}; again, without the cover",
+                                 run.error.left(200));
+      dressed = false;
+      --i;
+      continue;
+    }
     if (run.error.isEmpty() || i + 1 == attempts.size() ||
         !owl::connection::web::ytdlp::worthRetrying(run.error)) {
       break;

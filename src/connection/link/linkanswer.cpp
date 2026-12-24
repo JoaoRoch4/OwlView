@@ -16,7 +16,11 @@
 
 namespace owl::connection::link {
 
-namespace {
+/**
+ * yt-dlp's JSON. Not in the anonymous namespace: reflect-cpp declares, and
+ * never defines, conversions to a vector of these, which there warns.
+ */
+namespace printed {
 
 /** One of the two files yt-dlp would join. */
 struct Part {
@@ -37,20 +41,28 @@ struct Info {
   /** yt-dlp's generic extractor found a media file at the link itself. */
   std::optional<bool> direct;
   std::optional<std::vector<Part>> requested_formats;
+  std::optional<std::string> album; /**< Only a song of YouTube Music. */
+  std::optional<std::string> artist;
+  std::optional<std::string> channel;
 };
 
 struct Picture {
   std::optional<std::string> url;
 };
 
-/** kListPrint's. */
+/** kListPrint's, or kListItselfPrint's: that one has an id, and no url. */
 struct Line {
+  std::optional<std::string> id;
   std::optional<std::string> url;
   std::optional<std::string> title;
   std::optional<double> duration;
   std::optional<std::vector<Picture>> thumbnails;
   std::optional<std::string> playlist_title;
 };
+
+}  // namespace printed
+
+namespace {
 
 QString translate(const char* text) {
   return QCoreApplication::translate("owl::connection::link::LinkResolver",
@@ -65,7 +77,7 @@ qint64 msOf(const std::optional<double>& seconds) {
   return seconds ? static_cast<qint64>(*seconds * 1000) : -1;
 }
 
-bool hasPicture(const Part& part) {
+bool hasPicture(const printed::Part& part) {
   return part.vcodec.value_or("none") != "none";
 }
 
@@ -73,9 +85,10 @@ bool hasPicture(const Part& part) {
 
 const char* const kAnswerPrint =
     "%(.{title,duration,url,thumbnail,format_id,protocol,extractor,direct,"
-    "requested_formats})j";
+    "requested_formats,album,artist,channel})j";
 const char* const kListPrint =
     "%(.{url,title,duration,thumbnails,playlist_title})j";
+const char* const kListItselfPrint = "playlist:%(.{id,title,thumbnails})j";
 
 bool isListPage(const QUrl& page) {
   return owl::connection::web::ytdlp::isYoutube(page) &&
@@ -83,8 +96,9 @@ bool isListPage(const QUrl& page) {
           page.path().startsWith(QLatin1String("/browse/")));
 }
 
-std::expected<LinkAnswer, QString> readAnswer(const QString& printed) {
-  const auto info = rfl::json::read<Info>(printed.trimmed().toStdString());
+std::expected<LinkAnswer, QString> readAnswer(const QString& output) {
+  const auto info =
+      rfl::json::read<printed::Info>(output.trimmed().toStdString());
   if (!info) {
     return std::unexpected(
         translate("yt-dlp's answer wasn't readable: %1")
@@ -95,12 +109,17 @@ std::expected<LinkAnswer, QString> readAnswer(const QString& printed) {
   answer.title = QString::fromStdString(info->title.value_or(""));
   answer.duration_ms = msOf(info->duration);
   answer.thumbnail = urlOf(info->thumbnail);
+  if (info->album && !answer.thumbnail.isEmpty()) {
+    answer.thumbnail.setFragment(QLatin1String(kSquare));
+  }
+  answer.artist = QString::fromStdString(
+      info->artist ? *info->artist : info->channel.value_or(""));
   answer.direct =
       info->direct.value_or(false) && info->extractor.value_or("") == "generic";
   answer.format = QString::fromStdString(info->format_id.value_or("?"));
   answer.protocol = QString::fromStdString(info->protocol.value_or("?"));
   if (info->requested_formats && info->requested_formats->size() == 2) {
-    const std::vector<Part>& parts = *info->requested_formats;
+    const std::vector<printed::Part>& parts = *info->requested_formats;
     const std::size_t picture = hasPicture(parts[0]) ? 0 : 1;
     answer.url = urlOf(parts[picture].url);
     answer.audio = urlOf(parts[1 - picture].url);
@@ -111,16 +130,26 @@ std::expected<LinkAnswer, QString> readAnswer(const QString& printed) {
   return answer;
 }
 
-LinkList readList(const QString& printed) {
+LinkList readList(const QString& output) {
   // What YouTube calls the ones that are gone, to whoever isn't their owner.
   static constexpr auto kGone =
       std::to_array<std::string_view>({"[Private video]", "[Deleted video]"});
   LinkList list;
   QSet<QUrl> seen;
   for (const QString& text :
-       printed.split(QLatin1Char('\n'), Qt::SkipEmptyParts)) {
-    const auto line = rfl::json::read<Line>(text.trimmed().toStdString());
+       output.split(QLatin1Char('\n'), Qt::SkipEmptyParts)) {
+    const auto line =
+        rfl::json::read<printed::Line>(text.trimmed().toStdString());
     if (!line) continue;  // A warning among them.
+    if (!line->url) {
+      list.title = QString::fromStdString(line->title.value_or(""));
+      // An album's list has the cover; a playlist's, its first video.
+      if (line->id.value_or("").starts_with("OLAK5uy_") && line->thumbnails &&
+          !line->thumbnails->empty()) {
+        list.cover = urlOf(line->thumbnails->back().url);
+      }
+      continue;
+    }
     if (list.title.isEmpty()) {
       list.title = QString::fromStdString(line->playlist_title.value_or(""));
     }

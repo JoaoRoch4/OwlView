@@ -28,7 +28,8 @@ std::expected<LinkList, QString> listPages(const QUrl& page,
       page,
       {QStringLiteral("--flat-playlist"), QStringLiteral("--playlist-end"),
        QString::number(kMostListed), QStringLiteral("--print"),
-       QString::fromUtf8(kListPrint)},
+       QString::fromUtf8(kListPrint), QStringLiteral("--print"),
+       QString::fromUtf8(kListItselfPrint)},
       process_id);
   LinkList list = readList(run.out);
   if (list.entries.isEmpty()) {

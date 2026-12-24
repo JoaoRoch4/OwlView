@@ -69,6 +69,13 @@ QString outputTemplate(const QUrl& link);
  */
 QStringList directFileOptions(const QUrl& link);
 
+/**
+ * yt-dlp's options that put a song's cover, title, artist and album into the
+ * file, by FFmpeg. YouTube's picture of a song is 16:9 with the album's cover
+ * in the middle: of YouTube Music, only that square.
+ */
+QStringList songOptions(const QUrl& link);
+
 }  // namespace owl::connection::web::ytdlp
 
 #endif  // YTDLPATTEMPTS_H

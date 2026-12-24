@@ -103,4 +103,18 @@ QStringList directFileOptions(const QUrl& link) {
           QStringLiteral("allow-unsafe-ext")};
 }
 
+QStringList songOptions(const QUrl& link) {
+  QStringList options{
+      QStringLiteral("--embed-metadata"), QStringLiteral("--embed-thumbnail"),
+      QStringLiteral("--convert-thumbnails"), QStringLiteral("jpg")};
+  if (isYoutubeMusic(link)) {
+    // An unescaped comma would end the filter.
+    options << QStringLiteral("--postprocessor-args")
+            << QStringLiteral(
+                   "ThumbnailsConvertor+ffmpeg_o:-vf crop=min(iw\\\\,ih):min("
+                   "iw\\\\,ih)");
+  }
+  return options;
+}
+
 }  // namespace owl::connection::web::ytdlp

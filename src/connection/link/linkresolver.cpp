@@ -160,6 +160,7 @@ void LinkResolver::resolve(const QUrl& page, bool apart) {
                             .title = answer->title,
                             .duration_ms = answer->duration_ms,
                             .thumbnail = answer->thumbnail,
+                            .artist = answer->artist,
                             .challenge_solved = attempts[i].solves_challenge};
         const bool learnt_challenge = i > 0 && attempts[i].solves_challenge;
         const bool direct = answer->direct;

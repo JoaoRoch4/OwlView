@@ -85,6 +85,49 @@ class TestLinkAnswer : public QObject {
     QCOMPARE(answer->duration_ms, -1);
   }
 
+  // A song has an album: its picture is the album's cover in the middle of a
+  // 16:9 one, to be cut square. A video's stays whole; no artist, its channel.
+  void aSongsCover() {
+    const auto song = readAnswer(QStringLiteral(
+        "{\"url\": \"https://x.test/a\", \"thumbnail\": "
+        "\"https://i.test/c.webp\", \"album\": \"Revival\", \"artist\": "
+        "\"Eminem\", \"channel\": \"EminemMusic\"}"));
+    QVERIFY(song.has_value());
+    QCOMPARE(song->thumbnail, url("https://i.test/c.webp#square"));
+    QCOMPARE(song->artist, QStringLiteral("Eminem"));
+    const auto video = readAnswer(QStringLiteral(
+        "{\"url\": \"https://x.test/v\", \"thumbnail\": "
+        "\"https://i.test/v.webp\", \"album\": null, \"channel\": \"C\"}"));
+    QVERIFY(video.has_value());
+    QCOMPARE(video->thumbnail, url("https://i.test/v.webp"));
+    QCOMPARE(video->artist, QStringLiteral("C"));
+  }
+
+  // The list's own line, the last: an album's has its cover, the largest; a
+  // playlist's is only its first video's picture.
+  void anAlbumsCover_data() {
+    QTest::addColumn<QString>("id");
+    QTest::addColumn<QUrl>("cover");
+    QTest::newRow("album") << QStringLiteral("OLAK5uy_x")
+                           << url("https://i.test/1200.jpg");
+    QTest::newRow("playlist") << QStringLiteral("PLx") << QUrl();
+  }
+
+  void anAlbumsCover() {
+    QFETCH(const QString, id);
+    const LinkList list =
+        readList(QStringLiteral(
+                     "{\"url\": \"https://music.youtube.com/watch?v=1\", "
+                     "\"title\": \"One\"}\n"
+                     "{\"id\": \"%1\", \"title\": \"Album - X\", "
+                     "\"thumbnails\": [{\"url\": \"https://i.test/180.jpg\"}, "
+                     "{\"url\": \"https://i.test/1200.jpg\"}]}\n")
+                     .arg(id));
+    QCOMPARE(list.entries.size(), 1);
+    QCOMPARE(list.title, QStringLiteral("Album - X"));
+    QTEST(list.cover, "cover");
+  }
+
   void nothingToPlay() {
     QVERIFY(!readAnswer(QStringLiteral("{\"title\": \"x\"}")).has_value());
     QVERIFY(!readAnswer(QStringLiteral("ERROR: no")).has_value());

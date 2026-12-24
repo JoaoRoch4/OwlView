@@ -35,6 +35,7 @@ class LinkResolver : public QObject {
     QString title;
     qint64 duration_ms = -1; /**< -1: unknown (a live stream). */
     QUrl thumbnail;
+    QString artist;
     /**
      * Whether YouTube's JS challenge was solved for it: a stream got without
      * it that the player can't open is resolved again with it.

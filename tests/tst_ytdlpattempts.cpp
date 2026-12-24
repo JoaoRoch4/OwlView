@@ -95,6 +95,22 @@ class TestYtdlpAttempts : public QObject {
              QStringLiteral("b/ba"));
   }
 
+  // The sound alone gets its cover and tags; of YouTube Music, the square in
+  // the middle of the picture, which is the album's.
+  void aSongsCover() {
+    using owl::connection::web::ytdlp::songOptions;
+    const QStringList song = songOptions(
+        QUrl(QStringLiteral("https://music.youtube.com/watch?v=x")));
+    QVERIFY(song.contains(QStringLiteral("--embed-thumbnail")));
+    QVERIFY(song.contains(QStringLiteral("--embed-metadata")));
+    QVERIFY(song.last().endsWith(
+        QStringLiteral("crop=min(iw\\\\,ih):min(iw\\\\,ih)")));
+    const QStringList other =
+        songOptions(QUrl(QStringLiteral("https://soundcloud.com/a/b")));
+    QVERIFY(other.contains(QStringLiteral("--embed-thumbnail")));
+    QVERIFY(!other.contains(QStringLiteral("--postprocessor-args")));
+  }
+
   // rule34video's CDN answers at remote_control.php: without the link's own
   // name, yt-dlp saved a video as "remote_control [remote_control].php".
   void aDirectFileKeepsItsName() {

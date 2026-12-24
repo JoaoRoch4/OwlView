@@ -842,12 +842,16 @@ void PlayerSession::streamResolved(
     const owl::connection::link::LinkResolver::Stream& stream) {
   const QString key = keyOf(stream.page);
   streams_.insert(key, {stream, QDateTime::currentMSecsSinceEpoch()});
+  // A song's own picture has the album's in the middle: the album's stays.
+  const QUrl picture = covers_.value(key, stream.thumbnail);
   if (queue_) {
-    queue_->describe(stream.page, stream.title, stream.duration_ms,
-                     stream.thumbnail);
+    queue_->describe(stream.page, stream.title, stream.duration_ms, picture);
   }
-  emit described(stream.page, stream.title, stream.duration_ms,
-                 stream.thumbnail);
+  emit described(stream.page, stream.title, stream.duration_ms, picture);
+  if (owl::media::thumbs::ThumbService* thumbs =
+          owl::media::thumbs::ThumbService::instance()) {
+    thumbs->setRemoteImage(stream.page, picture);  // The notification's art.
+  }
   if (key != key_ || !player_) return;  // The user moved on.
   stream_without_challenge_ = !stream.challenge_solved;
   startMedia(stream.url, stream.audio);
@@ -855,7 +859,9 @@ void PlayerSession::streamResolved(
 
 void PlayerSession::listResolved(const QUrl& page,
                                  const owl::connection::link::LinkList& list) {
-  emit described(page, list.title, -1, list.entries.first().thumbnail);
+  emit described(
+      page, list.title, -1,
+      list.cover.isEmpty() ? list.entries.first().thumbnail : list.cover);
   if (keyOf(page) != key_ || !player_) return;  // The user moved on.
   QList<QUrl> sources;
   for (const owl::connection::link::LinkListEntry& entry : list.entries) {
@@ -865,9 +871,10 @@ void PlayerSession::listResolved(const QUrl& page,
   owl::media::thumbs::ThumbService* thumbs =
       owl::media::thumbs::ThumbService::instance();
   for (const owl::connection::link::LinkListEntry& entry : list.entries) {
-    queue->describe(entry.page, entry.title, entry.duration_ms,
-                    entry.thumbnail);
-    if (thumbs) thumbs->setRemoteImage(entry.page, entry.thumbnail);
+    const QUrl picture = list.cover.isEmpty() ? entry.thumbnail : list.cover;
+    if (!list.cover.isEmpty()) covers_.insert(keyOf(entry.page), list.cover);
+    queue->describe(entry.page, entry.title, entry.duration_ms, picture);
+    if (thumbs) thumbs->setRemoteImage(entry.page, picture);
     if (!entry.title.isEmpty()) {
       titles_.insert(keyOf(entry.page), entry.title);
     }
@@ -1229,13 +1236,16 @@ void PlayerSession::updateNotification() {
   if (artist.isEmpty()) {
     artist = meta.stringValue(QMediaMetaData::AlbumArtist);
   }
+  if (artist.isEmpty()) artist = streams_.value(key_).first.artist;
   if (artist.isEmpty() && queue_) artist = queue_->title();
   const bool playing = this->playing();
   // Empty until it is made, off this thread: pictureMade brings us back.
   owl::media::thumbs::ThumbService* thumbs =
       owl::media::thumbs::ThumbService::instance();
+  // A page's by the page: the player has its stream's passing address.
   const QByteArray art =
-      thumbs ? thumbs->pictureBytes(player_->source()) : QByteArray();
+      thumbs ? thumbs->pictureBytes(link_.isEmpty() ? player_->source() : link_)
+             : QByteArray();
   // The picture by its hash: the bytes only go to Java when it changed
   const QString shown = QStringLiteral("%1\n%2\n%3\n%4\n%5\n%6")
                             .arg(title, artist, QString::number(qHash(art)))

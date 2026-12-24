@@ -538,6 +538,8 @@ class PlayerSession : public QObject {
   bool together_ = false;
   /** link_'s stream was got without YouTube's JS challenge. */
   bool stream_without_challenge_ = false;
+  /** An album's cover, by the key of each of its songs (listResolved()). */
+  QHash<QString, QUrl> covers_;
   /** The titles playOutside() was given, by key, for played(). */
   QHash<QString, QString> titles_;
   /**

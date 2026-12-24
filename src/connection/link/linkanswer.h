@@ -21,7 +21,8 @@ struct LinkAnswer {
   QUrl audio; /**< The sound, a file apart (YouTube in HD); else empty. */
   QString title;
   qint64 duration_ms = -1; /**< -1: unknown (a live stream). */
-  QUrl thumbnail;
+  QUrl thumbnail;      /**< kSquare in its fragment: a song's, cut square. */
+  QString artist;      /**< Or whose channel it is. */
   bool direct = false; /**< The page was a media file itself. */
   QString format; /**< yt-dlp's name for it, and its protocol: the log's. */
   QString protocol;
@@ -40,12 +41,24 @@ struct LinkListEntry {
 /** YouTube's and YouTube Music's playlists and albums, as they come. */
 struct LinkList {
   QString title;
+  QUrl cover; /**< An album's, square; empty for a playlist. */
   QList<LinkListEntry> entries;
 };
 
-/** yt-dlp's --print for readAnswer(), and for readList() (a line each). */
+/**
+ * yt-dlp's --print for readAnswer(), and for readList(): a line a page, then
+ * one for the list itself.
+ */
 extern const char* const kAnswerPrint;
 extern const char* const kListPrint;
+extern const char* const kListItselfPrint;
+
+/**
+ * The fragment of a picture's address whose middle square is what counts:
+ * YouTube shows a song as a 16:9 picture with the album's cover in the middle
+ * (ThumbService cuts it).
+ */
+inline constexpr char kSquare[] = "square";
 
 /**
  * Whether page is a list of others: YouTube's `/playlist` and YouTube Music's
@@ -55,10 +68,10 @@ extern const char* const kListPrint;
 bool isListPage(const QUrl& page);
 
 /** The error is said for the user, translated. */
-std::expected<LinkAnswer, QString> readAnswer(const QString& printed);
+std::expected<LinkAnswer, QString> readAnswer(const QString& output);
 
 /** Without what can't play (a private or deleted video) and any repeated. */
-LinkList readList(const QString& printed);
+LinkList readList(const QString& output);
 
 }  // namespace owl::connection::link
 
