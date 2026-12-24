@@ -83,6 +83,51 @@ class TestStreamBuffer : public QObject {
     QVERIFY(!scene.buffer.waiting());
   }
 
+  // Its picture and its sound two files, as YouTube gives HD: a real player
+  // takes them for one, both tracks there, seeks in it and plays to the end.
+  void aPairPlaysAsOneVideo() {
+    Scene scene;
+    const auto media = [](const char* name) {
+      QFile file(QStringLiteral(TESTS_DATA_DIR "/media/") +
+                 QLatin1String(name));
+      return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
+    };
+    scene.server.serve(QStringLiteral("/v"), media("pair_video.mp4"));
+    scene.server.serve(QStringLiteral("/a"), media("pair_audio.mp4"));
+    const QUrl url = scene.server.url(QStringLiteral("/v"));
+    scene.buffer.open(&scene.player, url,
+                      scene.server.url(QStringLiteral("/a")));
+    scene.player.play();
+    QTRY_COMPARE_WITH_TIMEOUT(scene.player.playbackState(),
+                              QMediaPlayer::PlayingState, kTimeoutMs);
+    QCOMPARE(scene.player.source(), url);
+    QVERIFY(scene.player.hasVideo());
+    QVERIFY(scene.player.hasAudio());
+    QVERIFY(qAbs(scene.player.duration() - 12000) < 300);
+    // The seek bar's frames need the picture's file only.
+    QVERIFY(scene.buffer.fetch() != nullptr);
+    QCOMPARE(scene.buffer.fetch()->url(), url);
+    scene.player.setPosition(9500);
+    QTRY_VERIFY_WITH_TIMEOUT(scene.player.position() >= 9500, kTimeoutMs);
+    QVERIFY(scene.player.position() < 11500);
+    QTRY_COMPARE_WITH_TIMEOUT(scene.player.mediaStatus(),
+                              QMediaPlayer::EndOfMedia, kTimeoutMs);
+    QCOMPARE(scene.player.error(), QMediaPlayer::NoError);
+    QCOMPARE(scene.buffer.reach(), 1.0);
+  }
+
+  // Two files that don't go together: said, and nothing hangs.
+  void aPairThatDoesNotFitIsRefused() {
+    Scene scene;
+    scene.server.serve(QStringLiteral("/v"), video());
+    scene.server.serve(QStringLiteral("/a"), video());
+    scene.buffer.open(&scene.player, scene.server.url(QStringLiteral("/v")),
+                      scene.server.url(QStringLiteral("/a")));
+    QTRY_VERIFY_WITH_TIMEOUT(scene.buffer.refused(), kTimeoutMs);
+    QTRY_COMPARE_WITH_TIMEOUT(scene.player.mediaStatus(),
+                              QMediaPlayer::InvalidMedia, kTimeoutMs);
+  }
+
   // It comes slower than it plays: one wait, said on screen, and then it
   // plays to its end without another.
   void aSlowNetworkWaitsOnce() {

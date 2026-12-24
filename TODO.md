@@ -7,7 +7,6 @@ Desde 2026-12-05 o build é o maestro (`native maestro B -<letras>`, com as mesm
 ## Agora
 
 - [ ] **O YouTube Music inteiro e as páginas de post dos boards no "Abrir por padrão"** (o usuário, 2026-12-15: "coloca o abrir por padrão no manifesto do app, que lá só diz YouTube … E para abrir no YouTube Music também"; ele escolheu os boards, as redes sociais, os outros sites de vídeo e o YouTube Music completo). A 0.1.35-beta declara os vídeos do X, Instagram, TikTok, Reddit, Vimeo, Dailymotion, Twitch e Bilibili (pelo yt-dlp, como um link do YouTube); o YouTube Music já tinha o `/watch` (uma música). Falta:
-  - **As listas do YouTube e do YouTube Music** (`/playlist`, os álbuns em `/browse/`): o app roda o yt-dlp com `--no-playlist` (`linkresolver.cpp`, `downloadmanager.cpp`), então um link de lista toca só uma música. Precisa ler a lista (`--flat-playlist -J`) e tocá-la como uma fila, antes de o manifesto oferecer esses caminhos.
   - **As páginas de post dos boards** (rule34.xxx, gelbooru.com, safebooru.org, xbooru.com, `/index.php`): entram com a Tarefa 11 do visualizador de imagens (`docs/superpowers/plans/2026-12-15-visualizador-de-imagens.md`), quando um link de post abre a imagem; hoje o app só toca pelo yt-dlp, que não lê esses sites.
   - **Conferir no celular:** em Configurações → Apps → OwlView → Abrir por padrão → Adicionar link, os hosts novos aparecem, e um link de cada site, ligado, abre e toca.
 
@@ -68,6 +67,10 @@ Desde 2026-12-05 o build é o maestro (`native maestro B -<letras>`, com as mesm
 
 O código está pronto; falta conferir no celular. Ao conferir, o item vai para o `done.md`.
 
+- [ ] **YouTube em HD, YouTube Music e as listas** (0.1.150-beta, 2026-12-24, o usuário: "vê se você consegue fazer algum jeito do YouTube Music funcionar também"). A nuvem não alcança os vídeos do YouTube, então só o celular prova:
+  - **HD:** um vídeo em 1080p abre em HD, com som, avança e volta pela barra. O log diz `stream: picture and sound as one` e a janela de informações, a resolução. Se cair em 360p, o log diz `asking for one` e o motivo.
+  - **YouTube Music:** compartilhar uma música, um álbum e uma playlist com "Assistir no OwlView": a lista vira a fila, na ordem, com os nomes; próximo e anterior andam nela, e a faixa seguinte começa em 1 ou 2 segundos (a primeira demora mais).
+  - **Baixar uma lista:** "Baixar com o OwlView" num álbum põe uma linha por música na aba Downloads.
 - [ ] **A miniatura diz o que é, e quatro pedidos do AutorTodo** (0.1.149-beta, 2026-12-24, o usuário: "Coloca só um SVG de vídeo, ou representando uma imagem, ou o SVG de GIF só", "a resolução na miniatura você coloca no canto inferior direito", "você colocou um fundo preto nele, era para ser só a forma do quadrado"):
   - **Na Home:** cada miniatura tem o quadradinho só com o contorno e, ao lado, o desenho de vídeo, imagem ou GIF; um vídeo tem a resolução embaixo, à direita, junto da duração. Conferir se dá para ler sobre uma foto clara. Na gaveta de arquivos, só o desenho.
   - **Gavetas:** empurrar a gaveta para fora com o dedo a fecha; um deslize rápido para o outro lado também. Rolar a lista, segurar um vídeo e arrastar um item de lugar continuam iguais.
@@ -230,8 +233,6 @@ O app é usado todo dia com eles, então o que tem defeito costuma aparecer sozi
 
 - [ ] **Mini player flutuante, o de dentro do app** (o picture-in-picture do sistema está feito desde a 0.1.136-beta; pedido em 2026-11-14; é a "janela flutuante depois" do comentário do `background_running` no manifest): o vídeo continua numa janelinha por cima dos outros apps ao sair do app tocando. Caminho no Android: picture-in-picture (`android:supportsPictureInPicture="true"` na `PlayerActivity`, `PictureInPictureParams` com a proporção do vídeo, `setAutoEnterEnabled(true)` para entrar sozinho ao ir para a tela inicial, e `setActions` com tocar/pausar e próximo como `RemoteAction`), e no QML o layout de PiP: só o vídeo, sem barras nem gavetas (`onPictureInPictureModeChanged` → C++ → QML). Conferir que o quadro do MediaCodec (textura `ExternalOES` no OpenGL ES) continua chegando na janelinha e que o `PlaybackService` e a notificação de mídia convivem com ela. **Os dois** (decidido pelo usuário em 2026-11-14): além do PiP do sistema, um **mini player dentro do app**, o vídeo encolhido num canto (arrastável, tocar volta à tela cheia, um X fecha) enquanto se navega pelas gavetas e pela tela inicial, em vez de pausar o vídeo ou deixá-lo atrás delas. **Como no YouTube** (o usuário, 2026-11-14): tocar num vídeo novo com o mini player aberto fecha o mini player e abre o vídeo novo na janela de vídeo normal, em tela cheia; o mini player não vira uma segunda fila nem continua tocando o anterior. No QML: o mesmo `VideoOutput` (o app tem um só `MediaPlayer`) reposicionado e redimensionado, não um segundo player, para não abrir outro decodificador de hardware; as gavetas hoje pausam o vídeo ao abrir (por causa da prévia ao segurar, que precisa do decodificador): rever essa regra com o mini player aberto.
 
-
-- [ ] **YouTube em HD:** hoje vem 360p (formato 18, o único com vídeo e áudio juntos). O FFmpeg próprio já tem DASH (libxml2), então um manifesto DASH local juntando vídeo e áudio pode funcionar agora; as outras opções são uma playlist HLS local ou o libmpv (sugestão do usuário).
 
 - [ ] **Resolver mais rápido:** 29,5 s por link. Ver onde vai o tempo (Python subindo, YouTube, desafios de JavaScript no QuickJS) e se `--extractor-args` ou outro cliente do YouTube ajudam.
 

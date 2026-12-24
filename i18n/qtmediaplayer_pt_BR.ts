@@ -3369,16 +3369,21 @@
 <context>
     <name>owl::connection::link::LinkResolver</name>
     <message>
-        <location filename="../src/connection/link/linkresolver.cpp" line="+85"/>
+        <location filename="../src/connection/link/linkresolver.cpp" line="+73"/>
         <location line="+33"/>
         <source>Resolving the link…</source>
         <translation>Resolvendo o link…</translation>
+    </message>
+    <message>
+        <location filename="../src/connection/link/listpages.cpp" line="+37"/>
+        <source>The list has nothing to play.</source>
+        <translation>A lista não tem nada para tocar.</translation>
     </message>
 </context>
 <context>
     <name>owl::jobs::DownloadManager</name>
     <message>
-        <location filename="../src/jobs/downloadmanager.cpp" line="+220"/>
+        <location filename="../src/jobs/downloadmanager.cpp" line="+227"/>
         <source>%1% of %2</source>
         <translation>%1% de %2</translation>
     </message>
@@ -3388,13 +3393,13 @@
         <translation>faltam %1</translation>
     </message>
     <message>
-        <location line="+238"/>
+        <location line="+239"/>
         <source>Paused</source>
         <translation>Pausado</translation>
     </message>
     <message>
         <location line="+15"/>
-        <location line="+205"/>
+        <location line="+233"/>
         <location line="+140"/>
         <location line="+109"/>
         <location line="+824"/>
@@ -3828,8 +3833,8 @@
 <context>
     <name>owl::media::playback::StreamBuffer</name>
     <message>
-        <location filename="../src/media/playback/streambuffer.cpp" line="+85"/>
-        <location line="+70"/>
+        <location filename="../src/media/playback/streambuffer.cpp" line="+93"/>
+        <location line="+76"/>
         <source>Buffering…</source>
         <translation>Carregando…</translation>
     </message>

@@ -1031,14 +1031,18 @@ A web: o yt-dlp, as requisições pelo libcurl, os certificados.
 - `curlcerts` {cpp, h}
 - `filefetch` {cpp, h}
 - `imagefetch` {cpp, h}
+- `mp4pair` {cpp, h}
 - `streamfetch` {cpp, h}
+- `streampair` {cpp, h}
 - `ytdlp` {cpp, h}
 - `ytdlpattempts` {cpp, h}
 
 ### src/connection/link/
 Links: o que é um link, o nome dele, o prompt, a resolução dele.
 
+- `linkanswer` {cpp, h}
 - `linkkinds` {cpp, h}
+- `listpages` {cpp, h}
 - `linkname` {cpp, h}
 - `linkprompt` {cpp, h}
 - `linkresolver` {cpp, h}
@@ -1292,6 +1296,7 @@ Projeto CMake separado: um Qt Test por tst_<name>.cpp; os tst_ui_* testam a tela
 - `tests/tst_infopage.cpp`
 - `tests/tst_inforeader.cpp`
 - `tests/tst_lamp.cpp`
+- `tests/tst_linkanswer.cpp`
 - `tests/tst_linkkinds.cpp`
 - `tests/tst_linkname.cpp`
 - `tests/tst_linkprompt.cpp`
@@ -1302,6 +1307,7 @@ Projeto CMake separado: um Qt Test por tst_<name>.cpp; os tst_ui_* testam a tela
 - `tests/tst_logmodel.cpp`
 - `tests/tst_logstream.cpp`
 - `tests/tst_modalthread.cpp`
+- `tests/tst_mp4pair.cpp`
 - `tests/tst_owlsync.cpp`
 - `tests/tst_owlwatchdog.cpp`
 - `tests/tst_pictureinpicture.cpp`
@@ -1454,6 +1460,8 @@ Arquivos de mídia pequenos que os testes do fileinfo leem (o make.sh os cria; o
 - `tests/data/media/fate.cmake`
 - `tests/data/media/h264_sdr.mp4`
 - `tests/data/media/long.mp4`
+- `tests/data/media/pair_audio.mp4`
+- `tests/data/media/pair_video.mp4`
 - `tests/data/media/make.sh`
 - `tests/data/media/tracks.mkv`
 

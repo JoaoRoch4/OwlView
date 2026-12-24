@@ -8,7 +8,9 @@
 #include <QThreadPool>
 #include <QUrl>
 #include <atomic>
+#include <memory>
 
+#include "linkanswer.h"
 #include "linkkinds.h"
 
 namespace owl::connection::link {
@@ -28,7 +30,8 @@ class LinkResolver : public QObject {
  public:
   struct Stream {
     QUrl page;
-    QUrl url; /**< What the player opens. */
+    QUrl url;   /**< What the player opens. */
+    QUrl audio; /**< Its sound, when that is a file apart (StreamPair). */
     QString title;
     qint64 duration_ms = -1; /**< -1: unknown (a live stream). */
     QUrl thumbnail;
@@ -40,6 +43,8 @@ class LinkResolver : public QObject {
   };
 
   explicit LinkResolver(QObject* parent = nullptr);
+  /** One that shares what another learnt (its kinds(), which outlive it). */
+  explicit LinkResolver(LinkKinds& kinds, QObject* parent = nullptr);
   ~LinkResolver() override;
 
   /**
@@ -64,23 +69,32 @@ class LinkResolver : public QObject {
    */
   QString status() const { return status_; }
 
-  /** Resolves page; a newer call cancels the one in progress. */
-  void resolve(const QUrl& page);
+  /**
+   * Resolves page; a newer call cancels the one in progress. A list's page
+   * (isListPage()) answers with listed(), any other with resolved(). apart:
+   * the picture and the sound may come as two files, as YouTube gives HD.
+   */
+  void resolve(const QUrl& page, bool apart = true);
   void cancel();
 
  signals:
   void statusChanged();
   void resolved(const owl::connection::link::LinkResolver::Stream& stream);
+  void listed(const QUrl& page, const owl::connection::link::LinkList& list);
   void failed(const QUrl& page, const QString& message);
 
  private:
+  /** yt-dlp's process for the resolve numbered generation, to cancel it. */
+  QString processId(int generation) const;
   void setStatus(const QString& status);
   void post(int generation, const QString& status);
 
   QThreadPool pool_; /**< One yt-dlp at a time. */
+  const int number_; /**< Among the resolvers. */
   std::atomic<int> generation_ = 0;
   QString status_;
-  LinkKinds kinds_;
+  std::unique_ptr<LinkKinds> own_kinds_; /**< None: another's. */
+  LinkKinds& kinds_;
 };
 
 }  // namespace owl::connection::link

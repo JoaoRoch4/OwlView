@@ -53,6 +53,8 @@ class Neighbours : public QObject {
   [[nodiscard]] int takeNext() const;
   [[nodiscard]] int takePrevious() const;
 
+  /** What takeNext() names, whatever it is; empty for none. */
+  [[nodiscard]] QUrl nextSource() const { return next_.source; }
   [[nodiscard]] QUrl nextPicture() const { return pictureOf(next_); }
   [[nodiscard]] QUrl previousPicture() const { return pictureOf(previous_); }
   [[nodiscard]] QUrl nextCover() const { return coverOf(next_); }

@@ -40,13 +40,15 @@ QList<Attempt> attemptsFor(const QUrl& url);
 bool worthRetrying(const QString& error);
 
 /**
- * The format the player asks of url (one URL it opens): a file with video and
- * audio, else the best audio. Without the challenge YouTube offered a music
- * video only as audio (251), so there a video page asks for video alone and
- * gets the next attempt instead of playing as sound; a song of YouTube Music
- * may play as audio.
+ * The format the player asks of url. Of YouTube, when apart says two files
+ * will do, the picture and the sound of an HD video; else, and of any other
+ * site, one file with both, or the best audio. Without the challenge YouTube
+ * offered a music video only as audio (251), so there a video page asks for
+ * video alone and gets the next attempt instead of playing as sound; a song
+ * of YouTube Music may play as audio.
  */
-QString playerFormat(const QUrl& url, const Attempt& attempt);
+QString playerFormat(const QUrl& url, const Attempt& attempt,
+                     bool apart = false);
 
 /**
  * yt-dlp's -o for a download of link. A link straight to a media file

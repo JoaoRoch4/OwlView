@@ -381,23 +381,24 @@ void StreamFetch::run(const std::stop_token& stop) {
   }
 }
 
-StreamDevice::StreamDevice(std::shared_ptr<StreamFetch> fetch, QObject* parent)
-    : QIODevice(parent), fetch_(std::move(fetch)) {}
+StreamDevice::StreamDevice(std::shared_ptr<StreamSource> stream,
+                           QObject* parent)
+    : QIODevice(parent), stream_(std::move(stream)) {}
 
 void StreamDevice::hangUp() {
   gone_ = true;
-  fetch_->wake();
+  stream_->wake();
 }
 
 bool StreamDevice::open(OpenMode mode) {
-  if (!fetch_->ready(gone_)) return false;
-  size_ = fetch_->look(0).size;
+  if (!stream_->ready(gone_)) return false;
+  size_ = stream_->look(0).size;
   // Unbuffered: FFmpeg has its own, and QIODevice's would read ahead.
   return QIODevice::open(mode | QIODevice::Unbuffered);
 }
 
 qint64 StreamDevice::readData(char* data, qint64 most) {
-  return fetch_->read(pos(), data, most, gone_);
+  return stream_->read(pos(), data, most, gone_);
 }
 
 qint64 StreamDevice::writeData(const char* /*data*/, qint64 /*most*/) {

@@ -294,6 +294,45 @@ class TestDownloadManager : public QObject {
     QVERIFY(ytdlp.starts().isEmpty());
   }
 
+  // A YouTube Music album: a download a song, by its name, the first of the
+  // list the first to come; the album's own page is none.
+  void aListIsADownloadASong() {
+    FakeYtDlp ytdlp;
+    ytdlp.setList(
+        "{\"url\": \"https://music.youtube.com/watch?v=1\", \"title\": "
+        "\"One\"}\n{\"url\": \"https://music.youtube.com/watch?v=2\", "
+        "\"title\": \"Two\"}\n");
+    QTemporaryDir dir;
+    owl::jobs::DownloadManager downloads;
+    downloads.setFolder(owl::jobs::DownloadManager::Videos, dir.path());
+    QVERIFY(downloads.download(
+        QStringLiteral("https://music.youtube.com/playlist?list=OLAK5uy_x")));
+    QTRY_COMPARE_WITH_TIMEOUT(downloads.rowCount(QModelIndex()), 2, kTimeoutMs);
+    const auto title = [&downloads](int row) {
+      return downloads
+          .data(downloads.index(row), owl::jobs::DownloadManager::kTitleRole)
+          .toString();
+    };
+    QCOMPARE(title(1), QStringLiteral("One"));
+    QCOMPARE(title(0), QStringLiteral("Two"));
+    ytdlp.release();
+    QTRY_COMPARE_WITH_TIMEOUT(
+        countOf(downloads, owl::jobs::DownloadManager::Done), 2, kTimeoutMs);
+  }
+
+  // One that can't be read says so, and leaves nothing behind.
+  void aListThatCannotBeRead() {
+    FakeYtDlp ytdlp;
+    ytdlp.setList("");
+    owl::jobs::DownloadManager downloads;
+    QSignalSpy failed(&downloads, &owl::jobs::DownloadManager::listFailed);
+    QVERIFY(downloads.download(
+        QStringLiteral("https://www.youtube.com/playlist?list=PLx")));
+    QTRY_COMPARE_WITH_TIMEOUT(failed.count(), 1, kTimeoutMs);
+    QVERIFY(!failed.first().first().toString().isEmpty());
+    QCOMPARE(downloads.rowCount(QModelIndex()), 0);
+  }
+
   // Up to 4 at once; the fifth waits its turn, the oldest first.
   // Two downloading at once (the user, 2026-12-22: "divide 2 threads para
   // download, 2 threads para identificar o arquivo ... são 4 threads para

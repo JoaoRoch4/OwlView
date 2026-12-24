@@ -70,22 +70,28 @@ class TestYtdlpAttempts : public QObject {
   // The player opens one URL: a file with video and audio. Without the
   // challenge YouTube offered a music video only as audio (format 251), so a
   // video page asks for video and gets the next attempt instead; a song of
-  // YouTube Music may play as audio.
+  // YouTube Music may play as audio. When two files will do, YouTube's HD
+  // comes before all that, and no other site's.
   void playerFormats() {
+    using owl::connection::web::ytdlp::attemptsFor;
+    using owl::connection::web::ytdlp::playerFormat;
     const QUrl video(QStringLiteral("https://youtu.be/wTP2RUD_cL0"));
     const QUrl song(QStringLiteral("https://music.youtube.com/watch?v=x"));
     const QUrl other(QStringLiteral("https://vimeo.com/76979871"));
-    const QList<Attempt> attempts =
-        owl::connection::web::ytdlp::attemptsFor(video);
-    QCOMPARE(owl::connection::web::ytdlp::playerFormat(video, attempts[0]),
-             QStringLiteral("b"));
-    QCOMPARE(owl::connection::web::ytdlp::playerFormat(video, attempts[1]),
+    const QList<Attempt> attempts = attemptsFor(video);
+    QCOMPARE(playerFormat(video, attempts[0]), QStringLiteral("b"));
+    QCOMPARE(playerFormat(video, attempts[1]), QStringLiteral("b/ba"));
+    QCOMPARE(playerFormat(song, attemptsFor(song)[0]), QStringLiteral("b/ba"));
+    QCOMPARE(playerFormat(other, attemptsFor(other)[0]),
              QStringLiteral("b/ba"));
-    QCOMPARE(owl::connection::web::ytdlp::playerFormat(
-                 song, owl::connection::web::ytdlp::attemptsFor(song)[0]),
-             QStringLiteral("b/ba"));
-    QCOMPARE(owl::connection::web::ytdlp::playerFormat(
-                 other, owl::connection::web::ytdlp::attemptsFor(other)[0]),
+
+    const QString hd = playerFormat(video, attempts[0], true);
+    QVERIFY(hd.startsWith(QStringLiteral("bv[vcodec^=avc1]")));
+    QVERIFY(hd.contains(QStringLiteral("+ba[acodec^=mp4a]")));
+    QVERIFY(hd.endsWith(QStringLiteral("/b")));
+    QVERIFY(playerFormat(song, attemptsFor(song)[0], true)
+                .endsWith(QStringLiteral("/b/ba")));
+    QCOMPARE(playerFormat(other, attemptsFor(other)[0], true),
              QStringLiteral("b/ba"));
   }
 

@@ -101,4 +101,15 @@ $FF -f lavfi -i testsrc2=size=160x90:rate=25:duration=12 -c:v libx264 \
   -preset slow -crf 30 -g 25 -bf 0 -pix_fmt yuv420p -map_metadata -1 \
   -fflags +bitexact long.mp4
 
-ls -l h264_sdr.mp4 tracks.mkv bare.mp4 cover.mp3 long.mp4
+# 7. pair_video.mp4 and pair_audio.mp4: a picture and its sound apart, as
+# YouTube gives HD (tst_mp4pair, tst_streambuffer). +dash+global_sidx: a
+# fragmented MP4 whose head lists its pieces; the picture's start at a
+# keyframe (3 s), the sound's last 5 s.
+$FF -f lavfi -i testsrc2=size=320x180:rate=15:duration=12 -c:v libx264 \
+  -preset veryslow -crf 34 -g 45 -an -map_metadata -1 \
+  -movflags +dash+frag_keyframe+global_sidx+default_base_moof pair_video.mp4
+$FF -f lavfi -i sine=440:duration=12 -ac 1 -c:a aac -b:a 32k -vn \
+  -map_metadata -1 -movflags +dash+global_sidx -frag_duration 5000000 \
+  pair_audio.mp4
+
+ls -l h264_sdr.mp4 tracks.mkv bare.mp4 cover.mp3 long.mp4 pair_*.mp4

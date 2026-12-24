@@ -214,6 +214,8 @@ class PlayerSession : public QObject {
   QSize imageSize() const { return image_.isEmpty() ? QSize() : image_size_; }
   bool imageLong() const;
   QString status() const {
+    // ahead_'s only once it is the wanted entry's.
+    if (!ahead_key_.isEmpty() && ahead_key_ == key_) return ahead_.status();
     return resolver_.status().isEmpty() ? stream_.status() : resolver_.status();
   }
   owl::jobs::ReduceManager* reducer() const;
@@ -447,8 +449,22 @@ class PlayerSession : public QObject {
   void updateHolding();
   void load(const QUrl& source, bool play, bool chosen = false);
   void showImage(const QUrl& source);
-  /** Opens url (the media itself, or a page's stream) for the entry key_. */
-  void startMedia(const QUrl& url);
+  /**
+   * Opens url (the media itself, or a page's stream) for the entry key_.
+   * audio: its sound, when that is a file apart.
+   */
+  void startMedia(const QUrl& url, const QUrl& audio = QUrl());
+  /**
+   * A list's page (a playlist, an album): its entries are the queue now, and
+   * the first plays, if the page was to.
+   */
+  void listResolved(const QUrl& page,
+                    const owl::connection::link::LinkList& list);
+  /**
+   * The next entry's page resolved while this one plays: a song of a list
+   * follows the last in a moment, not after yt-dlp's seconds.
+   */
+  void prepareNext();
   void streamResolved(
       const owl::connection::link::LinkResolver::Stream& stream);
   void playbackError(QMediaPlayer::Error error, const QString& message);
@@ -511,9 +527,15 @@ class PlayerSession : public QObject {
   QString key_;        /**< The loaded source, as in positions_. */
   QString loaded_key_; /**< The entry on the player (a page's is its stream). */
   owl::connection::link::LinkResolver resolver_;
+  /** For the next entry's page, while this one plays (prepareNext()). */
+  owl::connection::link::LinkResolver ahead_{resolver_.kinds()};
+  QString ahead_key_;    /**< What ahead_ is at; empty at rest. */
+  QString ahead_failed_; /**< What it couldn't: not asked again ahead. */
   /** The web link loaded (a page, or one played straight); empty for a file. */
   QUrl link_;
   bool link_retried_ = false; /**< Resolved again after the player failed. */
+  /** link_'s picture and sound came as two files, asked as one after that. */
+  bool together_ = false;
   /** link_'s stream was got without YouTube's JS challenge. */
   bool stream_without_challenge_ = false;
   /** The titles playOutside() was given, by key, for played(). */

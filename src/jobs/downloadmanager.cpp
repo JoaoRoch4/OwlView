@@ -2,6 +2,8 @@
 
 #include "downloadmanager.h"
 
+#include <owl/external/qt/async/async.h>
+
 #include <QAnyStringView>
 #include <QDesktopServices>
 #include <QDir>
@@ -21,6 +23,7 @@
 #include <QVariantMap>
 #include <algorithm>
 #include <exception>
+#include <expected>
 #include <ranges>
 #include <rfl/json.hpp>
 #include <string>
@@ -35,6 +38,7 @@
 #include "folderpicker.h"
 #include "gallerydl.h"
 #include "linkname.h"
+#include "listpages.h"
 #include "mediadb.h"
 #include "mediakind.h"
 #include "notifications.h"
@@ -110,6 +114,9 @@ struct SavedDownload {
  * Progress at most this often, besides each new percent.
  */
 constexpr qint64 kPostIntervalMs = 500;
+
+/** downloadList()'s yt-dlp: one at a time. */
+constexpr char kListProcess[] = "download-list";
 
 /** A run's, unique among the runs of the app (each run a number of its own). */
 QString processId(int run) { return QStringLiteral("download-%1").arg(run); }
@@ -279,6 +286,7 @@ DownloadManager::~DownloadManager() {
   }
   // Or closing the app would wait for the downloads to end.
   for (const int id : std::as_const(running)) stopProcess(id);
+  owl::connection::web::ytdlp::cancel(QString::fromLatin1(kListProcess));
   wake_.wakeAll();
   threads_.clear();
 }
@@ -535,8 +543,36 @@ void DownloadManager::stopProcess(int run) {
 }
 
 bool DownloadManager::download(const QString& text) {
-  return queue(QUrl(text.trimmed(), QUrl::StrictMode), QUrl(), QString(),
-               false) > 0;
+  const QUrl link(text.trimmed(), QUrl::StrictMode);
+  if (owl::connection::link::isListPage(link)) {
+    downloadList(link);
+    return true;
+  }
+  return queue(link, QUrl(), QString(), false) > 0;
+}
+
+void DownloadManager::downloadList(const QUrl& page) {
+  owl::external::qt::async::run(
+      listing_, this,
+      [page] {
+        return owl::connection::link::listPages(
+            page, QString::fromLatin1(kListProcess));
+      },
+      [this, page](
+          const std::expected<owl::connection::link::LinkList, QString>& list) {
+        if (!list) {
+          owl::core::applog::warning(owl::core::applog::kJobs,
+                                     "downloads: the list {}: {}",
+                                     page.toString(), list.error());
+          emit listFailed(list.error());
+          return;
+        }
+        // Asked for in the list's order; the newest is on top on screen.
+        for (const owl::connection::link::LinkListEntry& entry :
+             list->entries) {
+          queue(entry.page, QUrl(), entry.title, false);
+        }
+      });
 }
 
 bool DownloadManager::downloadAndReduce(const QString& text) {

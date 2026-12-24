@@ -3,6 +3,7 @@
 #ifndef DOWNLOADMANAGER_H
 #define DOWNLOADMANAGER_H
 
+#include <owl/async/errand.h>
 #include <owl/external/qt/async/thread.h>
 #include <qqmlregistration.h>
 
@@ -158,7 +159,11 @@ class DownloadManager : public QAbstractListModel {
   Quality quality() const { return quality_; }
   void setQuality(Quality quality);
 
-  /** Queues text if it is an http(s) link; false if it isn't. */
+  /**
+   * Queues text if it is an http(s) link; false if it isn't. A list's page (a
+   * playlist, an album of YouTube Music) becomes a download a video, once
+   * yt-dlp read it.
+   */
   Q_INVOKABLE bool download(const QString& text);
   /**
    * The same, and once saved the video is converted to 1080p if it is past
@@ -295,8 +300,13 @@ class DownloadManager : public QAbstractListModel {
    */
   void linkAdded(const QUrl& page);
   void linkNamed(const QUrl& page, const QString& title);
+  /** A list to download couldn't be read; message is the user's. */
+  void listFailed(const QString& message);
 
  private:
+  /** Reads the list page is and queues each of its videos. */
+  void downloadList(const QUrl& page);
+
   /**
    * What fetches a download: yt-dlp (pages, videos, sound), or libcurl for
    * a link straight to a picture (GIF included), which needs no yt-dlp.
@@ -527,6 +537,8 @@ class DownloadManager : public QAbstractListModel {
    * download thread when a download starts.
    */
   std::array<QString, 2> folders_;
+  /** downloadList()'s reads; last, so it ends before the rest goes. */
+  owl::async::Errand listing_{"download list"};
 };
 
 }  // namespace owl::jobs
