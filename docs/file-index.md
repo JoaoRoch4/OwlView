@@ -818,6 +818,7 @@ Shared pieces: dialogs, buttons, tabs, fields, text, menus.
 - `qml/ui/widgets/SlidingPanel.qml`
 - `qml/ui/widgets/SmoothMenu.qml`
 - `qml/ui/widgets/TextTabs.qml`
+- `qml/ui/widgets/TopRest.qml`
 
 ## qml/ui/windows/
 Info, tags and log windows.

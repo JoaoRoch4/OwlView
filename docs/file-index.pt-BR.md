@@ -818,6 +818,7 @@ Peças comuns: diálogos, botões, abas, campos, texto, menus.
 - `qml/ui/widgets/SlidingPanel.qml`
 - `qml/ui/widgets/SmoothMenu.qml`
 - `qml/ui/widgets/TextTabs.qml`
+- `qml/ui/widgets/TopRest.qml`
 
 ## qml/ui/windows/
 As janelas de info, tags e log.

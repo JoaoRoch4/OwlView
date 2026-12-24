@@ -111,6 +111,7 @@ qt_add_qml_module(Ui
         "widgets/ScrollEnds.qml"
         "widgets/ScrollGoal.qml"
         "widgets/ScrollTop.qml"
+        "widgets/TopRest.qml"
         "home/HomeSortMenu.qml"
         "home/HomeTile.qml"
         "home/HomeLine.qml"

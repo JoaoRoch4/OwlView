@@ -126,6 +126,39 @@ class TestUiFeedNav : public QObject {
     QVERIFY(!nav->isVisible());
   }
 
+  // Home's lists open with their first line clear of the top line floating
+  // over them (the user, 2026-12-24: "Corrige o título escondido na Home").
+  void opensClearOfTheTopLine_data() {
+    QTest::addColumn<QByteArray>("type");
+    QTest::newRow("masonry") << QByteArray("HomeMasonry");
+    QTest::newRow("grid") << QByteArray("HomeGrid");
+  }
+  void opensClearOfTheTopLine() {
+    QFETCH(const QByteArray, type);
+    owl::core::Preferences prefs{nullptr};
+    owl::library::home::HomeFeed feed;
+    owl::library::home::HomeStream stream;
+    stream.setItems(media(40, QStringLiteral("/m/a.mp4"), 1.0,
+                          owl::media::formats::ItemKind::Video));
+    UiHarness ui;
+    QQuickItem* list = ui.loadInline(
+        "import QtQuick\nimport Ui\n" + type +
+            " {\n    width: 360\n    height: 802\n    topInset: 56\n}\n",
+        {{QStringLiteral("feed"), QVariant::fromValue(&feed)},
+         {QStringLiteral("stream"), QVariant::fromValue(&stream)}});
+    QVERIFY(list);
+    const auto from_top = [list] {
+      return list->property("contentY").toReal() -
+             list->property("originY").toReal();
+    };
+    QTRY_COMPARE(from_top(), -56.0);
+    // The top line goes, and comes back.
+    list->setProperty("topInset", 0);
+    QTRY_COMPARE(from_top(), 0.0);
+    list->setProperty("topInset", 56);
+    QTRY_COMPARE(from_top(), -56.0);
+  }
+
   // › to the start of the next post, ‹ back; ⤓ the end, ⤒ the top.
   void nextAndPrevious() {
     Scene scene;
