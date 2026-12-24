@@ -19,6 +19,7 @@ function(owl_source_dirs out src)
         ${src}/core/commands            # the app's commands: the log window's box and the agents' server
         ${src}/media/playback           # what plays: the session, aspect, frame pacing, info
         ${src}/media/formats            # the image format plugins, what a file is
+        ${src}/media/stats              # the statistics over the video: its frames, the GPU's time, the graph
         ${src}/media/thumbs             # thumbnails, previews, frames of a video
         ${src}/media/info               # what a file holds: the probers and the one info window
         ${src}/media/images             # pictures on screen: the animated one (owl::image)

@@ -1,6 +1,7 @@
 {
   "name": "owlview-tests",
   "dependencies": [
+    "cpuid",
     {
       "name": "curl",
       "default-features": false

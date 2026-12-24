@@ -23,7 +23,11 @@ Item {
     // The paused video's aspect (VideoStage's VideoAspect): its menu then
     // has an "Aspect ratio" row, which opens AspectMenu; null elsewhere.
     property VideoAspect aspect: null
+    // The paused video's too: a "Statistics" row, checked while they show.
+    property bool statsOffered: false
+    property bool statsOn: false
 
+    signal statsTapped()
     // "Show this folder alone": the browser's to do.
     signal folderAlone(url folder)
 
@@ -90,6 +94,59 @@ Item {
         }
     }
 
+    // A row of the paused video's own, over the item's actions.
+    component VideoRow: MenuItem {
+        id: videoRow
+
+        property url picture
+        // It opens a submenu: the chevron toward it.
+        property bool submenu: false
+        // What it switches is on: a check.
+        property bool marked: false
+
+        height: visible ? implicitHeight : 0
+        implicitHeight: root.draw.rowHeight
+        leftPadding: 0
+        rightPadding: root.draw.sidePadding
+
+        background: Rectangle {
+            color: videoRow.down ? Config.pressedColor
+                 : videoRow.hovered ? Config.currentLineColor : "transparent"
+        }
+
+        contentItem: Item {
+            Item {
+                id: videoIcon
+
+                width: root.draw.iconColumn
+                height: parent.height
+
+                Icon {
+                    anchors.centerIn: parent
+                    size: root.draw.iconSize
+                    source: videoRow.picture
+                }
+            }
+
+            Label {
+                anchors.left: videoIcon.right
+                anchors.verticalCenter: parent.verticalCenter
+                text: videoRow.text
+                color: Config.secondaryColor
+                font.pixelSize: root.draw.textSize
+            }
+
+            Icon {
+                visible: videoRow.submenu || videoRow.marked
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                size: root.draw.iconSize
+                rotation: videoRow.submenu ? -90 : 0
+                source: videoRow.submenu ? "../icons/chevron-down.svg" : "../icons/check.svg"
+            }
+        }
+    }
+
     // README §11 (DrawContextMenu's sizes): the item's name dimmed over a
     // divider, then the rows with their icon column.
     SmoothMenu {
@@ -134,54 +191,23 @@ Item {
         }
 
         // The paused video's: its aspect, in a submenu (AspectMenu).
-        MenuItem {
-            id: aspectRow
-
+        VideoRow {
             objectName: "aspectRow"
             visible: root.aspect !== null
-            height: visible ? implicitHeight : 0
-            implicitHeight: root.draw.rowHeight
-            leftPadding: 0
-            rightPadding: root.draw.sidePadding
             text: qsTr("Aspect ratio")
+            picture: "../icons/aspect-ratio.svg"
+            submenu: true
             onTriggered: root.aspectNext = true
+        }
 
-            background: Rectangle {
-                color: aspectRow.down ? Config.pressedColor
-                     : aspectRow.hovered ? Config.currentLineColor : "transparent"
-            }
-
-            contentItem: Item {
-                Item {
-                    id: aspectIcon
-
-                    width: root.draw.iconColumn
-                    height: parent.height
-
-                    Icon {
-                        anchors.centerIn: parent
-                        size: root.draw.iconSize
-                        source: "../icons/aspect-ratio.svg"
-                    }
-                }
-
-                Label {
-                    anchors.left: aspectIcon.right
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: aspectRow.text
-                    color: Config.secondaryColor
-                    font.pixelSize: root.draw.textSize
-                }
-
-                // A submenu: the chevron toward it.
-                Icon {
-                    anchors.right: parent.right
-                    anchors.verticalCenter: parent.verticalCenter
-                    size: root.draw.iconSize
-                    rotation: -90
-                    source: "../icons/chevron-down.svg"
-                }
-            }
+        // The live statistics over the video (StatsPanel), on or off.
+        VideoRow {
+            objectName: "statsRow"
+            visible: root.statsOffered
+            text: qsTr("Statistics")
+            picture: "../icons/pulse.svg"
+            marked: root.statsOn
+            onTriggered: root.statsTapped()
         }
 
         Repeater {

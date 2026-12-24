@@ -41,6 +41,11 @@
 /** A core's top speed in kHz; %1 is its number. */
 #define OWL_CPU_TOP_SPEED \
   "/sys/devices/system/cpu/cpu%1/cpufreq/cpuinfo_max_freq"
+/** A core's speed now, in kHz; %1 is its number. */
+#define OWL_CPU_SPEED_NOW \
+  "/sys/devices/system/cpu/cpu%1/cpufreq/scaling_cur_freq"
+/** The system's memory, a figure per line (the video's statistics). */
+#define OWL_MEMINFO "/proc/meminfo"
 /** Android's log reader, which the shell and every app have (Logcat). */
 #define OWL_LOGCAT "/system/bin/logcat"
 /** libcurl's CA certificates on Android: the updatable ones, Conscrypt's. */

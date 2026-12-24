@@ -70,6 +70,10 @@ QObject                  (docs/class-diagram.md)
 - **Toda cor que muda com o tema notifica:** uma propriedade `CONSTANT` o QML lê uma vez só. Até 2026-11-24, `baseColor`, `lightColor`, `edgeColor` e `depthColor` eram `CONSTANT` e não acompanhavam uma troca de tema com o app aberto; o `tst_draw` (`whatTheThemeChangesNotifies`) agora reprova qualquer propriedade que muda entre os temas sem `NOTIFY`. O brilho do topo (`glowStart`, `glowEnd`, `glowWidth`; 0 = nenhum) é do `DrawWindows`, e cada janela o desenha por cima das próprias camadas.
 - O popup de velocidade (`MediaControls`) é modal como os outros (um `DrawMenu`), mas ainda desenha o próprio fundo: o `GlassSurface` mora no módulo `Ui`, que importa o `MediaControls`, não o contrário.
 
+### As estatísticas sobre o vídeo (`DrawStats`)
+
+O painel de estatísticas (2026-12-24) não é um modal: o vídeo continua embaixo, e um toque nele é do vídeo; só o X é dele. Por isso é filho do `DrawControls` (o tom do player, escuro nos dois temas), com o fundo sempre no tom opaco: texto pequeno sobre um vídeo que se mexe, sem desfoque, não se lê num vidro claro. O fundo e o gráfico são um shader GLES só (`FrameGraph`), com a luz da lâmpada no canto direito. Uma barra que passou do tempo fica mais alta e vermelha: nunca só a cor.
+
 ## Textos: `DrawText`, filha de `Draw`
 
 Desde 2026-11-29 (pedidos do usuário: "crie uma classe text filha de draw contendo vários métodos de formatação como bold, italic, font, size, color, opacity, shadow, transparency, sublinhado, marcado, hyperlink e outras", "no qml só passa a variável que vem de uma classe de armazenamento de texto constexpr", "cria uma versão claro", "ou só redesenha o text"), o estilo de um texto vem de uma árvore C++ (`src/presentation/style/drawtext.h`) e os números dela de uma classe só de `constexpr` (`src/presentation/style/textvalues.h`):

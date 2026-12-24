@@ -175,6 +175,7 @@ QList<owl::presentation::ui::InfoSection> MediaInfo::gather(const QUrl&) {
   // how it plays, and how it is drawn.
   QList<owl::presentation::ui::InfoSection> sections;
   double video_fps = 0;  // For the screen's row (Rendering).
+  video_decoder_.clear();
   if (!image_.isEmpty()) {
     // A picture: the player is empty meanwhile (PlayerSession::showImage).
     // Its Picture section (size, orientation, animated), imageSections()'
@@ -189,15 +190,16 @@ QList<owl::presentation::ui::InfoSection> MediaInfo::gather(const QUrl&) {
       const auto codec = meta.value(QMediaMetaData::VideoCodec)
                              .value<QMediaFormat::VideoCodec>();
       video_fps = meta.value(QMediaMetaData::VideoFrameRate).toReal();
-      QString decoder = tr("Waiting for the first frame");
+      video_decoder_ = tr("Waiting for the first frame");
       if (decoding_ == Decoding::kSoftware) {
-        decoder = tr("Software (FFmpeg)");
+        video_decoder_ = tr("Software (FFmpeg)");
       } else if (decoding_ == Decoding::kHardware) {
         const QString name = hardwareDecoder(mimeFor(codec));
-        decoder = name.isEmpty() ? tr("Hardware (MediaCodec)")
-                                 : tr("Hardware (MediaCodec %1)").arg(name);
+        video_decoder_ = name.isEmpty()
+                             ? tr("Hardware (MediaCodec)")
+                             : tr("Hardware (MediaCodec %1)").arg(name);
       }
-      playback.append(row(tr("Video decoder"), decoder));
+      playback.append(row(tr("Video decoder"), video_decoder_));
       if (!frame_format_.isEmpty()) {
         playback.append(row(tr("Frames"), frame_format_));
       }

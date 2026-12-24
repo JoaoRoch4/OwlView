@@ -2029,9 +2029,14 @@
 <context>
     <name>ItemActions</name>
     <message>
-        <location filename="../qml/ui/drawers/ItemActions.qml" line="+146"/>
+        <location filename="../qml/ui/drawers/ItemActions.qml" line="+197"/>
         <source>Aspect ratio</source>
         <translation>Proporção</translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Statistics</source>
+        <translation>Estatísticas</translation>
     </message>
 </context>
 <context>
@@ -2852,6 +2857,19 @@
     </message>
 </context>
 <context>
+    <name>StatsPanel</name>
+    <message>
+        <location filename="../qml/ui/player/StatsPanel.qml" line="+123"/>
+        <source>Statistics</source>
+        <translation>Estatísticas</translation>
+    </message>
+    <message>
+        <location line="+53"/>
+        <source>Close the statistics</source>
+        <translation>Fechar as estatísticas</translation>
+    </message>
+</context>
+<context>
     <name>TabWindow</name>
     <message>
         <location filename="../qml/ui/windows/TabWindow.qml" line="+77"/>
@@ -3175,7 +3193,7 @@
         <translation>Brilho %1 %</translation>
     </message>
     <message>
-        <location line="+303"/>
+        <location line="+325"/>
         <source>Already in %1</source>
         <translation>Já está em %1</translation>
     </message>
@@ -3210,7 +3228,7 @@
         <translation>O que foi compartilhado não tem nenhum link para baixar.</translation>
     </message>
     <message>
-        <location line="+143"/>
+        <location line="+146"/>
         <source>Technical info</source>
         <translation>Informações técnicas</translation>
     </message>
@@ -3822,13 +3840,13 @@
 <context>
     <name>owl::media::playback::MediaInfo</name>
     <message>
-        <location filename="../src/media/playback/mediainfo.cpp" line="+192"/>
+        <location filename="../src/media/playback/mediainfo.cpp" line="+193"/>
         <source>Waiting for the first frame</source>
         <translation>Esperando o primeiro quadro</translation>
     </message>
     <message>
         <location line="+2"/>
-        <location line="+13"/>
+        <location line="+14"/>
         <source>Software (FFmpeg)</source>
         <translation>Software (FFmpeg)</translation>
     </message>
@@ -3936,6 +3954,124 @@
         <location line="+0"/>
         <source>4:3</source>
         <translation>4:3</translation>
+    </message>
+</context>
+<context>
+    <name>owl::media::stats::VideoStats</name>
+    <message>
+        <location filename="../src/media/stats/videostats.cpp" line="+218"/>
+        <source>How long each frame stays on screen; the line: %1 ms</source>
+        <translation>Quanto tempo cada quadro fica na tela; a linha: %1 ms</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>How long each frame stays on screen</source>
+        <translation>Quanto tempo cada quadro fica na tela</translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>Video</source>
+        <translation>Vídeo</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <location line="+5"/>
+        <source>%1 fps</source>
+        <translation>%1 fps</translation>
+    </message>
+    <message>
+        <location line="-3"/>
+        <source>Decoder</source>
+        <translation>Decodificador</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Frames</source>
+        <translation>Quadros</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Paused</source>
+        <translation>Pausado</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>%1 lost of %2</source>
+        <extracomment>Frames of the video that never reached the screen.</extracomment>
+        <translation>%1 perdidos de %2</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Screen</source>
+        <translation>Tela</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>%1 Hz</source>
+        <translation>%1 Hz</translation>
+    </message>
+    <message numerus="yes">
+        <location line="+1"/>
+        <source>%n refresh(es) per frame</source>
+        <translation>
+            <numerusform>%n atualização por quadro</numerusform>
+            <numerusform>%n atualizações por quadro</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location line="+13"/>
+        <source>Processor</source>
+        <translation>Processador</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>App</source>
+        <translation>App</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>%1 % of the CPU</source>
+        <translation>%1 % da CPU</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>GPU</source>
+        <translation>GPU</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>%1 ms per frame</source>
+        <translation>%1 ms por quadro</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Memory</source>
+        <translation>Memória</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>%1 free of %2</source>
+        <translation>%1 livres de %2</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Battery</source>
+        <translation>Bateria</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>%1 %</source>
+        <translation>%1 %</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>%1 °C</source>
+        <translation>%1 °C</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>slowed down by heat</source>
+        <translation>mais lento pelo calor</translation>
     </message>
 </context>
 <context>

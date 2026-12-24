@@ -1,0 +1,104 @@
+// vkg 1
+// vkg stage fragment
+// vkg binding stayed uniform_buffer 0 Stayed
+// vkg push Push 23 208
+// vkg member clip_from_item 0 64
+// vkg member ground 64 16
+// vkg member light 80 16
+// vkg member edge 96 16
+// vkg member bar 112 16
+// vkg member late 128 16
+// vkg member line 144 16
+// vkg member graph 160 16
+// vkg member times 176 16
+// vkg member size 192 8
+// vkg member radius 200 4
+// vkg member light_reach 204 4
+//
+// SPDX-License-Identifier: BSD-3-Clause
+//
+// The statistics' ground and graph (framegraph.cpp; the user, 2026-12-24:
+// "usa o GLEs para criar um modal na janela de vídeo"): the rounded ground
+// with the lamp's light from the top right corner, its edge, and a bar per
+// frame of the video, as tall as the frame stayed on the screen, the newest
+// at the right. The line is how long each should stay; a bar past it, in the
+// late colour, stayed too long. The colours come and go premultiplied.
+#version 310 es
+precision highp float;
+precision highp int;
+
+layout(std140, binding = 0) uniform Stayed { vec4 ms[30]; } stayed;
+
+layout(std140, binding = 23) uniform Push {
+  mat4 clip_from_item;
+  vec4 ground;
+  vec4 light;
+  vec4 edge;
+  vec4 bar;
+  vec4 late;
+  vec4 line;
+  vec4 graph;         // Its place in the item: x, y, width, height.
+  vec4 times;         // In ms: its height, the line, late from; the bars.
+  vec2 size;          // The item's.
+  float radius;
+  float light_reach;  // How far the lamp's light goes.
+} push;
+
+layout(location = 0) in vec2 at;
+layout(location = 0) out vec4 color;
+
+// over covers under, both premultiplied, as much as share says.
+vec4 cover(vec4 under, vec4 over, float share) {
+  over *= share;
+  return over + under * (1.0 - over.a);
+}
+
+// The distance to the rounded edge: negative inside.
+float edgeDistance(vec2 point) {
+  vec2 past = abs(point - push.size * 0.5) - push.size * 0.5 + push.radius;
+  return length(max(past, 0.0)) + min(max(past.x, past.y), 0.0) - push.radius;
+}
+
+vec4 graph(vec4 under, float dp) {
+  vec2 place = at - push.graph.xy;
+  if (any(lessThan(place, vec2(0.0))) ||
+      any(greaterThanEqual(place, push.graph.zw))) {
+    return under;
+  }
+  float width = push.graph.z / push.times.w;
+  int index = int(place.x / width);
+  float ms = stayed.ms[index / 4][index % 4];
+  float from_bottom = push.graph.w - place.y;
+  if (ms > 0.0) {
+    // A pixel at least between two bars.
+    float gap = max(width * 0.25, dp);
+    float across = (place.x - float(index) * width) / dp;
+    float beside = clamp(across + 0.5, 0.0, 1.0) *
+                   clamp((width - gap) / dp - across + 0.5, 0.0, 1.0);
+    float height = min(ms / push.times.x, 1.0) * push.graph.w;
+    float below = clamp((height - from_bottom) / dp + 0.5, 0.0, 1.0);
+    under = cover(under, ms > push.times.z ? push.late : push.bar,
+                  beside * below);
+  }
+  if (push.times.y > 0.0) {
+    float line = push.times.y / push.times.x * push.graph.w;
+    // 1 dp thick.
+    float near = clamp((0.5 - abs(from_bottom - line)) / dp + 0.5, 0.0, 1.0);
+    under = cover(under, push.line, near);
+  }
+  return under;
+}
+
+void main() {
+  float dp = max(fwidth(at.x), 1e-4);  // A pixel, in the item's dp.
+  float inside = -edgeDistance(at) / dp;
+  color = push.ground;
+  float far = distance(at, vec2(push.size.x, 0.0)) / push.light_reach;
+  float lit = clamp(1.0 - far, 0.0, 1.0);
+  color = cover(color, push.light, lit * lit);
+  color = graph(color, dp);
+  // 1 dp too.
+  float rim = clamp(1.0 / dp - inside + 0.5, 0.0, 1.0);
+  color = cover(color, push.edge, rim);
+  color *= clamp(inside + 0.5, 0.0, 1.0);
+}

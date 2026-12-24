@@ -30,6 +30,8 @@ include(${CMAKE_CURRENT_LIST_DIR}/../cmake/sqlitefts5.cmake)
 find_package(taglib CONFIG REQUIRED)
 # ... and inside pictures, as XMP.
 find_package(exiv2 CONFIG REQUIRED)
+# What the processor's cores are (processor.cpp).
+find_package(cpuid CONFIG REQUIRED)
 
 set(APP_SRC ${CMAKE_CURRENT_SOURCE_DIR}/../src)
 # owl-stl, with FFmpeg, TagLib and Exiv2 all on, compiled into .a files as in
@@ -257,6 +259,13 @@ add_qt_test(applog ${APP_SRC}/core/applog/applog.h ${APP_SRC}/core/applog/applog
     ${APP_SRC}/core/applog/applogcalls.h ${APP_SRC}/core/applog/categories.h)
 # What the app runs on, the log's first lines and the command `info`.
 add_qt_test(deviceinfo ${APP_SRC}/core/deviceinfo.h ${APP_SRC}/core/deviceinfo.cpp)
+# The processor's cores by name, by libcpuid (2026-12-24).
+add_qt_test(processor ${APP_SRC}/core/processor.h ${APP_SRC}/core/processor.cpp)
+# The video's statistics (2026-12-24): the frames drawn and lost, and what
+# the app and the phone use. On screen: tst_ui_statspanel.
+add_qt_test(framestats ${APP_SRC}/media/stats/framestats.h ${APP_SRC}/media/stats/framestats.cpp)
+add_qt_test(usage ${APP_SRC}/media/stats/usage.h ${APP_SRC}/media/stats/usage.cpp
+    ${APP_SRC}/android/app/powerstate.h ${APP_SRC}/android/app/powerstate.cpp)
 # The log on a connection of the debug bridge's.
 add_qt_test(logstream ${APP_SRC}/connection/bridge/logstream.h
     ${APP_SRC}/connection/bridge/logstream.cpp ${APP_SRC}/core/applog/ringfeed.h)
@@ -783,7 +792,7 @@ target_include_directories(app_under_test PUBLIC ${OWL_SOURCE_DIRS}
     ${CMAKE_CURRENT_BINARY_DIR})
 target_link_libraries(app_under_test PUBLIC
     Qt6::Core Qt6::Gui Qt6::Network Qt6::Qml Qt6::Quick reflectcpp::reflectcpp
-    unofficial::sqlite3::sqlite3 TagLib::tag Exiv2::exiv2lib owl::owl
+    unofficial::sqlite3::sqlite3 TagLib::tag Exiv2::exiv2lib cpuid::cpuid owl::owl
     owl::serial owl::qt-core owl::qt-log owl::qt-async owl::texture owl::image owl::gl
     owl::glesk)
 
@@ -927,6 +936,14 @@ qt_add_qml_module(AppTypes
         ${APP_SRC}/core/applog/applogcalls.h ${APP_SRC}/core/applog/categories.h
         ${APP_SRC}/core/logfile.h ${APP_SRC}/core/logfile.cpp
         ${APP_SRC}/core/deviceinfo.h ${APP_SRC}/core/deviceinfo.cpp
+        ${APP_SRC}/core/processor.h ${APP_SRC}/core/processor.cpp
+        # The video's statistics (tst_ui_statspanel).
+        ${APP_SRC}/media/stats/framestats.h ${APP_SRC}/media/stats/framestats.cpp
+        ${APP_SRC}/media/stats/gputimer.h ${APP_SRC}/media/stats/gputimer.cpp
+        ${APP_SRC}/media/stats/usage.h ${APP_SRC}/media/stats/usage.cpp
+        ${APP_SRC}/media/stats/videostats.h ${APP_SRC}/media/stats/videostats.cpp
+        ${APP_SRC}/media/stats/framegraph.h ${APP_SRC}/media/stats/framegraph.cpp
+        ${APP_SRC}/android/app/powerstate.h ${APP_SRC}/android/app/powerstate.cpp
         ${APP_SRC}/connection/bridge/logstream.h ${APP_SRC}/connection/bridge/logstream.cpp
         ${APP_SRC}/connection/bridge/systemreports.h ${APP_SRC}/connection/bridge/systemreports.cpp
         ${APP_SRC}/core/logexport.h ${APP_SRC}/core/logexport.cpp
@@ -975,12 +992,17 @@ qt_add_resources(AppTypes "bridge_protocol"
     PREFIX "/ts"
     BASE "${APP_SRC}/ts/dist"
     FILES "${APP_SRC}/ts/dist/bridge.mjs" "${APP_SRC}/ts/dist/debug.mjs")
+qt_add_resources(AppTypes "graph_shaders"
+    PREFIX "/shaders"
+    BASE "${APP_SRC}/media/stats"
+    FILES "${APP_SRC}/media/stats/framegraph.vert.gles"
+        "${APP_SRC}/media/stats/framegraph.frag.gles")
 target_include_directories(AppTypes PUBLIC ${OWL_SOURCE_DIRS}
     ${CMAKE_CURRENT_SOURCE_DIR}/stubs ${CMAKE_CURRENT_BINARY_DIR})
 target_link_libraries(AppTypes PUBLIC
     sounds
     Qt6::Core Qt6::Gui Qt6::Network Qt6::Qml Qt6::Quick Qt6::Test
-    reflectcpp::reflectcpp unofficial::sqlite3::sqlite3 CURL::libcurl
+    Qt6::Multimedia cpuid::cpuid reflectcpp::reflectcpp unofficial::sqlite3::sqlite3 CURL::libcurl
     TagLib::tag Exiv2::exiv2lib owl::owl owl::serial owl::qt-core
         owl::qt-log owl::qt-async)
 # The reader's files (FFmpeg, TagLib, Exiv2) and the OWL_* macros its
@@ -1093,6 +1115,8 @@ add_ui_test(modal)
 # A seek bar nobody sees draws nothing (2026-12-22).
 add_ui_test(seekbar)
 add_ui_test(onscreenimage)
+# The live statistics over the video (2026-12-24), and their GLES graph.
+add_ui_test(statspanel)
 # Without the import trace, so what the QML says shows (its lines took up
 # the test's warning budget, and the failure said nothing).
 set_tests_properties(ui_aspectmenu PROPERTIES
@@ -1104,7 +1128,7 @@ set_tests_properties(ui_aspectmenu PROPERTIES
 # llvmpipe) they draw and are checked.
 set(UI_GPU_PLATFORM offscreen CACHE STRING
     "QT_QPA_PLATFORM of the screen tests that need shaders (xcb needs DISPLAY)")
-foreach(name glass homerail controlssurface)
+foreach(name glass homerail controlssurface statspanel)
     set_tests_properties(ui_${name} PROPERTIES
         ENVIRONMENT "QT_QPA_PLATFORM=${UI_GPU_PLATFORM};QML_IMPORT_TRACE=1")
 endforeach()

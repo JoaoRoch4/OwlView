@@ -436,6 +436,47 @@ class DrawControls : public owl::presentation::style::DrawWindows {
   bool floating_ = false;
 };
 
+/**
+ * The live statistics over the video (StatsPanel, FrameGraph draws it; the
+ * user, 2026-12-24: "igual as estatísticas para nerd do YouTube"): the
+ * floating controls' tone and light, dark in both themes. Its ground is as
+ * dark as the controls' with the glass off, whatever the slider says: small
+ * text over a video that moves, with no blur between. It is no modal: the
+ * video goes on under it and takes the touches around it.
+ */
+class DrawStats : public owl::presentation::style::DrawControls {
+  Q_OBJECT
+  QML_ELEMENT
+  Q_PROPERTY(QColor ground READ ground CONSTANT FINAL)
+  /** The graph: a frame on time, a late one, and the time each should take. */
+  Q_PROPERTY(QColor barColor READ barColor CONSTANT FINAL)
+  Q_PROPERTY(QColor lateColor READ lateColor CONSTANT FINAL)
+  Q_PROPERTY(QColor lineColor READ lineColor CONSTANT FINAL)
+  Q_PROPERTY(qreal graphHeight READ graphHeight CONSTANT FINAL)
+  /** Its text's room from its sides, and between its lines. */
+  Q_PROPERTY(qreal padding READ padding CONSTANT FINAL)
+  Q_PROPERTY(qreal spacing READ spacing CONSTANT FINAL)
+  /** A line's name, before its value. */
+  Q_PROPERTY(qreal labelWidth READ labelWidth CONSTANT FINAL)
+  /** As wide as it gets with one column of lines, and with two. */
+  Q_PROPERTY(qreal columnWidth READ columnWidth CONSTANT FINAL)
+  Q_PROPERTY(qreal wideWidth READ wideWidth CONSTANT FINAL)
+
+ public:
+  using DrawControls::DrawControls;
+  qreal radius() const override { return 14; }
+  QColor ground() const { return opaqueTone(); }
+  QColor barColor() const;
+  QColor lateColor() const;
+  QColor lineColor() const;
+  qreal graphHeight() const { return 44; }
+  qreal padding() const { return 12; }
+  qreal spacing() const { return 4; }
+  qreal labelWidth() const { return 84; }
+  qreal columnWidth() const { return 344; }
+  qreal wideWidth() const { return 560; }
+};
+
 }  // namespace owl::presentation::style
 
 #endif  // DRAWWINDOWS_H

@@ -126,6 +126,9 @@ find_package(libraw CONFIG REQUIRED)
 find_package(taglib CONFIG REQUIRED)
 # ... and inside JPEG, PNG, WebP and TIFF as XMP (Exiv2, GPL-2.0-or-later).
 find_package(exiv2 CONFIG REQUIRED)
+# What the processor's cores are (processor.cpp), for the video's statistics
+# (the user, 2026-12-24: "Baixa o CPU-ID pelo vcpackage"). BSD-2-Clause.
+find_package(cpuid CONFIG REQUIRED)
 # What a file holds, for the one info window: owl-stl's owl::fileinfo, with
 # FFmpeg, TagLib and Exiv2 all on (cmake/owl.cmake compiles owl-stl into .a
 # files, and stops the configure if one is off). After the
@@ -428,6 +431,16 @@ qt_add_executable(MediaPlayerApp
     src/media/thumbs/notificationart.cpp
     src/media/thumbs/compressedtexture.h
     src/media/thumbs/compressedtexture.cpp
+    src/media/stats/framestats.h
+    src/media/stats/framestats.cpp
+    src/media/stats/gputimer.h
+    src/media/stats/gputimer.cpp
+    src/media/stats/usage.h
+    src/media/stats/usage.cpp
+    src/media/stats/videostats.h
+    src/media/stats/videostats.cpp
+    src/media/stats/framegraph.h
+    src/media/stats/framegraph.cpp
     src/media/thumbs/gpuformats.h
     src/media/thumbs/gpuformats.cpp
     src/media/thumbs/gpuastc.h
@@ -471,6 +484,8 @@ qt_add_executable(MediaPlayerApp
     src/android/screen/immersive.cpp
     src/core/deviceinfo.h
     src/core/deviceinfo.cpp
+    src/core/processor.h
+    src/core/processor.cpp
     src/core/logfile.h
     src/core/logfile.cpp
     src/core/logexport.h
@@ -810,6 +825,13 @@ qt_add_resources(MediaPlayerApp "shaders"
     BASE "src/media/thumbs"
     FILES "src/media/thumbs/astc4x4.comp.gles" "src/media/thumbs/halve.comp.gles"
 )
+# The video's statistics' ground and graph (FrameGraph), the same way.
+qt_add_resources(MediaPlayerApp "graph_shaders"
+    PREFIX "/shaders"
+    BASE "src/media/stats"
+    FILES "src/media/stats/framegraph.vert.gles"
+        "src/media/stats/framegraph.frag.gles"
+)
 
 # The translations (AppTranslator): each i18n/qtmediaplayer_<lang>.ts made into
 # a .qm by lrelease at build time, built in as :/i18n/qtmediaplayer_<lang>.qm.
@@ -1123,6 +1145,7 @@ target_link_libraries(MediaPlayerApp PRIVATE
     owl::qt-core
     owl::qt-log
     owl::qt-async
+    cpuid::cpuid
     CURL::libcurl
     WebP::webp
     unofficial::sqlite3::sqlite3

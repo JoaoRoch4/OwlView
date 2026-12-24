@@ -424,6 +424,7 @@ Especificações de design, planos, handoffs, notas.
 - `docs/superpowers/specs/2026-12-12-jpeg-png-proprios-design.md`
 - `docs/superpowers/specs/2026-12-12-owl-metadados-e-serializacao-design.md`
 - `docs/superpowers/specs/2026-12-14-janela-de-log-design.md`
+- `docs/superpowers/specs/2026-12-24-estatisticas-do-video-design.md`
 - `docs/thread-safety.en.md`
 - `docs/thread-safety.md`
 - `docs/threads.md`
@@ -622,6 +623,7 @@ Módulo QML `Ui` (antes `MediaPlayer`), com os arquivos em pastas por papel; o C
 - `qml/ui/icons/playlist.svg`
 - `qml/ui/icons/plus.svg`
 - `qml/ui/icons/power.svg`
+- `qml/ui/icons/pulse.svg`
 - `qml/ui/icons/rotate-ccw.svg`
 - `qml/ui/icons/search.svg`
 - `qml/ui/icons/settings.svg`
@@ -767,6 +769,7 @@ O palco do vídeo, os controles e os gestos sobre ele.
 - `qml/ui/player/StageCover.qml`
 - `qml/ui/player/StripPages.qml`
 - `qml/ui/player/StagePicture.qml`
+- `qml/ui/player/StatsPanel.qml`
 - `qml/ui/player/VectorPicture.qml`
 - `qml/ui/player/VideoGestures.qml`
 - `qml/ui/player/VideoStage.qml`
@@ -855,6 +858,7 @@ Os utilitários próprios do app: todos os endereços (addresses.h, e ao lado um
 - `owl` {h}
 - `pathaddresses` {h}
 - `preferences` {cpp, h}
+- `processor` {cpp, h}
 - `qtreflect` {h}
 - `resourceaddresses` {h}
 - `serveraddresses` {h}
@@ -927,6 +931,15 @@ Os plugins de formato de imagem (AVIF, JPEG XL, RAW, HEIF) e o que um arquivo é
 - `rawformats` {h}
 - `resolutionname` {h}
 - `rawhandler` {cpp, h}
+
+### src/media/stats/
+As estatísticas sobre o vídeo: os quadros desenhados e perdidos, o tempo da GPU, o que o app e o celular usam, e o gráfico em GLES.
+
+- `framegraph` {cpp, frag.gles, h, vert.gles}
+- `framestats` {cpp, h}
+- `gputimer` {cpp, h}
+- `usage` {cpp, h}
+- `videostats` {cpp, h}
 
 ### src/media/thumbs/
 Miniaturas e prévias: o ThumbService com a fila e as páginas dele, os quadros de um vídeo, as prévias de cena e de posição.
@@ -1293,6 +1306,7 @@ Projeto CMake separado: um Qt Test por tst_<name>.cpp; os tst_ui_* testam a tela
 - `tests/tst_fileinfovideo.cpp`
 - `tests/tst_foldermedia.cpp`
 - `tests/tst_framepacing.cpp`
+- `tests/tst_framestats.cpp`
 - `tests/tst_gallerydl.cpp`
 - `tests/tst_gallerydl_zipapp.py`
 - `tests/tst_gifxmp.cpp`
@@ -1364,6 +1378,7 @@ Projeto CMake separado: um Qt Test por tst_<name>.cpp; os tst_ui_* testam a tela
 - `tests/tst_posttags.cpp`
 - `tests/tst_preferences.cpp`
 - `tests/tst_previewrub.cpp`
+- `tests/tst_processor.cpp`
 - `tests/tst_savedsearches.cpp`
 - `tests/tst_screenbrightness.cpp`
 - `tests/tst_scriptbridge.cpp`
@@ -1440,6 +1455,7 @@ Projeto CMake separado: um Qt Test por tst_<name>.cpp; os tst_ui_* testam a tela
 - `tests/tst_ui_selection.cpp`
 - `tests/tst_ui_sounds.cpp`
 - `tests/tst_ui_stagestrip.cpp`
+- `tests/tst_ui_statspanel.cpp`
 - `tests/tst_ui_statusnotice.cpp`
 - `tests/tst_ui_tabwindow.cpp`
 - `tests/tst_ui_tagscansettings.cpp`
@@ -1462,6 +1478,7 @@ Projeto CMake separado: um Qt Test por tst_<name>.cpp; os tst_ui_* testam a tela
 - `tests/tst_stillness.cpp`
 - `tests/tst_stillpicture.cpp`
 - `tests/tst_unity_blocks.py`
+- `tests/tst_usage.cpp`
 - `tests/tst_ytdlp_zipapp.py`
 - `tests/tst_ytdlpattempts.cpp`
 - `tests/tst_ytdlpbundle.cpp`

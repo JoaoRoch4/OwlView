@@ -2,6 +2,7 @@
   "name": "owlview",
   "version-semver": "0.1.0-beta",
   "dependencies": [
+    "cpuid",
     {
       "name": "curl",
       "default-features": false,

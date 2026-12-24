@@ -889,6 +889,28 @@ BackScope {
         onReturned: (position) => mediaPlayer.position = position
     }
 
+    // The live statistics, at the top: under the corner's buttons in
+    // portrait, beside them in landscape. The paused video's menu opens it.
+    StatsPanel {
+        id: statsPanel
+
+        // The five buttons of 44 dp and their gaps (TopCorner).
+        readonly property real cornerRoom: 5 * 48 + 8
+        readonly property real room: parent.width - 16 - root.SafeArea.margins.left
+                                     - root.SafeArea.margins.right
+
+        objectName: "statsPanel"
+        anchors.top: videoOutput.top
+        anchors.left: parent.left
+        anchors.topMargin: 8 + root.SafeArea.margins.top + (root.compactControls ? 48 : 0)
+        anchors.leftMargin: 8 + root.SafeArea.margins.left
+        width: Math.min(implicitWidth, root.compactControls ? room : room - cornerRoom)
+        player: mediaPlayer
+        decoder: mediaInfo.videoDecoder
+        wide: !root.compactControls
+        offered: mediaPlayer.hasVideo && !root.showingImage && !root.pip && !home.visible
+    }
+
     PlaylistInfo {
         id: playlistInfo
         // Its glass blurs what it covers: Home while it shows, else the
@@ -1252,6 +1274,9 @@ BackScope {
         fileActions: fileOps
         draw: DrawVideoMenu {}
         aspect: videoOutput.aspect
+        statsOffered: true
+        statsOn: statsPanel.on
+        onStatsTapped: statsPanel.on = !statsPanel.on
     }
 
     FileBrowserPanel {

@@ -67,6 +67,13 @@ Desde 2026-12-05 o build é o maestro (`native maestro B -<letras>`, com as mesm
 
 O código está pronto; falta conferir no celular. Ao conferir, o item vai para o `done.md`.
 
+- [ ] **As estatísticas do vídeo** (0.1.165-beta, 2026-12-24, o usuário: "igual as estatísticas para nerd do YouTube, só que também com informações do celular"): pausar um vídeo, segurar, "Estatísticas" no menu: o painel aparece no alto e fica até o X, mesmo trocando de vídeo. Só o celular prova:
+  - **Processador:** os nomes dos núcleos (pela libcpuid) e a velocidade de cada grupo. Vazio, o log diz `cpuid:` e o motivo.
+  - **GPU:** "Adreno (TM) 610" e os ms por quadro. Sem os ms, o log diz `statistics: no timer on this GPU`.
+  - **Bateria:** a carga e a temperatura (`PowerState.battery`, por JNI).
+  - **Quadros:** num vídeo leve, quase nenhum perdido; num pesado (4K), o número sobe e as barras vermelhas passam da linha.
+  - O vídeo não engasga por causa do painel: os perdidos não sobem ao abri-lo.
+
 - [ ] **Para o topo e para o fim** (0.1.153-beta; 0.1.155-beta, 2026-12-24, do `AutorTodo.md`): rolar uma lista comprida na Home ou numa gaveta mostra os dois botões no canto inferior direito, que somem sozinhos. O do fim chega ao último item da galeria inteira; tocar na lista no caminho para tudo.
 - [ ] **A miniatura fica no quadro em que se soltou** (0.1.158-beta, 2026-12-24, do `AutorTodo.md`: "Eu quero um comportamento mais parecido com o que o IBH faz"): segurar um vídeo por mais de 1 s, soltar, e a capa mostra o último quadro por um minuto; a hora no canto volta ao começo e à capa. Conferir se não pisca ao soltar nem ao segurar de novo, e se o quadro sai certo com o MediaCodec (na nuvem o vídeo é decodificado pela CPU).
 - [ ] **O som na miniatura** (0.1.157-beta, 2026-12-24, do `AutorTodo.md`: "Adicionar controles no player da thumbnail"): segurar uma miniatura e soltar; o alto-falante em cima da hora liga o som, e segurar de novo toca com ele. Conferir se os dois botões não atrapalham o quadradinho nem a duração.

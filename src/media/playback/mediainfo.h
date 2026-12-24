@@ -44,6 +44,9 @@ class MediaInfo : public owl::presentation::ui::Info {
   Q_PROPERTY(QUrl image READ image WRITE setImage NOTIFY imageChanged FINAL)
   Q_PROPERTY(bool imageAnimated READ imageAnimated WRITE setImageAnimated NOTIFY
                  imageChanged FINAL)
+  /** What decodes the video, as its section says; empty without one. */
+  Q_PROPERTY(
+      QString videoDecoder READ videoDecoder NOTIFY sectionsChanged FINAL)
 
  public:
   explicit MediaInfo(QObject* parent = nullptr);
@@ -56,6 +59,7 @@ class MediaInfo : public owl::presentation::ui::Info {
   void setImage(const QUrl& image);
   bool imageAnimated() const { return image_animated_; }
   void setImageAnimated(bool animated);
+  QString videoDecoder() const { return video_decoder_; }
 
  signals:
   void playerChanged();
@@ -82,6 +86,7 @@ class MediaInfo : public owl::presentation::ui::Info {
   QUrl image_;
   bool image_animated_ = false;
   Decoding decoding_ = Decoding::kUnknown;
+  QString video_decoder_;
   QString frame_format_;             /**< The first frame's pixel format. */
   QHash<QString, QString> decoders_; /**< Android's hardware decoder by MIME. */
 #ifdef Q_OS_ANDROID

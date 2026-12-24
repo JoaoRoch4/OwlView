@@ -225,6 +225,14 @@ void Modals::add(int by) {
   if (open() != was) emit openChanged();
 }
 
+QColor DrawStats::barColor() const { return rgba(Qt::white, 0.5); }
+
+QColor DrawStats::lateColor() const {
+  return Colors::darkOf(Colors::ErrorColor);
+}
+
+QColor DrawStats::lineColor() const { return rgba(Qt::white, 0.6); }
+
 }  // namespace owl::presentation::style
 
 #include "moc_drawwindows.cpp"  // IWYU pragma: keep

@@ -219,6 +219,15 @@
  */
 
 /**
+ * @namespace owl::media::stats
+ * The live statistics over the video. In src/media/stats/: the frames that
+ * reached the screen and the ones lost (FrameStats), the GPU's time on each
+ * window's frame (GpuTimer), what the app and the phone are using (Usage),
+ * the lines the panel shows (VideoStats) and its ground and graph, a GLES
+ * shader of the app's own (FrameGraph).
+ */
+
+/**
  * @namespace owl::media::thumbs
  * The thumbnails and the previews. In src/media/thumbs/: ThumbService (the
  * thumbnails as a virtual texture, their facts and pages on disk, the
