@@ -265,6 +265,8 @@ class PlayerSession : public QObject {
    * its current entry).
    */
   Q_INVOKABLE void restoreQueue(owl::library::playlist::PlayQueue* queue);
+  /** The queue's entry at row: where the strip stopped (StageStrip). */
+  Q_INVOKABLE void goTo(int row);
   Q_INVOKABLE void next();
   Q_INVOKABLE void previous();
   /**

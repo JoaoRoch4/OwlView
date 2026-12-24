@@ -128,6 +128,17 @@ Rectangle {
         return root.feed.searchResults.allSources()
     }
 
+    // What a medium opened here is one of: the search's results, or, with
+    // the player's pages on, the pictures and the videos of the folder or of
+    // the whole gallery; none: its folder's files.
+    function around(): list<url> {
+        if (root.searching || !Preferences.swipePages)
+            return root.results()
+        if (root.inFolder)
+            return root.feed.folderFiles.viewableSources()
+        return root.tab === "foryou" ? root.feed.allMedia.viewableSources() : []
+    }
+
     function folderAdded(folderName: string, count: int, playlist: string) {
         toast.show(count === 1 ? qsTr("1 file from %1 added to “%2”").arg(folderName).arg(playlist)
                                : qsTr("%1 files from %2 added to “%3”").arg(count)

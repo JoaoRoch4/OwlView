@@ -41,6 +41,7 @@ qt_add_qml_module(Ui
         "drawers/ItemActions.qml"
         "player/AspectMenu.qml"
         "player/MovingPicture.qml"
+        "player/StripPages.qml"
         "player/RateMenu.qml"
         "widgets/SmoothMenu.qml"
         "app/EdgeDrag.qml"

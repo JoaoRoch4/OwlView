@@ -5,6 +5,8 @@
 #include <QVariant>
 #include <algorithm>
 
+#include "mediakind.h"
+
 namespace owl::library::home {
 
 namespace {
@@ -102,6 +104,16 @@ QList<QUrl> HomeStream::allSources() const {
   QList<QUrl> sources;
   sources.reserve(items_.size());
   for (const HomeItem& item : items_) sources.append(keyOf(item));
+  return sources;
+}
+
+QList<QUrl> HomeStream::viewableSources() const {
+  QList<QUrl> sources = allSources();
+  sources.removeIf([](const QUrl& source) {
+    const auto kind = owl::media::formats::mediaKindOf(source.fileName());
+    return kind != owl::media::formats::MediaKind::kImage &&
+           kind != owl::media::formats::MediaKind::kVideo;
+  });
   return sources;
 }
 

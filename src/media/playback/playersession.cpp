@@ -492,6 +492,8 @@ void PlayerSession::playEntry(int index, bool chosen) {
   load(queue_->source(index), true, chosen);
 }
 
+void PlayerSession::goTo(int row) { playEntry(row, false); }
+
 void PlayerSession::next() {
   // The one warmed up (Neighbours): shuffled, the queue would answer another.
   if (queue_) playEntry(neighbours_.takeNext(), false);
@@ -1061,7 +1063,11 @@ void PlayerSession::watchFrames() {
 void PlayerSession::coverUntilFrame(const QUrl& source) {
   disconnect(cover_connection_);
   QVideoSink* sink = player_ ? player_->videoSink() : nullptr;
-  if (!sink) {
+  // A song has no frame to wait for.
+  const bool song = owl::media::formats::mediaKindOf(
+                        owl::library::database::sources::nameOf(source)) ==
+                    owl::media::formats::MediaKind::kAudio;
+  if (!sink || song) {
     cover_.clear();
     return;
   }

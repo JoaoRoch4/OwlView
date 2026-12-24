@@ -2,6 +2,7 @@
 
 #include <QSignalSpy>
 #include <QTest>
+#include <QUrl>
 #include <algorithm>
 
 #include "homestream.h"
@@ -47,6 +48,23 @@ class TestHomeStream : public QObject {
         stream.data(stream.index(30), owl::library::home::HomeStream::kItemRole)
             .value<owl::library::home::HomeItem>();
     QCOMPARE(item.name, QStringLiteral("m30"));
+  }
+
+  // What the player goes through (StageStrip): no song, no link, and not only
+  // the page shown.
+  void viewableIsPicturesAndVideos() {
+    owl::library::home::HomeStream stream;
+    QList<owl::library::home::HomeItem> items = media(40);
+    items[0].source = QUrl::fromLocalFile(QStringLiteral("/m/a.jpg"));
+    items[1].source = QUrl::fromLocalFile(QStringLiteral("/m/b.mp3"));
+    for (int n = 2; n < items.size(); ++n) {
+      items[n].source = QUrl::fromLocalFile(QStringLiteral("/m/%1.mp4").arg(n));
+    }
+    stream.setItems(items);
+    const QList<QUrl> viewable = stream.viewableSources();
+    QCOMPARE(viewable.size(), 39);
+    QCOMPARE(viewable.first(), items.at(0).source);
+    QCOMPARE(viewable.at(1), items.at(2).source);
   }
 
   // The same entries in the same order: only the changed rows, the pages
