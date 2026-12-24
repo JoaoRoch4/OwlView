@@ -212,3 +212,12 @@ O que já foi concluído do `AutorTodo.md`, recortado de lá ao terminar (marcad
 
 - [✓] O player na thumb é registrado apenas no vídeo e não na thumbnail em si o video da thumbnail também eu volta para o começo e rever o código do IbH porque continua extremamente superior ao código do app Eu quero um comportamento mais parecido com o que o IDH faz.
   *(0.1.152-beta, 2026-12-24; falta conferir no celular.)* Segurar a miniatura, soltar e segurar de novo continua de onde parou, por um minuto, como o `holdResume` do script (antes, só depois de deslizar o dedo). Um botão com a hora, no canto de baixo da miniatura, volta ao começo. Do script ainda falta a capa mostrar o quadro em que se soltou.
+
+- [✓] botão para baixo e para o topo (https://www.svgrepo.com/download/439594/chevron-bar-down-square-fill.svg): um SVG como o PgDn do teclado, no canto inferior direito, e ao lado um botão de seta para cima
+  *(0.1.153-beta, 2026-12-24; falta conferir no celular.)* Na Home e nas gavetas, enquanto a lista rola e por um instante depois, dois botões de vidro lado a lado no canto inferior direito: para o fim e para o topo (`ScrollEnds.qml`). O do fim traz as páginas que faltam da galeria. O Mosaico de uma coluna continua com os quatro dele (`FeedNav.qml`).
+
+- [✓] Controles e barra de progresso na noti
+  *(Achado já feito na revisão de 2026-12-24.)* A notificação de reprodução tem anterior, tocar/pausar e próximo e a barra que se arrasta (`PlaybackService.kt`, a `MediaSession`); downloads e conversões mostram o progresso na deles.
+
+- [✓] O download de um post de booru (o plano das tags dos boorus, 2026-11-25)
+  *(Achado já feito na revisão de 2026-12-24.)* O `DownloadManager::downloadPost()` baixa o post com as tags dele, e os 7 testes que esperavam o código rodam no `tst_downloadmanager`.

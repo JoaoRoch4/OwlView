@@ -239,6 +239,43 @@ class TestUiFeedNav : public QObject {
     QVERIFY(full->property("source").toUrl().isEmpty());
     QVERIFY(!full->isVisible());
   }
+
+  // Every other long list: the two ends, side by side, while the finger
+  // scrolls it and a moment after (AutorTodo: "botão para baixo e para o
+  // topo"). One column has its own buttons.
+  void aLongListsEnds() {
+    Scene scene;
+    scene.stream.setItems(media(80, QStringLiteral("/m/none.mp4"), 1.0,
+                                owl::media::formats::ItemKind::Video));
+    QVERIFY(scene.open());
+    QVERIFY(scene.root->setProperty("fixedColumns", 2));
+    QQuickItem* ends = scene.ui.find(QStringLiteral("scrollEnds"));
+    QVERIFY(ends);
+    QTRY_VERIFY(scene.root->property("contentHeight").toReal() >
+                2.5 * scene.root->height());
+    QVERIFY(!ends->isVisible());  // At rest.
+    scene.ui.drag(scene.root, QPointF(0, -300));
+    QTRY_VERIFY(ends->isVisible());
+    QQuickItem* down = scene.ui.find(QStringLiteral("scrollToEnd"));
+    QQuickItem* up = scene.ui.find(QStringLiteral("scrollToTop"));
+    QVERIFY(down && up);
+    QVERIFY(down->mapToScene(QPointF()).x() < up->mapToScene(QPointF()).x());
+    QTRY_VERIFY(!scene.root->property("moving").toBool());
+    scene.ui.shot(QStringLiteral("ends"));
+    scene.ui.tap(down);
+    // Every page brought, and its last row on screen.
+    QTRY_VERIFY(!scene.stream.hasMore());
+    QTRY_VERIFY(scene.root->property("atYEnd").toBool());
+    QVERIFY(ends->isVisible());
+    scene.ui.tap(up);
+    QTRY_VERIFY(scene.root->property("atYBeginning").toBool());
+    QTRY_VERIFY(!ends->isVisible());
+    // One column: FeedNav alone.
+    QVERIFY(scene.root->setProperty("fixedColumns", 1));
+    scene.ui.drag(scene.root, QPointF(0, -300));
+    QTRY_VERIFY(scene.root->property("contentY").toReal() > 100);
+    QVERIFY(!ends->isVisible());
+  }
 };
 
 QTEST_MAIN(TestUiFeedNav)

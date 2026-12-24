@@ -22,6 +22,11 @@ QtObject {
         root.reach()
     }
 
+    // To the very end, every page of a list that pages brought first.
+    function goToEnd(): void {
+        root.go(Number.MAX_SAFE_INTEGER)
+    }
+
     // As far toward the goal as the list is long; done there, or at its
     // end when no page is left. The view's own paging (more(), near its
     // end) brings the next page, and the new height comes back here.

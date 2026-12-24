@@ -2574,6 +2574,19 @@
     </message>
 </context>
 <context>
+    <name>ScrollEnds</name>
+    <message>
+        <location filename="../qml/ui/widgets/ScrollEnds.qml" line="+81"/>
+        <source>To the end</source>
+        <translation>Para o fim</translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>To the top</source>
+        <translation>Para o topo</translation>
+    </message>
+</context>
+<context>
     <name>SearchBox</name>
     <message>
         <location filename="../qml/ui/widgets/SearchBox.qml" line="+83"/>

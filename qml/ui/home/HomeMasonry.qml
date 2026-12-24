@@ -71,6 +71,15 @@ Flickable {
         stream: root.stream
     }
 
+    ScrollEnds {
+        objectName: "scrollEnds"
+        view: root
+        backdrop: root.contentItem
+        off: layout.columns === 1 || root.feed.bare
+        onToTop: scrollTop.run()
+        onToEnd: scrollGoal.goToEnd()
+    }
+
     topMargin: root.topInset
 
     signal chosen(url source)

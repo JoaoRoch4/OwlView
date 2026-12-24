@@ -24,7 +24,6 @@ Criar uma árvore de classes que viga o vídeo e as thumbnails para que as thumb
 
 ] Depois do OwlView: a notificação de reprodução, um download, uma conversão e o servidor do script.TERMINAR
 
-Controles e barra de progresso na noti
 Melhorar o player da thumbnail ver bugs 
 
 3:
@@ -41,7 +40,6 @@ Baixar fotos e gifs pelo aplicativo atravez do gallery-dl com metadata
 
 - [ ] janela própria de configurações na janela da home, e preservar o painel durante o vídeo
   *(2026-11-28: a janela própria existe desde 2026-11-24, a `TabWindow` com as abas, no `AutorDone.md`; falta preservar o painel durante o vídeo.)*
-- [ ] botão para baixo e para o topo (https://www.svgrepo.com/download/439594/chevron-bar-down-square-fill.svg): um SVG como o PgDn do teclado, no canto inferior direito, e ao lado um botão de seta para cima
 - [ ] conexão com o adb e o Shizuku
   *(2026-11-28: hoje o app só pede a permissão do Shizuku, em Configurações → Permissões, e não a usa para nada; nenhuma conexão com o adb.)*
 - [ ] acesso a SFTP e SMB 3.1, e escanear a rede
@@ -55,8 +53,6 @@ Baixar fotos e gifs pelo aplicativo atravez do gallery-dl com metadata
 
 - [ ] atualizar para o JDK 27
   *(Não começado.)* Hoje o Gradle roda no JDK 25 (o `openjdk-25` do Termux, o da nuvem e o do PC), e o Java do APK mira o 17. Antes de trocar, conferir se o Gradle 9.8 e o AGP 9.4 aceitam o 27 e se o Termux já tem o pacote.
-- !!!!!!![ ] O download de um post de booru (o plano das tags dos boorus, 2026-11-25)
-  *(Só os testes existem: 7 em QSKIP no `tst_downloadmanager`, esperando o código; `TODO.md`, seção Agora.)*
 
 ## Pedidos de 2026-12-03, feitos no chat
 
