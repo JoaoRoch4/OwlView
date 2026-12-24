@@ -3105,8 +3105,8 @@
     </message>
     <message>
         <location line="+1"/>
-        <source>Up to half the space, with hardly any loss. For the ones made from now on; Redo thumbnails to change the rest.</source>
-        <translation>Até metade do espaço, quase sem perda. Vale para as feitas daqui em diante; Refazer miniaturas muda as outras.</translation>
+        <source>A quarter to a third of the space, a little less sharp. For the ones made from now on; Redo thumbnails to change the rest.</source>
+        <translation>De um quarto a um terço do espaço, um pouco menos nítidas. Vale para as feitas daqui em diante; Refazer miniaturas muda as outras.</translation>
     </message>
     <message>
         <location line="+8"/>

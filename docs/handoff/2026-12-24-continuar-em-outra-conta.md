@@ -1,21 +1,21 @@
 # Handoff: continuar em outra conta (2026-12-24)
 
-A conta que fazia este trabalho chegou perto do limite da semana. Este arquivo basta para outra sessão do Claude seguir. Apague-o quando a 0.1.162 estiver na `main`.
+A conta que fazia este trabalho chegou perto do limite da semana. Este arquivo basta para outra sessão do Claude seguir. Apague-o quando a 0.1.163 estiver na `main`.
 
 ## Prompt pronto
 
-> Leia o `CLAUDE.md` e o `docs/handoff/2026-12-24-continuar-em-outra-conta.md` do OwlView e continue de lá. Comece pelo PR da 0.1.162.
+> Leia o `CLAUDE.md` e o `docs/handoff/2026-12-24-continuar-em-outra-conta.md` do OwlView e continue de lá. Comece pelo PR da 0.1.163.
 
 ## Onde parou
 
 - **`main`:** 0.1.161-beta (PR #148), com os Tests, o X11 e o Build APK verdes. O último maxxxl é o da 0.1.158; o da 0.1.161 não foi disparado.
-- **A 0.1.162-beta** está na branch `claude/dazzling-dijkstra-6iew1b`, num PR próprio: as miniaturas fora do cache do Android, o limite delas de 3 para 14 GB e o aviso de falta de espaço dizendo o motivo. Os testes dela foram disparados e o resultado não foi visto; o merge espera o usuário.
+- **A 0.1.163-beta** está na branch `claude/dazzling-dijkstra-6iew1b`, num PR próprio: as miniaturas fora do cache do Android, o limite delas de 3 para 14 GB e o aviso de falta de espaço dizendo o motivo. A 0.1.163, no mesmo PR, comprime as miniaturas em ASTC 8×8 (metade do 6×6) e **pede a owl-stl 0.33.0**: faça antes o merge do PR dela. Os testes dela foram disparados e o resultado não foi visto; o merge espera o usuário.
 - **owl-stl e Upper-Level-Vulkan:** o workflow Build de cada uma está na `main`, verde. Nada pendente.
 - **ImageBoardHelper e maestro-build:** nada pendente do lado do código.
 
 ## O primeiro passo
 
-1. Ver o PR aberto da 0.1.162 e os Tests da branch: `gh api "repos/JoaoRoch4/OwlView/actions/workflows/tests.yml/runs?branch=claude/dazzling-dijkstra-6iew1b&per_page=1" --jq '.workflow_runs[0]|.id,.status,.conclusion'`.
+1. Ver o PR aberto da 0.1.163 e os Tests da branch: `gh api "repos/JoaoRoch4/OwlView/actions/workflows/tests.yml/runs?branch=claude/dazzling-dijkstra-6iew1b&per_page=1" --jq '.workflow_runs[0]|.id,.status,.conclusion'`.
 2. **Vermelho:** achar a causa e corrigir na mesma branch, subindo o `VERSION`. O `tests.yml` não roda em push nas branches; dispare-o (`gh api -X POST repos/JoaoRoch4/OwlView/actions/workflows/tests.yml/dispatches -f ref=<branch>`).
 3. **Verde:** perguntar ao usuário pelo merge na `main` e pelo maxxxl. Antes de disparar, veja se já há um rodando na `main`: um pedido novo cancela o anterior, e o `native maestro B -gz` dele também dispara um.
 

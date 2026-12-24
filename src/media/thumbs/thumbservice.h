@@ -161,7 +161,7 @@ class ThumbService : public QObject {
    */
   void forget(const QUrl& source);
   /**
-   * New pages small, in ASTC 6x6 by the CPU (true, the default), or in 4x4,
+   * New pages small, in ASTC 8x8 by the CPU (true, the default), or in 4x4,
    * by the GPU where there is one (thumbpages::Encoder). The pages there are
    * stay as they were made. Any thread.
    */

@@ -711,7 +711,7 @@ std::optional<qint64> ThumbService::writePage(const Encode& page) {
   owl::core::applog::info(
       owl::core::applog::kMedia, "thumbs: ktx2 {}x{} {} B in {} ms ({}{})",
       page.picture.width(), page.picture.height(), *written, took.elapsed(),
-      small ? "ASTC 6x6 on the CPU"
+      small ? "ASTC 8x8 on the CPU"
       : gpu ? "ASTC on the GPU"
             : "UASTC on the CPU",
       page.ahead ? ", ahead" : "");

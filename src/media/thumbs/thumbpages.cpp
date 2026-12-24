@@ -143,7 +143,7 @@ std::expected<qint64, QString> keep(const QString& dir, const QString& key,
   if (encoder == Encoder::kThisCore || encoder == Encoder::kSmall) {
     const bool small = encoder == Encoder::kSmall;
     const auto levels =
-        owl::texture::compress(pixels, small ? owl::texture::Gpu::kAstc6x6
+        owl::texture::compress(pixels, small ? owl::texture::Gpu::kAstc8x8
                                              : owl::texture::Gpu::kAstc4x4);
     if (!levels) {
       return std::unexpected(QString::fromStdString(levels.error().message));

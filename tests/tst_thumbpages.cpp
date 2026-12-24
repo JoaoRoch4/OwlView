@@ -245,7 +245,7 @@ class TestThumbPages : public QObject {
     QTest::addColumn<Encoder>("encoder");
     QTest::addColumn<Gpu>("format");
     QTest::newRow("4x4") << Encoder::kThisCore << Gpu::kAstc4x4;
-    QTest::newRow("small") << Encoder::kSmall << Gpu::kAstc6x6;
+    QTest::newRow("small") << Encoder::kSmall << Gpu::kAstc8x8;
   }
   void keptByThisCore() {
     QFETCH(owl::media::thumbs::thumbpages::Encoder, encoder);
