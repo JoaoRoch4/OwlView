@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 import QtQuick
+import QtQuick.Controls.Material
 import QtQuick.Layouts
 import io.qt.filenameprovider
 
-// The settings' thumbnail rows (SettingsPanel, in Files): ThumbService's
-// pages as compressed WebP or plain BMP (Preferences.compressThumbs, the
-// user's choice of 2026-11-18), and Redo thumbnails, which has every one made
-// again as it is next shown. tests/tst_ui_thumbsettings taps them by their
-// objectNames.
+// The settings' thumbnail rows (SettingsPanel, in Files): Compress
+// thumbnails, smaller pages (Preferences.compressThumbs); the thumbnail cache, every one the gallery lacks made now (ThumbCache), and Redo
+// thumbnails, which has every one made again as it is next shown.
+// tests/tst_ui_thumbsettings taps them by their objectNames.
 ColumnLayout {
     id: root
 
@@ -18,9 +18,26 @@ ColumnLayout {
         objectName: "compressThumbs"
         Layout.fillWidth: true
         label: qsTr("Compress thumbnails")
-        subtitle: qsTr("Less space, slower to make. Off, they are made at once.")
+        subtitle: qsTr("Up to half the space, with hardly any loss. For the ones made from now on; Redo thumbnails to change the rest.")
         on: Preferences.compressThumbs
         onFlipped: Preferences.compressThumbs = !Preferences.compressThumbs
+    }
+
+    DialogButton {
+        objectName: "createThumbCache"
+        Layout.leftMargin: 4
+        text: qsTr("Create the thumbnail cache")
+        kind: "primary"
+        onClicked: ThumbCache.start()
+    }
+
+    Label {
+        Layout.fillWidth: true
+        Layout.leftMargin: 4
+        text: qsTr("Makes every thumbnail the gallery lacks, now, with the whole processor. The app stops for it.")
+        color: CaptionText.color
+        font: CaptionText.font
+        wrapMode: Text.Wrap
     }
 
     DialogButton {
@@ -49,5 +66,10 @@ ColumnLayout {
             interval: redoneTimer.anim.waitDuration
             onTriggered: redoThumbs.done = false
         }
+    }
+
+    // Opens by itself, whoever started it.
+    ThumbCacheDialog {
+        objectName: "thumbCacheDialog"
     }
 }

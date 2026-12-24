@@ -83,6 +83,18 @@ enum class Encoder {
    * milliseconds, for a GPU that samples ASTC.
    */
   kGpu,
+  /**
+   * ASTC 4x4 by astcenc at its fastest, on the calling thread alone: tens to
+   * hundreds of milliseconds, for many pages at once, one a core (ThumbCache).
+   */
+  kThisCore,
+  /**
+   * kThisCore in ASTC 6x6: a third to a half smaller than 4x4 on the disk and
+   * under half of it on the GPU, a loss hardly seen (Preferences::
+   * compressThumbs; the user, 2026-12-24: "comprime bastante … mas com pouca
+   * perda de qualidade").
+   */
+  kSmall,
 };
 /**
  * image as key's page in dir (KTX2, its whole pyramid, by encoder),

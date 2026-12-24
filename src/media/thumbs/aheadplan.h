@@ -35,6 +35,8 @@ class AheadPlan {
   QUrl take(bool video);
   /** source again: it was given and not made. */
   void giveBack(const QUrl& source);
+  /** The gallery's sources, in its order, given or not. */
+  std::vector<QUrl> sources() const;
   /** Every one again (all the pages were removed). */
   void restart();
 
@@ -49,7 +51,7 @@ class AheadPlan {
 struct AheadConditions {
   bool work_waiting = false; /**< Asked for, or a file to probe. */
   bool playing = false;      /**< It would take the decoder and the CPU. */
-  bool gpu = false;          /**< Pages by the GPU: the CPU's take a minute. */
+  bool quick = false;        /**< By an encoder that takes under a second. */
   bool on_screen = true;     /**< The app is. */
   /** The app left the screen, and it isn't charging or the GPU refused. */
   bool stopped_off_screen = false;

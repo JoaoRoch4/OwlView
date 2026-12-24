@@ -237,6 +237,38 @@ class TestThumbPages : public QObject {
     QVERIFY(qAbs(qRed(shown.pixel(300, 10)) - 300 * 255 / 320) < 24);
   }
 
+  // On the calling thread (ThumbCache's, and the small pages of "Compress
+  // thumbnails"): the same page to the readers, in its own blocks to a GPU.
+  void keptByThisCore_data() {
+    using owl::media::thumbs::thumbpages::Encoder;
+    using owl::texture::Gpu;
+    QTest::addColumn<Encoder>("encoder");
+    QTest::addColumn<Gpu>("format");
+    QTest::newRow("4x4") << Encoder::kThisCore << Gpu::kAstc4x4;
+    QTest::newRow("small") << Encoder::kSmall << Gpu::kAstc6x6;
+  }
+  void keptByThisCore() {
+    QFETCH(owl::media::thumbs::thumbpages::Encoder, encoder);
+    QFETCH(owl::texture::Gpu, format);
+    namespace pages = owl::media::thumbs::thumbpages;
+    using owl::texture::Gpu;
+    QTemporaryDir dir;
+    const auto kept = pages::keep(dir.path(), QStringLiteral("k"),
+                                  gradient(320, 160), encoder);
+    QVERIFY2(kept.has_value(), qPrintable(kept ? QString() : kept.error()));
+    const auto loaded = pages::load(dir.path(), QStringLiteral("k"), 300,
+                                    QSize(2000, 1000), Gpu::kRgba8);
+    QVERIFY(loaded.has_value());
+    const QImage shown = pages::toImage(*loaded);
+    QCOMPARE(shown.size(), QSize(320, 160));
+    QVERIFY(qAbs(qRed(shown.pixel(300, 10)) - 300 * 255 / 320) < 24);
+    // For the GPU, as it is on the disk.
+    const auto astc = pages::load(dir.path(), QStringLiteral("k"), 300,
+                                  QSize(2000, 1000), Gpu::kAstc4x4);
+    QVERIFY(astc.has_value());
+    QCOMPARE(astc->format(), format);
+  }
+
   void loadAskingMoreIsTooSmall() {
     namespace pages = owl::media::thumbs::thumbpages;
     using owl::texture::Gpu;

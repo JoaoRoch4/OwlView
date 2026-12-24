@@ -52,11 +52,15 @@ int coefficients(AVColorSpace space, int height) {
 
 }  // namespace
 
-std::expected<Scaler, Error> Scaler::open(int src_w, int src_h,
-                                          AVPixelFormat src_fmt,
-                                          AVColorRange src_range,
-                                          AVColorSpace src_space, int out_w,
-                                          int out_h, int threads) {
+bool is_full_range(AVColorRange range, AVPixelFormat format) {
+  bool full = range == AVCOL_RANGE_JPEG;
+  plain_format(format, full);
+  return full;
+}
+
+std::expected<Scaler, Error> Scaler::open(
+    int src_w, int src_h, AVPixelFormat src_fmt, AVColorRange src_range,
+    AVColorSpace src_space, int out_w, int out_h, int threads, bool full_out) {
   bool full = src_range == AVCOL_RANGE_JPEG;
   const AVPixelFormat fmt = plain_format(src_fmt, full);
   Scaler s;
@@ -75,11 +79,11 @@ std::expected<Scaler, Error> Scaler::open(int src_w, int src_h,
   if (sws_init_context(c, nullptr, nullptr) < 0) {
     return std::unexpected(Error{Stage::scale, "cannot set up the scaler"});
   }
-  // Output BT.709 limited range, which is how the encoder tags it.
+  // Output BT.709 in the range the encoder tags it with.
   const int src_cs = coefficients(src_space, src_h);
   sws_setColorspaceDetails(c, sws_getCoefficients(src_cs), full ? 1 : 0,
-                           sws_getCoefficients(SWS_CS_ITU709), 0, 0, 1 << 16,
-                           1 << 16);
+                           sws_getCoefficients(SWS_CS_ITU709), full_out ? 1 : 0,
+                           0, 1 << 16, 1 << 16);
   return s;
 }
 

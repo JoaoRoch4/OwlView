@@ -61,6 +61,12 @@ class FrameGrabber {
    * image (ThumbService); null when there is none.
    */
   QImage frame(qint64 at_ms, int max_side);
+  /**
+   * frame() by the CPU, on this thread alone, never by the video decoder, of
+   * which there are few: for a video on every core at once (ThumbCache). Null
+   * where the app's FFmpeg can't, or the source isn't a local file.
+   */
+  QImage softFrame(qint64 at_ms, int max_side);
   /** The embedded cover art as an image; null when there is none. */
   QImage coverArt();
 

@@ -222,7 +222,7 @@ class TestInfoPage : public QObject {
 
   /** Nothing known: no header, no section. */
   void anEmptyVideoShowsNothing() {
-    const InfoPage page = pageOf({}, {}, {});
+    const InfoPage page = pageOf({}, {}, owl::fileinfo::video::VideoInfoData{});
     QVERIFY(page.title.isEmpty());
     QVERIFY(page.facts.isEmpty());
     QVERIFY(page.chips.isEmpty());
@@ -343,6 +343,53 @@ class TestInfoPage : public QObject {
   /** Nothing read: nothing to copy. */
   void anEmptyPageIsNoText() {
     QVERIFY(owl::media::info::textOf(InfoPage{}).isEmpty());
+  }
+
+  // A picture: its camera, its place, and all else folded, each in its own
+  // words (the user, 2026-12-24).
+  void aPicturesPage() {
+    namespace image = owl::fileinfo::image;
+    image::ImageInfoData picture;
+    picture.width = 4000;
+    picture.height = 3000;
+    picture.taken = "2026-05-01 10:20:30 -03:00";
+    picture.model = "CPH2727";
+    picture.exposureTime = "1/125 s";
+    picture.place = image::Place{.latitude = -23.5505, .longitude = -46.63333};
+    picture.altitude = 760;
+    picture.details = {{.label = "Scene %1", .value = "Standard", .key = "a"},
+                       {.label = "Exif Version", .value = "2.32", .key = "b"}};
+    owl::fileinfo::FileInfoData file;
+    file.name = "IMG.jpg";
+    const InfoPage page = pageOf(file, picture.media, picture);
+    QStringList titles;
+    for (const InfoPageSection& one : page.sections) titles.append(one.title);
+    QCOMPARE(titles,
+             (QStringList{"Picture", "Camera", "Place", "All metadata"}));
+    QCOMPARE(valueOf(page.sections.at(0), QStringLiteral("Resolution")),
+             QStringLiteral("4000 × 3000"));
+    const QString taken = valueOf(page.sections.at(0), QStringLiteral("Taken"));
+    QVERIFY2(taken.endsWith(QStringLiteral(" -03:00")), qPrintable(taken));
+    QVERIFY(!taken.contains(QStringLiteral("2026-05-01")));
+    QCOMPARE(page.sections.at(1).peek, QStringLiteral("CPH2727 · 1/125 s"));
+    QCOMPARE(valueOf(page.sections.at(2), QStringLiteral("Coordinates")),
+             QStringLiteral("-23.55050, -46.63333"));
+    QCOMPARE(valueOf(page.sections.at(2), QStringLiteral("Altitude")),
+             QStringLiteral("760 m"));
+    // The labels are the file's: a %1 in one is text.
+    QCOMPARE(valueOf(page.sections.at(3), QStringLiteral("Scene %1")),
+             QStringLiteral("Standard"));
+    QVERIFY(!page.sections.at(3).open);
+    QVERIFY(page.sections.at(3).peek.startsWith(QLatin1Char('2')));
+  }
+
+  // A phone's video says its camera and place too.
+  void aVideosShotIsOnItsPage() {
+    owl::fileinfo::image::ImageInfoData shot;
+    shot.maker = "OPPO";
+    const InfoPage page = pageOf({}, {}, {}, shot);
+    QCOMPARE(page.sections.size(), 1);
+    QCOMPARE(page.sections.front().title, QStringLiteral("Camera"));
   }
 };
 

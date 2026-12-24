@@ -136,7 +136,7 @@ void SoftFrames::open(const QString& path, std::unique_ptr<Reader> reader,
   }
   // Slice threads: frame threads would hold the first frame back until
   // several packets are in, and one frame is all a call wants.
-  state->decoder->thread_count = 4;
+  state->decoder->thread_count = care == Care::kWholeOneCore ? 1 : 4;
   state->decoder->thread_type = FF_THREAD_SLICE;
   if (care == Care::kQuick) {
     state->decoder->skip_loop_filter = AVDISCARD_ALL;

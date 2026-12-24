@@ -82,6 +82,13 @@ constexpr auto kCommands = std::to_array<Command>({
        emit c.self.drawerRequested(c.string("which"));
        return Reply{};
      }},
+    {QLatin1StringView("thumbCache"),
+     QLatin1StringView("makes every thumbnail the gallery lacks, on every "
+                       "core; stop=1 ends it"),
+     [](const Call& c) {
+       emit c.self.thumbCacheRequested(!c.string("stop").isEmpty());
+       return Reply{};
+     }},
     {QLatin1StringView("showTab"),
      QLatin1StringView("the drawer's tab: tab=playlists|history|…"),
      [](const Call& c) {

@@ -31,17 +31,17 @@ using Format = std::unique_ptr<AMediaFormat, FormatFree>;
 
 }  // namespace
 
-EncoderConfig default_encoder_config() {
+EncoderConfig default_encoder_config(bool full_range) {
   return {{
       {"bitrate-mode", 2},  // CBR: VBR ignores the target (spike 1)
       {"profile", 8},       // AVCProfileHigh
       {"level", 8192},      // AVCLevel42
       {"i-frame-interval", 2},
-      {"max-bframes", 0},     // MediaCodec gives no DTS, so no reordering
-      {"color-format", 21},   // COLOR_FormatYUV420SemiPlanar (NV12)
-      {"color-range", 2},     // limited
-      {"color-standard", 1},  // BT.709
-      {"color-transfer", 3},  // SDR video
+      {"max-bframes", 0},    // MediaCodec gives no DTS, so no reordering
+      {"color-format", 21},  // COLOR_FormatYUV420SemiPlanar (NV12)
+      {"color-range", full_range ? 1 : 2},  // COLOR_RANGE_FULL, _LIMITED
+      {"color-standard", 1},                // BT.709
+      {"color-transfer", 3},                // SDR video
   }};
 }
 

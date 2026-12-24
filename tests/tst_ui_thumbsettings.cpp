@@ -9,6 +9,7 @@
 
 #include "preferences.h"
 #include "thumbservice.h"
+#include "thumbservice_stub.h"
 #include "uiharness.h"
 
 namespace {
@@ -22,8 +23,15 @@ struct Scene {
       thumbs;    // instance(), what ThumbLevel.redoAll() reaches.
   UiHarness ui;  // Last: its items go first.
 
+  QQuickItem* root = nullptr;
+
   bool open() {
-    return ui.load(QStringLiteral("Ui"), QStringLiteral("ThumbSettings"), {});
+    root = ui.load(QStringLiteral("Ui"), QStringLiteral("ThumbSettings"), {});
+    return root != nullptr;
+  }
+
+  QObject* dialog() const {
+    return root->findChild<QObject*>(QStringLiteral("thumbCacheDialog"));
   }
 
   QQuickItem* find(const char* name) const {
@@ -31,10 +39,18 @@ struct Scene {
   }
 };
 
+QList<QUrl> files(int count) {
+  QList<QUrl> all;
+  for (int i = 0; i < count; ++i) {
+    all.append(QUrl(QStringLiteral("file:///%1.jpg").arg(i)));
+  }
+  return all;
+}
+
 }  // namespace
 
-// Compress thumbnails and Redo thumbnails (ThumbSettings.qml), as the finger
-// uses them.
+// Compress thumbnails, the thumbnail cache and Redo thumbnails
+// (ThumbSettings.qml), as the finger uses them.
 class TestUiThumbSettings : public QObject {
   Q_OBJECT
 
@@ -45,10 +61,11 @@ class TestUiThumbSettings : public QObject {
     QSettings settings;
     settings.clear();
     settings.sync();
+    owl::media::thumbs::thumbsMissing().clear();
   }
 
-  // On at first (compressed WebP, since 2026-11-18); the switch turns
-  // plain BMP on and WebP back again.
+  // On at first, small pages; the switch turns the sharper ones on and the
+  // small ones back again.
   void theSwitchFlipsCompression() {
     Scene scene;
     QVERIFY(scene.open());
@@ -61,6 +78,59 @@ class TestUiThumbSettings : public QObject {
     scene.ui.shot(QStringLiteral("plain"));
     scene.ui.tap(toggle);
     QTRY_VERIFY(scene.prefs.compressThumbs());
+  }
+
+  // The button makes every thumbnail missing, over the whole app: the
+  // dialog stays until it ends, and then closes (the user, 2026-12-24).
+  void theCacheIsMadeToTheEnd() {
+    Scene scene;
+    owl::media::thumbs::thumbsMissing() = files(60);
+    QVERIFY(scene.open());
+    scene.ui.tap(scene.find("createThumbCache"));
+    QObject* dialog = scene.dialog();
+    QVERIFY(dialog);
+    QTRY_VERIFY(dialog->property("opened").toBool());
+    const QQuickItem* title = scene.find("thumbCacheTitle");
+    const QQuickItem* count = scene.find("thumbCacheCount");
+    const QQuickItem* bar = scene.find("thumbCacheBar");
+    QVERIFY(title && count && bar);
+    QTRY_VERIFY(count->property("text").toString().contains("of 60"));
+    scene.ui.shot(QStringLiteral("making"));
+    QTRY_COMPARE_WITH_TIMEOUT(title->property("text").toString(),
+                              QStringLiteral("Thumbnail cache ready"), 10000);
+    QVERIFY(count->property("text").toString().startsWith("60 of 60"));
+    QTRY_COMPARE(bar->width(), bar->parentItem()->width());
+    QQuickItem* button = scene.find("thumbCacheButton");
+    QVERIFY(button);
+    QTRY_COMPARE(button->property("text").toString(), QStringLiteral("Close"));
+    scene.ui.tap(button);
+    QTRY_VERIFY(!dialog->property("visible").toBool());
+  }
+
+  // Nothing but Stop gets out of it while it works: not a tap beside it, nor
+  // Escape (Android's Back).
+  void onlyStopGetsOutOfTheCache() {
+    Scene scene;
+    owl::media::thumbs::thumbsMissing() = files(5000);
+    QVERIFY(scene.open());
+    scene.ui.tap(scene.find("createThumbCache"));
+    QObject* dialog = scene.dialog();
+    QVERIFY(dialog);
+    QTRY_VERIFY(dialog->property("opened").toBool());
+    const QQuickItem* count = scene.find("thumbCacheCount");
+    QTRY_VERIFY(count->property("text").toString().contains("of 5000"));
+    QTest::mouseClick(&scene.ui.view(), Qt::LeftButton, {}, QPoint(4, 4));
+    QTest::keyClick(&scene.ui.view(), Qt::Key_Escape);
+    QTest::qWait(300);
+    QVERIFY(dialog->property("opened").toBool());
+    QQuickItem* button = scene.find("thumbCacheButton");
+    QCOMPARE(button->property("text").toString(), QStringLiteral("Stop"));
+    scene.ui.tap(button);
+    const QQuickItem* title = scene.find("thumbCacheTitle");
+    QTRY_COMPARE(title->property("text").toString(), QStringLiteral("Stopped"));
+    scene.ui.shot(QStringLiteral("stopped"));
+    scene.ui.tap(button);
+    QTRY_VERIFY(!dialog->property("visible").toBool());
   }
 
   // Redo asks ThumbService once and says so, then is ready again.

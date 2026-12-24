@@ -4,7 +4,9 @@
 #define THUMBSERVICE_STUB_H
 
 #include <QHash>
+#include <QList>
 #include <QStringList>
+#include <QUrl>
 
 #include "thumbservice.h"
 
@@ -22,6 +24,10 @@ QHash<QString, ThumbService::Facts>& thumbFacts();
 // How many times ThumbService::facts() was asked: what a list made again
 // costs (one per tile). A test sets it to 0 before it counts.
 int& thumbFactsCalls();
+
+// What withoutPage() gives: the files "Create the thumbnail cache" makes,
+// 20 ms each. A test fills it and clears it before it starts.
+QList<QUrl>& thumbsMissing();
 
 }  // namespace owl::media::thumbs
 

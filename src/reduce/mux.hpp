@@ -32,7 +32,7 @@ class Muxer {
    * MP4 carries the codec, or re-encoded as AAC.
    */
   static std::expected<Muxer, Error> open(const std::string& path, int w, int h,
-                                          double fps,
+                                          double fps, bool full_range,
                                           const AVCodecParameters* video_in,
                                           const AVCodecParameters* audio,
                                           AVRational audio_tb);

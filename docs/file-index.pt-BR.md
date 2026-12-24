@@ -170,6 +170,7 @@ Projeto Gradle (Kotlin DSL, `build.gradle.kts`), fontes Kotlin (activity, servi�
 - `android/src/com/rocha/owlview/ScreenLight.kt`
 - `android/src/com/rocha/owlview/ShellService.kt`
 - `android/src/com/rocha/owlview/ShizukuReports.kt`
+- `android/src/com/rocha/owlview/ThumbCacheService.kt`
 - `android/src/com/rocha/owlview/TreePicker.kt`
 - `android/src/com/rocha/owlview/YtDlpLines.kt`
 - `android/src/org/qtproject/qt/android/QtCameraRoom.kt`
@@ -459,6 +460,9 @@ Traduções (.ts do pt_BR).
 Ports de overlay do vcpkg (FFmpeg com mbedTLS; ktx com um strnstr que o FORTIFY do Android aceita); só arquivos de port podem ficar aqui.
 
 - `ports/CLAUDE.md`
+- `ports/exiv2/dependencies.diff`
+- `ports/exiv2/portfile.cmake`
+- `ports/exiv2/vcpkg.json`
 - `ports/ffmpeg/0003-fix-windowsinclude.patch`
 - `ports/ffmpeg/0004-dependencies.patch`
 - `ports/ffmpeg/0005-fix-nasm.patch`
@@ -770,6 +774,7 @@ O painel de configurações e as páginas dele.
 - `qml/ui/settings/SettingsToggle.qml`
 - `qml/ui/settings/TagScanSettings.qml`
 - `qml/ui/settings/SoundBoost.qml`
+- `qml/ui/settings/ThumbCacheDialog.qml`
 - `qml/ui/settings/ThumbSettings.qml`
 
 ## qml/ui/widgets/
@@ -911,6 +916,7 @@ Miniaturas e prévias: o ThumbService com a fila e as páginas dele, os quadros 
 - `scrubplace` {h}
 - `seekpreview` {cpp, h}
 - `softframes` {cpp, h}
+- `thumbcache` {cpp, h}
 - `thumbnailer` {cpp, h}
 - `thumbpages` {cpp, h}
 - `thumbprobe` {h}
@@ -1242,6 +1248,7 @@ Projeto CMake separado: um Qt Test por tst_<name>.cpp; os tst_ui_* testam a tela
 - `tests/tst_filefetch.cpp`
 - `tests/tst_fileicons.cpp`
 - `tests/tst_foldericons.cpp`
+- `tests/tst_fileinfoimage.cpp`
 - `tests/tst_fileinfokind.cpp`
 - `tests/tst_fileinfolibraries.cpp`
 - `tests/tst_fileinfomodel.cpp`
@@ -1283,6 +1290,7 @@ Projeto CMake separado: um Qt Test por tst_<name>.cpp; os tst_ui_* testam a tela
 - `tests/tst_streamfetch.cpp`
 - `tests/tst_threadwatch.cpp`
 - `tests/tst_loopbeat.cpp`
+- `tests/tst_thumbcache.cpp`
 - `tests/tst_ui_accesssettings.cpp`
 - `tests/tst_ui_credits.cpp`
 - `tests/tst_ui_fileicons.cpp`

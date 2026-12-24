@@ -29,6 +29,7 @@
 #include <atomic>
 #include <chrono>
 #include <deque>
+#include <expected>
 #include <memory>
 #include <optional>
 
@@ -157,9 +158,9 @@ class ThumbService : public QObject {
    */
   void forget(const QUrl& source);
   /**
-   * New pages as compressed WebP (true) or plain BMP (false, the default):
-   * WebP took about 2 s a thumbnail in a Debug build (2026-11-18), with
-   * libwebp unoptimized, and held the decoding thread meanwhile. Any thread.
+   * New pages small, in ASTC 6x6 by the CPU (true, the default), or in 4x4,
+   * by the GPU where there is one (thumbpages::Encoder). The pages there are
+   * stay as they were made. Any thread.
    */
   void setCompress(bool compress) { compress_ = compress; }
   bool compress() const { return compress_; }
@@ -200,6 +201,25 @@ class ThumbService : public QObject {
    * pictures are made before a frame asks (AheadPlan). GUI thread.
    */
   void setGallery(const QList<QUrl>& sources);
+  /**
+   * The gallery's sources that have no page yet and may have a picture, in
+   * its order (ThumbCache). Lists the pages' folder: not on the GUI thread.
+   */
+  QList<QUrl> withoutPage() const;
+  /** What makePage() came to. */
+  enum class PageMade {
+    kMade,
+    kNoPicture, /**< Nothing to show in it, or it wasn't written. */
+    kFull,      /**< The pages' budget, or the storage, is spent. */
+  };
+  /**
+   * source's page, from the file to the disk, on the calling thread
+   * (ThumbCache calls it on every core at once): no video decoder but where
+   * the CPU can't, and the GPU, for one page at a time, only when it encodes
+   * them (setCompress()) and the app is on screen. Meanwhile nothing is made
+   * ahead, and a frame asking for the same picture waits for it.
+   */
+  PageMade makePage(const QUrl& source);
   /** Whether the player plays: nothing is made ahead meanwhile. */
   void setPlaying(bool playing);
 
@@ -248,12 +268,19 @@ class ThumbService : public QObject {
   bool mayTake(Lane lane, const Job& job) const;
   /** mutex_: whether lane has anything to do now. The probes are kAll's. */
   bool hasWork(Lane lane) const;
+  /** What make() is for. */
+  enum class Purpose {
+    kProbe, /**< Only its facts. */
+    kFrame, /**< A frame that asked. */
+    kAhead, /**< No frame yet (makeAhead()). */
+    kPage,  /**< makePage(), which writes the page itself. */
+  };
   /**
-   * Makes source's picture at side (or only learns its facts, probe), and
-   * queues its page; returns the picture, null for none.
+   * Makes source's picture at side (or only learns its facts, kProbe), and
+   * queues its page, but for kPage; returns the picture, null for none.
    */
-  QImage make(const QUrl& source, const QString& key, bool probe, int side,
-              bool ahead = false);
+  QImage make(const QUrl& source, const QString& key, Purpose purpose,
+              int side);
   /** job's responses get top (null: no picture). */
   void answer(Job& job, const QImage& top);
   /** mutex_: aheadWait() for lane, as things are. */
@@ -280,6 +307,9 @@ class ThumbService : public QObject {
    */
   static constexpr int kEncoders = 2;
   void encodeLoop(std::size_t at);
+  /** makePage()'s picture to the disk, by the encoder free for it. */
+  std::expected<qint64, QString> encodePage(const QString& key,
+                                            const QImage& picture);
   /** page to the disk; its bytes, or none when it couldn't. */
   std::optional<qint64> writePage(const Encode& page);
   /**
@@ -325,7 +355,6 @@ class ThumbService : public QObject {
   QSet<QString> probing_;   /**< The probes' keys. */
   int borrowed_ = 0;
   bool quit_ = false;
-  std::atomic<bool> compress_{true}; /**< Read by the threads, unlocked. */
 
   std::array<std::unique_ptr<owl::async::thread<QThread>>, kLanes>
       threads_;                /**< One per Lane. */
@@ -368,6 +397,11 @@ class ThumbService : public QObject {
   /** mutex_: the key each lane is making ("" when none). */
   std::array<QString, kLanes> making_;
   std::array<bool, kLanes> making_ahead_{}; /**< mutex_: for no frame. */
+  QSet<QString> paging_; /**< mutex_: makePage()'s keys, being made. */
+  std::atomic<bool> compress_{true}; /**< Read by the threads, unlocked. */
+  std::atomic_flag gpu_paging_;      /**< One of makePage()'s has the GPU. */
+  /** makePage()'s one video decoder at a time, where the CPU can't. */
+  owl::core::Mutex one_decoder_{"the video decoder, for the cache"};
   /** mutex_: since when (ms since 1970). */
   std::array<qint64, kLanes> making_since_{};
   QTimer watch_timer_;

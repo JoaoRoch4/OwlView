@@ -88,6 +88,7 @@ if ! wait_for 6 pinned; then
   echo "::error::a playing video didn't go to the small window"
   pip_failed=1
 fi
+sleep 3  # It is still shrinking.
 shot 04-small-window
 adb shell dumpsys activity activities > "$out/activities-pip.txt"
 adb shell am start -n "$pkg/$activity" > /dev/null
@@ -98,7 +99,33 @@ if pinned; then
   pip_failed=1
 fi
 
+# "Create the thumbnail cache" (2026-12-24): with the pages gone, every one
+# comes back, and off the screen a foreground service keeps it going.
+pages() { adb shell run-as "$pkg" find . -name '*.ktx2' | grep -c ktx2 || true; }
+adb shell run-as "$pkg" find . -name '*.ktx2' -delete
+before=$(pages)
+command '{"name":"log","args":{"state":"on"}}'  # Its line says it ended.
+command '{"name":"thumbCache"}'
+sleep 1
+shot 06-thumb-cache
+adb shell input keyevent KEYCODE_HOME
+sleep 1
+adb shell dumpsys activity services "$pkg" > "$out/services-cache.txt"
+all_pages() { [ "$(pages)" -ge "$n" ]; }
+# The debug build's encoder isn't optimized: 13 files took 69 s here.
+if ! wait_for 240 all_pages; then
+  echo "::error::the thumbnail cache isn't whole: $(pages) of $n (from $before)"
+  cache_failed=1
+fi
+echo "thumbnail cache: $(pages) pages of $n files, from $before" | tee "$out/cache.txt"
+sleep 3
+api "http://127.0.0.1:$port/debug/log" | grep -o 'thumb cache: [^"]*' \
+  | tee -a "$out/cache.txt" || true
+adb shell am start -n "$pkg/$activity" > /dev/null
+sleep 2
+shot 07-cache-ready
+
 api "http://127.0.0.1:$port/debug/state" > "$out/state-end.json" || true
 api "http://127.0.0.1:$port/debug/log" > "$out/app-log.json" || true
 kill "$logcat" || true
-[ -z "${pip_failed:-}" ]
+[ -z "${pip_failed:-}${cache_failed:-}" ]

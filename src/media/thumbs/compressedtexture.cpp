@@ -9,9 +9,15 @@
 #include <QObject>
 #include <QQuickWindow>
 #include <QSGTexture>
+#include <array>
 #include <atomic>
 #include <cstddef>
+#include <cstdint>
+#include <expected>
+#include <format>
+#include <string>
 #include <utility>
+#include <variant>
 #include <vector>
 
 #include "applogcalls.h"
@@ -21,21 +27,81 @@ namespace owl::media::thumbs {
 
 namespace {
 /**
+ * A texture of ASTC 6x6 levels, made here with GLES's own calls: the vkg's
+ * formats are 4x4 and pixels. The same GPUs sample it (one extension brings
+ * every block size). Made and destroyed on the render thread, with Qt's
+ * context current.
+ */
+class SmallTexture {
+ public:
+  explicit SmallTexture(const owl::texture::KtxTex& texture) {
+    GLint before = 0;
+    glGetIntegerv(GL_TEXTURE_BINDING_2D, &before);
+    glGenTextures(1, &id_);
+    glBindTexture(GL_TEXTURE_2D, id_);
+    const auto levels = texture.levels();
+    const auto side = [](std::uint32_t length) {
+      return static_cast<GLsizei>(length);
+    };
+    constexpr GLenum kFormat = GL_COMPRESSED_RGBA_ASTC_6x6;
+    glTexStorage2D(GL_TEXTURE_2D, static_cast<GLsizei>(levels.size()), kFormat,
+                   side(texture.width()), side(texture.height()));
+    for (std::size_t i = 0; i < levels.size(); ++i) {
+      const owl::texture::Level& level = levels[i];
+      glCompressedTexSubImage2D(GL_TEXTURE_2D, static_cast<GLint>(i), 0, 0,
+                                side(level.width), side(level.height), kFormat,
+                                static_cast<GLsizei>(level.bytes.size()),
+                                level.bytes.data());
+    }
+    glBindTexture(GL_TEXTURE_2D, static_cast<GLuint>(before));
+    error_ = glGetError();
+  }
+  ~SmallTexture() {
+    if (id_ != 0) glDeleteTextures(1, &id_);
+  }
+  SmallTexture(SmallTexture&& other) noexcept
+      : id_(std::exchange(other.id_, 0)), error_(other.error_) {}
+  SmallTexture(const SmallTexture&) = delete;
+  SmallTexture& operator=(const SmallTexture&) = delete;
+  SmallTexture& operator=(SmallTexture&&) = delete;
+
+  GLuint id() const { return id_; }
+  /** GL_NO_ERROR when every level went. */
+  GLenum error() const { return error_; }
+
+ private:
+  GLuint id_ = 0;
+  GLenum error_ = GL_NO_ERROR;
+};
+
+/** The first upload of each format, in the log (once per run). */
+std::array<std::atomic<bool>, 3> told{};
+
+const char* nameOf(owl::texture::Gpu format) {
+  switch (format) {
+    case owl::texture::Gpu::kAstc4x4:
+      return "astc";
+    case owl::texture::Gpu::kAstc6x6:
+      return "astc 6x6";
+    case owl::texture::Gpu::kRgba8:
+      break;
+  }
+  return "rgba";
+}
+/**
  * Owns the GL texture under its QSGTexture: Qt deletes that on the render
  * thread, with the context current, and this goes with it.
  */
 class GlTextureOwner final : public QObject {
  public:
-  GlTextureOwner(owl::gl::Texture texture, QObject* parent)
+  using Texture = std::variant<owl::gl::Texture, SmallTexture>;
+  GlTextureOwner(Texture texture, QObject* parent)
       : QObject(parent), texture_(std::move(texture)) {}
 
  private:
-  owl::gl::Texture texture_;
+  Texture texture_;
 };
 
-/** The first upload of each format, in the log (once per run). */
-std::atomic<bool> told_astc{false};
-std::atomic<bool> told_rgba{false};
 /** The first GL error someone else left, in the log (once per run). */
 std::atomic<bool> told_stale{false};
 
@@ -60,6 +126,32 @@ void clearStaleErrors() {
     }
   }
 }
+/** page's levels on the GPU, or why not. */
+std::expected<GlTextureOwner::Texture, std::string> upload(
+    const owl::texture::KtxTex& page) {
+  if (page.format() == owl::texture::Gpu::kAstc6x6) {
+    SmallTexture made(page);
+    if (made.error() != GL_NO_ERROR) {
+      return std::unexpected(std::format("GL error 0x{:04x}", made.error()));
+    }
+    return GlTextureOwner::Texture(std::move(made));
+  }
+  std::vector<owl::gl::Level> levels;
+  levels.reserve(page.levels().size());
+  for (const owl::texture::Level& level : page.levels()) {
+    levels.push_back(
+        {.width = level.width, .height = level.height, .bytes = level.bytes});
+  }
+  auto made = owl::gl::Texture::create(
+      {.width = page.width(),
+       .height = page.height(),
+       .format = page.format() == owl::texture::Gpu::kAstc4x4
+                     ? owl::gl::Format::astc_4x4
+                     : owl::gl::Format::rgba8,
+       .levels = levels});
+  if (!made) return std::unexpected(made.error().message);
+  return GlTextureOwner::Texture(std::move(*made));
+}
 }  // namespace
 
 CompressedTextureFactory::CompressedTextureFactory(
@@ -78,36 +170,29 @@ int CompressedTextureFactory::textureByteCount() const {
 QSGTexture* CompressedTextureFactory::createTexture(
     QQuickWindow* window) const {
   if (!gpuformats::gl()) return nullptr;
-  const bool astc = texture_->format() == owl::texture::Gpu::kAstc4x4;
-  std::vector<owl::gl::Level> levels;
-  levels.reserve(texture_->levels().size());
-  for (const owl::texture::Level& level : texture_->levels()) {
-    levels.push_back(
-        {.width = level.width, .height = level.height, .bytes = level.bytes});
-  }
   clearStaleErrors();
-  auto made = owl::gl::Texture::create(
-      {.width = texture_->width(),
-       .height = texture_->height(),
-       .format = astc ? owl::gl::Format::astc_4x4 : owl::gl::Format::rgba8,
-       .levels = levels});
+  auto made = upload(*texture_);
   if (!made) {
-    owl::core::applog::warning(
-        owl::core::applog::kMedia, "thumbs: upload {}x{} failed: {}",
-        texture_->width(), texture_->height(), made.error().message);
+    owl::core::applog::warning(owl::core::applog::kMedia,
+                               "thumbs: upload {} {}x{} failed: {}",
+                               nameOf(texture_->format()), texture_->width(),
+                               texture_->height(), made.error());
     return nullptr;
   }
-  if (!(astc ? told_astc : told_rgba).exchange(true)) {
+  const auto levels = texture_->levels().size();
+  if (!told.at(static_cast<std::size_t>(texture_->format())).exchange(true)) {
     owl::core::applog::info(owl::core::applog::kMedia,
                             "thumbs: upload {} {}x{} levels {}",
-                            astc ? "astc" : "rgba", texture_->width(),
-                            texture_->height(), levels.size());
+                            nameOf(texture_->format()), texture_->width(),
+                            texture_->height(), levels);
   }
   QQuickWindow::CreateTextureOptions options =
       QQuickWindow::TextureHasAlphaChannel;
-  if (levels.size() > 1) options |= QQuickWindow::TextureHasMipmaps;
+  if (levels > 1) options |= QQuickWindow::TextureHasMipmaps;
+  const GLuint id =
+      std::visit([](const auto& texture) { return texture.id(); }, *made);
   QSGTexture* texture = QNativeInterface::QSGOpenGLTexture::fromNative(
-      made->id(), window, textureSize(), options);
+      id, window, textureSize(), options);
   if (texture != nullptr) new GlTextureOwner(std::move(*made), texture);
   return texture;
 }

@@ -148,6 +148,17 @@ class TestAppCommands : public QObject {
     QCOMPARE(filtered.at(0).at(0).toString(), QStringLiteral("thumbs: x"));
   }
 
+  // Every thumbnail made now, or that ended (the user, 2026-12-24).
+  void theThumbnailCacheIsAsked() {
+    commands::AppCommands app;
+    QSignalSpy asked(&app, &commands::AppCommands::thumbCacheRequested);
+    app.run(QStringLiteral("thumbCache"));
+    app.run(QStringLiteral("thumbCache stop=1"));
+    QCOMPARE(asked.count(), 2);
+    QCOMPARE(asked.at(0).at(0).toBool(), false);
+    QCOMPARE(asked.at(1).at(0).toBool(), true);
+  }
+
   // home and drawer go to the screen as signals, from a line or from the
   // server's JSON alike.
   void homeAndDrawerAreSignals() {
@@ -168,7 +179,7 @@ class TestAppCommands : public QObject {
     commands::AppCommands app;
     const QString help = app.run(QStringLiteral("help"));
     const QStringList names = app.names();
-    QCOMPARE(names.size(), 15);
+    QCOMPARE(names.size(), 16);
     for (const QString& name : names) {
       QVERIFY2(help.contains(name), qPrintable(name));
     }

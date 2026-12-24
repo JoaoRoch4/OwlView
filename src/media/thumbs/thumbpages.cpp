@@ -140,6 +140,20 @@ std::expected<qint64, QString> keep(const QString& dir, const QString& key,
     if (!levels) return std::unexpected(levels.error());
     return written(dir, key, owl::texture::KtxImg::store(*levels));
   }
+  if (encoder == Encoder::kThisCore || encoder == Encoder::kSmall) {
+    const bool small = encoder == Encoder::kSmall;
+    const auto levels =
+        owl::texture::compress(pixels, small ? owl::texture::Gpu::kAstc6x6
+                                             : owl::texture::Gpu::kAstc4x4);
+    if (!levels) {
+      return std::unexpected(QString::fromStdString(levels.error().message));
+    }
+    constexpr int kQuickZstd = 3;
+    constexpr int kSmallZstd = 12;
+    return written(
+        dir, key,
+        owl::texture::KtxImg::store(*levels, small ? kSmallZstd : kQuickZstd));
+  }
   return written(dir, key, owl::texture::KtxImg::encode(pixels));
 }
 

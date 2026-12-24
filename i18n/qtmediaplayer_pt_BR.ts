@@ -1164,7 +1164,7 @@
 <context>
     <name>InfoPage</name>
     <message>
-        <location filename="../src/media/info/infowriter.cpp" line="+94"/>
+        <location filename="../src/media/info/infowriter.cpp" line="+97"/>
         <source>Title</source>
         <translation>Título</translation>
     </message>
@@ -1250,18 +1250,18 @@
     </message>
     <message>
         <location line="+1"/>
-        <location line="+164"/>
+        <location line="+232"/>
         <source>Comment</source>
         <translation>Comentário</translation>
     </message>
     <message>
-        <location line="-162"/>
-        <location line="+167"/>
+        <location line="-230"/>
+        <location line="+235"/>
         <source>Tags</source>
         <translation>Tags</translation>
     </message>
     <message numerus="yes">
-        <location line="-166"/>
+        <location line="-234"/>
         <source>%n tag(s)</source>
         <translation>
             <numerusform>%n tag</numerusform>
@@ -1565,7 +1565,161 @@
         </translation>
     </message>
     <message>
-        <location line="+35"/>
+        <location line="+1"/>
+        <source>Taken</source>
+        <translation>Tirada em</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Orientation</source>
+        <translation>Orientação</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Color space</source>
+        <translation>Espaço de cor</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Maker</source>
+        <translation>Fabricante</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <location line="+109"/>
+        <source>Camera</source>
+        <translation>Câmera</translation>
+    </message>
+    <message>
+        <location line="-108"/>
+        <source>Lens</source>
+        <translation>Lente</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Exposure</source>
+        <translation>Exposição</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Aperture</source>
+        <translation>Abertura</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>ISO</source>
+        <translation>ISO</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Focal length</source>
+        <translation>Distância focal</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Focal length (35 mm)</source>
+        <translation>Distância focal (35 mm)</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Exposure bias</source>
+        <translation>Compensação de exposição</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Exposure mode</source>
+        <translation>Modo de exposição</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Metering</source>
+        <translation>Medição</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Flash</source>
+        <translation>Flash</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>White balance</source>
+        <translation>Balanço de branco</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Light source</source>
+        <translation>Fonte de luz</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Subject distance</source>
+        <translation>Distância do assunto</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Scene</source>
+        <translation>Cena</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Focus point</source>
+        <translation>Ponto de foco</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Digital zoom</source>
+        <translation>Zoom digital</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Serial number</source>
+        <translation>Número de série</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Coordinates</source>
+        <translation>Coordenadas</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Altitude</source>
+        <translation>Altitude</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Direction</source>
+        <translation>Direção</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Location</source>
+        <translation>Local</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>City</source>
+        <translation>Cidade</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>State</source>
+        <translation>Estado</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Country</source>
+        <translation>País</translation>
+    </message>
+    <message numerus="yes">
+        <location line="+3"/>
+        <source>%n field(s)</source>
+        <translation>
+            <numerusform>%n campo</numerusform>
+            <numerusform>%n campos</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location line="+34"/>
         <source>Video</source>
         <translation>Vídeo</translation>
     </message>
@@ -1590,7 +1744,22 @@
         <translation>Contêiner</translation>
     </message>
     <message>
+        <location line="+5"/>
+        <source>Picture</source>
+        <translation>Imagem</translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>Place</source>
+        <translation>Lugar</translation>
+    </message>
+    <message>
         <location line="+15"/>
+        <source>All metadata</source>
+        <translation>Todos os metadados</translation>
+    </message>
+    <message>
+        <location line="+5"/>
         <source>File</source>
         <translation>Arquivo</translation>
     </message>
@@ -1710,7 +1879,7 @@
         <translation>%1 kHz</translation>
     </message>
     <message>
-        <location line="+155"/>
+        <location line="+184"/>
         <source>Yes</source>
         <translation>Sim</translation>
     </message>
@@ -1720,7 +1889,7 @@
         <translation>%1 fps</translation>
     </message>
     <message>
-        <location line="+69"/>
+        <location line="+75"/>
         <source>%1 nits</source>
         <translation>%1 nits</translation>
     </message>
@@ -2688,6 +2857,82 @@
     </message>
 </context>
 <context>
+    <name>ThumbCacheDialog</name>
+    <message>
+        <location filename="../qml/ui/settings/ThumbCacheDialog.qml" line="+35"/>
+        <source>Thumbnail cache ready</source>
+        <translation>Cache de thumbnails pronto</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Stopped</source>
+        <translation>Parado</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>No more room</source>
+        <translation>Sem espaço</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Looking for files…</source>
+        <translation>Procurando arquivos…</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Creating the thumbnail cache</source>
+        <translation>Criando o cache de thumbnails</translation>
+    </message>
+    <message>
+        <location line="+25"/>
+        <source>%1 of %2</source>
+        <translation>%1 de %2</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>%1 left</source>
+        <translation>faltam %1</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Every file has its thumbnail.</source>
+        <translation>Todo arquivo já tem a sua thumbnail.</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Every core of the phone is on it, and it gets hot. You can leave the app: it goes on.</source>
+        <translation>Todos os núcleos do celular estão nisso, e ele esquenta. Pode sair do app: continua.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The storage left, or the thumbnails&apos; own limit, is spent. What was made stays.</source>
+        <translation>Acabou o espaço livre, ou o limite das próprias thumbnails. O que foi feito fica.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>What was made stays. The next time goes on from here.</source>
+        <translation>O que foi feito fica. Da próxima vez, continua daqui.</translation>
+    </message>
+    <message numerus="yes">
+        <location line="+1"/>
+        <source>%n file(s) had no picture to show.</source>
+        <translation>
+            <numerusform>%n arquivo não tinha imagem para mostrar.</numerusform>
+            <numerusform>%n arquivos não tinham imagem para mostrar.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>Stop</source>
+        <translation>Parar</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Close</source>
+        <translation>Fechar</translation>
+    </message>
+</context>
+<context>
     <name>ThumbSettings</name>
     <message>
         <location filename="../qml/ui/settings/ThumbSettings.qml" line="+20"/>
@@ -2696,11 +2941,21 @@
     </message>
     <message>
         <location line="+1"/>
-        <source>Less space, slower to make. Off, they are made at once.</source>
-        <translation>Menos espaço, mais lentas de fazer. Desligado, saem na hora.</translation>
+        <source>Up to half the space, with hardly any loss. For the ones made from now on; Redo thumbnails to change the rest.</source>
+        <translation>Até metade do espaço, quase sem perda. Vale para as feitas daqui em diante; Refazer miniaturas muda as outras.</translation>
     </message>
     <message>
-        <location line="+13"/>
+        <location line="+8"/>
+        <source>Create the thumbnail cache</source>
+        <translation>Criar cache de thumbnails</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Makes every thumbnail the gallery lacks, now, with the whole processor. The app stops for it.</source>
+        <translation>Faz agora todas as que faltam na galeria, com o processador inteiro. O app para para isso.</translation>
+    </message>
+    <message>
+        <location line="+14"/>
         <source>Thumbnails cleared</source>
         <translation>Miniaturas apagadas</translation>
     </message>
@@ -2746,7 +3001,7 @@
         <translation>Brilho %1 %</translation>
     </message>
     <message>
-        <location line="+285"/>
+        <location line="+295"/>
         <source>Already in %1</source>
         <translation>Já está em %1</translation>
     </message>
@@ -2756,7 +3011,7 @@
         <translation>Adicionado a %1</translation>
     </message>
     <message>
-        <location line="+101"/>
+        <location line="+107"/>
         <source>Queued in Conversions</source>
         <translation>Na fila de Conversões</translation>
     </message>
@@ -2766,7 +3021,7 @@
         <translation>Reduzindo para 1080p — veja em Conversões</translation>
     </message>
     <message>
-        <location line="+95"/>
+        <location line="+98"/>
         <source>Downloading %1 to convert it to 1080p</source>
         <translation>Baixando %1 para convertê-lo para 1080p</translation>
     </message>
@@ -3487,6 +3742,19 @@
         <location line="+0"/>
         <source>4:3</source>
         <translation>4:3</translation>
+    </message>
+</context>
+<context>
+    <name>owl::media::thumbs::ThumbCache</name>
+    <message>
+        <location filename="../src/media/thumbs/thumbcache.cpp" line="+153"/>
+        <source>Creating the thumbnail cache</source>
+        <translation>Criando o cache de thumbnails</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>%1 of %2</source>
+        <translation>%1 de %2</translation>
     </message>
 </context>
 <context>

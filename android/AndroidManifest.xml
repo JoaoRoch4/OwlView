@@ -770,6 +770,14 @@
             android:foregroundServiceType="mediaProcessing|dataSync"
             android:exported="false" />
 
+        <!-- Keeps the app at work, with a progress notification, while it
+             makes the thumbnail cache (src/media/thumbs/thumbcache.cpp,
+             android/src/com/rocha/owlview/ThumbCacheService.kt). -->
+        <service
+            android:name="${OWL_JAVA_PACKAGE}.ThumbCacheService"
+            android:foregroundServiceType="mediaProcessing"
+            android:exported="false" />
+
         <!-- Keeps Image Board Helper's server
              (src/connection/bridge/scriptbridge.cpp, on
              an address of the phone's own while the settings switch it on) answering while

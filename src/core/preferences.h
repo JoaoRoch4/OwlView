@@ -135,12 +135,9 @@ class Preferences : public QObject {
   Q_PROPERTY(ControlsStyle controlsStyle READ controlsStyle WRITE
                  setControlsStyle NOTIFY controlsStyleChanged FINAL)
   /**
-   * The thumbnails kept on the disk as compressed WebP (the default since
-   * 2026-11-18, the user's choice after a benchmark on the phone: about
-   * 15 KB and 210 ms a thumbnail in a release build); off, as plain BMP, the
-   * fastest to make, about 880 KB. ThumbService reads both, so switching
-   * keeps the cache. A lossless WebP took 570 ms and 230 KB, and AVIF was
-   * no smaller than WebP for the time: neither is offered.
+   * The thumbnails made from now on small, in ASTC 6x6 (on, the default: the
+   * user, 2026-12-24), or in 4x4, sharper and up to twice the size
+   * (ThumbService::setCompress()).
    */
   Q_PROPERTY(bool compressThumbs READ compressThumbs WRITE setCompressThumbs
                  NOTIFY compressThumbsChanged FINAL)

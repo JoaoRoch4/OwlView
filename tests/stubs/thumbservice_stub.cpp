@@ -6,6 +6,8 @@
 
 #include "thumbservice_stub.h"
 
+#include <QThread>
+
 #include "thumbservice.h"
 
 namespace owl::media::thumbs {
@@ -64,6 +66,18 @@ void ThumbService::cancel(ThumbResponse* /*response*/) {}
 void ThumbService::setGallery(const QList<QUrl>& /*sources*/) {}
 void ThumbService::setPlaying(bool /*playing*/) {}
 ThumbService::QueueState ThumbService::queueState() const { return {}; }
+
+QList<QUrl>& thumbsMissing() {
+  static QList<QUrl> missing;
+  return missing;
+}
+
+QList<QUrl> ThumbService::withoutPage() const { return thumbsMissing(); }
+
+ThumbService::PageMade ThumbService::makePage(const QUrl& /*source*/) {
+  QThread::msleep(20);
+  return PageMade::kMade;
+}
 
 // Counted, and told as an empty factsChanged, so a test sees the call.
 void ThumbService::redoAll() {

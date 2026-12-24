@@ -44,7 +44,7 @@ QString rest(AheadPlan& plan, bool video = false) {
 /** Everything allows it. */
 AheadConditions ready() {
   AheadConditions now;
-  now.gpu = true;
+  now.quick = true;
   now.bytes = 10;
   now.most_bytes = 100;
   now.since_asked = 10s;
@@ -57,6 +57,15 @@ class TestAheadPlan : public QObject {
   Q_OBJECT
 
  private slots:
+  // What ThumbCache looks through: every one, given ahead or not.
+  void allOfTheGallery() {
+    AheadPlan plan;
+    plan.setGallery(gallery({"a", "b.mp4", "c"}));
+    plan.take(false);
+    QCOMPARE(plan.sources(),
+             (std::vector<QUrl>{url("a"), url("b.mp4"), url("c")}));
+  }
+
   void outwardFromTheOneSeen() {
     AheadPlan plan;
     plan.setGallery(gallery({"a", "b", "c", "d", "e", "f"}));
@@ -116,7 +125,7 @@ class TestAheadPlan : public QObject {
     now.playing = true;
     QVERIFY(!aheadWait(now));
     now = ready();
-    now.gpu = false;
+    now.quick = false;
     QVERIFY(!aheadWait(now));
     now = ready();
     now.pages_waiting = owl::media::thumbs::kAheadPagesWaiting;

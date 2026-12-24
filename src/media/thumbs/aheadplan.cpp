@@ -54,11 +54,18 @@ void AheadPlan::giveBack(const QUrl& source) {
   }
 }
 
+std::vector<QUrl> AheadPlan::sources() const {
+  std::vector<QUrl> all;
+  all.reserve(gallery_.size());
+  for (const Item& item : gallery_) all.push_back(item.source);
+  return all;
+}
+
 void AheadPlan::restart() { given_.assign(gallery_.size(), false); }
 
 std::optional<std::chrono::milliseconds> aheadWait(
     const AheadConditions& conditions) {
-  if (conditions.work_waiting || conditions.playing || !conditions.gpu ||
+  if (conditions.work_waiting || conditions.playing || !conditions.quick ||
       conditions.pages_waiting >= kAheadPagesWaiting) {
     return std::nullopt;
   }

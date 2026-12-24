@@ -16,6 +16,7 @@
 #include <cstring>
 #include <expected>
 #include <span>
+#include <thread>
 #include <utility>
 #include <vector>
 
@@ -379,6 +380,59 @@ class TestOwlTexture : public QObject {
     QCOMPARE(at(1, 6, 1), 100);
     QCOMPARE(at(7, 7, 2), 50);
     QCOMPARE(at(7, 7, 3), 255);
+  }
+
+  // On the CPU, for the button that makes every thumbnail (the user,
+  // 2026-12-24): the whole pyramid, stored and read back close to the
+  // picture, the same from several threads at once as from one.
+  void compressedOnTheCpu_data() {
+    QTest::addColumn<texture::Gpu>("blocks");
+    QTest::addColumn<int>("bytes");
+    QTest::newRow("4x4") << texture::Gpu::kAstc4x4 << 50 * 30 * 16;
+    QTest::newRow("6x6") << texture::Gpu::kAstc6x6 << 34 * 20 * 16;
+  }
+  void compressedOnTheCpu() {
+    QFETCH(texture::Gpu, blocks);
+    QFETCH(int, bytes);
+    const image::Pixels source = photo({200, 120});
+    const auto alone = texture::compress(source, blocks);
+    QVERIFY(alone.has_value());
+    QCOMPARE(alone->format(), blocks);
+    QCOMPARE(alone->width(), 200U);
+    QCOMPARE(alone->levels().size(),
+             texture::pyramid(photo({200, 120})).size());
+    QCOMPARE(alone->levels().front().bytes.size(),
+             static_cast<std::size_t>(bytes));
+    QCOMPARE(alone->levels().back().width, 1U);
+
+    std::array<std::vector<std::byte>, 4> made;
+    {
+      std::vector<std::jthread> threads;
+      for (auto& got : made) {
+        threads.emplace_back([&got, &source, blocks] {
+          if (const auto levels = texture::compress(source, blocks)) {
+            got = levels->levels().front().bytes;
+          }
+        });
+      }
+    }
+    for (const auto& got : made) {
+      QVERIFY(got == alone->levels().front().bytes);
+    }
+
+    const auto file = texture::KtxImg::store(*alone);
+    QVERIFY(file.has_value());
+    // For the GPU, the blocks it has; for the rest, pixels.
+    const auto sent = file->transcode(texture::Gpu::kAstc4x4, 100);
+    QVERIFY(sent.has_value());
+    QCOMPARE(sent->format(), blocks);
+    QCOMPARE(sent->width(), 100U);
+    const auto back = file->transcode(texture::Gpu::kRgba8, 0);
+    QVERIFY(back.has_value());
+    const double sharp = psnr(source, back->levels().front());
+    QVERIFY2(sharp > 36, qPrintable(QString::number(sharp)));
+    QVERIFY(!texture::compress(image::Pixels{}).has_value());
+    QVERIFY(!texture::compress(source, texture::Gpu::kRgba8).has_value());
   }
 
   // The media notification asks for 256 of a 2048 page: only those levels are

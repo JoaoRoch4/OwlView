@@ -144,7 +144,7 @@ Q_DECL_EXPORT int main(int argc, char* argv[]) {
       &preferences, &owl::Preferences::soundBoostChanged, &preferences,
       [&preferences] { owl::applySoundBoost(preferences.soundBoost()); });
   const auto thumbs = std::make_shared<owl::ThumbService>();
-  // Its pages compressed or plain, as the settings say, switched live.
+  // Its pages small or not, as the settings say, switched live.
   thumbs->setCompress(preferences.compressThumbs());
   QObject::connect(&preferences, &owl::Preferences::compressThumbsChanged,
                    thumbs.get(), [&preferences, &thumbs = *thumbs] {
