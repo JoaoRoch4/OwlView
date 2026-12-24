@@ -316,6 +316,7 @@ Especificações de design, planos, handoffs, notas.
 - `docs/android-studio.md`
 - `docs/android-studio.pt-BR.md`
 - `docs/api/namespaces.dox`
+- `docs/api/stats.dox`
 - `docs/class-diagram.en.md`
 - `docs/class-diagram.md`
 - `docs/design.en.md`
