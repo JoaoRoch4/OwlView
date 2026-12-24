@@ -125,7 +125,33 @@ adb shell am start -n "$pkg/$activity" > /dev/null
 sleep 2
 shot 07-cache-ready
 
+# Many files at once (2026-12-24): one ticked by its square, then all, then
+# the trash; they leave the folder.
+tap() {
+  api -X POST -H 'Content-Type: application/json' -d "{\"objectName\":\"$1\"}" \
+    "http://127.0.0.1:$port/debug/tap" | tee -a "$out/taps.txt"
+  echo " $1" >> "$out/taps.txt"
+  sleep 2
+}
+files() { adb shell ls "$dir" | tr -d '\r' | grep -c . || true; }
+tap thumbCacheButton  # Close.
+command '{"name":"home","args":{"tab":"foryou"}}'
+sleep 2
+tap pickBox
+shot 08-ticked
+tap selectionAll
+tap selection-trash
+shot 09-asked
+tap selectionConfirmYes
+no_files() { [ "$(files)" -eq 0 ]; }
+if ! wait_for 30 no_files; then
+  echo "::error::$(files) files stayed after the trash"
+  many_failed=1
+fi
+echo "files left: $(files)" | tee "$out/many.txt"
+shot 10-trashed
+
 api "http://127.0.0.1:$port/debug/state" > "$out/state-end.json" || true
 api "http://127.0.0.1:$port/debug/log" > "$out/app-log.json" || true
 kill "$logcat" || true
-[ -z "${pip_failed:-}${cache_failed:-}" ]
+[ -z "${pip_failed:-}${cache_failed:-}${many_failed:-}" ]

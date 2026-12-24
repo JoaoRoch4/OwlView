@@ -159,6 +159,8 @@ qt_add_executable(MediaPlayerApp
     src/core/enumor.h
     src/storage/documents.h
     src/storage/documents.cpp
+    src/storage/selection.h
+    src/storage/selection.cpp
     src/storage/fileactions.h
     src/storage/fileactions.cpp
     src/storage/filebrowser.h

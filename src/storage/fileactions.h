@@ -117,6 +117,21 @@ class FileActions : public QObject {
                        const QString& name = QString(),
                        owl::library::MediaList* list = nullptr);
 
+  /**
+   * What the files ticked (Selection) can have done to all of them: add to
+   * the playlist, to one asked for, copy, cut, hide, the trash and delete.
+   * The ones with an icon are the bar's buttons (SelectionBar.qml), the rest
+   * its menu's.
+   */
+  Q_INVOKABLE QList<owl::storage::FileAction> actionsForMany(
+      const QList<QUrl>& sources) const;
+  /**
+   * Does an action of actionsForMany() to all of sources: off the GUI
+   * thread, one question of Android's for them all, and one word for those
+   * that failed. removed() and moved() come for each.
+   */
+  Q_INVOKABLE void runMany(const QString& key, const QList<QUrl>& sources);
+
  signals:
   void sessionChanged();
   void downloadsChanged();
@@ -127,6 +142,8 @@ class FileActions : public QObject {
   void reduceRequested(const QUrl& url);
   /** "Add to a playlist…": Main.qml asks which (PlaylistsDialog). */
   void addToRequested(const QUrl& url);
+  /** The same, for all of these. */
+  void addManyToRequested(const QList<QUrl>& sources);
   /** A file or folder was renamed (or hidden), or is gone: for the browser. */
   void moved(const QUrl& from, const QUrl& to);
   void removed(const QUrl& url);
@@ -143,8 +160,16 @@ class FileActions : public QObject {
   /** list, or the one that plays. */
   owl::library::MediaList* listOr(owl::library::MediaList* list) const;
   void rename(const QUrl& url, const QString& name);
-  void trash(const QUrl& url);
-  void deleteForGood(const QUrl& url);
+  void trash(const QUrl& url) { trashMany({url}); }
+  /** On the worker: each by itself, then Android asks for the rest at once. */
+  void trashMany(const QList<QUrl>& sources);
+  /** Android's own question, for the paths it wouldn't trash without one. */
+  void askToTrash(const QStringList& paths);
+  void hideMany(const QList<QUrl>& sources);
+  /** "“a.mp4”", or "3 files". */
+  static QString named(const QStringList& names);
+  void deleteForGood(const QUrl& url) { deleteMany({url}); }
+  void deleteMany(const QList<QUrl>& sources);
   void openInFiles(const QUrl& url);
   void gone(const QUrl& url);
   /**

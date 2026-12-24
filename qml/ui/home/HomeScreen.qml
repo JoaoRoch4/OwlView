@@ -110,6 +110,16 @@ Rectangle {
 
     // addFolder() is over (PlayerSession.folderAdded): said here, over the
     // home screen, as the file browser says it.
+    // Every file of the list on show, for "Select all" (SelectionBar): the
+    // search's, a folder's or the whole gallery's, shown yet or not.
+    function shownFiles(): list<url> {
+        if (root.searching)
+            return root.feed.searchResults.allSources()
+        if (root.inFolder)
+            return root.feed.folderFiles.allSources()
+        return root.tab === "foryou" ? root.feed.allMedia.allSources() : []
+    }
+
     // While searching, every result in order, not only the page shown (a
     // tapped one plays on through them, not through its folder); else none.
     function results(): list<url> {
@@ -813,16 +823,21 @@ Rectangle {
     }
 
     // A file renamed, moved, removed or pasted: the lists walk the storage
-    // again at once (refresh() would wait 30 s).
+    // again at once (refresh() would wait 30 s); once for many at a time
+    // (Qt.callLater, 2026-12-24).
+    function walkAgain(): void {
+        root.feed.rescan()
+    }
+
     Connections {
         target: root.fileActions
 
         function onMoved(from: url, to: url) {
-            root.feed.rescan()
+            Qt.callLater(root.walkAgain)
         }
 
         function onRemoved(url: url) {
-            root.feed.rescan()
+            Qt.callLater(root.walkAgain)
         }
 
         function onPasted(folder: url) {

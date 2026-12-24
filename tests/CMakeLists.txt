@@ -211,6 +211,7 @@ add_qt_test(notificationart
 # The notifications' calls to Android, off the GUI thread.
 add_qt_test(latestcall
     ${APP_SRC}/android/notify/latestcall.h ${APP_SRC}/android/notify/latestcall.cpp)
+add_qt_test(selection ${APP_SRC}/storage/selection.h ${APP_SRC}/storage/selection.cpp)
 add_qt_test(thumbqueue ${APP_SRC}/media/thumbs/thumbqueue.h)
 add_qt_test(scrubplace ${APP_SRC}/media/thumbs/scrubplace.h)
 add_qt_test(thumbprobe ${APP_SRC}/media/thumbs/thumbprobe.h)
@@ -847,6 +848,7 @@ qt_add_qml_module(AppTypes
         ${APP_SRC}/core/memorydump.h ${APP_SRC}/core/memorydump.cpp
         ${APP_SRC}/media/thumbs/previewrub.h ${APP_SRC}/media/thumbs/previewrub.cpp
         stubs/fileactions_stub.h stubs/fileactions_stub.cpp
+        ${APP_SRC}/storage/selection.h ${APP_SRC}/storage/selection.cpp
         # The paused video's menu (tst_ui_aspectmenu): ItemActions' info
         # panel, and the aspect it chooses.
         ${APP_SRC}/presentation/ui/info.h ${APP_SRC}/presentation/ui/info.cpp
@@ -1031,6 +1033,7 @@ add_ui_test(scrolltop)
 add_ui_test(idlehide)
 add_ui_test(backscope)
 add_ui_test(thumbsettings)
+add_ui_test(selection)
 # A tap on a Permissions row asks for that access (2026-12-23).
 add_ui_test(accesssettings)
 # Settings → Playback's sound boost, a slider (2026-12-23).

@@ -99,6 +99,11 @@ class PlaylistModel : public owl::library::playlist::PlayQueue {
   /** Appends sources; returns the first new index, or -1 for none. */
   Q_INVOKABLE int append(const QList<QUrl>& sources);
   /**
+   * append() for the ones it doesn't have yet (the files ticked, Selection);
+   * how many went in.
+   */
+  Q_INVOKABLE int appendNew(const QList<QUrl>& sources);
+  /**
    * Whether an entry is path (a file or a link) or lies inside it (a
    * folder): the file browser's ✓, for the playlist its + adds to.
    */

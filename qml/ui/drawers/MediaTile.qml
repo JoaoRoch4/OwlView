@@ -43,6 +43,9 @@ Item {
     // Not a file on the phone (a link): the history marks it with a globe.
     property bool online: false
 
+    // Has the square that ticks it (Selection): the file browser's.
+    property bool pickable: false
+
     readonly property int barHeight: feed ? 40 : 34
     readonly property int actionWidth: feed ? 36 : 32
 
@@ -78,11 +81,21 @@ Item {
         source: root.mediaSource
         thumbnail: root.thumbnailUrl
         preview: root.preview
-        previewEnabled: root.previewable
+        previewEnabled: root.previewable && !root.pressOnPick
         icon: root.icon
         iconSize: root.feed ? 72 : 52
         extension: root.fileType
         barInset: root.barHeight
+    }
+
+    PickBox {
+        id: pick
+
+        source: root.mediaSource
+        visible: root.pickable
+        anchors.top: parent.top
+        anchors.left: parent.left
+        anchors.margins: 6
     }
 
     // A link, in the history: the corner opposite the length's.
@@ -198,13 +211,13 @@ Item {
         }
     }
 
-    // The current one, ringed (the handoff of 2026-10-23).
+    // The current one, ringed (the handoff of 2026-10-23); one ticked too.
     Rectangle {
-        visible: root.current
+        visible: root.current || (root.pickable && pick.picked)
         anchors.fill: parent
         color: "transparent"
-        border.width: 2
-        border.color: "white"
+        border.width: root.pickable && pick.picked ? 3 : 2
+        border.color: root.pickable && pick.picked ? Config.highlightColor : "white"
     }
 
     // A scene preview shown during this press: its release isn't a tap.
@@ -219,7 +232,13 @@ Item {
         }
     }
 
+    // A finger on the square never starts the preview.
+    readonly property bool pressOnPick: tap.pressed && pick.pressed(root, tap.point.pressPosition.x,
+                                                                    tap.point.pressPosition.y)
+
     TapHandler {
+        id: tap
+
         longPressThreshold: Preferences.holdSeconds
         onPressedChanged: {
             if (pressed)
@@ -230,13 +249,16 @@ Item {
                 return
             if (root.inAction(eventPoint.position.x, eventPoint.position.y))
                 root.actionClicked()
+            else if (root.pickable && (Selection.active
+                                       || pick.pressed(root, eventPoint.position.x, eventPoint.position.y)))
+                Selection.toggle(root.mediaSource)
             else
                 root.tapped()
         }
         onLongPressed: {
             const x = point.pressPosition.x
             const y = point.pressPosition.y
-            if (root.inAction(x, y))
+            if (root.inAction(x, y) || pick.pressed(root, x, y))
                 return
             const onBar = y >= root.height - root.barHeight
             // On a video's picture the hold shows its scenes.

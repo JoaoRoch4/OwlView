@@ -649,7 +649,7 @@
 <context>
     <name>FileBrowserPanel</name>
     <message>
-        <location filename="../qml/ui/drawers/FileBrowserPanel.qml" line="+151"/>
+        <location filename="../qml/ui/drawers/FileBrowserPanel.qml" line="+156"/>
         <source>1 file from %1 added to “%2”</source>
         <translation>1 arquivo de %1 adicionado a “%2”</translation>
     </message>
@@ -669,7 +669,7 @@
         <translation>O acesso já foi dado, mas o Android só abre um pendrive para um app que já inicia com ele. Feche o app e abra de novo.</translation>
     </message>
     <message>
-        <location line="+252"/>
+        <location line="+254"/>
         <source>Name, A to Z</source>
         <translation>Nome, de A a Z</translation>
     </message>
@@ -729,7 +729,7 @@
         <translation>Buscar nos arquivos</translation>
     </message>
     <message>
-        <location line="-424"/>
+        <location line="-426"/>
         <source>To show your videos, music and pictures, the app needs permission to read them.</source>
         <translation>Para mostrar seus vídeos, músicas e fotos, o app precisa de permissão para lê-los.</translation>
     </message>
@@ -739,7 +739,7 @@
         <translation>Permitir acesso</translation>
     </message>
     <message>
-        <location line="+142"/>
+        <location line="+144"/>
         <source>Nothing matches</source>
         <translation>Nada encontrado</translation>
     </message>
@@ -943,7 +943,7 @@
 <context>
     <name>HomeScreen</name>
     <message>
-        <location filename="../qml/ui/home/HomeScreen.qml" line="+122"/>
+        <location filename="../qml/ui/home/HomeScreen.qml" line="+132"/>
         <source>1 file from %1 added to “%2”</source>
         <translation>1 arquivo de %1 adicionado a “%2”</translation>
     </message>
@@ -1049,7 +1049,7 @@
         <translation>Buscas salvas</translation>
     </message>
     <message>
-        <location line="+188"/>
+        <location line="+193"/>
         <location line="+27"/>
         <source>Nothing matches</source>
         <translation>Nada encontrado</translation>
@@ -2112,6 +2112,14 @@
     </message>
 </context>
 <context>
+    <name>PickBox</name>
+    <message>
+        <location filename="../qml/ui/widgets/PickBox.qml" line="+39"/>
+        <source>Select</source>
+        <translation>Selecionar</translation>
+    </message>
+</context>
+<context>
     <name>PlayerMenuBar</name>
     <message>
         <location filename="../qml/ui/player/PlayerMenuBar.qml" line="+32"/>
@@ -2264,7 +2272,7 @@
 <context>
     <name>PlaylistsDialog</name>
     <message>
-        <location filename="../qml/ui/drawers/PlaylistsDialog.qml" line="+50"/>
+        <location filename="../qml/ui/drawers/PlaylistsDialog.qml" line="+55"/>
         <source>Add to a playlist</source>
         <translation>Adicionar a uma playlist</translation>
     </message>
@@ -2479,6 +2487,32 @@
         <location filename="../qml/ui/widgets/SearchBox.qml" line="+83"/>
         <source>Clear</source>
         <translation>Limpar</translation>
+    </message>
+</context>
+<context>
+    <name>SelectionBar</name>
+    <message>
+        <location filename="../qml/ui/app/SelectionBar.qml" line="+71"/>
+        <source>Clear the selection</source>
+        <translation>Limpar a seleção</translation>
+    </message>
+    <message numerus="yes">
+        <location line="+7"/>
+        <source>%n selected</source>
+        <translation>
+            <numerusform>%n selecionado</numerusform>
+            <numerusform>%n selecionados</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Select all</source>
+        <translation>Selecionar tudo</translation>
+    </message>
+    <message>
+        <location line="+27"/>
+        <source>More</source>
+        <translation>Mais</translation>
     </message>
 </context>
 <context>
@@ -2991,7 +3025,7 @@
 <context>
     <name>UiMain</name>
     <message>
-        <location filename="../qml/ui/app/UiMain.qml" line="+393"/>
+        <location filename="../qml/ui/app/UiMain.qml" line="+397"/>
         <source>Click &lt;font color=&quot;%1&quot;&gt;here&lt;/font&gt; to open media file.</source>
         <translation>Clique &lt;font color=&quot;%1&quot;&gt;aqui&lt;/font&gt; para abrir um arquivo de mídia.</translation>
     </message>
@@ -3001,17 +3035,17 @@
         <translation>Brilho %1 %</translation>
     </message>
     <message>
-        <location line="+295"/>
+        <location line="+296"/>
         <source>Already in %1</source>
         <translation>Já está em %1</translation>
     </message>
     <message>
-        <location line="+4"/>
+        <location line="-1"/>
         <source>Added to %1</source>
         <translation>Adicionado a %1</translation>
     </message>
     <message>
-        <location line="+107"/>
+        <location line="+108"/>
         <source>Queued in Conversions</source>
         <translation>Na fila de Conversões</translation>
     </message>
@@ -3021,7 +3055,7 @@
         <translation>Reduzindo para 1080p — veja em Conversões</translation>
     </message>
     <message>
-        <location line="+98"/>
+        <location line="+99"/>
         <source>Downloading %1 to convert it to 1080p</source>
         <translation>Baixando %1 para convertê-lo para 1080p</translation>
     </message>
@@ -3036,7 +3070,7 @@
         <translation>O que foi compartilhado não tem nenhum link para baixar.</translation>
     </message>
     <message>
-        <location line="+123"/>
+        <location line="+142"/>
         <source>Technical info</source>
         <translation>Informações técnicas</translation>
     </message>
@@ -3872,13 +3906,29 @@
 <context>
     <name>owl::storage::FileActions</name>
     <message>
-        <location filename="../src/storage/fileactions.cpp" line="+101"/>
+        <location filename="../src/storage/fileactions.cpp" line="+102"/>
         <location line="+2"/>
         <source>Storage</source>
         <translation>Armazenamento</translation>
     </message>
+    <message numerus="yes">
+        <location line="+103"/>
+        <source>%n file(s) to move here</source>
+        <translation>
+            <numerusform>%n arquivo para mover para cá</numerusform>
+            <numerusform>%n arquivos para mover para cá</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location line="+1"/>
+        <source>%n file(s) to copy here</source>
+        <translation>
+            <numerusform>%n arquivo para copiar para cá</numerusform>
+            <numerusform>%n arquivos para copiar para cá</numerusform>
+        </translation>
+    </message>
     <message>
-        <location line="+102"/>
+        <location line="+3"/>
         <source>“%1” to move here</source>
         <translation>“%1” para mover para cá</translation>
     </message>
@@ -3928,36 +3978,41 @@
     <message>
         <location line="+2"/>
         <location line="+9"/>
+        <location line="+450"/>
         <source>Add to a playlist…</source>
         <translation>Adicionar a uma playlist…</translation>
     </message>
     <message>
-        <location line="-6"/>
+        <location line="-456"/>
         <source>Download</source>
         <translation>Baixar</translation>
     </message>
     <message>
         <location line="+4"/>
+        <location line="+454"/>
+        <location line="+10"/>
         <source>Add to the end of the playlist</source>
         <translation>Adicionar ao fim da playlist</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="-461"/>
         <source>Show this folder alone</source>
         <translation>Mostrar só esta pasta</translation>
     </message>
     <message>
         <location line="+6"/>
+        <location line="+449"/>
         <source>Cut</source>
         <translation>Recortar</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="-448"/>
+        <location line="+447"/>
         <source>Copy</source>
         <translation>Copiar</translation>
     </message>
     <message>
-        <location line="+4"/>
+        <location line="-443"/>
         <source>Paste here</source>
         <translation>Colar aqui</translation>
     </message>
@@ -3988,22 +4043,25 @@
     </message>
     <message>
         <location line="+1"/>
+        <location line="+434"/>
         <source>Hide</source>
         <translation>Ocultar</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="-431"/>
         <location line="+2"/>
+        <location line="+424"/>
         <source>Move to the trash</source>
         <translation>Mover para a lixeira</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="-421"/>
+        <location line="+427"/>
         <source>Delete for good</source>
         <translation>Apagar de vez</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="-426"/>
         <source>Delete the folder “%1” and everything in it for good? It can&apos;t be undone.</source>
         <translation>Apagar de vez a pasta “%1” e tudo o que há nela? Não dá para desfazer.</translation>
     </message>
@@ -4014,11 +4072,12 @@
     </message>
     <message>
         <location line="+162"/>
+        <location line="+328"/>
         <source>This needs “All files access”: switch it on, then try again.</source>
         <translation>Isto precisa do “Acesso a todos os arquivos”: ligue-o e tente de novo.</translation>
     </message>
     <message>
-        <location line="+54"/>
+        <location line="-274"/>
         <source>“%1” can&apos;t be a name.</source>
         <translation>“%1” não pode ser um nome.</translation>
     </message>
@@ -4033,25 +4092,58 @@
         <translation>Não foi possível renomear “%1”.</translation>
     </message>
     <message>
-        <location line="+50"/>
-        <source>“%1” isn&apos;t in Android&apos;s media index, so it can&apos;t go to the trash; it can be deleted for good.</source>
-        <translation>“%1” não está no índice de mídia do Android, então não pode ir para a lixeira; dá para apagá-lo de vez.</translation>
+        <location line="+45"/>
+        <source>“%1”</source>
+        <translation>“%1”</translation>
+    </message>
+    <message numerus="yes">
+        <location line="+1"/>
+        <source>%n file(s)</source>
+        <translation>
+            <numerusform>%n arquivo</numerusform>
+            <numerusform>%n arquivos</numerusform>
+        </translation>
     </message>
     <message>
-        <location line="+14"/>
-        <location line="+11"/>
-        <source>Android refused to move “%1” to the trash.</source>
-        <translation>O Android recusou mover “%1” para a lixeira.</translation>
+        <location line="+73"/>
+        <source>Android refused to move %1 to the trash.</source>
+        <translation>O Android recusou mover %1 para a lixeira.</translation>
     </message>
     <message>
-        <location line="+19"/>
-        <source>Couldn&apos;t move “%1” to the trash.</source>
-        <translation>Não foi possível mover “%1” para a lixeira.</translation>
+        <location line="+4"/>
+        <source>Not in Android&apos;s media index, so not in the trash: %1. Deleting for good works.</source>
+        <translation>Fora do índice de mídia do Android, então não vai para a lixeira: %1. Excluir de vez funciona.</translation>
     </message>
     <message>
-        <location line="+33"/>
-        <source>Couldn&apos;t delete “%1”.</source>
-        <translation>Não foi possível apagar “%1”.</translation>
+        <location line="+6"/>
+        <source>Couldn&apos;t move %1 to the trash.</source>
+        <translation>Não foi possível mover %1 para a lixeira.</translation>
+    </message>
+    <message>
+        <location line="+29"/>
+        <source>Couldn&apos;t hide %1.</source>
+        <translation>Não foi possível ocultar %1.</translation>
+    </message>
+    <message numerus="yes">
+        <location line="+21"/>
+        <source>Move %n file(s) to the trash?</source>
+        <translation>
+            <numerusform>Mover %n arquivo para a lixeira?</numerusform>
+            <numerusform>Mover %n arquivos para a lixeira?</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location line="+6"/>
+        <source>Delete %n file(s) for good? It can&apos;t be undone.</source>
+        <translation>
+            <numerusform>Excluir %n arquivo de vez? Não dá para desfazer.</numerusform>
+            <numerusform>Excluir %n arquivos de vez? Não dá para desfazer.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location line="+113"/>
+        <source>Couldn&apos;t delete %1.</source>
+        <translation>Não foi possível excluir %1.</translation>
     </message>
     <message>
         <location line="+21"/>

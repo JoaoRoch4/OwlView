@@ -177,6 +177,19 @@ int PlaylistModel::append(const QList<QUrl>& sources) {
   return first;
 }
 
+int PlaylistModel::appendNew(const QList<QUrl>& sources) {
+  QSet<QUrl> had;
+  for (const auto& entry : std::as_const(entries_)) had.insert(entry.source);
+  QList<QUrl> fresh;
+  for (const QUrl& source : sources) {
+    if (had.contains(source)) continue;
+    had.insert(source);
+    fresh.append(source);
+  }
+  append(fresh);
+  return static_cast<int>(fresh.size());
+}
+
 int PlaylistModel::insertAfterCurrent(const QUrl& source) {
   const int index = current_ + 1;
   beginInsertRows(QModelIndex(), index, index);

@@ -19,20 +19,25 @@ AppDialog {
     id: root
 
     required property PlaylistLibrary library
-    // What goes into the playlist picked; empty: it is only shown.
-    property url adding
-    readonly property bool addingSomething: root.adding.toString() !== ""
+    // What goes into the playlist picked; none: it is only shown.
+    property list<url> adding
+    readonly property bool addingSomething: root.adding.length > 0
 
     // The playlist picked, by its row in the library.
     signal picked(int row)
 
     function showPlaylists(): void {
-        root.adding = ""
+        root.adding = []
         root.open()
     }
 
     function addTo(source: url): void {
-        root.adding = source
+        root.addAll([source])
+    }
+
+    // The files ticked (Selection).
+    function addAll(sources: list<url>): void {
+        root.adding = sources
         root.open()
     }
 
@@ -69,8 +74,8 @@ AppDialog {
                 required property int count
                 required property bool isPlaying
                 // The entry going in is there already.
-                readonly property bool holding: root.addingSomething
-                                                && root.library.holds(entry.index, root.adding)
+                readonly property bool holding: root.adding.length === 1
+                                                && root.library.holds(entry.index, root.adding[0])
 
                 objectName: "playlist" + entry.index
                 width: list.width

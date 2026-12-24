@@ -99,6 +99,11 @@ MediaDrawer {
         return browser.shownFiles()
     }
 
+    // Every file listed, for "Select all" (SelectionBar).
+    function shownFiles(): list<url> {
+        return browser.shownFiles()
+    }
+
     // The files tab at the place of that name ("Movies"); whether there is one.
     function openPlaceNamed(name: string): bool {
         root.tabs.current = "files"
@@ -400,6 +405,7 @@ MediaDrawer {
                     feed: layout.feed && layout.mode === TileLayout.Masonry
                     titled: layout.mode !== TileLayout.Square
                     mediaSource: url
+                    pickable: true
                     thumbnailUrl: thumbnail
                     shape: aspect
                     preview: root.preview
@@ -433,6 +439,7 @@ MediaDrawer {
 
                     width: tileWidth
                     mediaSource: url
+                    pickable: true
                     thumbnailUrl: thumbnail
                     preview: root.preview
                     previewable: kind === ItemKind.Video
