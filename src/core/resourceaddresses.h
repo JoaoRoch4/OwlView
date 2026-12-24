@@ -30,6 +30,11 @@
 #define OWL_STRIP_PROVIDER "strip"
 /** A block's URL up to its source: `image://strip/`. */
 #define OWL_STRIP_URL "image://" OWL_STRIP_PROVIDER "/"
+/** SeekPreview's image provider (the frame under the finger), as main.cpp adds
+ * it to the engine. */
+#define OWL_SEEK_PROVIDER "seek"
+/** A frame's URL up to its number: `image://seek/`. */
+#define OWL_SEEK_URL "image://" OWL_SEEK_PROVIDER "/"
 /** The icons in the theme's colours, as Icons adds it to the engine. */
 #define OWL_ICON_PROVIDER "icon"
 /** An icon's URL up to its colours: `image://icon/`. */

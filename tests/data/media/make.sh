@@ -95,4 +95,10 @@ $FF $TONE -f lavfi -i testsrc2=size=64x64 -frames:v 1 \
   -metadata title="Tone" \
   $CAP cover.mp3
 
-ls -l h264_sdr.mp4 tracks.mkv bare.mp4 cover.mp3
+# 6. long.mp4: 12 s to play from a slow web server (tst_streambuffer), a
+# keyframe a second (-g 25), its index at the end, as most MP4s have it.
+$FF -f lavfi -i testsrc2=size=160x90:rate=25:duration=12 -c:v libx264 \
+  -preset slow -crf 30 -g 25 -bf 0 -pix_fmt yuv420p -map_metadata -1 \
+  -fflags +bitexact long.mp4
+
+ls -l h264_sdr.mp4 tracks.mkv bare.mp4 cover.mp3 long.mp4

@@ -446,6 +446,36 @@ add_qt_test(homestream ${APP_SRC}/library/home/homeitems.h ${APP_SRC}/library/ho
 add_qt_test(filefetch ${APP_SRC}/connection/web/filefetch.h ${APP_SRC}/connection/web/filefetch.cpp
     ${APP_SRC}/connection/web/curlcerts.h ${APP_SRC}/connection/web/curlcerts.cpp)
 target_link_libraries(tst_filefetch PRIVATE CURL::libcurl Qt6::Network)
+# A video from the web, brought ahead while it plays (2026-12-24): its pieces,
+# the thread that fetches them, when the play waits, and all of it on a real
+# player. What includes Qt Multimedia or FFmpeg is compiled here, not in
+# app_under_test.
+find_package(Qt6 REQUIRED COMPONENTS Multimedia)
+set(STREAM_SOURCES
+    ${APP_SRC}/connection/web/byteranges.h ${APP_SRC}/connection/web/byteranges.cpp
+    ${APP_SRC}/connection/web/streamfetch.h ${APP_SRC}/connection/web/streamfetch.cpp
+    ${APP_SRC}/connection/web/curlcerts.h ${APP_SRC}/connection/web/curlcerts.cpp)
+add_qt_test(byteranges ${APP_SRC}/connection/web/byteranges.h ${APP_SRC}/connection/web/byteranges.cpp)
+add_qt_test(buffergate ${APP_SRC}/media/playback/buffergate.h ${APP_SRC}/media/playback/buffergate.cpp)
+add_qt_test(streamfetch ${STREAM_SOURCES})
+target_link_libraries(tst_streamfetch PRIVATE CURL::libcurl Qt6::Network)
+add_qt_test(streambuffer)
+target_sources(tst_streambuffer PRIVATE
+    ${APP_SRC}/media/playback/streambuffer.h ${APP_SRC}/media/playback/streambuffer.cpp)
+target_link_libraries(tst_streambuffer PRIVATE CURL::libcurl Qt6::Multimedia)
+# The frame under a finger that seeks, of a file and of such a video.
+add_qt_test(seekpreview ${APP_SRC}/media/formats/mediakind.h ${APP_SRC}/media/formats/mediakind.cpp
+    ${APP_SRC}/library/database/mediaentry.h ${APP_SRC}/library/database/mediaentry.cpp
+    ${APP_SRC}/media/thumbs/thumbservice.h stubs/thumbservice_stub.cpp)
+target_sources(tst_seekpreview PRIVATE
+    ${APP_SRC}/media/playback/streambuffer.h ${APP_SRC}/media/playback/streambuffer.cpp
+    ${APP_SRC}/media/thumbs/seekpreview.h ${APP_SRC}/media/thumbs/seekpreview.cpp
+    ${APP_SRC}/media/thumbs/framegrabber.h ${APP_SRC}/media/thumbs/framegrabber.cpp
+    ${APP_SRC}/media/thumbs/softframes.h ${APP_SRC}/media/thumbs/softframes.cpp
+    ${APP_SRC}/reduce/av.hpp ${APP_SRC}/reduce/av.cpp)
+target_compile_definitions(tst_seekpreview PRIVATE OWL_SOFT_FRAMES)
+target_link_libraries(tst_seekpreview PRIVATE CURL::libcurl Qt6::Multimedia
+    PkgConfig::soft_libav)
 # The downloads' folders, from the tree URI Android's folder picker gives.
 add_qt_test(treepath ${APP_SRC}/storage/treepath.h ${APP_SRC}/storage/treepath.cpp)
 # owl-stl's image viewer (owl::qt-image, the user, 2026-12-15: "coloca ele

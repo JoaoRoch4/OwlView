@@ -14,6 +14,7 @@
 #include <QTcpSocket>
 #include <QTimer>
 #include <QUrl>
+#include <algorithm>
 #include <memory>
 
 // A web server on 127.0.0.1 for the tests, in the test's own thread (QTRY_*
@@ -24,10 +25,13 @@
 class HttpStub {
  public:
   struct Options {
-    bool ranges = true;  // "Range: bytes=N-" gets 206 and the rest.
-    bool length = true;  // Content-Length sent; else the close ends it.
-    int chunk_ms = 0;    // Above 0: 8 KiB at a time, this far apart.
-    int status = 200;    // Another: that status and no body.
+    bool ranges =
+        true;  // "Range: bytes=N-" gets 206 and the rest; "N-M", M included.
+    bool length = true;    // Content-Length sent; else the close ends it.
+    int chunk_ms = 0;      // Above 0: 8 KiB at a time, this far apart.
+    int status = 200;      // Another: that status and no body.
+    int cut_after = 0;     // Above 0: the connection drops after so many bytes.
+    QByteArray type = {};  // Its Content-Type; none sent when empty.
   };
 
   HttpStub() {
@@ -120,23 +124,32 @@ class HttpStub {
     }
     const qint64 size = file->body.size();
     qint64 from = 0;
+    qint64 to = size - 1;
     const QByteArray range = headers.value("range");
-    if (options.ranges && range.startsWith("bytes=")) {
-      from = range.mid(6, range.indexOf('-') - 6).toLongLong();
+    const bool part = options.ranges && range.startsWith("bytes=");
+    if (part) {
+      const qsizetype dash = range.indexOf('-');
+      from = range.mid(6, dash - 6).toLongLong();
+      if (dash + 1 < range.size()) {
+        to = std::min(to, range.mid(dash + 1).toLongLong());
+      }
     }
     QByteArray status = "200 OK";
     QByteArray extra;
     if (options.ranges) extra += "Accept-Ranges: bytes\r\n";
-    if (from > 0) {
+    if (part) {
       status = "206 Partial Content";
       extra += "Content-Range: bytes " + QByteArray::number(from) + '-' +
-               QByteArray::number(size - 1) + '/' + QByteArray::number(size) +
-               "\r\n";
+               QByteArray::number(to) + '/' + QByteArray::number(size) + "\r\n";
     }
-    const QByteArray body = file->body.mid(from);
+    QByteArray body = file->body.mid(from, to - from + 1);
     if (options.length) {
       extra += "Content-Length: " + QByteArray::number(body.size()) + "\r\n";
     }
+    if (!options.type.isEmpty()) {
+      extra += "Content-Type: " + options.type + "\r\n";
+    }
+    if (options.cut_after > 0) body = body.left(options.cut_after);
     send(socket, status, extra, body, options.chunk_ms);
   }
 

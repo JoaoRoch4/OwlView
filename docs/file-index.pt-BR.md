@@ -852,6 +852,7 @@ Os comandos do app (AppCommands): uma tabela só, que a caixa da janela de log, 
 O que toca: o PlayerSession, a proporção do vídeo, o ritmo dos quadros, a taxa da tela, as seções da aba de info.
 
 - `boostlimiter` {cpp, h}
+- `buffergate` {cpp, h}
 - `framepacing` {cpp, h}
 - `imageinfo` {cpp, h}
 - `mediainfo` {cpp, h}
@@ -860,6 +861,7 @@ O que toca: o PlayerSession, a proporção do vídeo, o ritmo dos quadros, a tax
 - `playersession` {cpp, h}
 - `screenrate` {cpp, h}
 - `soundboost` {cpp, h}
+- `streambuffer` {cpp, h}
 - `videoaspect` {cpp, h}
 - `videocover` {cpp, h}
 
@@ -998,9 +1000,11 @@ Trabalho longo em segundo plano: DownloadManager, ReduceManager.
 ### src/connection/web/
 A web: o yt-dlp, as requisições pelo libcurl, os certificados.
 
+- `byteranges` {cpp, h}
 - `curlcerts` {cpp, h}
 - `filefetch` {cpp, h}
 - `imagefetch` {cpp, h}
+- `streamfetch` {cpp, h}
 - `ytdlp` {cpp, h}
 - `ytdlpattempts` {cpp, h}
 
@@ -1219,6 +1223,8 @@ Projeto CMake separado: um Qt Test por tst_<name>.cpp; os tst_ui_* testam a tela
 - `tests/tst_backstack.cpp`
 - `tests/tst_boostlimiter.cpp`
 - `tests/tst_boardlogins.cpp`
+- `tests/tst_buffergate.cpp`
+- `tests/tst_byteranges.cpp`
 - `tests/tst_colors.cpp`
 - `tests/tst_debugbridge.cpp`
 - `tests/tst_devicelist.cpp`
@@ -1267,6 +1273,9 @@ Projeto CMake separado: um Qt Test por tst_<name>.cpp; os tst_ui_* testam a tela
 - `tests/tst_owlsync.cpp`
 - `tests/tst_owlwatchdog.cpp`
 - `tests/tst_reduceframes.cpp`
+- `tests/tst_seekpreview.cpp`
+- `tests/tst_streambuffer.cpp`
+- `tests/tst_streamfetch.cpp`
 - `tests/tst_threadwatch.cpp`
 - `tests/tst_loopbeat.cpp`
 - `tests/tst_ui_accesssettings.cpp`
@@ -1406,6 +1415,7 @@ Arquivos de mídia pequenos que os testes do fileinfo leem (o make.sh os cria; o
 - `tests/data/media/cover.mp3`
 - `tests/data/media/fate.cmake`
 - `tests/data/media/h264_sdr.mp4`
+- `tests/data/media/long.mp4`
 - `tests/data/media/make.sh`
 - `tests/data/media/tracks.mkv`
 

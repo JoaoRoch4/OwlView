@@ -46,6 +46,19 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
+            <!-- A link Image Board Helper sends (EXTRA_MODE): a type of its own,
+                 which WatchLink and DownloadLink below don't take. An intent
+                 that names the package alone, as a page's does, must find
+                 one entry, or Android asks which. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="http" />
+                <data android:scheme="https" />
+                <data android:mimeType="${OWL_LINK_TYPE}" />
+            </intent-filter>
+
             <!-- "Additional settings in the app" in the system's App info:
                  the Settings panel (OpenWith.startSettings, settingsAsked;
                  the user's request of 2026-11-18). -->
@@ -68,6 +81,45 @@
                 <data android:mimeType="video/*" />
             </intent-filter>
 
+            <!-- Share targets (res/xml/shortcuts.xml): "Play video" and
+                 "Download video" in the share sheet's first row, published
+                 by PlayerActivity, instead of among every app that takes
+                 text. -->
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+
+            <meta-data
+                android:name="android.app.lib_name"
+                android:value="-- %%INSERT_APP_LIB_NAME%% --" />
+
+            <meta-data
+                android:name="android.app.arguments"
+                android:value="-- %%INSERT_APP_ARGUMENTS%% --" />
+
+            <!-- Qt's event loops keep running in the background. By default
+                 Qt stops every one of them once the app is suspended
+                 (QAndroidEventDispatcherStopper), read once at start, so a
+                 download or a conversion went on in its own thread while
+                 everything it hands to the GUI thread (progress, the
+                 notification, finishing the file, the next step) waited for
+                 the app to come back (the user's report, 2026-10-20).
+                 Playback goes on in the background too, as the user wants
+                 (music; a floating window later). -->
+            <meta-data
+                android:name="android.app.background_running"
+                android:value="true" />
+        </activity>
+
+        <!-- A link opened with the app: watched or downloaded, said right in
+             Android's own sheet (the user, 2026-12-24: "já coloca no atalho se
+             você quer baixar ou assistir o vídeo"). Two entries with the same
+             filters (tst_android_entries.py): this one, and DownloadLink. -->
+        <activity-alias
+            android:name="${OWL_JAVA_PACKAGE}.WatchLink"
+            android:targetActivity="${OWL_JAVA_PACKAGE}.PlayerActivity"
+            android:label="@string/link_watch"
+            android:exported="true">
             <!-- Stream links a browser offers to open elsewhere. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
@@ -80,7 +132,6 @@
                 <data android:mimeType="application/vnd.apple.mpegurl" />
                 <data android:mimeType="application/x-mpegURL" />
             </intent-filter>
-
             <!-- Links to a media file, by the end of their path, for links a
                  browser opens without a MIME type: rule34's, and
                  rule34video's get_file, whose path ends in ".mp4/"
@@ -127,7 +178,6 @@
                 <data android:pathAdvancedPattern=".*\\.wav" />
                 <data android:pathAdvancedPattern=".*\\.wav/" />
             </intent-filter>
-
             <!-- YouTube's and YouTube Music's pages, resolved by yt-dlp (its JS
                  challenge first skipped: ytdlpattempts.h). YouTube's own app
                  keeps its verified links; this one is offered with it ("Open
@@ -155,7 +205,6 @@
                 <data android:scheme="https" />
                 <data android:host="${OWL_YOUTUBE_SHORT_HOST}" />
             </intent-filter>
-
             <!-- Other sites' video pages, played through yt-dlp like a
                  YouTube link (2026-12-15, the user's request: "o app abre
                  muito mais do que só o YouTube"). They show in Android's
@@ -284,36 +333,245 @@
                 <data android:host="m.${OWL_BILIBILI_HOST}" />
                 <data android:pathPrefix="/video/" />
             </intent-filter>
-
-            <!-- Share targets (res/xml/shortcuts.xml): "Play video" and
-                 "Download video" in the share sheet's first row, published
-                 by PlayerActivity, instead of among every app that takes
-                 text. -->
-            <meta-data
-                android:name="android.app.shortcuts"
-                android:resource="@xml/shortcuts" />
-
             <meta-data
                 android:name="android.app.lib_name"
                 android:value="-- %%INSERT_APP_LIB_NAME%% --" />
-
             <meta-data
                 android:name="android.app.arguments"
                 android:value="-- %%INSERT_APP_ARGUMENTS%% --" />
-
-            <!-- Qt's event loops keep running in the background. By default
-                 Qt stops every one of them once the app is suspended
-                 (QAndroidEventDispatcherStopper), read once at start, so a
-                 download or a conversion went on in its own thread while
-                 everything it hands to the GUI thread (progress, the
-                 notification, finishing the file, the next step) waited for
-                 the app to come back (the user's report, 2026-10-20).
-                 Playback goes on in the background too, as the user wants
-                 (music; a floating window later). -->
             <meta-data
                 android:name="android.app.background_running"
                 android:value="true" />
-        </activity>
+        </activity-alias>
+        <!-- As WatchLink, to download: the app goes back at once. -->
+        <activity-alias
+            android:name="${OWL_JAVA_PACKAGE}.DownloadLink"
+            android:targetActivity="${OWL_JAVA_PACKAGE}.PlayerActivity"
+            android:label="@string/link_download"
+            android:exported="true">
+            <!-- Stream links a browser offers to open elsewhere. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="http" />
+                <data android:scheme="https" />
+                <data android:mimeType="video/*" />
+                <data android:mimeType="audio/*" />
+                <data android:mimeType="application/vnd.apple.mpegurl" />
+                <data android:mimeType="application/x-mpegURL" />
+            </intent-filter>
+            <!-- Links to a media file, by the end of their path, for links a
+                 browser opens without a MIME type: rule34's, and
+                 rule34video's get_file, whose path ends in ".mp4/"
+                 (src/linkname.h). Played straight, without yt-dlp
+                 (LinkKinds). One pattern each: Android's advanced patterns
+                 have no alternation. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="http" />
+                <data android:scheme="https" />
+                <data android:host="*" />
+                <data android:pathAdvancedPattern=".*\\.mp4" />
+                <data android:pathAdvancedPattern=".*\\.mp4/" />
+                <data android:pathAdvancedPattern=".*\\.m4v" />
+                <data android:pathAdvancedPattern=".*\\.m4v/" />
+                <data android:pathAdvancedPattern=".*\\.webm" />
+                <data android:pathAdvancedPattern=".*\\.webm/" />
+                <data android:pathAdvancedPattern=".*\\.mkv" />
+                <data android:pathAdvancedPattern=".*\\.mkv/" />
+                <data android:pathAdvancedPattern=".*\\.mov" />
+                <data android:pathAdvancedPattern=".*\\.mov/" />
+                <data android:pathAdvancedPattern=".*\\.3gp" />
+                <data android:pathAdvancedPattern=".*\\.3gp/" />
+                <data android:pathAdvancedPattern=".*\\.ts" />
+                <data android:pathAdvancedPattern=".*\\.ts/" />
+                <data android:pathAdvancedPattern=".*\\.m3u8" />
+                <data android:pathAdvancedPattern=".*\\.m3u8/" />
+                <data android:pathAdvancedPattern=".*\\.mp3" />
+                <data android:pathAdvancedPattern=".*\\.mp3/" />
+                <data android:pathAdvancedPattern=".*\\.m4a" />
+                <data android:pathAdvancedPattern=".*\\.m4a/" />
+                <data android:pathAdvancedPattern=".*\\.aac" />
+                <data android:pathAdvancedPattern=".*\\.aac/" />
+                <data android:pathAdvancedPattern=".*\\.ogg" />
+                <data android:pathAdvancedPattern=".*\\.ogg/" />
+                <data android:pathAdvancedPattern=".*\\.oga" />
+                <data android:pathAdvancedPattern=".*\\.oga/" />
+                <data android:pathAdvancedPattern=".*\\.opus" />
+                <data android:pathAdvancedPattern=".*\\.opus/" />
+                <data android:pathAdvancedPattern=".*\\.flac" />
+                <data android:pathAdvancedPattern=".*\\.flac/" />
+                <data android:pathAdvancedPattern=".*\\.wav" />
+                <data android:pathAdvancedPattern=".*\\.wav/" />
+            </intent-filter>
+            <!-- YouTube's and YouTube Music's pages, resolved by yt-dlp (its JS
+                 challenge first skipped: ytdlpattempts.h). YouTube's own app
+                 keeps its verified links; this one is offered with it ("Open
+                 with", a browser's "Open in app"). -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="http" />
+                <data android:scheme="https" />
+                <data android:host="${OWL_YOUTUBE_HOST}" />
+                <data android:host="www.${OWL_YOUTUBE_HOST}" />
+                <data android:host="m.${OWL_YOUTUBE_HOST}" />
+                <data android:host="music.${OWL_YOUTUBE_HOST}" />
+                <data android:pathPrefix="/watch" />
+                <data android:pathPrefix="/shorts/" />
+                <data android:pathPrefix="/live/" />
+                <data android:pathPrefix="/embed/" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="http" />
+                <data android:scheme="https" />
+                <data android:host="${OWL_YOUTUBE_SHORT_HOST}" />
+            </intent-filter>
+            <!-- Other sites' video pages, played through yt-dlp like a
+                 YouTube link (2026-12-15, the user's request: "o app abre
+                 muito mais do que só o YouTube"). They show in Android's
+                 "Open by default" to be turned on. One filter a site, so
+                 each host only takes its own video paths (Android crosses
+                 every host of a filter with every path): a profile or a
+                 feed stays in the browser. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="http" />
+                <data android:scheme="https" />
+                <data android:host="${OWL_X_HOST}" />
+                <data android:host="www.${OWL_X_HOST}" />
+                <data android:host="mobile.${OWL_X_HOST}" />
+                <data android:host="${OWL_TWITTER_HOST}" />
+                <data android:host="www.${OWL_TWITTER_HOST}" />
+                <data android:host="mobile.${OWL_TWITTER_HOST}" />
+                <data android:pathAdvancedPattern="/[^/]+/status/[0-9]+.*" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="http" />
+                <data android:scheme="https" />
+                <data android:host="${OWL_INSTAGRAM_HOST}" />
+                <data android:host="www.${OWL_INSTAGRAM_HOST}" />
+                <data android:pathPrefix="/p/" />
+                <data android:pathPrefix="/reel/" />
+                <data android:pathPrefix="/reels/" />
+                <data android:pathPrefix="/tv/" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="http" />
+                <data android:scheme="https" />
+                <data android:host="${OWL_TIKTOK_HOST}" />
+                <data android:host="www.${OWL_TIKTOK_HOST}" />
+                <data android:host="m.${OWL_TIKTOK_HOST}" />
+                <data android:pathAdvancedPattern="/@[^/]+/video/[0-9]+.*" />
+                <data android:pathPrefix="/t/" />
+            </intent-filter>
+            <!-- TikTok's short links: every path is one video. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="http" />
+                <data android:scheme="https" />
+                <data android:host="vm.${OWL_TIKTOK_HOST}" />
+                <data android:host="vt.${OWL_TIKTOK_HOST}" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="http" />
+                <data android:scheme="https" />
+                <data android:host="${OWL_REDDIT_HOST}" />
+                <data android:host="www.${OWL_REDDIT_HOST}" />
+                <data android:host="old.${OWL_REDDIT_HOST}" />
+                <data android:host="new.${OWL_REDDIT_HOST}" />
+                <data android:host="m.${OWL_REDDIT_HOST}" />
+                <data android:pathAdvancedPattern="/r/[^/]+/comments/.*" />
+                <data android:pathAdvancedPattern="/r/[^/]+/s/.*" />
+            </intent-filter>
+            <!-- Reddit's video host and the short links: every path is one
+                 video. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="http" />
+                <data android:scheme="https" />
+                <data android:host="${OWL_REDDIT_VIDEO_HOST}" />
+                <data android:host="${OWL_DAILYMOTION_SHORT_HOST}" />
+                <data android:host="${OWL_BILIBILI_SHORT_HOST}" />
+                <data android:host="clips.${OWL_TWITCH_HOST}" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="http" />
+                <data android:scheme="https" />
+                <data android:host="${OWL_VIMEO_HOST}" />
+                <data android:host="www.${OWL_VIMEO_HOST}" />
+                <data android:host="player.${OWL_VIMEO_HOST}" />
+                <data android:pathAdvancedPattern="/[0-9]+.*" />
+                <data android:pathAdvancedPattern="/video/[0-9]+.*" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="http" />
+                <data android:scheme="https" />
+                <data android:host="${OWL_DAILYMOTION_HOST}" />
+                <data android:host="www.${OWL_DAILYMOTION_HOST}" />
+                <data android:pathPrefix="/video/" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="http" />
+                <data android:scheme="https" />
+                <data android:host="${OWL_TWITCH_HOST}" />
+                <data android:host="www.${OWL_TWITCH_HOST}" />
+                <data android:host="m.${OWL_TWITCH_HOST}" />
+                <data android:pathPrefix="/videos/" />
+                <data android:pathAdvancedPattern="/[^/]+/clip/.*" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="http" />
+                <data android:scheme="https" />
+                <data android:host="${OWL_BILIBILI_HOST}" />
+                <data android:host="www.${OWL_BILIBILI_HOST}" />
+                <data android:host="m.${OWL_BILIBILI_HOST}" />
+                <data android:pathPrefix="/video/" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.lib_name"
+                android:value="-- %%INSERT_APP_LIB_NAME%% --" />
+            <meta-data
+                android:name="android.app.arguments"
+                android:value="-- %%INSERT_APP_ARGUMENTS%% --" />
+            <meta-data
+                android:name="android.app.background_running"
+                android:value="true" />
+        </activity-alias>
 
         <!-- Android's share sheet (2026-10-20, the user's request): a link
              shared from another app (YouTube, a browser) as two entries, both
@@ -324,7 +582,7 @@
         <activity-alias
             android:name="${OWL_JAVA_PACKAGE}.ShareDownload"
             android:targetActivity="${OWL_JAVA_PACKAGE}.PlayerActivity"
-            android:label="Download video"
+            android:label="@string/link_download"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
@@ -350,7 +608,7 @@
         <activity-alias
             android:name="${OWL_JAVA_PACKAGE}.SharePlay"
             android:targetActivity="${OWL_JAVA_PACKAGE}.PlayerActivity"
-            android:label="Play video"
+            android:label="@string/link_watch"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />

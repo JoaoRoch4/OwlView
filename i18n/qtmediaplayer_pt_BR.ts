@@ -2721,17 +2721,17 @@
 <context>
     <name>UiMain</name>
     <message>
-        <location filename="../qml/ui/app/UiMain.qml" line="+383"/>
+        <location filename="../qml/ui/app/UiMain.qml" line="+390"/>
         <source>Click &lt;font color=&quot;%1&quot;&gt;here&lt;/font&gt; to open media file.</source>
         <translation>Clique &lt;font color=&quot;%1&quot;&gt;aqui&lt;/font&gt; para abrir um arquivo de mídia.</translation>
     </message>
     <message>
-        <location line="+230"/>
+        <location line="+232"/>
         <source>Brightness %1 %</source>
         <translation>Brilho %1 %</translation>
     </message>
     <message>
-        <location line="+244"/>
+        <location line="+249"/>
         <source>Already in %1</source>
         <translation>Já está em %1</translation>
     </message>
@@ -2766,7 +2766,7 @@
         <translation>O que foi compartilhado não tem nenhum link para baixar.</translation>
     </message>
     <message>
-        <location line="+108"/>
+        <location line="+123"/>
         <source>Technical info</source>
         <translation>Informações técnicas</translation>
     </message>
@@ -3425,6 +3425,20 @@
         <location line="+3"/>
         <source>Rendering</source>
         <translation>Renderização</translation>
+    </message>
+</context>
+<context>
+    <name>owl::media::playback::StreamBuffer</name>
+    <message>
+        <location filename="../src/media/playback/streambuffer.cpp" line="+85"/>
+        <location line="+70"/>
+        <source>Buffering…</source>
+        <translation>Carregando…</translation>
+    </message>
+    <message>
+        <location line="-18"/>
+        <source>Buffering… %1%</source>
+        <translation>Carregando… %1%</translation>
     </message>
 </context>
 <context>

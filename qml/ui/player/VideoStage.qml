@@ -26,6 +26,8 @@ Item {
     // its glass drawn again at each of its frames (2026-12-22: 12 s of CPU
     // in 4 s, against 40 ms on a still Home).
     property bool covered: false
+    // The frame a finger that drags the video along is at (SeekPreview).
+    property url dragFrame
     // The video's surface, for the MediaPlayer's videoOutput.
     readonly property alias surface: videoSurface
     // The pinch (zoomed, pan, reset), for the gestures.
@@ -92,6 +94,21 @@ Item {
             height: root.aspect.box.height
             visible: !root.showingImage && status === Image.Ready
             source: root.player.cover.source
+        }
+
+        // While a finger drags the video along, the frame it is at (the user,
+        // 2026-12-24: "quando você arrasta o vídeo, a imagem não atualiza"):
+        // the player's own frames came too late to be seen.
+        Image {
+            objectName: "dragFrame"
+            x: root.aspect.box.x
+            y: root.aspect.box.y
+            width: root.aspect.box.width
+            height: root.aspect.box.height
+            visible: status === Image.Ready
+            source: root.dragFrame
+            cache: false
+            fillMode: root.aspect.crops ? Image.PreserveAspectCrop : Image.PreserveAspectFit
         }
 
         // A long one is the comic view's (ComicView, below), in strips.

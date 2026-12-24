@@ -22,7 +22,23 @@ namespace owl::media::thumbs {
  */
 class SoftFrames {
  public:
-  explicit SoftFrames(const QString& path);
+  /** Where the video is read from, when it isn't a file with a name. */
+  class Reader {
+   public:
+    virtual ~Reader() = default;
+    [[nodiscard]] virtual qint64 size() const = 0;
+    /** Up to most bytes at at; 0 at the end, -1 when they can't be had. */
+    virtual qint64 read(qint64 at, char* to, qint64 most) = 0;
+  };
+  /**
+   * How a frame is decoded: whole, for a thumbnail that stays; or quick, for
+   * one a finger passes by: without the filter that smooths the blocks'
+   * edges, not seen once scaled down.
+   */
+  enum class Care { kWhole, kQuick };
+
+  explicit SoftFrames(const QString& path, Care care = Care::kWhole);
+  explicit SoftFrames(std::unique_ptr<Reader> reader, Care care = Care::kQuick);
   ~SoftFrames();
   SoftFrames(const SoftFrames&) = delete;
   SoftFrames& operator=(const SoftFrames&) = delete;
@@ -35,11 +51,22 @@ class SoftFrames {
    * fit room (never up); null when there is none.
    */
   QImage keyFrame(qint64 at_ms, QSize room);
+  /**
+   * keyFrame() in two steps: goes to that key frame and says which it is (the
+   * same for any time up to the next one), -1 for none; then decode() makes
+   * its picture.
+   */
+  qint64 findKey(qint64 at_ms);
+  QImage decode(QSize room);
+  /** The key frame after the one at key, by the file's index; -1 unknown. */
+  [[nodiscard]] qint64 keyAfter(qint64 key) const;
   /** Writes that frame to file as a JPEG; false, and no file, without one. */
   bool writeKeyFrame(qint64 at_ms, const QString& file, QSize room);
 
  private:
   struct State;
+  /** path is empty with a reader. */
+  void open(const QString& path, std::unique_ptr<Reader> reader, Care care);
   std::unique_ptr<State> state_;
 };
 

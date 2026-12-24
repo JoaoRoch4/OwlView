@@ -28,6 +28,7 @@
 #include "positionbook.h"
 #include "preferences.h"
 #include "scrubplace.h"
+#include "streambuffer.h"
 #include "videocover.h"
 
 namespace owl::jobs {
@@ -118,6 +119,12 @@ class PlayerSession : public QObject {
                  CONSTANT FINAL)
   /** A chosen video's thumbnail over the frame until its first frame. */
   Q_PROPERTY(owl::media::playback::VideoCover* cover READ cover CONSTANT FINAL)
+  /**
+   * A video from the web, brought ahead while it plays, and whether the play
+   * waits for it: a player paused by that alone plays, to whoever asks.
+   */
+  Q_PROPERTY(
+      owl::media::playback::StreamBuffer* stream READ stream CONSTANT FINAL)
   /** Whether that picture moves (an animated GIF, WebP or AVIF). */
   Q_PROPERTY(bool imageAnimated READ imageAnimated NOTIFY imageChanged FINAL)
   /** An SVG: drawn by QtQuick.VectorImage, its animations playing. */
@@ -201,11 +208,14 @@ class PlayerSession : public QObject {
   QUrl image() const { return image_; }
   Neighbours* neighbours() { return &neighbours_; }
   VideoCover* cover() { return &cover_; }
+  StreamBuffer* stream() { return &stream_; }
   bool imageAnimated() const;
   bool imageVector() const;
   QSize imageSize() const { return image_.isEmpty() ? QSize() : image_size_; }
   bool imageLong() const;
-  QString status() const { return resolver_.status(); }
+  QString status() const {
+    return resolver_.status().isEmpty() ? stream_.status() : resolver_.status();
+  }
   owl::jobs::ReduceManager* reducer() const;
   void setReducer(owl::jobs::ReduceManager* reducer);
 
@@ -419,7 +429,11 @@ class PlayerSession : public QObject {
   /** Lets go of what was loaded: nothing on show, its notification gone. */
   void unload();
   /** unload()'s first half, and all of rest()'s: the notification stays. */
-  void letGo();
+  void letGo(bool keep_stream = false);
+  /** Plays, or waits for more of a video from the web to go on playing. */
+  bool playing() const;
+  /** playing() may have changed: all that follows it. */
+  void updatePlaying();
   /**
    * PlayerRest::restNow: the place noted, the player emptied, the
    * notification left as it is, to play it again.
@@ -484,6 +498,8 @@ class PlayerSession : public QObject {
   QMetaObject::Connection cover_connection_;
   Neighbours neighbours_{this};
   VideoCover cover_{this};
+  StreamBuffer stream_{this};
+  bool was_playing_ = false; /**< As updatePlaying() left it. */
   QTimer save_timer_;
   QThreadPool folder_pool_; /**< Lists folders, off the UI thread. */
   owl::library::home::PositionBook positions_;

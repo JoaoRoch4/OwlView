@@ -35,6 +35,7 @@
 #include "owl.h"
 #include "preferences.h"
 #include "resourceaddresses.h"
+#include "seekpreview.h"
 #include "settingswriter.h"
 #include "stripreader.h"
 #include "tagcache.h"
@@ -200,6 +201,9 @@ Q_DECL_EXPORT int main(int argc, char* argv[]) {
   // A long picture's blocks of 256 rows (ComicView, LongPicture).
   engine.addImageProvider(QStringLiteral(OWL_STRIP_PROVIDER),
                           new owl::StripProvider(owl::StripReader::shared()));
+  // The frame under a finger that seeks (SeekPreview).
+  engine.addImageProvider(QStringLiteral(OWL_SEEK_PROVIDER),
+                          new owl::SeekProvider);
   QObject::connect(&engine, &QQmlApplicationEngine::quit, &app,
                    &QGuiApplication::quit);
   // The texts in the language of the settings (Preferences::language),

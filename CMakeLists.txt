@@ -175,6 +175,10 @@ qt_add_executable(MediaPlayerApp
     src/storage/folderpicker.cpp
     src/connection/web/filefetch.h
     src/connection/web/filefetch.cpp
+    src/connection/web/byteranges.h
+    src/connection/web/byteranges.cpp
+    src/connection/web/streamfetch.h
+    src/connection/web/streamfetch.cpp
     src/connection/web/imagefetch.h
     src/connection/web/imagefetch.cpp
     src/android/jnicall.h
@@ -310,6 +314,10 @@ qt_add_executable(MediaPlayerApp
     src/media/playback/videocover.cpp
     src/media/playback/playerrest.h
     src/media/playback/playerrest.cpp
+    src/media/playback/buffergate.h
+    src/media/playback/buffergate.cpp
+    src/media/playback/streambuffer.h
+    src/media/playback/streambuffer.cpp
     src/media/playback/boostlimiter.h
     src/media/playback/boostlimiter.cpp
     src/media/playback/soundboost.h
@@ -1045,6 +1053,8 @@ if(ANDROID)
     target_link_libraries(MediaPlayerApp PRIVATE vreduce_core)
     # FrameGrabber's frames past the hardware decoder, by this FFmpeg.
     target_sources(MediaPlayerApp PRIVATE src/media/thumbs/softframes.h src/media/thumbs/softframes.cpp)
+    # And SeekPreview's, all of them.
+    target_compile_definitions(MediaPlayerApp PRIVATE OWL_SOFT_FRAMES)
     # The NDK's APerformanceHint (FrameHint).
     target_link_libraries(MediaPlayerApp PRIVATE android)
     # Their headers in the app's PCH with the rest: FFmpeg's through a

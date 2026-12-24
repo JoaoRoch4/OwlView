@@ -80,6 +80,12 @@
  */
 #define OWL_EXTRA_MODE "com.example.qtmediaplayer.extra.MODE"
 /**
+ * The type of a link Image Board Helper sends to this app: one entry takes it
+ * (the manifest's PlayerActivity), where a video's type finds two, to watch
+ * and to download.
+ */
+#define OWL_LINK_TYPE "application/vnd.rocha.owlview.link"
+/**
  * The post a download from Image Board Helper is (with OWL_EXTRA_MODE
  * download or reduce): its page, its site's host and its id. The old
  * package's names, as OWL_EXTRA_MODE: the script's contract.

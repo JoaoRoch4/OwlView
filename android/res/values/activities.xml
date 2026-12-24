@@ -9,4 +9,8 @@
     <string name="activity_files">Manage files</string>
     <!-- The tile in the quick settings (BridgeTile.kt). -->
     <string name="tile_bridge">IBH server</string>
+    <!-- A link opened or shared: WatchLink and SharePlay, DownloadLink and
+         ShareDownload. -->
+    <string name="link_watch">Watch in OwlView</string>
+    <string name="link_download">Download with OwlView</string>
 </resources>
