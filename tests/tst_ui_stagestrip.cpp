@@ -98,7 +98,7 @@ struct Scene {
     return root != nullptr;
   }
   QQuickItem* gestures() const { return ui.find(QStringLiteral("gestures")); }
-  QColor at(int x, int y) const {
+  QColor at(int x, int y) {
     return ui.view().grabWindow().pixelColor(x, y);
   }
 };
