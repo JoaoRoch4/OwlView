@@ -72,7 +72,9 @@ AppDialog {
         Label {
             Layout.fillWidth: true
             text: ThumbCache.running ? qsTr("Every core of the phone is on it, and it gets hot. You can leave the app: it goes on.")
-                : ThumbCache.stage === ThumbCache.Full ? qsTr("The storage left, or the thumbnails' own limit, is spent. What was made stays.")
+                : ThumbCache.stage === ThumbCache.Full ? (ThumbCache.storageSpent
+                    ? qsTr("The phone has less than 1 GB free. Free some space and create it again: it goes on from here.")
+                    : qsTr("The thumbnails reached their own limit, 14 GB. What was made stays."))
                 : ThumbCache.stage === ThumbCache.Stopped ? qsTr("What was made stays. The next time goes on from here.")
                 : ThumbCache.without > 0 ? qsTr("%n file(s) had no picture to show.", "", ThumbCache.without) : ""
             visible: text !== ""

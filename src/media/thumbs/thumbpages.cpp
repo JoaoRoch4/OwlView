@@ -173,6 +173,11 @@ QImage toImage(const owl::texture::KtxTex& texture) {
   return image;
 }
 
+bool moveFolder(const QString& from, const QString& to) {
+  if (!QFileInfo(from).isDir() || QFileInfo::exists(to)) return false;
+  return QDir().mkpath(QFileInfo(to).absolutePath()) && QDir().rename(from, to);
+}
+
 int removeOld(const QString& dir) {
   int gone = 0;
   for (const QDirListing::DirEntry& entry :

@@ -58,6 +58,12 @@ std::optional<int> pageSide(int requested, int have, QSize source);
  */
 int removeOld(const QString& dir);
 
+/**
+ * Moves the pages' folder from to to, whole: one rename, whatever it holds.
+ * False when there was nothing to move, to is there already, or it couldn't.
+ */
+bool moveFolder(const QString& from, const QString& to);
+
 /** Why load() gave no texture. */
 enum class Miss : std::uint8_t {
   kNone,     /**< No page yet: make one. */

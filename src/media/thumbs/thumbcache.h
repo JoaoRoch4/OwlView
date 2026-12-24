@@ -54,6 +54,8 @@ class ThumbCache : public QObject {
   Q_PROPERTY(int done READ done NOTIFY progressChanged FINAL)
   /** Of those through, the ones with no picture to show. */
   Q_PROPERTY(int without READ without NOTIFY progressChanged FINAL)
+  /** It stopped (Full) for the phone's storage, not the pages' own limit. */
+  Q_PROPERTY(bool storageSpent READ storageSpent NOTIFY stageChanged FINAL)
   /** How long it still takes at this pace, in ms; -1 while unknown. */
   Q_PROPERTY(double leftMs READ leftMs NOTIFY progressChanged FINAL)
 
@@ -73,6 +75,7 @@ class ThumbCache : public QObject {
   int total() const { return static_cast<int>(files_.size()); }
   int done() const { return done_; }
   int without() const { return without_; }
+  bool storageSpent() const { return storage_spent_; }
   double leftMs() const;
 
   Q_INVOKABLE void start();
@@ -101,6 +104,7 @@ class ThumbCache : public QObject {
   std::atomic<int> working_ = 0; /**< The threads not through yet. */
   std::atomic<bool> stop_ = false;
   std::atomic<bool> full_ = false;
+  std::atomic<bool> storage_spent_ = false;
   QElapsedTimer took_;
   QTimer tick_;
   owl::android::notify::ProgressNotification service_;

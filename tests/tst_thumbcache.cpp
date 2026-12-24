@@ -30,6 +30,7 @@ struct Bench {
   int ms = 0;            /**< Each file takes. */
   int no_picture_at = 0; /**< Every so many files, one has none; 0: never. */
   int full_after = 0; /**< This many files and the room is spent; 0: never. */
+  bool of_storage = false;  // Then: the phone's, not the pages' limit.
   std::atomic<int> calls = 0;
   std::atomic<int> at_once = 0;
   std::atomic<int> most_at_once = 0;
@@ -65,7 +66,9 @@ PageMade make(const QUrl& source) {
   }
   if (b.ms > 0) QThread::msleep(static_cast<unsigned long>(b.ms));
   --b.at_once;
-  if (b.full_after > 0 && call > b.full_after) return PageMade::kFull;
+  if (b.full_after > 0 && call > b.full_after) {
+    return b.of_storage ? PageMade::kNoStorage : PageMade::kFull;
+  }
   if (b.no_picture_at > 0 && call % b.no_picture_at == 0) {
     return PageMade::kNoPicture;
   }
@@ -156,6 +159,14 @@ class TestThumbCache : public QObject {
     QTRY_COMPARE(cache.stage(), ThumbCache::Full);
     QCOMPARE(cache.done(), 30);
     QVERIFY(bench()->calls <= 34);
+    QVERIFY(!cache.storageSpent());
+    // The phone's storage, said apart (the user, 2026-12-24: "ele fala que
+    // acabou o espaço").
+    bench()->calls = 0;
+    bench()->of_storage = true;
+    cache.start();
+    QTRY_COMPARE(cache.stage(), ThumbCache::Full);
+    QVERIFY(cache.storageSpent());
   }
 
   void nothingMissing() {

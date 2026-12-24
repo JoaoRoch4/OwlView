@@ -3063,9 +3063,14 @@
         <translation>Todos os núcleos do celular estão nisso, e ele esquenta. Pode sair do app: continua.</translation>
     </message>
     <message>
+        <location line="+2"/>
+        <source>The phone has less than 1 GB free. Free some space and create it again: it goes on from here.</source>
+        <translation>O celular tem menos de 1 GB livre. Libere espaço e crie de novo: continua daqui.</translation>
+    </message>
+    <message>
         <location line="+1"/>
-        <source>The storage left, or the thumbnails&apos; own limit, is spent. What was made stays.</source>
-        <translation>Acabou o espaço livre, ou o limite das próprias thumbnails. O que foi feito fica.</translation>
+        <source>The thumbnails reached their own limit, 14 GB. What was made stays.</source>
+        <translation>As miniaturas chegaram ao limite delas, 14 GB. O que foi feito fica.</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -3936,7 +3941,7 @@
 <context>
     <name>owl::media::thumbs::ThumbCache</name>
     <message>
-        <location filename="../src/media/thumbs/thumbcache.cpp" line="+153"/>
+        <location filename="../src/media/thumbs/thumbcache.cpp" line="+159"/>
         <source>Creating the thumbnail cache</source>
         <translation>Criando o cache de thumbnails</translation>
     </message>
