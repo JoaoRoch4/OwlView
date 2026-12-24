@@ -67,6 +67,7 @@ Desde 2026-12-05 o build é o maestro (`native maestro B -<letras>`, com as mesm
 
 O código está pronto; falta conferir no celular. Ao conferir, o item vai para o `done.md`.
 
+- [ ] **O play no meio da tela e o servidor na notificação** (0.1.151-beta, 2026-12-24, do `AutorTodo.md`): tocar no meio de um vídeo mostra só o desenho de pausar ou tocar, pequeno, com sombra, no meio. A notificação do servidor do Image Board Helper tem "Desligar o servidor": ela some, e a chave das configurações e o bloco dos atalhos ficam desligados.
 - [ ] **YouTube em HD, YouTube Music e as listas** (0.1.150-beta, 2026-12-24, o usuário: "vê se você consegue fazer algum jeito do YouTube Music funcionar também"). A nuvem não alcança os vídeos do YouTube, então só o celular prova:
   - **HD:** um vídeo em 1080p abre em HD, com som, avança e volta pela barra. O log diz `stream: picture and sound as one` e a janela de informações, a resolução. Se cair em 360p, o log diz `asking for one` e o motivo.
   - **YouTube Music:** compartilhar uma música, um álbum e uma playlist com "Assistir no OwlView": a lista vira a fila, na ordem, com os nomes; próximo e anterior andam nela, e a faixa seguinte começa em 1 ou 2 segundos (a primeira demora mais).

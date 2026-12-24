@@ -808,6 +808,7 @@ Peças comuns: diálogos, botões, abas, campos, texto, menus.
 - `qml/ui/widgets/ScrollGoal.qml`
 - `qml/ui/widgets/ScrollTop.qml`
 - `qml/ui/widgets/SearchBox.qml`
+- `qml/ui/widgets/ShadowedIcon.qml`
 - `qml/ui/widgets/SlidingPanel.qml`
 - `qml/ui/widgets/SmoothMenu.qml`
 - `qml/ui/widgets/TextTabs.qml`

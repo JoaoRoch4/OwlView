@@ -3139,7 +3139,7 @@
         <translation>Adicionado a %1</translation>
     </message>
     <message>
-        <location line="+108"/>
+        <location line="+112"/>
         <source>Queued in Conversions</source>
         <translation>Na fila de Conversões</translation>
     </message>
@@ -3326,7 +3326,12 @@
         <translation>Endereço %1</translation>
     </message>
     <message>
-        <location line="-39"/>
+        <location line="+29"/>
+        <source>Turn the server off</source>
+        <translation>Desligar o servidor</translation>
+    </message>
+    <message>
+        <location line="-68"/>
         <source>Unknown download or route</source>
         <translation>Download ou rota desconhecidos</translation>
     </message>

@@ -46,6 +46,7 @@ qt_add_qml_module(Ui
         "player/RateMenu.qml"
         "widgets/SmoothMenu.qml"
         "app/EdgeDrag.qml"
+        "widgets/ShadowedIcon.qml"
         "widgets/SlidingPanel.qml"
         "drawers/MediaDrawer.qml"
         "widgets/Icon.qml"

@@ -203,3 +203,9 @@ O que já foi concluído do `AutorTodo.md`, recortado de lá ao terminar (marcad
 
 - [✓] thumbs de ponta a ponta na tela, e exibir uma thumb vertical inteira
   *(2026-12-16; achado já feito na revisão de 2026-12-24.)* O mosaico vai de uma borda à outra da tela, e cada imagem mantém a sua forma.
+
+- [✓] botões do meio da tela: apenas um SVG transparente bem pequeno, com sombra (https://www.svgrepo.com/download/441499/play.svg)
+  *(0.1.151-beta, 2026-12-24; falta conferir no celular.)* O play e o pause que aparecem ao tocar no vídeo ficam no meio da tela, só o desenho, com sombra e sem a pílula escura atrás (`ShadowedIcon.qml`, o mesmo do tipo na miniatura). O texto dos gestos ("+10s", o brilho) continua na pílula, no alto.
+
+- [✓] botão de desligar o servidor e mostrar o token na notificação
+  *(0.1.151-beta, 2026-12-24; falta conferir no celular.)* A notificação do servidor do Image Board Helper ganhou "Desligar o servidor", a mesma chave das configurações e do bloco dos atalhos rápidos. O token virou o endereço do app em 2026-12-23, e ela o mostra até o script se conectar.

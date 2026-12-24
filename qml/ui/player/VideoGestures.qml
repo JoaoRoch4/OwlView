@@ -66,8 +66,10 @@ Item {
         }
     }
 
-    // The same badge with an icon (icons/<name>.svg: "play", "pause") in
-    // place of text, for a moment.
+    // An icon (icons/<name>.svg: "play", "pause") in the middle of the video
+    // for a moment: the SVG alone, small, with its shadow (the user's
+    // AutorTodo: "botões do meio da tela: apenas um SVG transparente bem
+    // pequeno, com sombra").
     function showIcon(name: string) {
         badgeIcon.source = "../icons/" + name + ".svg"
         badge.visible = true
@@ -279,12 +281,11 @@ Item {
         id: badge
 
         anchors.horizontalCenter: parent.horizontalCenter
-        anchors.top: parent.top
-        anchors.topMargin: parent.height * 0.15
+        y: badgeIcon.visible ? (parent.height - height) / 2 : parent.height * 0.15
         width: (badgeIcon.visible ? badgeIcon.width : badgeLabel.implicitWidth) + 32
         height: badgeLabel.implicitHeight + 16
         radius: height / 2
-        color: Qt.rgba(0, 0, 0, 0.6)
+        color: badgeIcon.visible ? "transparent" : Qt.rgba(0, 0, 0, 0.6)
         visible: false
 
         Label {
@@ -299,15 +300,13 @@ Item {
             font: GestureText.font
         }
 
-        // Over the video: the SVG's white in both themes.
-        Icon {
+        ShadowedIcon {
             id: badgeIcon
 
             objectName: "badgeIcon"
             anchors.centerIn: parent
             visible: source.toString() !== ""
-            size: 24
-            tint: "transparent"
+            size: 28
         }
     }
 }

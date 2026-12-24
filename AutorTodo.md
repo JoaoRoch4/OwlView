@@ -22,10 +22,8 @@ Aprimorar a memoria do agente da pasta. Incidente do agente burro. Max contexto 
 Criar uma árvore de classes que viga o vídeo e as thumbnails para que as thumbnails saem todas padrão até a última classe que desenha o texto do título e a caixa preta e o vídeo que gerencia a engenho das tambineios também então aí vai virar um galho e padronizar tanto o player de vídeo quanto o vídeo que toca na thumbnails também e também em plano de fundo e o PIP
 2:depois de agora 
 
-botões do meio da tela: apenas um SVG transparente bem pequeno, com sombra (https://www.svgrepo.com/download/441499/play.svg)
 ] Depois do OwlView: a notificação de reprodução, um download, uma conversão e o servidor do script.TERMINAR
 
- botão de desligar o servidor e mostrar o token na notificação
 Controles e barra de progresso na noti
 Melhorar o player da thumbnail ver bugs 
 
