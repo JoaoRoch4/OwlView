@@ -503,7 +503,7 @@ class DownloadManager : public QAbstractListModel {
 
   QList<Entry> entries_;
   int next_id_ = 1;
-  int next_run_ = 1;
+  int list_run_ = 0; /**< The last downloadList()'s run; 0: none yet. */
   Quality quality_ = Up1080;
   QSettings settings_;
   /** downloads.json (after entries_: its last write reads them). */

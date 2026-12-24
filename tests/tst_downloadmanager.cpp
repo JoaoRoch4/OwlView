@@ -360,6 +360,28 @@ class TestDownloadManager : public QObject {
     QVERIFY(!ytdlp.overlapped());
   }
 
+  // What one manager stopped as it went is not the next one's: their runs
+  // have numbers of their own (2026-12-24: the fifth of twoDownloadAtOnce()
+  // stopped by the test before it, now and then).
+  void theLastOnesStopIsNotOurs() {
+    QTemporaryDir dir;
+    for (int round = 0; round < 2; ++round) {
+      FakeYtDlp held;  // Its run stopped by the manager's end.
+      owl::jobs::DownloadManager downloads;
+      downloads.setFolder(owl::jobs::DownloadManager::Videos, dir.path());
+      // The second one goes on with the first's, as the app opened again.
+      if (round == 0) {
+        QVERIFY(downloads.download(QStringLiteral("https://x.test/v")));
+      }
+      QTRY_COMPARE_WITH_TIMEOUT(held.starts().size(), 1, kTimeoutMs);
+      if (round == 0) continue;
+      QTest::qWait(700);  // Past yt-dlp's look for a stop, each 200 ms.
+      QCOMPARE(statusAt(downloads, 0),
+               static_cast<int>(owl::jobs::DownloadManager::Running));
+      downloads.remove(0);
+    }
+  }
+
   // Closing the app stops every run at once.
   void quittingStopsEveryRun() {
     FakeYtDlp ytdlp;

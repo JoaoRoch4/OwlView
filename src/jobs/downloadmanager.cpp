@@ -22,6 +22,7 @@
 #include <QVariantList>
 #include <QVariantMap>
 #include <algorithm>
+#include <atomic>
 #include <exception>
 #include <expected>
 #include <ranges>
@@ -115,10 +116,18 @@ struct SavedDownload {
  */
 constexpr qint64 kPostIntervalMs = 500;
 
-/** downloadList()'s yt-dlp: one at a time. */
-constexpr char kListProcess[] = "download-list";
-
 /** A run's, unique among the runs of the app (each run a number of its own). */
+/**
+ * A run's number, never given twice while the app lives, whatever manager
+ * asks: yt-dlp's and gallery-dl's runs are stopped by it, and one stopped as
+ * it ended would stop the next to have its number (the tests' second manager
+ * lost a download so, 2026-12-24).
+ */
+int newRun() {
+  static std::atomic<int> last = 0;
+  return ++last;
+}
+
 QString processId(int run) { return QStringLiteral("download-%1").arg(run); }
 
 /** A post's tags as downloads.json keeps them, "ns:name". */
@@ -286,7 +295,9 @@ DownloadManager::~DownloadManager() {
   }
   // Or closing the app would wait for the downloads to end.
   for (const int id : std::as_const(running)) stopProcess(id);
-  owl::connection::web::ytdlp::cancel(QString::fromLatin1(kListProcess));
+  if (list_run_ > 0) {
+    owl::connection::web::ytdlp::cancel(processId(list_run_));
+  }
   wake_.wakeAll();
   threads_.clear();
 }
@@ -485,7 +496,7 @@ void DownloadManager::resume(int row) {
   if (entry.status != Paused) return;
   owl::core::applog::info(owl::core::applog::kJobs, "downloads: #{} resume",
                           entry.id);
-  entry.run = next_run_++;
+  entry.run = newRun();
   entry.status = Queued;
   entry.detail = tr("Waiting");
   emit dataChanged(index(row), index(row));
@@ -552,11 +563,11 @@ bool DownloadManager::download(const QString& text) {
 }
 
 void DownloadManager::downloadList(const QUrl& page) {
+  list_run_ = newRun();
   owl::external::qt::async::run(
       listing_, this,
-      [page] {
-        return owl::connection::link::listPages(
-            page, QString::fromLatin1(kListProcess));
+      [page, process = processId(list_run_)] {
+        return owl::connection::link::listPages(page, process);
       },
       [this, page](
           const std::expected<owl::connection::link::LinkList, QString>& list) {
@@ -694,7 +705,7 @@ void DownloadManager::fillTags(int row) {
   info.post = owl::library::post::postUrlFor(board->site, board->id);
   entry.filling = true;
   // A run of its own: what an older one reports isn't this one's.
-  entry.run = next_run_++;
+  entry.run = newRun();
   entry.detail = tr("Filling in tags…");
   emit dataChanged(index(row), index(row));
   {
@@ -724,7 +735,7 @@ DownloadManager::Engine DownloadManager::engineOf(const QUrl& page) {
 int DownloadManager::add(Entry entry) {
   entry.id = next_id_++;
   entry.engine = engineOf(entry.page);
-  entry.run = next_run_++;
+  entry.run = newRun();
   entry.work = newWork();
   entry.quality = quality_;
   entry.detail = tr("Waiting");
@@ -863,7 +874,7 @@ void DownloadManager::retry(int row) {
   // work; a cancelled one's work went, and starts over in a new one.
   owl::core::applog::info(owl::core::applog::kJobs, "downloads: #{} retry",
                           entry.id);
-  entry.run = next_run_++;
+  entry.run = newRun();
   if (entry.status == Cancelled) entry.work = newWork();
   entry.status = Queued;
   entry.progress = -1;
@@ -1806,7 +1817,7 @@ void DownloadManager::load() {
       entry.post.tags.append(
           owl::library::post::postTagFromText(QString::fromStdString(tag)));
     }
-    entry.run = next_run_++;
+    entry.run = newRun();
     entry.engine = engineOf(entry.page);
     // One saved before 2026-11-18 had no work of its own.
     entry.work =

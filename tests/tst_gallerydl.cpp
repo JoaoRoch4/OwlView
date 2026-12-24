@@ -162,6 +162,22 @@ class TestGalleryDl : public QObject {
     QVERIFY(!run.error.isEmpty());
   }
 
+  // Stopped before it began (the app closing as a download starts): it never
+  // starts. It ran on, and closing waited for it (2026-12-24).
+  void aCancelBeforeItBegins() {
+    qputenv("FAKE_MODE", "hang");
+    QTemporaryDir dir;
+    QElapsedTimer clock;
+    clock.start();
+    owl::connection::gallery::gallerydl::cancel(QStringLiteral("t4b"));
+    const owl::connection::gallery::gallerydl::Run run =
+        owl::connection::gallery::gallerydl::run(kPost, dir.path(), false,
+                                                 QStringLiteral("t4b"));
+    QVERIFY(!run.error.isEmpty());
+    QVERIFY2(clock.elapsed() < 5000,
+             qPrintable(QString::number(clock.elapsed())));
+  }
+
   void twoFilesBothListed() {
     qputenv("FAKE_MODE", "two");
     QTemporaryDir dir;

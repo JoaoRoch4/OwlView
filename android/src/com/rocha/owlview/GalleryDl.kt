@@ -14,6 +14,8 @@ import java.util.concurrent.ConcurrentHashMap
 object GalleryDl {
     private const val ZIP_ASSET = "gallerydl.zip"
     private val processes = ConcurrentHashMap<String, Process>()
+    // Cancelled before their process was there.
+    private val stopped: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
     // Runs gallery-dl with args as processId until it ends or cancel();
     // "<exit code>\n<stdout and stderr>".
@@ -34,16 +36,20 @@ object GalleryDl {
         }
         val process = builder.start()
         processes[processId] = process
+        // A cancel() that came as it started.
+        if (stopped.remove(processId)) process.destroyForcibly()
         val output = process.inputStream.bufferedReader().readText()
         val code = process.waitFor()
         processes.remove(processId)
+        stopped.remove(processId)
         return "$code\n$output"
     }
 
     // Stops processId's run at once.
     @JvmStatic
     fun cancel(processId: String) {
-        processes.remove(processId)?.destroyForcibly()
+        val process = processes.remove(processId)
+        if (process != null) process.destroyForcibly() else stopped.add(processId)
     }
 
     // The asset copied once per install of the app (its lastUpdateTime), so
