@@ -381,8 +381,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: .github/prune-caches.sh builddir-${{ env.PRESET }}-ndk${{ env.NDK_VERSION }}-clang${{ env.LLVM_MAJOR }}- "builddir-${{ env.PRESET }}-ndk${{ env.NDK_VERSION }}-clang${{ env.LLVM_MAJOR }}-${{ github.run_id }}"
 
-      # What the C++ calls by name is only a text to the compilers: each name of src/ looked up in the APK. Before the uploads, so an APK
-      # that lost one is no artifact.
+      # What the C++ calls by name is only a text to the compilers: each name
+      # of src/ looked up in the APK. Before the uploads, so an APK that lost
+      # one is no artifact.
       - name: The JNI names in the APK
         if: ${{ !inputs.lint_only }}
         run: |
