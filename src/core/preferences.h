@@ -37,8 +37,8 @@ class Preferences : public QObject {
   Q_PROPERTY(bool resume READ resume WRITE setResume NOTIFY resumeChanged FINAL)
   /** A playing video keeps the screen on (paused, it sleeps as usual). */
   /**
-   * The player's pages (StagePager): up and down go through the pictures and
-   * the videos (Settings → Playback).
+   * The player's strip (StageStrip): the pictures and the videos glued to
+   * each other, scrolled (Settings → Playback).
    */
   Q_PROPERTY(bool swipePages READ swipePages WRITE setSwipePages NOTIFY
                  swipePagesChanged FINAL)

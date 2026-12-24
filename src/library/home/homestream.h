@@ -76,7 +76,7 @@ class HomeStream : public QAbstractListModel {
   Q_INVOKABLE QList<QUrl> allSources() const;
   /**
    * The same, the pictures and the videos only: what the player goes through,
-   * one swipe after another (StagePager), from one opened here.
+   * glued in a strip (StageStrip), from one opened here.
    */
   Q_INVOKABLE QList<QUrl> viewableSources() const;
 

@@ -91,7 +91,7 @@ TabWindow {
             objectName: "swipePages"
             Layout.fillWidth: true
             label: qsTr("Endless scrolling")
-            subtitle: qsTr("In the player, swipe up or down to go through the pictures and the videos; a picture, sideways too. Tap to show or hide the controls.")
+            subtitle: qsTr("In the player, the pictures and the videos are one strip, glued to each other: scroll it up and down, or sideways. Tap to show or hide the controls.")
             on: Preferences.swipePages
             onFlipped: Preferences.swipePages = !Preferences.swipePages
         }

@@ -2547,8 +2547,8 @@
     </message>
     <message>
         <location line="+1"/>
-        <source>In the player, swipe up or down to go through the pictures and the videos; a picture, sideways too. Tap to show or hide the controls.</source>
-        <translation>No player, deslize para cima ou para baixo para passar pelas fotos e pelos vídeos; numa foto, para os lados também. Um toque mostra ou esconde os controles.</translation>
+        <source>In the player, the pictures and the videos are one strip, glued to each other: scroll it up and down, or sideways. Tap to show or hide the controls.</source>
+        <translation>No player, as fotos e os vídeos são uma tira só, colados uns nos outros: role para cima e para baixo, ou para os lados. Um toque mostra ou esconde os controles.</translation>
     </message>
     <message>
         <location line="+7"/>
@@ -3058,7 +3058,7 @@
         <translation>Clique &lt;font color=&quot;%1&quot;&gt;aqui&lt;/font&gt; para abrir um arquivo de mídia.</translation>
     </message>
     <message>
-        <location line="+243"/>
+        <location line="+241"/>
         <source>Brightness %1 %</source>
         <translation>Brilho %1 %</translation>
     </message>

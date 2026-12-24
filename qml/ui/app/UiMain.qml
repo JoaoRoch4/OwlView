@@ -613,8 +613,10 @@ BackScope {
                                           + (root.compactControls ? controls.seeker.implicitHeight : 0)
         anchors.left: parent.left
         anchors.right: parent.right
-        anchors.leftMargin: fullScreen || root.pip || root.showingImage ? 0 : 20
-        anchors.rightMargin: fullScreen || root.pip || root.showingImage ? 0 : 20
+        // The strip's, one frame for the videos and the pictures.
+        readonly property bool wide: fullScreen || root.pip || root.showingImage || Preferences.swipePages
+        anchors.leftMargin: wide ? 0 : 20
+        anchors.rightMargin: wide ? 0 : 20
         // A picture entry shows here too, in place of the video.
         // A video's thumbnail covers it until its first frame (VideoCover).
         visible: mediaPlayer.hasVideo || root.showingImage || session.cover.source.toString() !== ""
@@ -626,12 +628,8 @@ BackScope {
         onComicTapped: root.tapVideo(true)
         onComicNext: controls.bar.playNextFile()
         onComicPrevious: controls.bar.playPreviousFile()
-        onPageTurned: (step) => {
-            if (step > 0)
-                controls.bar.playNextFile()
-            else
-                controls.bar.playPreviousFile()
-        }
+        alone: root.pip
+        onRowChosen: (row) => session.goTo(row)
 
         // Two fingers up or down: the screen's brightness, the badge saying
         // how much (ScreenBrightness).
@@ -721,13 +719,13 @@ BackScope {
                                                                 mediaPlayer.position + seconds * 1000))
                 }
             }
-            pager: videoOutput.pager
+            strip: videoOutput.strip
             onSwipedNext: {
-                if (!videoOutput.pager.turn(1, false))
+                if (!videoOutput.strip.step(1, false))
                     controls.bar.playNextFile()
             }
             onSwipedPrevious: {
-                if (!videoOutput.pager.turn(-1, false))
+                if (!videoOutput.strip.step(-1, false))
                     controls.bar.playPreviousFile()
             }
             // Up brings the controls, down takes them away, neither pausing
@@ -763,7 +761,7 @@ BackScope {
                     Qt.callLater(root.hideControlsAtOnce)
                 // A long picture goes full screen, to scroll it; leaving it
                 // for something else leaves the full screen it asked for.
-                if (session.imageLong && !videoOutput.fullScreen) {
+                if (session.imageLong && !videoOutput.fullScreen && !Preferences.swipePages) {
                     root.setFullScreen(true)
                     root.comicFullScreen = true
                 } else if (!session.imageLong && root.comicFullScreen) {

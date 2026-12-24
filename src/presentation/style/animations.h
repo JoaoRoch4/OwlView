@@ -123,22 +123,6 @@ class WindowSlideAnim : public owl::presentation::style::SlideAnim {
 };
 
 /**
- * A page of the player let go (StagePages): the picture or the video on show
- * leaves and the next comes in behind it, or it falls back. Quick: a finger
- * goes through many.
- */
-class PageAnim : public owl::presentation::style::SlideAnim {
-  Q_OBJECT
-  QML_ELEMENT
-
- public:
-  using SlideAnim::SlideAnim;
-  ~PageAnim() override;
-
-  int duration() const override { return 200; }
-};
-
-/**
  * A bar that hides and comes back: the header over a list (IdleHide), a
  * second after the finger leaves it.
  */

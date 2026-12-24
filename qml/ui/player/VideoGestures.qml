@@ -25,9 +25,10 @@ Item {
     property bool playing: false
     property bool held: false
     property real scrubSecondsPerWidth: 90
-    // The player's pages (StagePager): up and down take the one on show
-    // along, sideways too on a picture. Off, or null: the swipes below.
-    property StagePager pager: null
+    // The strip of what is around (StageStrip): it scrolls up and down, and
+    // sideways, where a video's slow drag still seeks. Off, or null: the
+    // swipes below.
+    property StageStrip strip: null
     // Zoomed in (PinchZoom): drags move the picture, not the video along.
     property bool zoomed: false
     // A picture in full screen: a double tap anywhere zooms in where it fell
@@ -93,7 +94,9 @@ Item {
         property real lastX: 0
         property real lastY: 0
         property bool panning: false
-        property bool paging: false
+        property bool scrolling: false
+        // It stopped a running strip: no tap.
+        property bool caught: false
     }
 
     Timer {
@@ -140,10 +143,10 @@ Item {
             press.lastX = mouse.x
             press.lastY = mouse.y
             press.panning = false
-            press.paging = false
-            // The page before still on its way: there at once.
-            if (root.pager !== null && root.pager.settling)
-                root.pager.arrive()
+            press.scrolling = false
+            press.caught = root.strip !== null && root.strip.settling
+            if (press.caught)
+                root.strip.halt()
             press.time = Date.now()
             press.side = mouse.x > width * 0.65 ? 1 : mouse.x < width * 0.35 ? -1 : 0
             holdTimer.restart()
@@ -167,9 +170,10 @@ Item {
                 }
                 return
             }
-            if (!press.scrubbing && root.pager !== null && root.pager.drag(dx, dy)) {
+            if (!press.scrubbing && root.strip !== null
+                    && root.strip.drag(dx, dy, Date.now() - press.time)) {
                 holdTimer.stop()
-                press.paging = true
+                press.scrolling = true
                 return
             }
             if (!press.scrubbing && Math.abs(dx) > 20 && Math.abs(dx) > Math.abs(dy) * 1.5
@@ -187,9 +191,11 @@ Item {
             holdTimer.stop()
             press.active = false
             press.panning = false
-            if (press.paging) {  // Not a turn: the page falls back.
-                press.paging = false
-                root.pager.cancel()
+            if (press.scrolling || press.caught) {
+                press.scrolling = false
+                press.caught = false
+                root.strip.release(root.anim.swipeDuration * 10)  // Not a fling.
+                root.strip.arrive()
             }
             if (press.scrubbing) {
                 press.scrubbing = false
@@ -207,9 +213,14 @@ Item {
             }
             press.active = false
             holdTimer.stop()
-            if (press.paging) {
-                press.paging = false
-                root.pager.release(Date.now() - press.time)
+            if (press.scrolling) {
+                press.scrolling = false
+                root.strip.release(Date.now() - press.time)
+                return
+            }
+            if (press.caught) {
+                press.caught = false
+                root.strip.arrive()
                 return
             }
             if (press.scrubbing) {  // a seek: neither a tap nor a swipe

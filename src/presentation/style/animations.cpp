@@ -10,7 +10,6 @@ namespace owl::presentation::style {
 Animations::~Animations() = default;
 SlideAnim::~SlideAnim() = default;
 WindowSlideAnim::~WindowSlideAnim() = default;
-PageAnim::~PageAnim() = default;
 BarAnim::~BarAnim() = default;
 RailAnim::~RailAnim() = default;
 ControlsAnim::~ControlsAnim() = default;

@@ -611,7 +611,9 @@ add_qt_test(imageinfo ${PLAYLIST_SOURCES} ${APP_SRC}/presentation/ui/inforows.h
 add_qt_test(playlistmodel ${PLAYLIST_SOURCES})
 # What the player warms up around the entry on show (the swipe's next and
 # previous picture or cover).
-add_qt_test(stagepager ${APP_SRC}/media/playback/stagepager.h ${APP_SRC}/media/playback/stagepager.cpp)
+add_qt_test(stagestrip ${PLAYLIST_SOURCES}
+    ${APP_SRC}/media/playback/longpicture.h
+    ${APP_SRC}/media/playback/stagestrip.h ${APP_SRC}/media/playback/stagestrip.cpp)
 add_qt_test(neighbours ${PLAYLIST_SOURCES}
     ${APP_SRC}/media/playback/neighbours.h ${APP_SRC}/media/playback/neighbours.cpp)
 # A video's thumbnail over the frame until its first frame.
@@ -789,7 +791,7 @@ qt_add_qml_module(AppTypes
         ${APP_SRC}/library/onlinelist.h ${APP_SRC}/library/onlinelist.cpp
         ${APP_SRC}/library/playlist/snapshotqueue.h ${APP_SRC}/library/playlist/snapshotqueue.cpp
         # The player's Preloader (tst_ui_preload): what it warms up.
-        ${APP_SRC}/media/playback/stagepager.h ${APP_SRC}/media/playback/stagepager.cpp
+        ${APP_SRC}/media/playback/stagestrip.h ${APP_SRC}/media/playback/stagestrip.cpp
         ${APP_SRC}/media/playback/neighbours.h ${APP_SRC}/media/playback/neighbours.cpp
         ${APP_SRC}/library/seedlists.h ${APP_SRC}/library/seedlists.cpp
         # The home screen's (tst_ui_hometitles): the feed and its tiles.
@@ -992,7 +994,7 @@ add_ui_test(feednav)
 add_ui_test(animatedpicture)
 # A double tap zooms a picture in full screen (2026-12-16).
 add_ui_test(videogestures)
-add_ui_test(stagepages)
+add_ui_test(stagestrip)
 add_ui_test(homerail)
 add_ui_test(homeback)
 # The lamp's depth on the Home lies under the list, never over a tile's

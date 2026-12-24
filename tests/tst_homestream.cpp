@@ -50,7 +50,7 @@ class TestHomeStream : public QObject {
     QCOMPARE(item.name, QStringLiteral("m30"));
   }
 
-  // What the player goes through (StagePager): no song, no link, and not only
+  // What the player goes through (StageStrip): no song, no link, and not only
   // the page shown.
   void viewableIsPicturesAndVideos() {
     owl::library::home::HomeStream stream;

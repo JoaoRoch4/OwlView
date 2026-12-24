@@ -315,8 +315,8 @@ qt_add_executable(MediaPlayerApp
     src/android/app/openwith.cpp
     src/media/playback/playersession.h
     src/media/playback/playersession.cpp
-    src/media/playback/stagepager.h
-    src/media/playback/stagepager.cpp
+    src/media/playback/stagestrip.h
+    src/media/playback/stagestrip.cpp
     src/media/playback/neighbours.h
     src/media/playback/neighbours.cpp
     src/media/playback/videocover.h
