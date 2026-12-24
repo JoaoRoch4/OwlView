@@ -37,8 +37,11 @@ QtObject {
         const top = view.originY - view.topMargin
         const end = Math.max(top, view.originY + view.contentHeight + view.bottomMargin - view.height)
         const target = view.originY + root.goal
+        // Asked before moving: near the end the move itself brings the last
+        // page (the view's more()), and its height is still to come.
+        const growing = root.stream !== null && root.stream.hasMore
         view.contentY = Math.max(top, Math.min(target, end))
-        if (target <= end || root.stream === null || !root.stream.hasMore)
+        if (target <= end || !growing)
             root.goal = NaN
     }
 
