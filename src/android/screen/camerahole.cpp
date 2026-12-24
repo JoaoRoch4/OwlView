@@ -2,6 +2,8 @@
 
 #include "camerahole.h"
 
+#include <type_traits>
+
 #ifdef Q_OS_ANDROID
 #include <QCoreApplication>
 #include <QGuiApplication>
@@ -10,6 +12,9 @@
 #endif
 
 namespace owl::android::screen {
+
+// Else QML has no such singleton, and says so only when it is asked for.
+static_assert(std::is_default_constructible_v<CameraHole>);
 
 #ifdef Q_OS_ANDROID
 

@@ -39,7 +39,7 @@ class CameraHole : public QObject {
  private:
   QRectF top_;
   // Last: destroyed first, it waits for the answer it is out for.
-  owl::async::Errand errand_;
+  owl::async::Errand errand_{"camera"};
 };
 
 }  // namespace owl::android::screen
