@@ -137,7 +137,7 @@ alive() {
 }
 
 # yt-dlp once, by a page that isn't a video: its library is called from the
-# C++ alone, where only a call shows a method R8 dropped. What it answered is
+# C++ alone, where only a call shows a method that isn't there. What it answered is
 # in the app's log and state.
 ytdlp() {
   command '{"name":"log","args":{"state":"on"}}' || true

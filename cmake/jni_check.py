@@ -2,9 +2,8 @@
 # SPDX-License-Identifier: BSD-3-Clause
 """Every class and static method the C++ names is in the APK.
 
-A JNI name is only a text to the C++ compiler and to R8 alike: one that is
-misspelt, or that R8 dropped (android/proguard-rules.pro), fails when it is
-called, on the phone. This reads the names out of src/ and looks for them in
+A JNI name is only a text to the C++ compiler: one that is misspelt, or of a
+method that is gone, fails when it is called, on the phone. This reads the names out of src/ and looks for them in
 the finished APK's classes, with the SDK's dexdump.
 
     jni_check.py <src folder> <apk or dex> [<dexdump>]
