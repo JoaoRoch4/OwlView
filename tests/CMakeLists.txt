@@ -561,6 +561,7 @@ add_qt_test(drawtext ${APP_SRC}/presentation/style/draw.h ${APP_SRC}/presentatio
     ${APP_SRC}/core/preferences.h ${APP_SRC}/core/preferences.cpp ${APP_SRC}/core/localaddress.h ${APP_SRC}/core/localaddress.cpp
     ${APP_SRC}/android/app/applocale.h ${APP_SRC}/android/app/applocale.cpp)
 # Every tab bar's state, the settings' sections first (2026-11-24).
+add_qt_test(headerrow ${APP_SRC}/presentation/ui/headerrow.h ${APP_SRC}/presentation/ui/headerrow.cpp)
 add_qt_test(tabs ${APP_SRC}/presentation/ui/tabs.h ${APP_SRC}/presentation/ui/tabs.cpp)
 # Closing the app (the bridge notification's Close): off Android it quits
 # the event loop, as main()'s app.exec() sees it.
@@ -819,6 +820,8 @@ qt_add_qml_module(AppTypes
         ${APP_SRC}/presentation/style/lamp.h ${APP_SRC}/presentation/style/lamp.cpp
         ${APP_SRC}/presentation/style/render.h ${APP_SRC}/presentation/style/render.cpp ${APP_SRC}/presentation/style/staticvalues.h
         # Every tab bar's state (SettingsPanel's SettingsTabs).
+        ${APP_SRC}/presentation/ui/headerrow.h ${APP_SRC}/presentation/ui/headerrow.cpp
+        ${APP_SRC}/android/screen/camerahole.h ${APP_SRC}/android/screen/camerahole.cpp
         ${APP_SRC}/presentation/ui/tabs.h ${APP_SRC}/presentation/ui/tabs.cpp
         ${APP_SRC}/presentation/ui/credits.h ${APP_SRC}/presentation/ui/credits.cpp
         # The technical info, with the app's version.

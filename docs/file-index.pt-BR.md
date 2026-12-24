@@ -1090,6 +1090,7 @@ O estado da tela: as abas, o Voltar, os layouts, os hit tests, a info dos painé
 - `backstack` {cpp, h}
 - `clipboard` {cpp, h}
 - `credits` {cpp, h}
+- `headerrow` {cpp, h}
 - `hittest` {cpp, h}
 - `info` {cpp, h}
 - `inforows` {h}
@@ -1147,6 +1148,7 @@ O programa que o yt-dlp chama como ffmpeg e ffprobe: ele inicia os do FFmpeg com
 A tela e o toque: as dicas de taxa de quadros, o modo imersivo, os gestos do sistema, a resposta tátil.
 
 - `framehint` {cpp, h}
+- `camerahole` {cpp, h}
 - `haptics` {cpp, h}
 - `immersive` {cpp, h}
 - `pictureinpicture` {cpp, h}
@@ -1268,6 +1270,7 @@ Projeto CMake separado: um Qt Test por tst_<name>.cpp; os tst_ui_* testam a tela
 - `tests/tst_gpuastc.cpp`
 - `tests/tst_gputexture.cpp`
 - `tests/tst_hdelegate.cpp`
+- `tests/tst_headerrow.cpp`
 - `tests/tst_historylist.cpp`
 - `tests/tst_homefeed.cpp`
 - `tests/tst_homestream.cpp`

@@ -1092,6 +1092,7 @@ The screen's state: tabs, Back, layouts, hit tests, panels' info, the keyboard a
 - `backstack` {cpp, h}
 - `clipboard` {cpp, h}
 - `credits` {cpp, h}
+- `headerrow` {cpp, h}
 - `hittest` {cpp, h}
 - `info` {cpp, h}
 - `inforows` {h}
@@ -1149,6 +1150,7 @@ The program yt-dlp runs as its ffmpeg and ffprobe: it starts FFmpeg's own on the
 The screen and touch: frame rate hints, immersive mode, system gestures, haptics.
 
 - `framehint` {cpp, h}
+- `camerahole` {cpp, h}
 - `haptics` {cpp, h}
 - `immersive` {cpp, h}
 - `pictureinpicture` {cpp, h}
@@ -1270,6 +1272,7 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/tst_gpuastc.cpp`
 - `tests/tst_gputexture.cpp`
 - `tests/tst_hdelegate.cpp`
+- `tests/tst_headerrow.cpp`
 - `tests/tst_historylist.cpp`
 - `tests/tst_homefeed.cpp`
 - `tests/tst_homestream.cpp`

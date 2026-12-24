@@ -188,6 +188,8 @@ qt_add_executable(MediaPlayerApp
     src/presentation/ui/justify.cpp
     src/android/screen/pictureinpicture.h
     src/android/screen/pictureinpicture.cpp
+    src/android/screen/camerahole.h
+    src/android/screen/camerahole.cpp
     src/android/screen/screenbrightness.h
     src/android/screen/screenbrightness.cpp
     src/android/screen/systemgestures.h
@@ -210,6 +212,8 @@ qt_add_executable(MediaPlayerApp
     src/presentation/style/render.h
     src/presentation/style/render.cpp
     src/presentation/style/staticvalues.h
+    src/presentation/ui/headerrow.h
+    src/presentation/ui/headerrow.cpp
     src/presentation/ui/tabs.h
     src/presentation/ui/tabs.cpp
     src/presentation/ui/appinfo.h

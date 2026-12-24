@@ -523,17 +523,17 @@ MediaDrawer {
     // The header's lines (MediaDrawer's header, glass over the body).
     headerItems: [
         // One line, centered; its buttons narrow when the drawer is. Clear
-        // of the player's top corner buttons when they are over it.
+        // of the player's top corner buttons when they are over it, and of
+        // the camera.
         Item {
             Layout.fillWidth: true
             Layout.preferredHeight: 36
             Layout.rightMargin: root.cornerRoom
 
-            RowLayout {
-                anchors.centerIn: parent
-                width: Math.min(parent.width + 8, implicitWidth)
-                height: parent.height
-                spacing: 0
+            HeaderRow {
+                anchors.fill: parent
+                holeX: root.cameraX
+                holeWidth: root.cameraWidth
 
                 HeaderButton {
                     source: "../icons/arrow-left.svg"
@@ -665,8 +665,8 @@ MediaDrawer {
                 BusyIndicator {
                     visible: root.fileActions.busy || (root.tab === "files" && browser.busy)
                     running: visible
-                    Layout.preferredWidth: 28
-                    Layout.preferredHeight: 28
+                    implicitWidth: 28
+                    implicitHeight: 28
                 }
 
                 // The downloads that are over leave the list (not their files).
