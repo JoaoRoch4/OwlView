@@ -44,6 +44,11 @@ class TestNeighbours : public QObject {
     QCOMPARE(around.nextCover(), QUrl());
     QCOMPARE(around.previousPicture(), QUrl());
     QCOMPARE(around.previousCover(), ThumbService::imageUrl(file("b.mp4")));
+    // The SVG is there, though with nothing to warm up.
+    QVERIFY(around.hasNext() && around.hasPrevious());
+    queue.setCurrentIndex(3);
+    QVERIFY(!around.hasNext() && around.hasPrevious());
+    queue.setCurrentIndex(2);
 
     QSignalSpy changed(&around, &Neighbours::changed);
     queue.setCurrentIndex(1);

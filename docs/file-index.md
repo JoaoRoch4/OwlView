@@ -756,6 +756,7 @@ The video stage, the playback controls and the gestures over it.
 - `qml/ui/player/RateMenu.qml`
 - `qml/ui/player/ReturnButton.qml`
 - `qml/ui/player/StageCover.qml`
+- `qml/ui/player/StagePages.qml`
 - `qml/ui/player/StagePicture.qml`
 - `qml/ui/player/VectorPicture.qml`
 - `qml/ui/player/VideoGestures.qml`
@@ -875,6 +876,7 @@ What plays: PlayerSession, the video's aspect, frame pacing, the screen's rate, 
 - `playersession` {cpp, h}
 - `screenrate` {cpp, h}
 - `soundboost` {cpp, h}
+- `stagepager` {cpp, h}
 - `streambuffer` {cpp, h}
 - `videoaspect` {cpp, h}
 - `videocover` {cpp, h}
@@ -1299,6 +1301,7 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/tst_reduceframes.cpp`
 - `tests/tst_seekpreview.cpp`
 - `tests/tst_selection.cpp`
+- `tests/tst_stagepager.cpp`
 - `tests/tst_streambuffer.cpp`
 - `tests/tst_streamfetch.cpp`
 - `tests/tst_threadwatch.cpp`
@@ -1411,6 +1414,7 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/tst_ui_seekbar.cpp`
 - `tests/tst_ui_selection.cpp`
 - `tests/tst_ui_sounds.cpp`
+- `tests/tst_ui_stagepages.cpp`
 - `tests/tst_ui_statusnotice.cpp`
 - `tests/tst_ui_tabwindow.cpp`
 - `tests/tst_ui_tagscansettings.cpp`

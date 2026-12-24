@@ -938,7 +938,7 @@
 <context>
     <name>HomeScreen</name>
     <message>
-        <location filename="../qml/ui/home/HomeScreen.qml" line="+132"/>
+        <location filename="../qml/ui/home/HomeScreen.qml" line="+143"/>
         <source>1 file from %1 added to “%2”</source>
         <translation>1 arquivo de %1 adicionado a “%2”</translation>
     </message>
@@ -2541,7 +2541,17 @@
         <translation>Configurações</translation>
     </message>
     <message>
-        <location line="+34"/>
+        <location line="+36"/>
+        <source>Endless scrolling</source>
+        <translation>Rolagem infinita</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>In the player, swipe up or down to go through the pictures and the videos; a picture, sideways too. Tap to show or hide the controls.</source>
+        <translation>No player, deslize para cima ou para baixo para passar pelas fotos e pelos vídeos; numa foto, para os lados também. Um toque mostra ou esconde os controles.</translation>
+    </message>
+    <message>
+        <location line="+7"/>
         <source>Speed</source>
         <translation>Velocidade</translation>
     </message>
@@ -3048,12 +3058,12 @@
         <translation>Clique &lt;font color=&quot;%1&quot;&gt;aqui&lt;/font&gt; para abrir um arquivo de mídia.</translation>
     </message>
     <message>
-        <location line="+236"/>
+        <location line="+243"/>
         <source>Brightness %1 %</source>
         <translation>Brilho %1 %</translation>
     </message>
     <message>
-        <location line="+296"/>
+        <location line="+303"/>
         <source>Already in %1</source>
         <translation>Já está em %1</translation>
     </message>

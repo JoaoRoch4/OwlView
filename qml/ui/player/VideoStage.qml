@@ -37,6 +37,9 @@ Item {
                                               videoSurface.contentRect.width, videoSurface.contentRect.height)
     // The animated picture, for a tap to hold it still.
     readonly property alias moving: movingPicture
+    // The pages (StagePager), for the gestures; a zoomed picture and the
+    // comic view keep the finger.
+    readonly property StagePager pager: pages.pager
     // The pinch (zoomed, pan, reset), for the gestures.
     readonly property alias zoom: pinch
 
@@ -44,8 +47,10 @@ Item {
     signal comicTapped()
     signal comicNext()
     signal comicPrevious()
+    // A page left: 1 the next, -1 the previous, to be played now.
+    signal pageTurned(int step)
 
-    clip: pinch.zoomed
+    clip: pinch.zoomed || pages.pager.side !== 0
 
     // What fills the frame (2026-11-28, VideoAspect, C++): Automatic as
     // Settings → Playback says (in full screen a video of nearly the
@@ -74,8 +79,8 @@ Item {
                 yScale: pinch.zoom
             },
             Translate {
-                x: pinch.offsetX
-                y: pinch.offsetY
+                x: pinch.offsetX + pages.pager.x
+                y: pinch.offsetY + pages.pager.y
             }
         ]
 
@@ -171,6 +176,17 @@ Item {
             value: root.player.image
             when: vectorPicture.status === Loader.Ready
         }
+    }
+
+    // The one coming in behind the finger.
+    StagePages {
+        id: pages
+
+        anchors.fill: parent
+        neighbours: root.player.neighbours
+        picture: root.showingImage
+        enabled: !pinch.zoomed && !root.player.imageLong && !root.covered
+        onTurned: (step) => root.pageTurned(step)
     }
 
     // Over the gestures: one finger passes through to them, a second one

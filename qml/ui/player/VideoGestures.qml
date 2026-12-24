@@ -25,6 +25,9 @@ Item {
     property bool playing: false
     property bool held: false
     property real scrubSecondsPerWidth: 90
+    // The player's pages (StagePager): up and down take the one on show
+    // along, sideways too on a picture. Off, or null: the swipes below.
+    property StagePager pager: null
     // Zoomed in (PinchZoom): drags move the picture, not the video along.
     property bool zoomed: false
     // A picture in full screen: a double tap anywhere zooms in where it fell
@@ -90,6 +93,7 @@ Item {
         property real lastX: 0
         property real lastY: 0
         property bool panning: false
+        property bool paging: false
     }
 
     Timer {
@@ -136,6 +140,10 @@ Item {
             press.lastX = mouse.x
             press.lastY = mouse.y
             press.panning = false
+            press.paging = false
+            // The page before still on its way: there at once.
+            if (root.pager !== null && root.pager.settling)
+                root.pager.arrive()
             press.time = Date.now()
             press.side = mouse.x > width * 0.65 ? 1 : mouse.x < width * 0.35 ? -1 : 0
             holdTimer.restart()
@@ -159,6 +167,11 @@ Item {
                 }
                 return
             }
+            if (!press.scrubbing && root.pager !== null && root.pager.drag(dx, dy)) {
+                holdTimer.stop()
+                press.paging = true
+                return
+            }
             if (!press.scrubbing && Math.abs(dx) > 20 && Math.abs(dx) > Math.abs(dy) * 1.5
                     && Date.now() - press.time > root.anim.scrubDelay) {
                 press.scrubbing = true
@@ -174,6 +187,10 @@ Item {
             holdTimer.stop()
             press.active = false
             press.panning = false
+            if (press.paging) {  // Not a turn: the page falls back.
+                press.paging = false
+                root.pager.cancel()
+            }
             if (press.scrubbing) {
                 press.scrubbing = false
                 root.scrubFinished(press.scrubSeconds)
@@ -190,6 +207,11 @@ Item {
             }
             press.active = false
             holdTimer.stop()
+            if (press.paging) {
+                press.paging = false
+                root.pager.release(Date.now() - press.time)
+                return
+            }
             if (press.scrubbing) {  // a seek: neither a tap nor a swipe
                 press.scrubbing = false
                 root.scrubFinished(press.scrubSeconds)

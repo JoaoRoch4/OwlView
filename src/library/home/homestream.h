@@ -74,6 +74,11 @@ class HomeStream : public QAbstractListModel {
    * 2026-12-18).
    */
   Q_INVOKABLE QList<QUrl> allSources() const;
+  /**
+   * The same, the pictures and the videos only: what the player goes through,
+   * one swipe after another (StagePager), from one opened here.
+   */
+  Q_INVOKABLE QList<QUrl> viewableSources() const;
 
  signals:
   void countChanged();

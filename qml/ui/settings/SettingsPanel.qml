@@ -86,6 +86,16 @@ TabWindow {
             Layout.fillWidth: true
         }
 
+        // The user, 2026-12-24: "um scroll infinito no modo visualização".
+        SettingsToggle {
+            objectName: "swipePages"
+            Layout.fillWidth: true
+            label: qsTr("Endless scrolling")
+            subtitle: qsTr("In the player, swipe up or down to go through the pictures and the videos; a picture, sideways too. Tap to show or hide the controls.")
+            on: Preferences.swipePages
+            onFlipped: Preferences.swipePages = !Preferences.swipePages
+        }
+
         SettingsChoice {
             Layout.fillWidth: true
             label: qsTr("Speed")

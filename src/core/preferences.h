@@ -36,6 +36,12 @@ class Preferences : public QObject {
   /** At start the playlist comes back, paused at its position. */
   Q_PROPERTY(bool resume READ resume WRITE setResume NOTIFY resumeChanged FINAL)
   /** A playing video keeps the screen on (paused, it sleeps as usual). */
+  /**
+   * The player's pages (StagePager): up and down go through the pictures and
+   * the videos (Settings → Playback).
+   */
+  Q_PROPERTY(bool swipePages READ swipePages WRITE setSwipePages NOTIFY
+                 swipePagesChanged FINAL)
   /** A bar to drag at the lists' right edge (Settings → Appearance). */
   Q_PROPERTY(bool scrollBar READ scrollBar WRITE setScrollBar NOTIFY
                  scrollBarChanged FINAL)
@@ -273,9 +279,11 @@ class Preferences : public QObject {
 
   bool resume() const { return resume_; }
   void setResume(bool resume);
+  bool swipePages() const { return swipe_pages_; }
   bool scrollBar() const { return scroll_bar_; }
   bool keepScreenOn() const { return keep_screen_on_; }
   bool autoPictureInPicture() const { return auto_picture_in_picture_; }
+  void setSwipePages(bool pages);
   void setScrollBar(bool shown);
   void setKeepScreenOn(bool keep);
   void setAutoPictureInPicture(bool automatic);
@@ -360,6 +368,7 @@ class Preferences : public QObject {
 
  signals:
   void resumeChanged();
+  void swipePagesChanged();
   void scrollBarChanged();
   void keepScreenOnChanged();
   void autoPictureInPictureChanged();
@@ -420,6 +429,7 @@ class Preferences : public QObject {
 
   QSettings settings_; /**< Read once, at the start; never written. */
   bool resume_ = true;
+  bool swipe_pages_ = true;
   bool scroll_bar_ = false;
   bool keep_screen_on_ = true;
   bool auto_picture_in_picture_ = true;

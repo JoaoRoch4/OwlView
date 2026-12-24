@@ -616,7 +616,8 @@ BackScope {
         anchors.leftMargin: fullScreen || root.pip || root.showingImage ? 0 : 20
         anchors.rightMargin: fullScreen || root.pip || root.showingImage ? 0 : 20
         // A picture entry shows here too, in place of the video.
-        visible: mediaPlayer.hasVideo || root.showingImage
+        // A video's thumbnail covers it until its first frame (VideoCover).
+        visible: mediaPlayer.hasVideo || root.showingImage || session.cover.source.toString() !== ""
 
         player: session
         showingImage: root.showingImage
@@ -625,6 +626,12 @@ BackScope {
         onComicTapped: root.tapVideo(true)
         onComicNext: controls.bar.playNextFile()
         onComicPrevious: controls.bar.playPreviousFile()
+        onPageTurned: (step) => {
+            if (step > 0)
+                controls.bar.playNextFile()
+            else
+                controls.bar.playPreviousFile()
+        }
 
         // Two fingers up or down: the screen's brightness, the badge saying
         // how much (ScreenBrightness).
@@ -714,8 +721,15 @@ BackScope {
                                                                 mediaPlayer.position + seconds * 1000))
                 }
             }
-            onSwipedNext: controls.bar.playNextFile()
-            onSwipedPrevious: controls.bar.playPreviousFile()
+            pager: videoOutput.pager
+            onSwipedNext: {
+                if (!videoOutput.pager.turn(1, false))
+                    controls.bar.playNextFile()
+            }
+            onSwipedPrevious: {
+                if (!videoOutput.pager.turn(-1, false))
+                    controls.bar.playPreviousFile()
+            }
             // Up brings the controls, down takes them away, neither pausing
             // (YouTube's way); down with them already gone leaves full
             // screen, as it used to.
@@ -1423,7 +1437,9 @@ BackScope {
         // through the results only (the user, 2026-12-18).
         onMediaChosen: (source) => {
             root.hideHome()
-            const results = home.results()
+            // The search's results, or the pictures and the videos of where
+            // it was opened: a swipe after another goes through them all.
+            const results = home.around()
             if (results.length > 0)
                 session.playAmong(source, results)
             else

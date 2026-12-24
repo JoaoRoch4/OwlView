@@ -1061,7 +1061,11 @@ void PlayerSession::watchFrames() {
 void PlayerSession::coverUntilFrame(const QUrl& source) {
   disconnect(cover_connection_);
   QVideoSink* sink = player_ ? player_->videoSink() : nullptr;
-  if (!sink) {
+  // A song has no frame to wait for.
+  const bool song = owl::media::formats::mediaKindOf(
+                        owl::library::database::sources::nameOf(source)) ==
+                    owl::media::formats::MediaKind::kAudio;
+  if (!sink || song) {
     cover_.clear();
     return;
   }

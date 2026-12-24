@@ -36,6 +36,10 @@ class Neighbours : public QObject {
   Q_PROPERTY(QUrl nextCover READ nextCover NOTIFY changed FINAL)
   Q_PROPERTY(QUrl previousCover READ previousCover NOTIFY changed FINAL)
 
+  /** Whether there is one, a song or an SVG too. */
+  Q_PROPERTY(bool hasNext READ hasNext NOTIFY changed FINAL)
+  Q_PROPERTY(bool hasPrevious READ hasPrevious NOTIFY changed FINAL)
+
  public:
   explicit Neighbours(QObject* parent = nullptr);
 
@@ -53,6 +57,8 @@ class Neighbours : public QObject {
   [[nodiscard]] int takeNext() const;
   [[nodiscard]] int takePrevious() const;
 
+  [[nodiscard]] bool hasNext() const { return next_.index >= 0; }
+  [[nodiscard]] bool hasPrevious() const { return previous_.index >= 0; }
   [[nodiscard]] QUrl nextPicture() const { return pictureOf(next_); }
   [[nodiscard]] QUrl previousPicture() const { return pictureOf(previous_); }
   [[nodiscard]] QUrl nextCover() const { return coverOf(next_); }
