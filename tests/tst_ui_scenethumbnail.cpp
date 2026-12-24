@@ -358,6 +358,49 @@ class TestUiSceneThumbnail : public QObject {
     QCOMPARE(preview.keeps, 0);
   }
 
+  // A place left by a hold shows as the way back to the start, with its
+  // time; a tap there drops it, and is no hold (the Image Board Helper's ⏮).
+  void theWayBackToTheStart() {
+    owl::core::Preferences prefs(nullptr);
+    owl::media::thumbs::ScenePreview preview;
+    preview.plays_on_start = true;
+    UiHarness ui;
+    QVERIFY(ui.loadInline(
+        kRow, {{QStringLiteral("preview"), QVariant::fromValue(&preview)}}));
+    QTRY_VERIFY(ui.find(QStringLiteral("thumb0")));
+    QQuickItem* thumb = ui.find(QStringLiteral("thumb0"));
+    QQuickItem* back =
+        UiHarness::inside(thumb, QStringLiteral("holdFromStart"));
+    QVERIFY(back);
+    QVERIFY(!back->isVisible());
+    const QUrl source(QStringLiteral("file:///m/v0.mp4"));
+    preview.liftedAt(source, 42'000);
+    QTRY_VERIFY(back->isVisible());
+    // Not another video's thumbnail.
+    QTRY_VERIFY(ui.find(QStringLiteral("thumb1")));
+    QVERIFY(!UiHarness::inside(ui.find(QStringLiteral("thumb1")),
+                               QStringLiteral("holdFromStart"))
+                 ->isVisible());
+    // Held, it is out of the way, and the video starts there.
+    ui.press(thumb);
+    ui.keep(400);
+    QTRY_COMPARE(preview.starts, 1);
+    QVERIFY(!back->isVisible());
+    QCOMPARE(thumb->property("played")
+                 .value<QObject*>()
+                 ->property("startAt")
+                 .toReal(),
+             42'000.0);
+    ui.lift();
+    QTRY_COMPARE(preview.stops, 1);
+    // Lifted before it played: the place stays.
+    QTRY_VERIFY(back->isVisible());
+    ui.tap(back);
+    QTRY_VERIFY(!back->isVisible());
+    QCOMPARE(preview.placeOf(source), qint64{-1});
+    QCOMPARE(preview.starts, 1);
+  }
+
   // Without the hold, a slide is the row's: it scrolls, nothing previews.
   void aQuickSlideScrollsTheRow() {
     owl::core::Preferences prefs(nullptr);

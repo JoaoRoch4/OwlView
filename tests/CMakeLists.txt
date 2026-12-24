@@ -299,6 +299,8 @@ add_qt_test(videoaspect ${APP_SRC}/media/playback/videoaspect.h ${APP_SRC}/media
     ${APP_SRC}/media/playback/framepacing.h ${APP_SRC}/media/playback/framepacing.cpp
     ${APP_SRC}/core/preferences.h ${APP_SRC}/core/preferences.cpp ${APP_SRC}/core/localaddress.h ${APP_SRC}/core/localaddress.cpp
     ${APP_SRC}/android/app/applocale.h ${APP_SRC}/android/app/applocale.cpp)
+# Where a held thumbnail plays on from (2026-12-24).
+add_qt_test(holdplaces ${APP_SRC}/media/thumbs/holdplaces.h)
 add_qt_test(previewrub ${APP_SRC}/media/thumbs/previewrub.h ${APP_SRC}/media/thumbs/previewrub.cpp)
 # The downloads' list, cancel and retry: yt-dlp is the host's own (QProcess)
 # here, and the storage a temporary folder (stubs/filebrowser_stub.cpp).

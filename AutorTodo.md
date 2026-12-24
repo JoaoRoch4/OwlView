@@ -35,7 +35,6 @@ Adicionar controles na notificação de saída de som do Android
 
 ## Bugs
 
-O player na thumb é registrado apenas no vídeo e não na thumbnail em si o video da thumbnail também eu volta para o começo e rever o código do IbH porque continua extremamente superior ao código do app Eu quero um comportamento mais parecido com o que o IDH faz.
 
 ## Novo
 Baixar fotos e gifs pelo aplicativo atravez do gallery-dl com metadata

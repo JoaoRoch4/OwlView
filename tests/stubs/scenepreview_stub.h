@@ -26,6 +26,7 @@ class ScenePreview : public QObject {
   Q_PROPERTY(double fps READ fps NOTIFY sourceChanged FINAL)
   Q_PROPERTY(bool mainPlaying READ mainPlaying WRITE setMainPlaying NOTIFY
                  mainPlayingChanged FINAL)
+  Q_PROPERTY(int places READ places NOTIFY placesChanged FINAL)
 
  public:
   using QObject::QObject;
@@ -60,8 +61,23 @@ class ScenePreview : public QObject {
     kept_ms = position_ms;
     ++keeps;
     places_.insert(source, position_ms);
+    ++places_changed_;
+    emit placesChanged();
     emit placeKept(source, position_ms);
   }
+  Q_INVOKABLE void liftedAt(const QUrl& source, qint64 position_ms) {
+    lifted_ms = position_ms;
+    if (position_ms < 1000) return;  // HoldPlaces::kLeastMs.
+    places_.insert(source, position_ms);
+    ++places_changed_;
+    emit placesChanged();
+  }
+  Q_INVOKABLE void forgetPlace(const QUrl& source) {
+    places_.remove(source);
+    ++places_changed_;
+    emit placesChanged();
+  }
+  int places() const { return places_changed_; }
   Q_INVOKABLE qint64 placeOf(const QUrl& source) const {
     return places_.value(source, -1);
   }
@@ -74,6 +90,7 @@ class ScenePreview : public QObject {
   // The last keepPlace(), and how many came.
   QUrl kept_source;
   qint64 kept_ms = -1;
+  qint64 lifted_ms = -1;  // The last liftedAt().
   int keeps = 0;
 
  signals:
@@ -81,12 +98,14 @@ class ScenePreview : public QObject {
   void frameChanged();
   void mainPlayingChanged();
   void placeKept(const QUrl& source, qint64 position_ms);
+  void placesChanged();
 
  private:
   QUrl source_;
   bool playing_ = false;
   bool main_playing_ = false;
   QHash<QUrl, qint64> places_;
+  int places_changed_ = 0;
 };
 
 }  // namespace owl::media::thumbs

@@ -83,6 +83,8 @@ Item {
             thumbnail: root.item.thumbnail
             icon: Images.fileIcon(root.item.ext, root.item.kind)
             extension: root.item.ext
+            // Its name on the picture's foot, below.
+            barInset: root.showName && !root.bare ? 28 : 0
             level: picture.levelFor(Math.max(root.width, root.height))
             preview: root.preview
             previewEnabled: root.previewable && !root.pressOnMenu

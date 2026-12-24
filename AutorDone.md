@@ -209,3 +209,6 @@ O que já foi concluído do `AutorTodo.md`, recortado de lá ao terminar (marcad
 
 - [✓] botão de desligar o servidor e mostrar o token na notificação
   *(0.1.151-beta, 2026-12-24; falta conferir no celular.)* A notificação do servidor do Image Board Helper ganhou "Desligar o servidor", a mesma chave das configurações e do bloco dos atalhos rápidos. O token virou o endereço do app em 2026-12-23, e ela o mostra até o script se conectar.
+
+- [✓] O player na thumb é registrado apenas no vídeo e não na thumbnail em si o video da thumbnail também eu volta para o começo e rever o código do IbH porque continua extremamente superior ao código do app Eu quero um comportamento mais parecido com o que o IDH faz.
+  *(0.1.152-beta, 2026-12-24; falta conferir no celular.)* Segurar a miniatura, soltar e segurar de novo continua de onde parou, por um minuto, como o `holdResume` do script (antes, só depois de deslizar o dedo). Um botão com a hora, no canto de baixo da miniatura, volta ao começo. Do script ainda falta a capa mostrar o quadro em que se soltou.

@@ -926,6 +926,7 @@ Miniaturas e prévias: o ThumbService com a fila e as páginas dele, os quadros 
 - `astc4x4.comp.gles`
 - `compressedtexture` {cpp, h}
 - `framegrabber` {cpp, h}
+- `holdplaces` {h}
 - `gpuastc` {cpp, h}
 - `gpuformats` {cpp, h}
 - `halve.comp.gles`
@@ -1290,6 +1291,7 @@ Projeto CMake separado: um Qt Test por tst_<name>.cpp; os tst_ui_* testam a tela
 - `tests/tst_hdelegate.cpp`
 - `tests/tst_headerrow.cpp`
 - `tests/tst_historylist.cpp`
+- `tests/tst_holdplaces.cpp`
 - `tests/tst_homefeed.cpp`
 - `tests/tst_homestream.cpp`
 - `tests/tst_icons.cpp`

@@ -2473,6 +2473,14 @@
     </message>
 </context>
 <context>
+    <name>SceneThumbnail</name>
+    <message>
+        <location filename="../qml/ui/drawers/SceneThumbnail.qml" line="+316"/>
+        <source>Preview from the start</source>
+        <translation>Prévia desde o começo</translation>
+    </message>
+</context>
+<context>
     <name>ScriptBridgeSettings</name>
     <message>
         <location filename="../qml/ui/settings/ScriptBridgeSettings.qml" line="+24"/>

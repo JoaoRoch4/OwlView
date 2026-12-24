@@ -926,6 +926,7 @@ Thumbnails and previews: ThumbService and its queue and pages, frames of a video
 - `astc4x4.comp.gles`
 - `compressedtexture` {cpp, h}
 - `framegrabber` {cpp, h}
+- `holdplaces` {h}
 - `gpuastc` {cpp, h}
 - `gpuformats` {cpp, h}
 - `halve.comp.gles`
@@ -1292,6 +1293,7 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/tst_hdelegate.cpp`
 - `tests/tst_headerrow.cpp`
 - `tests/tst_historylist.cpp`
+- `tests/tst_holdplaces.cpp`
 - `tests/tst_homefeed.cpp`
 - `tests/tst_homestream.cpp`
 - `tests/tst_icons.cpp`
