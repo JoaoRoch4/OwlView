@@ -296,12 +296,19 @@ Rectangle {
         tagWindow.openWith(barText)
     }
 
-    // The tags window's Search: its query in the bar, the search open.
+    // The tags window's Search, or tags of an info window: the query in the
+    // bar, the search open, its results in full view (no keyboard, no
+    // suggestions over them). Tags are terms: the literal search, one phrase,
+    // would find none.
     function searchTags(text: string): void {
         if (!root.searching)
             root.openSearch()
+        if (root.feed.minTerms === 0)
+            root.feed.minTerms = 1
         field.text = text
         field.cursorPosition = text.length
+        field.focus = false
+        Keyboard.hide()
     }
 
     // A saved search back in the bar, with its filters.

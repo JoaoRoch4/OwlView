@@ -84,6 +84,7 @@ class FileActions : public QObject {
   void reduceRequested(const QUrl& url);
   void addToRequested(const QUrl& url);
   void addManyToRequested(const QList<QUrl>& sources);
+  void tagSearchRequested(const QString& text);
   void moved(const QUrl& from, const QUrl& to);
   void removed(const QUrl& url);
 };

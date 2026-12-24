@@ -235,6 +235,16 @@ BackScope {
         home.visible = true
     }
 
+    // Tags tapped in an info window: Home's search for them, over whatever
+    // was on show; Back returns there.
+    function searchTags(text: string): void {
+        if (home.visible)
+            root.closeOverlays()
+        else
+            root.showHome()
+        home.searchTags(text)
+    }
+
     function hideHome() {
         home.visible = false
     }
@@ -1051,6 +1061,7 @@ BackScope {
         onReduceRequested: url => reducePrompt.ask(url, fileOps.fileName(url))
         onAddToRequested: url => playlistsDialog.addTo(url)
         onAddManyToRequested: sources => playlistsDialog.addAll(sources)
+        onTagSearchRequested: text => root.searchTags(text)
     }
 
     // A web link another app opened (AutorTodo, 2026-11-28): watch it now
@@ -1270,6 +1281,7 @@ BackScope {
         source: session.image.toString() !== "" ? session.image : mediaPlayer.source
         extra: mediaInfo.sections
         onAboutToShow: mediaInfo.refresh()
+        onSearchFor: (text) => root.searchTags(text)
     }
 
     // The same window on the app itself: the phone, its CPU, GPU and memory,

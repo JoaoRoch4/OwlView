@@ -11,8 +11,11 @@ import io.qt.filenameprovider
 // The one info window (the prototype the user approved, 2026-12-08): what a
 // file holds, read by InfoReader (C++) off the GUI thread and already
 // worded. A header (the title, a line of facts, the format chips), then the
-// sections: each closes to a one-line peek, and a tap on a row or a tag
-// copies it. Only what the file really has is there (owl-stl's models).
+// sections: each closes to a one-line peek, and a tap on a row copies it. A
+// tap on a tag searches for it; a hold picks it, then taps pick more, and the
+// foot searches for them all (the user, 2026-12-24: "quando você clicar nas
+// tags, é para pesquisar a tag, não é para copiar. E segurando faz você
+// selecionar várias"). Only what the file really has is there (owl-stl's models).
 AppDialog {
     id: root
 
@@ -31,6 +34,25 @@ AppDialog {
     property bool alone: false
     property bool gathering: false
     property string heading: qsTr("Info")
+    // The tags picked, by a hold and the taps after it.
+    property list<string> picked
+
+    // The home screen's search, for this text.
+    signal searchFor(text: string)
+
+    function pick(tag: string): void {
+        const at = root.picked.indexOf(tag)
+        if (at >= 0)
+            root.picked.splice(at, 1)
+        else
+            root.picked.push(tag)
+    }
+
+    function search(tags: list<string>): void {
+        const text = reader.searchText(tags)
+        root.close()
+        root.searchFor(text)
+    }
 
     function flip(section: int) {
         const at = root.flipped.indexOf(section)
@@ -40,8 +62,8 @@ AppDialog {
             root.flipped.push(section)
     }
 
-    // A tap on a row or a tag: its text to the clipboard, and what it was
-    // in a toast.
+    // A tap on a row, or the foot's copy: the text to the clipboard, and what
+    // it was in a toast.
     function copy(text: string, what: string) {
         Clipboard.setText(text)
         toast.show(qsTr("Copied: %1").arg(what))
@@ -56,7 +78,11 @@ AppDialog {
     height: Math.min(root.implicitHeight,
                      (root.Overlay.overlay ? root.Overlay.overlay.height : root.implicitHeight) - 64)
 
-    onSourceChanged: root.flipped.splice(0, root.flipped.length)
+    onSourceChanged: {
+        root.flipped.splice(0, root.flipped.length)
+        root.picked.splice(0, root.picked.length)
+    }
+    onClosed: root.picked.splice(0, root.picked.length)
 
     InfoReader {
         id: reader
@@ -381,7 +407,7 @@ AppDialog {
                                 }
                             }
 
-                            // The tags, each a chip; a tap copies it.
+                            // The tags, each a chip.
                             Flow {
                                 x: 20
                                 width: block.width - 40
@@ -398,6 +424,7 @@ AppDialog {
 
                                         required property string modelData
                                         required property int index
+                                        readonly property bool chosen: root.picked.includes(tag.modelData)
 
                                         objectName: "infoTag-" + block.modelData.section + "-" + tag.index
                                         implicitWidth: implicitContentWidth + leftPadding + rightPadding
@@ -405,11 +432,24 @@ AppDialog {
                                         leftPadding: 12
                                         rightPadding: 12
                                         Accessible.name: tag.modelData
-                                        onClicked: root.copy(tag.modelData, tag.modelData)
+                                        Accessible.checked: tag.chosen
+                                        onClicked: {
+                                            if (root.picked.length > 0)
+                                                root.pick(tag.modelData)
+                                            else
+                                                root.search([tag.modelData])
+                                        }
+                                        onPressAndHold: {
+                                            Haptics.longPress()
+                                            root.pick(tag.modelData)
+                                        }
 
                                         background: Rectangle {
                                             radius: 16
-                                            color: tag.down ? Config.pressedColor : Config.currentLineColor
+                                            color: tag.down ? Config.pressedColor
+                                                 : tag.chosen ? Config.activeColor : Config.currentLineColor
+                                            border.width: tag.chosen ? 2 : 0
+                                            border.color: Config.highlightColor
                                         }
 
                                         contentItem: Label {
@@ -425,6 +465,49 @@ AppDialog {
                         }
                     }
                 }
+            }
+        }
+
+        // The tags picked: how many, none again, copied, searched for.
+        RowLayout {
+            objectName: "infoTagFoot"
+            Layout.fillWidth: true
+            Layout.preferredHeight: 60
+            Layout.leftMargin: 20
+            Layout.rightMargin: 16
+            visible: root.picked.length > 0
+            spacing: 4
+
+            Label {
+                objectName: "infoTagCount"
+                Layout.fillWidth: true
+                text: qsTr("%n tag(s)", "", root.picked.length)
+                color: CaptionText.color
+                font: CaptionText.font
+                elide: Text.ElideRight
+            }
+
+            CircleButton {
+                objectName: "infoTagClear"
+                source: "../icons/x.svg"
+                iconSize: 20
+                Accessible.name: qsTr("Clear")
+                onClicked: root.picked.splice(0, root.picked.length)
+            }
+
+            CircleButton {
+                objectName: "infoTagCopy"
+                source: "../icons/copy.svg"
+                iconSize: 20
+                Accessible.name: qsTr("Copy")
+                onClicked: root.copy(reader.searchText(root.picked), reader.searchText(root.picked))
+            }
+
+            DialogButton {
+                objectName: "infoTagSearch"
+                kind: "primary"
+                text: qsTr("Search")
+                onClicked: root.search(root.picked)
             }
         }
     }

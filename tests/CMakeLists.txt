@@ -424,6 +424,7 @@ target_link_libraries(tst_infopage PRIVATE owl::fileinfo)
 add_qt_test(inforeader)
 target_sources(tst_inforeader PRIVATE ${APP_SRC}/media/info/inforeader.h
     ${APP_SRC}/media/info/inforeader.cpp
+    ${APP_SRC}/library/search/searchquery.h ${APP_SRC}/library/search/searchquery.cpp
     # A post's tags written into the files it reads (tagfile.h).
     ${APP_SRC}/library/post/tagfile.h ${APP_SRC}/library/post/tagfile.cpp
     ${APP_SRC}/library/post/gifxmp.h ${APP_SRC}/library/post/gifxmp.cpp

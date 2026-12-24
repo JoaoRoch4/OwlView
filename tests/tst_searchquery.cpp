@@ -73,6 +73,18 @@ class TestSearchQuery : public QObject {
              Typed{});
   }
 
+  // Tags tapped in the info window (2026-12-24): a term each, once.
+  void textForTagsIsATermEach() {
+    const QString text = owl::library::search::textForTags(
+        {QStringLiteral("creator:some_artist"), QStringLiteral("long hair"),
+         QStringLiteral("solo"), QString(), QStringLiteral("solo")});
+    QCOMPARE(text, QStringLiteral("creator:some_artist long_hair solo"));
+    const SearchQuery query = SearchQuery::parse(text);
+    QCOMPARE(query.plain.size(), 3);
+    QCOMPARE(query.plain.at(0).ns, QStringLiteral("creator"));
+    QCOMPARE(query.plain.at(1).name, QStringLiteral("long_hair"));
+  }
+
   void replaceTypedWord() {
     QCOMPARE(owl::library::search::replaceTypedWord(
                  QStringLiteral("blonde ~blu"), QStringLiteral("blue_eyes")),

@@ -938,7 +938,7 @@
         <translation>%1 arquivos de %2 adicionados a “%3”</translation>
     </message>
     <message>
-        <location line="+349"/>
+        <location line="+356"/>
         <source>Back</source>
         <translation>Voltar</translation>
     </message>
@@ -1887,17 +1887,17 @@
 <context>
     <name>InfoWindow</name>
     <message>
-        <location filename="../qml/ui/windows/InfoWindow.qml" line="+47"/>
+        <location filename="../qml/ui/windows/InfoWindow.qml" line="+69"/>
         <source>Copied: %1</source>
         <translation>Copiado: %1</translation>
     </message>
     <message>
-        <location line="-14"/>
+        <location line="-33"/>
         <source>Info</source>
         <translation>Informações</translation>
     </message>
     <message>
-        <location line="+65"/>
+        <location line="+88"/>
         <source>Copy all</source>
         <translation>Copiar tudo</translation>
     </message>
@@ -1925,6 +1925,29 @@
         <location line="+0"/>
         <source>Not found</source>
         <translation>Não encontrado</translation>
+    </message>
+    <message numerus="yes">
+        <location line="+219"/>
+        <source>%n tag(s)</source>
+        <translation>
+            <numerusform>%n tag</numerusform>
+            <numerusform>%n tags</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Clear</source>
+        <translation>Limpar</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Copy</source>
+        <translation>Copiar</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Search</source>
+        <translation>Buscar</translation>
     </message>
 </context>
 <context>
@@ -3010,7 +3033,7 @@
 <context>
     <name>UiMain</name>
     <message>
-        <location filename="../qml/ui/app/UiMain.qml" line="+397"/>
+        <location filename="../qml/ui/app/UiMain.qml" line="+407"/>
         <source>Click &lt;font color=&quot;%1&quot;&gt;here&lt;/font&gt; to open media file.</source>
         <translation>Clique &lt;font color=&quot;%1&quot;&gt;aqui&lt;/font&gt; para abrir um arquivo de mídia.</translation>
     </message>
@@ -3040,7 +3063,7 @@
         <translation>Reduzindo para 1080p — veja em Conversões</translation>
     </message>
     <message>
-        <location line="+99"/>
+        <location line="+100"/>
         <source>Downloading %1 to convert it to 1080p</source>
         <translation>Baixando %1 para convertê-lo para 1080p</translation>
     </message>
@@ -3055,7 +3078,7 @@
         <translation>O que foi compartilhado não tem nenhum link para baixar.</translation>
     </message>
     <message>
-        <location line="+142"/>
+        <location line="+143"/>
         <source>Technical info</source>
         <translation>Informações técnicas</translation>
     </message>

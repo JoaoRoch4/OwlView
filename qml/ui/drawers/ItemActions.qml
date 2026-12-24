@@ -275,5 +275,6 @@ Item {
         id: info
 
         source: root.url
+        onSearchFor: (text) => root.fileActions.tagSearchRequested(text)
     }
 }

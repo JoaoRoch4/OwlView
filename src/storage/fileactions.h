@@ -144,6 +144,11 @@ class FileActions : public QObject {
   void addToRequested(const QUrl& url);
   /** The same, for all of these. */
   void addManyToRequested(const QList<QUrl>& sources);
+  /**
+   * Tags tapped in the info window of a held item (InfoWindow.qml): their
+   * search, by text, on the home screen.
+   */
+  void tagSearchRequested(const QString& text);
   /** A file or folder was renamed (or hidden), or is gone: for the browser. */
   void moved(const QUrl& from, const QUrl& to);
   void removed(const QUrl& url);
