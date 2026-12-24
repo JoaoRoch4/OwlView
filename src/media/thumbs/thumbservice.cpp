@@ -115,6 +115,7 @@ struct SavedFact {
   int width = 0;                    /**< A video's size and frame rate. */
   int height = 0;
   double fps = 0;
+  bool stale = false; /**< To be read again (ThumbService::redoAll()). */
 };
 using SavedFacts = std::map<std::string, SavedFact>;
 
@@ -222,7 +223,7 @@ ThumbService::ThumbService(QObject* parent)
       for (const auto& [key, saved] : *read) {
         const QString k = QString::fromStdString(key);
         Facts facts{saved.aspect, saved.duration, saved.none, saved.tried,
-                    saved.width,  saved.height,   saved.fps};
+                    saved.width,  saved.height,   saved.fps,  saved.stale};
         if (facts.no_picture && facts.tried < kSoftFramesSince &&
             facts.width > 0 &&
             !vreduce::fits(facts.width, facts.height, facts.fps)) {
@@ -362,6 +363,10 @@ void ThumbService::redoAll() {
     for (Facts& facts : facts_) {
       facts.no_picture = false;
       facts.tried = 0;
+      // Their shapes and lengths too (the user, 2026-12-24: "quando for
+      // refazer as thumbnails, já aproveita para refazer a metadata"): the
+      // old ones stay on show until the file is read again.
+      facts.stale = true;
     }
     encodes_.clear();
     most_.clear();
@@ -427,7 +432,8 @@ void ThumbService::want(const QList<QUrl>& sources) {
     const bool video = owl::media::formats::mediaKindOf(
                            owl::library::database::sources::nameOf(source)) ==
                        owl::media::formats::MediaKind::kVideo;
-    if ((known.duration_ms >= 0 && (!video || known.width > 0)) ||
+    if ((!known.stale && known.duration_ms >= 0 &&
+         (!video || known.width > 0)) ||
         known.no_picture || time - known.tried < kRetrySeconds ||
         probing_.contains(key)) {
       continue;
@@ -1223,6 +1229,7 @@ QImage ThumbService::make(const QUrl& source, const QString& key,
                   owl::media::formats::MediaKind::kVideo)) {
     facts.tried = now();  // Unreadable: not probed again for a day.
   }
+  facts.stale = false;  // Read just now.
   noteFacts(source, key, facts);
   return top;
 }
@@ -1235,7 +1242,8 @@ void ThumbService::noteFacts(const QUrl& source, const QString& key,
     if (known.aspect == facts.aspect &&
         known.duration_ms == facts.duration_ms &&
         known.no_picture == facts.no_picture && known.tried == facts.tried &&
-        known.width == facts.width && known.fps == facts.fps) {
+        known.width == facts.width && known.fps == facts.fps &&
+        known.stale == facts.stale) {
       return;
     }
     facts_.insert(key, facts);
@@ -1296,6 +1304,7 @@ owl::core::StateFile::Serializer ThumbService::snapshotFacts() {
       if (const auto image = remote.constFind(key); image != remote.cend()) {
         saved.image = image->toStdString();
       }
+      saved.stale = fact.stale;
       state.emplace(key.toStdString(), std::move(saved));
     }
     return owl::core::writeState(std::move(state))();

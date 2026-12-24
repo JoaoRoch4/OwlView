@@ -346,28 +346,41 @@ void TagScan::setIndex(owl::library::database::MediaIndex* index) {
   index_ = index;
 }
 
-void TagScan::redoAll() {
+void TagScan::redoAll() { redo(Redo::kNewDatabase); }
+
+void TagScan::refile() { redo(Redo::kForgetFiles); }
+
+void TagScan::redo(Redo how) {
   if (running_) {
     // The scan under way ends first; finished() goes on with the redo.
-    redo_pending_ = true;
+    redo_pending_ = how;
     stop_->store(true);  // Not stop(): it drops a pending redo.
     return;
   }
-  resetDatabase();
+  resetDatabase(how);
 }
 
-void TagScan::resetDatabase() {
+void TagScan::resetDatabase(Redo how) {
   running_ = true;
   total_ = 0;
   checked_ = 0;
   tagged_ = 0;
   stop_ = std::make_shared<std::atomic_bool>(false);
-  owl::core::applog::info(owl::core::applog::kJobs, "tag scan: redo all");
+  owl::core::applog::info(
+      owl::core::applog::kJobs, "tag scan: {}",
+      how == Redo::kNewDatabase ? "redo all" : "the files again");
   // Never on the GUI thread: reset() closes and opens the file, and waits
   // for the database's writer.
-  worker_ = owl::async::thread<QThread>::create("tags redo", [] {
+  worker_ = owl::async::thread<QThread>::create("tags redo", [how] {
     owl::library::database::MediaDb* const db =
         owl::library::database::MediaDb::instance();
+    if (how == Redo::kForgetFiles) {
+      const bool forgot = db != nullptr && db->forgetFiles();
+      owl::core::applog::info(owl::core::applog::kJobs,
+                              "tag scan: the files {}",
+                              forgot ? "forgotten" : "could not be forgotten");
+      return;
+    }
     const bool kept = db != nullptr && db->reset();
     owl::core::applog::info(owl::core::applog::kJobs, "tag scan: redo all, {}",
                             kept ? "old database kept as media.db.bak"
@@ -416,7 +429,7 @@ void TagScan::endWithoutScan() {
 }
 
 void TagScan::stop() {
-  redo_pending_ = false;
+  redo_pending_.reset();
   if (stop_) stop_->store(true);
   // Waiting for the index's walk: over now, not when the walk is.
   if (index_wait_) {
@@ -445,11 +458,10 @@ void TagScan::finished() {
         owl::core::applog::info(owl::core::applog::kJobs,
                                 "tag scan: {} of {} checked, {} tagged",
                                 checked_, total_, tagged_);
-        if (redo_pending_) {
-          // redoAll() stopped this run: the redo goes on, one run to the
+        if (const auto how = std::exchange(redo_pending_, std::nullopt)) {
+          // redo() stopped this run: the redo goes on, one run to the
           // screen and one scanEnded() at its end.
-          redo_pending_ = false;
-          resetDatabase();
+          resetDatabase(*how);
           return;
         }
         running_ = false;

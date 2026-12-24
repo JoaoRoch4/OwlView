@@ -890,6 +890,7 @@ What plays: PlayerSession, the video's aspect, frame pacing, the screen's rate, 
 - `screenrate` {cpp, h}
 - `soundboost` {cpp, h}
 - `stagestrip` {cpp, h}
+- `stillpicture` {cpp, h}
 - `streambuffer` {cpp, h}
 - `videoaspect` {cpp, h}
 - `videocover` {cpp, h}
@@ -939,6 +940,7 @@ Thumbnails and previews: ThumbService and its queue and pages, frames of a video
 - `scenepreview` {cpp, h}
 - `scrubplace` {h}
 - `seekpreview` {cpp, h}
+- `sidereader` {h}
 - `softframes` {cpp, h}
 - `thumbcache` {cpp, h}
 - `thumbnailer` {cpp, h}
@@ -1458,6 +1460,8 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/tst_arttrace.py`
 - `tests/tst_jni_check.py`
 - `tests/tst_liftedframes.cpp`
+- `tests/tst_stillness.cpp`
+- `tests/tst_stillpicture.cpp`
 - `tests/tst_unity_blocks.py`
 - `tests/tst_ytdlp_zipapp.py`
 - `tests/tst_ytdlpattempts.cpp`
@@ -1472,10 +1476,12 @@ Small media files the fileinfo tests read (make.sh makes them; fate.cmake fetche
 - `tests/data/media/cover.mp3`
 - `tests/data/media/fate.cmake`
 - `tests/data/media/h264_sdr.mp4`
+- `tests/data/media/lone.mp4`
 - `tests/data/media/long.mp4`
 - `tests/data/media/pair_audio.mp4`
 - `tests/data/media/pair_video.mp4`
 - `tests/data/media/make.sh`
+- `tests/data/media/still.mp4`
 - `tests/data/media/tracks.mkv`
 
 ## tests/quick/

@@ -30,6 +30,8 @@ struct Attempt {
  * whose name only ends the same way (notyoutube.com).
  */
 bool isYoutube(const QUrl& url);
+/** A page of YouTube Music: a song, or a list of them. */
+bool isYoutubeMusic(const QUrl& url);
 
 /** The attempts for url, in order: one for a site other than YouTube. */
 QList<Attempt> attemptsFor(const QUrl& url);

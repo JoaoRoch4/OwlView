@@ -7,7 +7,8 @@ import io.qt.filenameprovider
 
 // The settings' thumbnail rows (SettingsPanel, in Files): Compress
 // thumbnails, smaller pages (Preferences.compressThumbs); the thumbnail cache, every one the gallery lacks made now (ThumbCache), and Redo
-// thumbnails, which has every one made again as it is next shown.
+// thumbnails, which has every one made again as it is next shown, and reads
+// again all the app keeps of the files (TagScan.refile).
 // tests/tst_ui_thumbsettings taps them by their objectNames.
 ColumnLayout {
     id: root
@@ -48,11 +49,12 @@ ColumnLayout {
 
         objectName: "redoThumbs"
         Layout.leftMargin: 4
-        text: done ? qsTr("Thumbnails cleared") : qsTr("Redo thumbnails")
+        text: done ? qsTr("Redoing") : qsTr("Redo thumbnails")
         kind: "primary"
         enabled: !done
         onClicked: {
             ThumbLevel.redoAll()
+            TagScan.refile()
             redoThumbs.done = true
             redoneTimer.restart()
         }
@@ -66,6 +68,15 @@ ColumnLayout {
             interval: redoneTimer.anim.waitDuration
             onTriggered: redoThumbs.done = false
         }
+    }
+
+    Label {
+        Layout.fillWidth: true
+        Layout.leftMargin: 4
+        text: qsTr("Also reads every file again: its length, size and tags, and the folders. Your playlists, positions and downloaded posts stay.")
+        color: CaptionText.color
+        font: CaptionText.font
+        wrapMode: Text.Wrap
     }
 
     // Opens by itself, whoever started it.

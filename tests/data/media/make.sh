@@ -112,4 +112,15 @@ $FF -f lavfi -i sine=440:duration=12 -ac 1 -c:a aac -b:a 32k -vn \
   -map_metadata -1 -movflags +dash+global_sidx -frag_duration 5000000 \
   pair_audio.mp4
 
-ls -l h264_sdr.mp4 tracks.mkv bare.mp4 cover.mp3 long.mp4 pair_*.mp4
+# 8. still.mp4 and lone.mp4: a song with a picture that never changes, as the
+# same frame 25 times a second (what YouTube makes) and as a single frame
+# (tst_stillpicture). -loop 1: the picture again and again.
+$FF -f lavfi -i mandelbrot=size=320x320:rate=1 -frames:v 1 art.png
+$FF -loop 1 -framerate 25 -i art.png -f lavfi -i sine=440 -t 8 \
+  -c:v libx264 -g 50 -pix_fmt yuv420p -c:a aac -b:a 16k -map_metadata -1 \
+  -fflags +bitexact still.mp4
+$FF -i art.png -f lavfi -i sine=440:duration=8 -c:v libx264 \
+  -pix_fmt yuv420p -c:a aac -b:a 16k -map_metadata -1 -fflags +bitexact lone.mp4
+rm -f art.png
+
+ls -l h264_sdr.mp4 tracks.mkv bare.mp4 cover.mp3 long.mp4 pair_*.mp4 still.mp4 lone.mp4

@@ -20,6 +20,7 @@
 // The CPU's decoder comes with the app's own FFmpeg: on Android, and in the
 // tests.
 #ifdef OWL_SOFT_FRAMES
+#include "sidereader.h"
 #include "softframes.h"
 #endif
 
@@ -46,22 +47,6 @@ Shown& shown() {
   static Shown shown;
   return shown;
 }
-
-#ifdef OWL_SOFT_FRAMES
-/** A video still coming from the web, for FFmpeg. */
-class SideReader : public SoftFrames::Reader {
- public:
-  explicit SideReader(std::shared_ptr<owl::connection::web::StreamSide> side)
-      : side_(std::move(side)) {}
-  [[nodiscard]] qint64 size() const override { return side_->size(); }
-  qint64 read(qint64 at, char* to, qint64 most) override {
-    return side_->read(at, to, most);
-  }
-
- private:
-  std::shared_ptr<owl::connection::web::StreamSide> side_;
-};
-#endif
 
 }  // namespace
 

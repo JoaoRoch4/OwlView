@@ -5,9 +5,12 @@
 #include <QSignalSpy>
 #include <QStandardPaths>
 #include <QString>
+#include <QTemporaryDir>
 #include <QTest>
 
+#include "mediadb.h"
 #include "preferences.h"
+#include "tagscan.h"
 #include "thumbservice.h"
 #include "thumbservice_stub.h"
 #include "uiharness.h"
@@ -20,10 +23,16 @@ struct Scene {
   owl::core::Preferences prefs{
       nullptr};  // The app's singleton, which the rows read.
   owl::media::thumbs::ThumbService
-      thumbs;    // instance(), what ThumbLevel.redoAll() reaches.
+      thumbs;  // instance(), what ThumbLevel.redoAll() reaches.
+  // What the app keeps of the files, for the same redo: an empty folder's.
+  QTemporaryDir dir;
+  owl::library::database::MediaDb db{dir.filePath(QStringLiteral("media.db"))};
+  owl::jobs::TagScan scan{nullptr};
   UiHarness ui;  // Last: its items go first.
 
   QQuickItem* root = nullptr;
+
+  Scene() { scan.setFolder(dir.path()); }
 
   bool open() {
     root = ui.load(QStringLiteral("Ui"), QStringLiteral("ThumbSettings"), {});
@@ -143,10 +152,17 @@ class TestUiThumbSettings : public QObject {
              QStringLiteral("Redo thumbnails"));
     QSignalSpy told(&scene.thumbs,
                     &owl::media::thumbs::ThumbService::factsChanged);
+    // The files' facts, tags and folders again too (the user, 2026-12-24:
+    // "refazer a metadata e o fichamento dos arquivos").
+    const QString gone = QStringLiteral("/gone/a.mp4");
+    scene.db.putFiles({{gone, {}, {}, {}}});
+    QVERIFY(scene.db.file(gone).has_value());
+    QSignalSpy filed(&scene.scan, &owl::jobs::TagScan::scanEnded);
     scene.ui.tap(redo);
     QTRY_COMPARE(told.count(), 1);
-    QCOMPARE(redo->property("text").toString(),
-             QStringLiteral("Thumbnails cleared"));
+    QCOMPARE(redo->property("text").toString(), QStringLiteral("Redoing"));
+    QTRY_COMPARE(filed.count(), 1);
+    QVERIFY(!scene.db.file(gone).has_value());
     // Off while it says so: a second tap asks nothing.
     scene.ui.tap(redo);
     QCOMPARE(told.count(), 1);

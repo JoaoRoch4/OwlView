@@ -196,6 +196,52 @@ class TestTagScan : public QObject {
     QCOMPARE(scene.scan.tagged(), 1);
   }
 
+  // Redo thumbnails' part: what was read off the files goes and is read
+  // again, in the same database, where the posts downloaded stay.
+  void refileKeepsThePosts() {
+    Scene scene;
+    const QString other = scene.dir.filePath(QStringLiteral("other.mp4"));
+    QVERIFY(scene.db.putFileTags(
+        other, 1, {{QStringLiteral("artist"), QStringLiteral("old")}}));
+    owl::library::database::MediaDb::KeptPost kept;
+    kept.path = scene.tree + QStringLiteral("/b.jpg");
+    kept.info.post = QUrl(QStringLiteral("https://x.test/post/1"));
+    kept.info.site = QStringLiteral("x.test");
+    kept.info.id = QStringLiteral("1");
+    kept.info.tags = {{QStringLiteral("series"), QStringLiteral("kept")}};
+    QVERIFY(scene.db.putPost(kept));
+    owl::library::database::MediaIndex index({scene.tree});
+    scene.scan.setIndex(&index);
+    QSignalSpy ended(&scene.scan, &owl::jobs::TagScan::scanEnded);
+    scene.scan.refile();
+    QVERIFY(scene.scan.running());
+    QVERIFY(ended.wait(10000));
+    QCOMPARE(ended.count(), 1);
+    const QStringList names = tagNames(scene.db);
+    QVERIFY(!names.contains(QStringLiteral("artist:old")));
+    QVERIFY(names.contains(QStringLiteral("character:y")));
+    QVERIFY(names.contains(QStringLiteral("series:kept")));
+    QVERIFY(scene.db.postByUrl(kept.info.post).has_value());
+    QVERIFY(!scene.db.file(other).has_value());
+    QVERIFY(scene.db.file(kept.path).has_value());
+    QVERIFY(!QFile::exists(scene.dir.filePath(QStringLiteral("media.db.bak"))));
+    QCOMPARE(scene.scan.checked(), 3);
+  }
+
+  // Asked during a scan, it comes after it, once.
+  void refileDuringAScan() {
+    Scene scene;
+    scene.scan.setIndex(nullptr);
+    QSignalSpy ended(&scene.scan, &owl::jobs::TagScan::scanEnded);
+    scene.scan.scanFolder();
+    scene.scan.refile();
+    QVERIFY(ended.wait(10000));
+    QTRY_VERIFY(!scene.scan.running());
+    QVERIFY(!ended.wait(200));
+    QCOMPARE(ended.count(), 1);
+    QVERIFY(tagNames(scene.db).contains(QStringLiteral("character:y")));
+  }
+
   // With the index, its walk goes first, into the new database; the
   // folder's scan after it.
   void redoAllWaitsForTheIndex() {

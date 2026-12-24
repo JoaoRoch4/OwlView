@@ -339,9 +339,10 @@ BackScope {
                                     || mediaPlayer.playbackState === MediaPlayer.PlayingState
 
     // An open drawer pauses the video (by a button or a pull from the edge).
-    // Only one that plays (pause() would load a stopped one), and not music.
+    // Only one that plays (pause() would load a stopped one), and not music,
+    // in a video that stands still too (PlayerSession.listening).
     function pauseForDrawer(open: bool) {
-        if (open && mediaPlayer.hasVideo && root.playing) {
+        if (open && !session.listening && root.playing) {
             session.stream.stopWaiting()
             mediaPlayer.pause()
         }
@@ -839,7 +840,7 @@ BackScope {
     Binding {
         target: PictureInPicture
         property: "ready"
-        value: mediaPlayer.hasVideo && root.playing && !root.showingImage && !root.overlayOpen && !home.visible
+        value: mediaPlayer.hasVideo && !session.still && root.playing && !root.showingImage && !root.overlayOpen && !home.visible
     }
     Binding {
         target: PictureInPicture

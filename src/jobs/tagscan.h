@@ -15,6 +15,7 @@
 #include <atomic>
 #include <functional>
 #include <memory>
+#include <optional>
 
 #include "posttags.h"
 
@@ -123,6 +124,14 @@ class TagScan : public QObject {
    * then scanFolder(). running() the whole way; stop() ends it.
    */
   Q_INVOKABLE void redoAll();
+  /**
+   * redoAll() in the same database (the user, 2026-12-24, of Redo
+   * thumbnails: "já aproveita para refazer a metadata e o fichamento dos
+   * arquivos e a estrutura de árvore e tudo"): what was read off the files is
+   * forgotten and read again, the posts downloaded stay
+   * (MediaDb::forgetFiles()).
+   */
+  Q_INVOKABLE void refile();
   /** Ends the run after the file under way. */
   Q_INVOKABLE void stop();
 
@@ -141,8 +150,11 @@ class TagScan : public QObject {
   void report(int checked, int tagged);
   /** The worker ended. */
   void finished();
-  /** redoAll()'s new database, on a worker; then afterReset(). */
-  void resetDatabase();
+  /** What a redo does to the database before the files are read again. */
+  enum class Redo { kNewDatabase, kForgetFiles };
+  void redo(Redo how);
+  /** redo()'s database, on a worker; then afterReset(). */
+  void resetDatabase(Redo how);
   /** Back on the GUI thread: the index's walk, or the scan at once. */
   void afterReset();
   /** The redo's scan, unless it was stopped meanwhile. */
@@ -154,8 +166,8 @@ class TagScan : public QObject {
   TagReader reader_ = nullptr;
   QString folder_;
   QPointer<owl::library::database::MediaIndex> index_;
-  /** redoAll() asked while a scan went: once it ends. */
-  bool redo_pending_ = false;
+  /** A redo asked while a scan went: once it ends. */
+  std::optional<Redo> redo_pending_;
   /** redoAll() waits for the index's walk: stop() cuts it. */
   QMetaObject::Connection index_wait_;
   std::unique_ptr<owl::async::thread<QThread>> worker_;

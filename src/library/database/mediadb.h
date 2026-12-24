@@ -99,6 +99,15 @@ class MediaDb {
    */
   bool reset();
   /**
+   * Forgets what was read off the files (Settings' "Redo thumbnails", the
+   * user, 2026-12-24: "refazer a metadata e o fichamento dos arquivos e a
+   * estrutura de árvore e tudo"): every file and folder, and the media that
+   * are only a file, with their tags. The posts downloaded stay, with their
+   * tags; what is in their files is read again too. The next walks fill it
+   * all anew. Never from the GUI thread.
+   */
+  bool forgetFiles();
+  /**
    * The kind the search filters by, from a file's name: "video", "audio",
    * "gif", "image", or "" for none. ("animated", a WebP or APNG that moves,
    * needs the file's content: the import of the tags inside the files.)

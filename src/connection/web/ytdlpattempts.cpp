@@ -18,11 +18,11 @@ bool onHost(const QString& host, QLatin1String domain) {
                             host.at(host.size() - domain.size() - 1) == u'.');
 }
 
+}  // namespace
+
 bool isYoutubeMusic(const QUrl& url) {
   return url.host().toLower() == QLatin1String(OWL_YOUTUBE_MUSIC_HOST);
 }
-
-}  // namespace
 
 bool isYoutube(const QUrl& url) {
   const QString host = url.host().toLower();

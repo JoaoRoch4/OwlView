@@ -506,6 +506,18 @@ target_sources(tst_seekpreview PRIVATE
 target_compile_definitions(tst_seekpreview PRIVATE OWL_SOFT_FRAMES)
 target_link_libraries(tst_seekpreview PRIVATE CURL::libcurl Qt6::Multimedia
     PkgConfig::soft_libav)
+# A song in a video's clothes: the picture that never changes, by its packets'
+# sizes, and read off a file and a link.
+add_qt_test(stillness ${APP_SRC}/media/formats/stillness.h)
+add_qt_test(stillpicture)
+target_sources(tst_stillpicture PRIVATE
+    ${APP_SRC}/media/playback/stillpicture.h ${APP_SRC}/media/playback/stillpicture.cpp
+    ${APP_SRC}/media/thumbs/sidereader.h
+    ${APP_SRC}/media/thumbs/softframes.h ${APP_SRC}/media/thumbs/softframes.cpp
+    ${APP_SRC}/reduce/av.hpp ${APP_SRC}/reduce/av.cpp)
+target_compile_definitions(tst_stillpicture PRIVATE OWL_SOFT_FRAMES)
+target_link_libraries(tst_stillpicture PRIVATE CURL::libcurl Qt6::Network
+    PkgConfig::soft_libav)
 # The downloads' folders, from the tree URI Android's folder picker gives.
 add_qt_test(treepath ${APP_SRC}/storage/treepath.h ${APP_SRC}/storage/treepath.cpp)
 # owl-stl's image viewer (owl::qt-image, the user, 2026-12-15: "coloca ele

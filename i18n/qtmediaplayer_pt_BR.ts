@@ -3094,7 +3094,7 @@
 <context>
     <name>ThumbSettings</name>
     <message>
-        <location filename="../qml/ui/settings/ThumbSettings.qml" line="+20"/>
+        <location filename="../qml/ui/settings/ThumbSettings.qml" line="+21"/>
         <source>Compress thumbnails</source>
         <translation>Comprimir miniaturas</translation>
     </message>
@@ -3115,11 +3115,16 @@
     </message>
     <message>
         <location line="+14"/>
-        <source>Thumbnails cleared</source>
-        <translation>Miniaturas apagadas</translation>
+        <source>Redoing</source>
+        <translation>Refazendo</translation>
     </message>
     <message>
-        <location line="+0"/>
+        <location line="+24"/>
+        <source>Also reads every file again: its length, size and tags, and the folders. Your playlists, positions and downloaded posts stay.</source>
+        <translation>Também relê todos os arquivos: a duração, o tamanho e as tags, e as pastas. As suas playlists, os pontos e os posts baixados continuam.</translation>
+    </message>
+    <message>
+        <location line="-24"/>
         <source>Redo thumbnails</source>
         <translation>Refazer miniaturas</translation>
     </message>
@@ -3155,7 +3160,7 @@
 <context>
     <name>UiMain</name>
     <message>
-        <location filename="../qml/ui/app/UiMain.qml" line="+411"/>
+        <location filename="../qml/ui/app/UiMain.qml" line="+412"/>
         <source>Click &lt;font color=&quot;%1&quot;&gt;here&lt;/font&gt; to open media file.</source>
         <translation>Clique &lt;font color=&quot;%1&quot;&gt;aqui&lt;/font&gt; para abrir um arquivo de mídia.</translation>
     </message>

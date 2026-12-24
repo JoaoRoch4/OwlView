@@ -14,6 +14,7 @@
 #include <utility>
 
 #include "reduce/av.hpp"
+#include "stillness.h"
 
 extern "C" {
 #include <libavutil/display.h>
@@ -192,6 +193,43 @@ qint64 SoftFrames::findKey(qint64 at_ms) {
     av_packet_unref(packet.get());
   }
   return -1;
+}
+
+std::optional<bool> SoftFrames::isStill(const std::atomic<bool>& gone) {
+  if (!state_) return std::nullopt;
+  State& s = *state_;
+  const std::span streams(s.format->streams, s.format->nb_streams);
+  // A song's cover, attached: no video at all.
+  if ((streams[static_cast<size_t>(s.stream)]->disposition &
+       AV_DISPOSITION_ATTACHED_PIC) != 0) {
+    return std::nullopt;
+  }
+  // The sound isn't read: an MP4 jumps over it.
+  for (AVStream* const stream : streams) {
+    if (stream->index != s.stream) stream->discard = AVDISCARD_ALL;
+  }
+  owl::media::formats::Stillness stillness;
+  const AVStream* video = streams[static_cast<size_t>(s.stream)];
+  const vreduce::Packet packet = vreduce::make_packet();
+  // A lone picture at the start of a long file of another kind (a Matroska)
+  // is told long before the file's end.
+  constexpr int64_t kFarthest = int64_t{32} * 1024 * 1024;
+  while (!gone && !stillness.enough() &&
+         av_read_frame(s.format.get(), packet.get()) >= 0) {
+    const bool ours = packet->stream_index == s.stream;
+    const int64_t time = packet->pts != AV_NOPTS_VALUE   ? packet->pts
+                         : packet->dts != AV_NOPTS_VALUE ? packet->dts
+                                                         : 0;
+    const bool goes_on =
+        !ours || stillness.take(
+                     packet->size, (packet->flags & AV_PKT_FLAG_KEY) != 0,
+                     av_rescale_q(time, video->time_base, AVRational{1, 1000}));
+    const int64_t at = packet->pos;
+    av_packet_unref(packet.get());
+    if (!goes_on || at > kFarthest) break;
+  }
+  if (gone) return std::nullopt;
+  return stillness.still();
 }
 
 qint64 SoftFrames::keyAfter(qint64 key) const {
