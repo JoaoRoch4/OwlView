@@ -299,40 +299,34 @@ Rectangle {
     readonly property real resumesAt: root.preview !== null && root.preview.places >= 0
                                       && !root.previewing ? root.preview.placeOf(root.source) : -1
 
-    // The way back to the start (the Image Board Helper's ⏮ and its time):
-    // a tap drops the place, and is no tap on the tile.
-    AbstractButton {
-        id: fromStart
+    // One of the played thumbnail's controls: an icon, and the words beside it.
+    component FrameChip: AbstractButton {
+        id: chip
 
-        objectName: "holdFromStart"
-        visible: root.resumesAt >= 0
-        anchors.left: parent.left
-        anchors.bottom: parent.bottom
-        anchors.margins: 4
-        anchors.bottomMargin: 4 + root.barInset
+        property url picture
+
         padding: 0
-        implicitWidth: startRow.implicitWidth + 12
+        implicitWidth: Math.max(28, chipRow.implicitWidth + 12)
         implicitHeight: 24
-        Accessible.name: qsTr("Preview from the start")
-        onClicked: root.preview.forgetPlace(root.source)
 
         contentItem: Item {
             Row {
-                id: startRow
+                id: chipRow
 
                 anchors.centerIn: parent
                 spacing: 4
 
                 Icon {
                     anchors.verticalCenter: parent.verticalCenter
-                    source: "../icons/rotate-ccw.svg"
-                    size: 12
+                    source: chip.picture
+                    size: 14
                     tint: "transparent"
                 }
 
                 Label {
                     anchors.verticalCenter: parent.verticalCenter
-                    text: TimeText.clock(root.resumesAt)
+                    visible: chip.text !== ""
+                    text: chip.text
                     color: DurationText.color
                     font: DurationText.font
                 }
@@ -341,6 +335,40 @@ Rectangle {
         background: Rectangle {
             radius: 3
             color: Qt.rgba(18 / 255, 18 / 255, 18 / 255, 0.7)
+        }
+    }
+
+    // The played thumbnail's controls, left on it for the minute its place is
+    // kept (the user: "Adicionar controles no player da thumbnail"; the Image
+    // Board Helper's 🔊 and ⏮): a tap on one is no tap on the tile. One above
+    // the other: the other corner has the video's length.
+    Column {
+        anchors.left: parent.left
+        anchors.bottom: parent.bottom
+        anchors.margins: 4
+        anchors.bottomMargin: 4 + root.barInset
+        spacing: 4
+        visible: root.resumesAt >= 0
+
+        // The next hold with its sound or muted: Settings' own switch, so
+        // every thumbnail's. A list line's small picture has no room for it.
+        FrameChip {
+            objectName: "holdSound"
+            visible: root.height - root.barInset >= 80
+            picture: Preferences.previewSound ? "../icons/speaker-high.svg"
+                                              : "../icons/speaker-slash.svg"
+            Accessible.name: Preferences.previewSound ? qsTr("Mute the previews")
+                                                      : qsTr("Previews with sound")
+            onClicked: Preferences.previewSound = !Preferences.previewSound
+        }
+
+        // The way back to the start, with the place's time: a tap drops it.
+        FrameChip {
+            objectName: "holdFromStart"
+            picture: "../icons/rotate-ccw.svg"
+            text: TimeText.clock(root.resumesAt)
+            Accessible.name: qsTr("Preview from the start")
+            onClicked: root.preview.forgetPlace(root.source)
         }
     }
 

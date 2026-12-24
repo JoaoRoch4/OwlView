@@ -624,6 +624,8 @@ QML module `Ui` (was `MediaPlayer`), its files in folders by role; the module's 
 - `qml/ui/icons/settings.svg`
 - `qml/ui/icons/shrink.svg`
 - `qml/ui/icons/smartphone.svg`
+- `qml/ui/icons/speaker-high.svg`
+- `qml/ui/icons/speaker-slash.svg`
 - `qml/ui/icons/square.svg`
 - `qml/ui/icons/star.svg`
 - `qml/ui/icons/tag.svg`

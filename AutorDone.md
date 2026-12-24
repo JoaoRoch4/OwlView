@@ -221,3 +221,6 @@ O que já foi concluído do `AutorTodo.md`, recortado de lá ao terminar (marcad
 
 - [✓] O download de um post de booru (o plano das tags dos boorus, 2026-11-25)
   *(Achado já feito na revisão de 2026-12-24.)* O `DownloadManager::downloadPost()` baixa o post com as tags dele, e os 7 testes que esperavam o código rodam no `tst_downloadmanager`.
+
+- [✓] Adicionar controles no player da thumbnail
+  *(0.1.157-beta, 2026-12-24; falta conferir no celular.)* Depois de segurar e soltar uma miniatura, ficam nela por um minuto dois botões no canto de baixo, à esquerda, como no script: o alto-falante, que liga ou desliga o som das prévias (a mesma chave das Configurações), e a hora, que volta ao começo. Na lista, a figura pequena só tem o da hora. O código é o `FrameChip` do `SceneThumbnail.qml`.

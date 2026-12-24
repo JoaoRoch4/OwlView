@@ -27,7 +27,6 @@ Criar uma árvore de classes que viga o vídeo e as thumbnails para que as thumb
 Melhorar o player da thumbnail ver bugs 
 
 3:
-Adicionar controles no player da thumbnail 
 Adicionar controles na notificação de saída de som do Android
 
 

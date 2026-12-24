@@ -247,6 +247,8 @@ qt_add_qml_module(Ui
         "icons/check.svg"
         "icons/plus.svg"
         "icons/rotate-ccw.svg"
+        "icons/speaker-high.svg"
+        "icons/speaker-slash.svg"
         "icons/pause.svg"
         "icons/play.svg"
         "icons/history.svg"

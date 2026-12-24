@@ -2475,7 +2475,17 @@
 <context>
     <name>SceneThumbnail</name>
     <message>
-        <location filename="../qml/ui/drawers/SceneThumbnail.qml" line="+316"/>
+        <location filename="../qml/ui/drawers/SceneThumbnail.qml" line="+360"/>
+        <source>Mute the previews</source>
+        <translation>Tirar o som das prévias</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Previews with sound</source>
+        <translation>Prévias com som</translation>
+    </message>
+    <message>
+        <location line="+9"/>
         <source>Preview from the start</source>
         <translation>Prévia desde o começo</translation>
     </message>
@@ -3401,7 +3411,7 @@
         <translation>Resolvendo o link…</translation>
     </message>
     <message>
-        <location filename="../src/connection/link/listpages.cpp" line="+37"/>
+        <location filename="../src/connection/link/listpages.cpp" line="+38"/>
         <source>The list has nothing to play.</source>
         <translation>A lista não tem nada para tocar.</translation>
     </message>
@@ -3409,7 +3419,7 @@
 <context>
     <name>owl::jobs::DownloadManager</name>
     <message>
-        <location filename="../src/jobs/downloadmanager.cpp" line="+227"/>
+        <location filename="../src/jobs/downloadmanager.cpp" line="+236"/>
         <source>%1% of %2</source>
         <translation>%1% de %2</translation>
     </message>
@@ -3419,22 +3429,22 @@
         <translation>faltam %1</translation>
     </message>
     <message>
-        <location line="+239"/>
+        <location line="+241"/>
         <source>Paused</source>
         <translation>Pausado</translation>
     </message>
     <message>
         <location line="+15"/>
-        <location line="+233"/>
+        <location line="+240"/>
         <location line="+140"/>
         <location line="+109"/>
-        <location line="+824"/>
+        <location line="+839"/>
         <location line="+51"/>
         <source>Waiting</source>
         <translation>Na fila</translation>
     </message>
     <message>
-        <location line="-1015"/>
+        <location line="-1030"/>
         <source>Cancelled</source>
         <translation>Cancelado</translation>
     </message>
@@ -3450,19 +3460,19 @@
     </message>
     <message>
         <location line="+101"/>
-        <location line="+166"/>
+        <location line="+181"/>
         <source>Starting…</source>
         <translation>Começando…</translation>
     </message>
     <message>
-        <location line="-159"/>
-        <location line="+169"/>
+        <location line="-174"/>
+        <location line="+184"/>
         <location line="+64"/>
         <source>Can&apos;t write to %1.</source>
         <translation>Não dá para gravar em %1.</translation>
     </message>
     <message>
-        <location line="-179"/>
+        <location line="-194"/>
         <source>Joining video and audio…</source>
         <translation>Juntando vídeo e áudio…</translation>
     </message>
@@ -3477,7 +3487,7 @@
         <translation>Parte %1: %2</translation>
     </message>
     <message>
-        <location line="+64"/>
+        <location line="+79"/>
         <source>Trying again…</source>
         <translation>Tentando de novo…</translation>
     </message>
@@ -3492,14 +3502,14 @@
         <translation>%1 de %2</translation>
     </message>
     <message>
-        <location line="-367"/>
-        <location line="+386"/>
+        <location line="-382"/>
+        <location line="+401"/>
         <source>Stopped.</source>
         <translation>Parado.</translation>
     </message>
     <message>
-        <location line="-527"/>
-        <location line="+591"/>
+        <location line="-542"/>
+        <location line="+606"/>
         <location line="+32"/>
         <source>Done · %1</source>
         <translation>Concluído · %1</translation>
@@ -3520,7 +3530,7 @@
         <translation>%1 em andamento · %2 na fila</translation>
     </message>
     <message>
-        <location line="-1147"/>
+        <location line="-1162"/>
         <source>Filling in tags…</source>
         <translation>Preenchendo as tags…</translation>
     </message>
@@ -3564,12 +3574,12 @@
         <translation>O gallery-dl não trouxe nenhuma tag.</translation>
     </message>
     <message>
-        <location line="+440"/>
+        <location line="+455"/>
         <source>Couldn&apos;t fill in the tags: %1</source>
         <translation>Não deu para preencher as tags: %1</translation>
     </message>
     <message numerus="yes">
-        <location line="-625"/>
+        <location line="-640"/>
         <source>%n tag(s)</source>
         <translation>
             <numerusform>%n tag</numerusform>
