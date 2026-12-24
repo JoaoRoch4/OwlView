@@ -73,6 +73,7 @@ Workflows (build-apk, tests, tidy, x11, claude), apt package lists, CI helper sc
 - `.github/workflows/tests.yml`
 - `.github/workflows/tidy.yml`
 - `.github/workflows/warm-caches.yml`
+- `.github/workflows/web.yml`
 - `.github/workflows/x11.yml`
 - `.github/x11/media.sh`
 - `.github/x11/run.sh`
@@ -1521,6 +1522,47 @@ vcpkg triplets (arm64-android36).
 - `triplets/arm64-termux-app.cmake`
 - `triplets/arm64-termux.cmake`
 - `triplets/termux-toolchain.cmake`
+
+## web/
+The interface alone, in a browser: the app's QML on Qt for WebAssembly, with invented data.
+
+- `web/CMakeLists.txt`
+- `web/README.md`
+- `web/build.sh`
+- `web/src/bases.cpp`
+- `web/src/bases.h`
+- `web/src/double.cpp`
+- `web/src/double.h`
+- `web/src/imports.qml`
+- `web/src/main.cpp`
+- `web/src/mediaplayer.cpp`
+- `web/src/mediaplayer.h`
+- `web/src/onethread/logthread.cpp`
+- `web/src/onethread/worker.cpp`
+- `web/src/pch.h`
+- `web/src/pictures.cpp`
+- `web/src/pictures.h`
+- `web/src/texts.cpp`
+- `web/src/texts.h`
+- `web/tools/get_qt.py`
+- `web/tools/make_doubles.py`
+- `web/ts/app/files.mts`
+- `web/ts/app/home.mts`
+- `web/ts/app/kinds.mts`
+- `web/ts/app/lists.mts`
+- `web/ts/app/player.mts`
+- `web/ts/bundle.mts`
+- `web/ts/check.mts`
+- `web/ts/doubles.mts`
+- `web/ts/package-lock.json`
+- `web/ts/package.json`
+- `web/ts/page.mts`
+- `web/ts/rcc.mts`
+- `web/ts/rcc.test.mts`
+- `web/ts/serve.mts`
+- `web/ts/site.mts`
+- `web/ts/tsconfig.json`
+- `web/ts/tsconfig.page.json`
 
 ## Repository root
 

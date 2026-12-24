@@ -45,6 +45,8 @@ Só o build: `native sh -c 'cmake --preset android && cmake --build --preset and
 
 **Subprojeto C++ à parte** (com o próprio `CMakeLists.txt` e o preset `termux`, fora do build do app, como `tests/`): `codeindex/` (em andamento: o C++ de `src/` lido pelo Clang LibTooling 22 num banco SQLite, para o `owlview-docs` consultar; desenho e plano em `docs/superpowers/specs/2026-11-30-indice-do-codigo-design.md` e `docs/superpowers/plans/2026-11-30-indice-do-codigo.md`). O antigo `buildInteractive/` (2026-12-03) é hoje o maestro (`JoaoRoch4/maestro-build`).
 
+**A interface no navegador** (`web/`, o usuário, 2026-12-24): o QML do app no Qt para WebAssembly, com dados inventados. A nuvem compila (o workflow Web) e o celular só recarrega a página: `web/README.md`.
+
 **A stl** (o `cmake/owl.cmake`, com o commit e a versão dela, os testes `tst_hdelegate`, `tst_owlserial` e `tst_fileinfo*`): consulte o `CLAUDE.md` da stl (`~/projects/owl-stl`, `JoaoRoch4/owl-stl`).
 
 **Um arquivo C++:** `clangd --check=<file> --check-locations=false` não pode imprimir nenhum diagnóstico (precisa de um configure e um build nativos para ter o `compile_commands.json` e os fontes gerados).

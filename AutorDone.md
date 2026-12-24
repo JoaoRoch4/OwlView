@@ -224,3 +224,6 @@ O que já foi concluído do `AutorTodo.md`, recortado de lá ao terminar (marcad
 
 - [✓] Adicionar controles no player da thumbnail
   *(0.1.157-beta, 2026-12-24; falta conferir no celular.)* Depois de segurar e soltar uma miniatura, ficam nela por um minuto dois botões no canto de baixo, à esquerda, como no script: o alto-falante, que liga ou desliga o som das prévias (a mesma chave das Configurações), e a hora, que volta ao começo. Na lista, a figura pequena só tem o da hora. O código é o `FrameChip` do `SceneThumbnail.qml`.
+
+- [✓] Uma casca do app, só a interface sem função, em C++, WebAssembly e TypeScript, para ver a interface sem compilar o app inteiro
+  *(2026-12-24; falta abrir no Firefox do celular.)* A pasta `web/`: o QML do app roda no navegador pelo Qt para WebAssembly (o `emcc`), com arquivos e playlists inventados em TypeScript. As classes do app que fazem o trabalho são dublês feitos sozinhos dos cabeçalhos. A nuvem compila (o workflow Web), e no celular um `.qml` mudado aparece ao recarregar a página. Como usar: `web/README.md`.

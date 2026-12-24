@@ -1,0 +1,130 @@
+name: Web
+
+# The interface alone, as a page (web/README.md; the user, 2026-12-24: "fazer
+# só a casca do app ... para ficar mais fácil visualizar o resultado da
+# interface antes de ter que compilar o app inteiro"): the app's QML on Qt for
+# WebAssembly, compiled here so the phone doesn't. The artifact owlview-web is
+# the page and its engine; web-shots, a picture of each screen (check.mts, red
+# on a QML error).
+#
+#   gh workflow run web.yml --ref <branch>
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'web/**'
+      - 'qml/**'
+      # The doubles are made from the app's headers, and what draws is
+      # compiled as it is.
+      - 'src/**/*.h'
+      - 'src/presentation/style/**'
+      - 'src/presentation/ui/**'
+      - 'cmake/owl.cmake'
+      - '.github/workflows/web.yml'
+
+concurrency:
+  group: web-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  actions: write  # Pruning the old caches.
+
+jobs:
+  web:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      QT_VERSION: '6.12.1'
+      # The one this Qt was built with (QtPublicWasmToolchainHelpers.cmake).
+      EMSDK_VERSION: '5.0.5'
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+
+      # After ccache, what the desktop Qt's tools load, as in Build APK.
+      - name: Ninja, ccache, Qt's libraries
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y --no-install-recommends ninja-build ccache \
+            libegl1 libgl1 libopengl0 libfontconfig1 libxkbcommon0 \
+            libdbus-1-3 libglib2.0-0t64 libx11-6
+
+      # The desktop Qt (moc, qsb, the QML scanner), from the cache Tests and
+      # X11 keep; this workflow saves none of it.
+      - name: Qt desktop's cache
+        id: qt-desktop
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ runner.temp }}/Qt/${{ env.QT_VERSION }}/gcc_64
+          key: qt-desktop-${{ env.QT_VERSION }}-${{ hashFiles('.github/qt-download.py') }}
+
+      # Neither Qt for WebAssembly nor Emscripten is kept: 2 GB of the
+      # repository's 10 for a minute of downloads.
+      - name: Qt and Emscripten
+        run: |
+          [ "$CACHED" = true ] || .github/qt-download.py "$QT_VERSION" "$RUNNER_TEMP/Qt" desktop
+          web/tools/get_qt.py "$QT_VERSION" "$RUNNER_TEMP/Qt"
+          git clone -q --depth 1 https://github.com/emscripten-core/emsdk "$RUNNER_TEMP/emsdk"
+          "$RUNNER_TEMP/emsdk/emsdk" install "$EMSDK_VERSION"
+          "$RUNNER_TEMP/emsdk/emsdk" activate "$EMSDK_VERSION"
+        env:
+          CACHED: ${{ steps.qt-desktop.outputs.cache-hit }}
+
+      - name: ccache's cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ runner.temp }}/ccache
+          key: ccache-web-emcc-${{ github.run_id }}
+          restore-keys: ccache-web-emcc-
+
+      - name: Build
+        run: |
+          source "$RUNNER_TEMP/emsdk/emsdk_env.sh"
+          web/build.sh
+          ccache -s
+        env:
+          QT_WASM: ${{ runner.temp }}/Qt/${{ env.QT_VERSION }}/wasm_singlethread
+          QT_HOST: ${{ runner.temp }}/Qt/${{ env.QT_VERSION }}/gcc_64
+          LAUNCHER: ccache
+          CCACHE_DIR: ${{ runner.temp }}/ccache
+          CCACHE_BASEDIR: ${{ github.workspace }}
+          CCACHE_COMPILERCHECK: content
+          CCACHE_SLOPPINESS: pch_defines,time_macros,include_file_mtime,include_file_ctime
+          CCACHE_MAXSIZE: 200M
+
+      - name: Save ccache's cache
+        if: ${{ !cancelled() }}
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ runner.temp }}/ccache
+          key: ccache-web-emcc-${{ github.run_id }}
+      - name: Only the newest ccache
+        if: ${{ !cancelled() }}
+        run: .github/prune-caches.sh ccache-web-emcc- ccache-web-emcc-${{ github.run_id }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: owlview-web
+          path: build/web/site
+
+      - name: The page's checks
+        working-directory: web/ts
+        run: |
+          npm run check
+          npm test
+
+      - name: Every screen
+        run: node web/ts/check.mts
+
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: web-shots
+          path: build/web/shots
+          if-no-files-found: ignore

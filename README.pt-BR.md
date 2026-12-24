@@ -63,6 +63,7 @@ Depois de criar o Codespace, aguarde o `postCreateCommand` terminar para ter os 
 | `cmake/` | Ajudantes do build: blocos unity, banco do clangd, endereços, formatação, lint |
 | `tests/` | Os testes Qt Test |
 | `codeindex/` | Um projeto C++ à parte (em andamento): o `src/` lido pelo Clang LibTooling num SQLite |
+| `web/` | A interface sozinha, no navegador: o QML do app no Qt para WebAssembly, com dados inventados ([`web/README.md`](web/README.md)) |
 | `buildmcp/`, `docmcp/` | Servidores MCP para agentes: estado do build e execuções na nuvem, e a documentação do código |
 | `tools/` | Scripts para preparar um Termux novo (`tools/termux/`) |
 | `docs/` | Wiki, specs, planos e handoffs de design |
