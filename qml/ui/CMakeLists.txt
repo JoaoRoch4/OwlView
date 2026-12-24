@@ -264,6 +264,7 @@ qt_add_qml_module(Ui
         "icons/settings.svg"
         "icons/trash.svg"
         "icons/checks.svg"
+        "icons/infinity.svg"
         "icons/picture-in-picture.svg"
         "icons/info.svg"
         "icons/power.svg"

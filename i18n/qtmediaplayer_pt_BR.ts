@@ -2475,7 +2475,7 @@
 <context>
     <name>SceneThumbnail</name>
     <message>
-        <location filename="../qml/ui/drawers/SceneThumbnail.qml" line="+360"/>
+        <location filename="../qml/ui/drawers/SceneThumbnail.qml" line="+381"/>
         <source>Mute the previews</source>
         <translation>Tirar o som das prévias</translation>
     </message>
@@ -3127,7 +3127,7 @@
 <context>
     <name>TopCorner</name>
     <message>
-        <location filename="../qml/ui/app/TopCorner.qml" line="+33"/>
+        <location filename="../qml/ui/app/TopCorner.qml" line="+40"/>
         <source>Close the video</source>
         <translation>Fechar o vídeo</translation>
     </message>
@@ -3145,6 +3145,11 @@
         <location line="+9"/>
         <source>Small window</source>
         <translation>Janelinha</translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>Endless scrolling</source>
+        <translation>Rolagem infinita</translation>
     </message>
 </context>
 <context>
@@ -3208,6 +3213,16 @@
         <location line="+1"/>
         <source>Quit</source>
         <translation>Sair</translation>
+    </message>
+    <message>
+        <location line="+54"/>
+        <source>Endless scrolling on</source>
+        <translation>Rolagem infinita ligada</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Endless scrolling off</source>
+        <translation>Rolagem infinita desligada</translation>
     </message>
 </context>
 <context>

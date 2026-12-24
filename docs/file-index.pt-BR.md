@@ -607,6 +607,7 @@ Módulo QML `Ui` (antes `MediaPlayer`), com os arquivos em pastas por papel; o C
 - `qml/ui/icons/grid-3x3.svg`
 - `qml/ui/icons/history.svg`
 - `qml/ui/icons/house.svg`
+- `qml/ui/icons/infinity.svg`
 - `qml/ui/icons/info.svg`
 - `qml/ui/icons/link.svg`
 - `qml/ui/icons/list.svg`

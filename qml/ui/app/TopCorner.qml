@@ -2,9 +2,11 @@
 
 import QtQuick
 import MediaControls
+import io.qt.filenameprovider
 
 // The player's top corner (README §1), right to left: the X, the gear (the
-// settings), the info card and the small window over other apps. Split out of Main.qml on 2026-11-20, at the
+// settings), the info card, the small window over other apps and the endless
+// scrolling's switch. Split out of Main.qml on 2026-11-20, at the
 // user's request; Main.qml places it, fades it and opens what is tapped.
 Row {
     id: root
@@ -16,10 +18,15 @@ Row {
     // A video that can go on in the small window (PictureInPicture).
     property bool pipOffered: false
 
+    // A picture or a video on show, which the strip can scroll.
+    property bool endlessOffered: false
+
     signal closeTapped()
     signal settingsTapped()
     signal infoTapped()
     signal pipTapped()
+    // Switched already: on is how it is now.
+    signal endlessSwitched(on: bool)
 
     layoutDirection: Qt.RightToLeft
     spacing: 4
@@ -59,5 +66,19 @@ Row {
         tint: "transparent"
         Accessible.name: qsTr("Small window")
         onClicked: root.pipTapped()
+    }
+    // Settings' "Endless scrolling" at hand, lit while on (the user,
+    // 2026-12-24: "coloque um atalho no player pra rolagen infinita").
+    CircleButton {
+        objectName: "cornerEndless"
+        visible: root.endlessOffered
+        source: "../icons/infinity.svg"
+        tint: "transparent"
+        active: Preferences.swipePages
+        Accessible.name: qsTr("Endless scrolling")
+        onClicked: {
+            Preferences.swipePages = !Preferences.swipePages
+            root.endlessSwitched(Preferences.swipePages)
+        }
     }
 }

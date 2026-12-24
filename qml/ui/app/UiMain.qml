@@ -1376,7 +1376,12 @@ BackScope {
         settingsOn: settingsPanel.visible
         infoOn: infoWindow.visible
         onCloseTapped: root.closeVideo()
-        pipOffered: PictureInPicture.available && mediaPlayer.hasVideo && !root.showingImage
+        // Not over an open drawer, whose header leaves room for three.
+        readonly property bool playerAlone: !playlistInfo.open && !fileBrowser.open
+        pipOffered: playerAlone && PictureInPicture.available && mediaPlayer.hasVideo && !root.showingImage
+        endlessOffered: playerAlone && (mediaPlayer.hasVideo || root.showingImage)
+        onEndlessSwitched: (on) => playerToast.show(on ? qsTr("Endless scrolling on")
+                                                       : qsTr("Endless scrolling off"))
         onPipTapped: PictureInPicture.enter()
         onSettingsTapped: settingsPanel.visible ? root.closeOverlays() : root.showOverlay(settingsPanel)
         onInfoTapped: {
