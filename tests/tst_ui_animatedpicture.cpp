@@ -264,8 +264,9 @@ class TestUiAnimatedPicture : public QObject {
     QVERIFY(gif);
     QTRY_VERIFY(gif->property("playing").toBool());
     QTRY_VERIFY(gif->property("ready").toBool());
-    QTRY_VERIFY(near(colorAt(ui, gif, 10, 10), kGreen));
-    QTRY_VERIFY(near(colorAt(ui, gif, 10, 10), kBlue));
+    // Past the square that ticks it (PickBox), in the corner's green still.
+    QTRY_VERIFY(near(colorAt(ui, gif, 50, 50), kGreen));
+    QTRY_VERIFY(near(colorAt(ui, gif, 50, 50), kBlue));
     ui.shot(QStringLiteral("masonry-gif"));
     QQuickItem* video =
         tiles.at(1)->findChild<QQuickItem*>(QStringLiteral("animatedPicture"));
