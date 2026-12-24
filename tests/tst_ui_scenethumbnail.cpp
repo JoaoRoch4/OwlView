@@ -395,8 +395,20 @@ class TestUiSceneThumbnail : public QObject {
     QTRY_COMPARE(preview.stops, 1);
     // Lifted before it played: the place stays.
     QTRY_VERIFY(back->isVisible());
+    // The sound's switch above it: the next hold's, and no hold itself.
+    QQuickItem* sound = UiHarness::inside(thumb, QStringLiteral("holdSound"));
+    QVERIFY(sound);
+    QTRY_VERIFY(sound->isVisible());
+    QVERIFY(!prefs.previewSound());
+    ui.tap(sound);
+    QTRY_VERIFY(prefs.previewSound());
+    ui.tap(sound);
+    QTRY_VERIFY(!prefs.previewSound());
+    QCOMPARE(preview.starts, 1);
+    QVERIFY(back->isVisible());
     ui.tap(back);
     QTRY_VERIFY(!back->isVisible());
+    QVERIFY(!sound->isVisible());
     QCOMPARE(preview.placeOf(source), qint64{-1});
     QCOMPARE(preview.starts, 1);
   }
