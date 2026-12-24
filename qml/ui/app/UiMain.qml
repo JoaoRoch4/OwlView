@@ -153,7 +153,11 @@ BackScope {
             return
         }
         if (root.showingImage) {
-            if (controls.seeker.opacity)
+            // An animated one pauses and goes on, as a video does.
+            if (controls.seeker.opacity && centre && session.imageAnimated) {
+                gestures.showIcon(videoOutput.moving.toggle())
+                root.pokeControls()
+            } else if (controls.seeker.opacity)
                 root.hideControlsNow()
             else
                 root.pokeControls()

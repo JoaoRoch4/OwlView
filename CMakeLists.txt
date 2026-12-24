@@ -102,7 +102,6 @@ if(ANDROID)
     endfunction()
 endif()
 # From vcpkg.json, built by Termux's vcpkg for arm64-android36 (the preset).
-find_package(fmt CONFIG REQUIRED)
 # Reads yt-dlp's JSON into a struct (LinkResolver).
 find_package(reflectcpp CONFIG REQUIRED)
 # Downloads and decodes links' thumbnails (imagefetch): libcurl over mbedTLS,
@@ -1094,7 +1093,6 @@ target_link_libraries(MediaPlayerApp PRIVATE
     Qt6::Quick
     Qt6::Multimedia
     Qt6::Network
-    fmt::fmt
     reflectcpp::reflectcpp
     TagLib::tag
     Exiv2::exiv2lib

@@ -748,6 +748,7 @@ The video stage, the playback controls and the gestures over it.
 - `qml/ui/player/ControlsSurface.qml`
 - `qml/ui/player/FullScreenFillChoice.qml`
 - `qml/ui/player/IdleHide.qml`
+- `qml/ui/player/MovingPicture.qml`
 - `qml/ui/player/PinchZoom.qml`
 - `qml/ui/player/PlayerControls.qml`
 - `qml/ui/player/PlayerMenuBar.qml`
@@ -791,6 +792,7 @@ Shared pieces: dialogs, buttons, tabs, fields, text, menus.
 - `qml/ui/widgets/HeaderButton.qml`
 - `qml/ui/widgets/Icon.qml`
 - `qml/ui/widgets/IconTabs.qml`
+- `qml/ui/widgets/ListScrollBar.qml`
 - `qml/ui/widgets/OnScreenImage.qml`
 - `qml/ui/widgets/OutlinedField.qml`
 - `qml/ui/widgets/PickBox.qml`

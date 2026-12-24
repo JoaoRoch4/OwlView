@@ -43,6 +43,15 @@ O usuário: "dá uma revisada no To-Do". Itens que o código já tinha, ou que p
   - **Onde guardar:** como o token do servidor, no `Preferences` (QSettings), em Configurações → Image Board Helper, com o mesmo campo de senha; nunca em log.
   - **Um teste por regra que existe nos dois lados** (a regra do CLAUDE.md do IBH): os mesmos textos colados aceitos e recusados no `parseApiKey` do script e no do app.
 
+- [x] **`fmt`** (vcpkg): linkado mas não usado. Usar ou tirar do `vcpkg.json`. (O `reflectcpp` já é usado: `StateFile`, `LinkResolver`, `ThumbService`.)
+  - *2026-12-24:* saiu do `vcpkg.json` e do `CMakeLists.txt` na 0.1.146-beta: o app usa o `std::format`.
+
+- [x] **Tocar numa imagem animada** (GIF/WebP) pausar e continuar a animação; hoje o toque só mostra os controles.
+  - *2026-12-24:* na 0.1.146-beta, com os controles à mostra, um toque no meio pausa e continua, como num vídeo (`MovingPicture.qml`).
+
+- [x] **`TestDownloadManager::fourRunAtOnce` falha às vezes** (2026-11-28): no Tests `46184584439` (0.0.95) o `QTRY_COMPARE_WITH_TIMEOUT(countOf(downloads, DownloadManager::Done), 5, kTimeoutMs)` da linha 279 viu 4 de 5 em 15 s, e o `tst_downloadmanager` inteiro levou 52,4 s; no seguinte (`46195017246`, sem mudança no `DownloadManager`) passou em 5,8 s. Parece a carga do runner, não está provado: ler o `release()` do `FakeYtDlp` e a fila (o 5º só começa quando um dos 4 termina) com a skill `systematic-debugging` antes de mexer no tempo.
+  - *2026-12-24:* o teste não existe mais: o app baixa 2 de cada vez, e o caso é o `twoDownloadAtOnce`.
+
 ## Agora
 
 - [x] **O sistema de threads do vkl no `owl::async`** (2026-12-22, 0.1.97-beta, `063ae36`; o usuário: "Junta e ajeita as threads da gpu do vlk com o novo modelo", "Usar a stl no vkl"; Tests `51120565922`, Build APK `51120570339` e, em debug, `51120574866`, X11 `51120570464`). As threads e as travas do vkl são as da owl-stl desde o PR 7 do Upper-Level-Vulkan, e a owl-stl 0.27.0 (o PR 23 dela) o traz para cá com os atributos do clang. No app, a thread do encoder ASTC passou de `vkl-astc` para `astc-owl` e entrou no registro e no watchdog, com o trabalho que está fazendo e o `gpu_timeout` como limite. Falta conferir no celular. O semáforo do Vulkan ficou no `TODO.md`.

@@ -49,7 +49,6 @@ Baixar fotos e gifs pelo aplicativo atravez do gallery-dl com metadata
 Abrir as permissões na interface do android
 - [ ] janela própria de configurações na janela da home, e preservar o painel durante o vídeo
   *(2026-11-28: a janela própria existe desde 2026-11-24, a `TabWindow` com as abas, no `AutorDone.md`; falta preservar o painel durante o vídeo.)*
-- [ ] scrollbar opcional (https://www.svgrepo.com/download/389595/interface-ui-scroll-bar-scrollbar.svg)
 - [ ] botão para baixo e para o topo (https://www.svgrepo.com/download/439594/chevron-bar-down-square-fill.svg): um SVG como o PgDn do teclado, no canto inferior direito, e ao lado um botão de seta para cima
 - [ ] gesto para a esquerda fecha a playlist, e para a direita fecha os arquivos, se estiverem abertos
 - [ ] resolução do vídeo na thumb, no canto superior esquerdo

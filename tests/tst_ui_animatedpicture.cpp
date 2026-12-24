@@ -129,6 +129,36 @@ class TestUiAnimatedPicture : public QObject {
   Q_OBJECT
 
  private slots:
+  // The player's (MovingPicture): held, it stays on its frame; let go, it
+  // moves on; another picture starts moving.
+  void thePlayersPauses() {
+    owl::core::Preferences prefs(nullptr);
+    UiHarness ui;
+    QQuickItem* picture =
+        ui.load(QStringLiteral("Ui"), QStringLiteral("MovingPicture"),
+                {{QStringLiteral("source"), fixture("spin.gif")}});
+    QVERIFY(picture);
+    const auto frame = [picture] {
+      return picture->property("currentFrame").toInt();
+    };
+    QTRY_VERIFY(frame() > 0);
+    QString icon;
+    QMetaObject::invokeMethod(picture, "toggle", Q_RETURN_ARG(QString, icon));
+    QCOMPARE(icon, QStringLiteral("pause"));
+    const int held = frame();
+    for (int look = 0; look < 5; ++look) {
+      QTest::qWait(60);  // A frame is 100 ms: three would have passed.
+      QCOMPARE(frame(), held);
+    }
+    QMetaObject::invokeMethod(picture, "toggle", Q_RETURN_ARG(QString, icon));
+    QCOMPARE(icon, QStringLiteral("play"));
+    QTRY_VERIFY(frame() != held);
+    QMetaObject::invokeMethod(picture, "toggle", Q_RETURN_ARG(QString, icon));
+    QVERIFY(picture->property("paused").toBool());
+    picture->setProperty("source", QUrl());
+    QVERIFY(!picture->property("paused").toBool());
+  }
+
   void initTestCase() { QStandardPaths::setTestModeEnabled(true); }
 
   void init() {

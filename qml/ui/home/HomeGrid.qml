@@ -58,6 +58,8 @@ GridView {
         view: root
     }
 
+    ScrollBar.vertical: ListScrollBar {}
+
     // Back to where it was (Back, HomeScreen.reopen).
     function scrollTo(y: real): void {
         scrollGoal.go(y)

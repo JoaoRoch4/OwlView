@@ -123,6 +123,16 @@ ColumnLayout {
         onFlipped: Preferences.immersive = !Preferences.immersive
     }
 
+    // AutorTodo: "scrollbar opcional".
+    SettingsToggle {
+        objectName: "scrollBarToggle"
+        Layout.fillWidth: true
+        label: qsTr("Scroll bar")
+        subtitle: qsTr("A bar at the right of the lists, to drag them far at once.")
+        on: Preferences.scrollBar
+        onFlipped: Preferences.scrollBar = !Preferences.scrollBar
+    }
+
     // The buttons' click and the navigation's sounds (UiSounds; the user,
     // 2026-12-23).
     SettingsToggle {

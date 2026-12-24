@@ -64,7 +64,6 @@
       ],
       "platform": "!android"
     },
-    "fmt",
     "giflib",
     "lunasvg",
     "glad",

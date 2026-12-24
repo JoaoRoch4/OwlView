@@ -34,17 +34,20 @@ repositories {
     mavenCentral()
 }
 
-// What androiddeployqt writes into gradle.properties.
-val androidPackageName: String by project
-val androidCompileSdkVersion: String by project
-val androidBuildToolsVersion: String by project
-val androidNdkVersion: String by project
-val qtAndroidDir: String by project
-val qtMinSdkVersion: String by project
-val qtTargetSdkVersion: String by project
-val qtTargetAbiList: String by project
-val legacyPackaging: String by project
-val qtGradlePluginType: String by project
+// What androiddeployqt writes into gradle.properties (asked by name: Gradle
+// 9.6 deprecates `by project`).
+fun qtValue(name: String): String = project.property(name) as String
+
+val androidPackageName = qtValue("androidPackageName")
+val androidCompileSdkVersion = qtValue("androidCompileSdkVersion")
+val androidBuildToolsVersion = qtValue("androidBuildToolsVersion")
+val androidNdkVersion = qtValue("androidNdkVersion")
+val qtAndroidDir = qtValue("qtAndroidDir")
+val qtMinSdkVersion = qtValue("qtMinSdkVersion")
+val qtTargetSdkVersion = qtValue("qtTargetSdkVersion")
+val qtTargetAbiList = qtValue("qtTargetAbiList")
+val legacyPackaging = qtValue("legacyPackaging")
+val qtGradlePluginType = qtValue("qtGradlePluginType")
 
 // As the template does: the plugin comes from buildscript's classpath, which
 // a plugins {} block of this same file can't see. So the android {} block is

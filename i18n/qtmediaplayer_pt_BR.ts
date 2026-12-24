@@ -339,6 +339,16 @@
         <translation>O app inteiro na tela toda: as barras do sistema escondidas (um gesto da borda as traz de volta) e o recorte da câmera usado.</translation>
     </message>
     <message>
+        <location line="+9"/>
+        <source>Scroll bar</source>
+        <translation>Barra de rolagem</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>A bar at the right of the lists, to drag them far at once.</source>
+        <translation>Uma barra à direita das listas, para arrastá-las longe de uma vez.</translation>
+    </message>
+    <message>
         <location line="+10"/>
         <source>Sounds</source>
         <translation>Sons</translation>
@@ -3033,7 +3043,7 @@
 <context>
     <name>UiMain</name>
     <message>
-        <location filename="../qml/ui/app/UiMain.qml" line="+407"/>
+        <location filename="../qml/ui/app/UiMain.qml" line="+411"/>
         <source>Click &lt;font color=&quot;%1&quot;&gt;here&lt;/font&gt; to open media file.</source>
         <translation>Clique &lt;font color=&quot;%1&quot;&gt;aqui&lt;/font&gt; para abrir um arquivo de mídia.</translation>
     </message>
