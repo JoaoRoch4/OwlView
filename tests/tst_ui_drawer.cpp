@@ -4,6 +4,8 @@
 #include <QElapsedTimer>
 #include <QFile>
 #include <QPointF>
+#include <QQmlComponent>
+#include <QQmlEngine>
 #include <QQuickItem>
 #include <QSettings>
 #include <QSignalSpy>
@@ -13,6 +15,7 @@
 #include <QUrl>
 #include <QVariant>
 #include <algorithm>
+#include <memory>
 
 #include "devicelist.h"
 #include "fileactions_stub.h"
@@ -127,6 +130,33 @@ class TestUiDrawer : public QObject {
     QDir().mkpath(
         QStandardPaths::writableLocation(QStandardPaths::AppDataLocation));
     QSettings().clear();
+  }
+
+  // The camera's hole over the drawer: the header's buttons go under it, not
+  // behind it (the user, 2026-12-24).
+  void theHeaderClearsTheCamera() {
+    Scene scene;
+    QVERIFY(scene.open());
+    const QQuickItem* header = scene.ui.find(QStringLiteral("drawerHeader"));
+    const QQuickItem* search = scene.ui.find(QStringLiteral("headerSearch"));
+    QVERIFY(header && search);
+    const qreal height = header->height();
+    const qreal top = search->mapToScene(QPointF()).y();
+    // As Android's cutout, which the test's window has none of.
+    QQmlComponent hole(qmlEngine(scene.drawer));
+    hole.setData(
+        "import QtQuick\n"
+        "QtObject {\n"
+        "    required property Item item\n"
+        "    Component.onCompleted: item.SafeArea.additionalMargins.top = 40\n"
+        "}\n",
+        QUrl());
+    const std::unique_ptr<QObject> made(hole.createWithInitialProperties(
+        {{QStringLiteral("item"), QVariant::fromValue(scene.drawer)}}));
+    QVERIFY2(made, qPrintable(hole.errorString()));
+    QTRY_COMPARE(header->height(), height + 40);
+    QTRY_COMPARE(search->mapToScene(QPointF()).y(), top + 40);
+    scene.ui.shot(QStringLiteral("camera"));
   }
 
   // The header goes a second after a touch on the drawer (the user's

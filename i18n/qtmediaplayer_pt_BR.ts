@@ -513,7 +513,7 @@
 <context>
     <name>DownloadsView</name>
     <message>
-        <location filename="../qml/ui/drawers/DownloadsView.qml" line="+98"/>
+        <location filename="../qml/ui/drawers/DownloadsView.qml" line="+99"/>
         <source>Videos in %1, pictures in %2 · up to %3 at a time.</source>
         <translation>Vídeos em %1, fotos em %2 · até %3 de cada vez.</translation>
     </message>
@@ -558,22 +558,27 @@
         <translation>Tirar da lista</translation>
     </message>
     <message>
-        <location line="+23"/>
+        <location line="+24"/>
         <source>Link to save (YouTube…)</source>
         <translation>Link para salvar (YouTube…)</translation>
     </message>
     <message>
-        <location line="+65"/>
+        <location line="+31"/>
+        <source>Clear</source>
+        <translation>Limpar</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Paste</source>
+        <translation>Colar</translation>
+    </message>
+    <message>
+        <location line="+34"/>
         <source>That isn&apos;t a link.</source>
         <translation>Isso não é um link.</translation>
     </message>
     <message>
-        <location line="+12"/>
-        <source>Quality</source>
-        <translation>Qualidade</translation>
-    </message>
-    <message>
-        <location line="+37"/>
+        <location line="+31"/>
         <source>Download what&apos;s playing: %1</source>
         <translation>Baixar o que está tocando: %1</translation>
     </message>
@@ -593,27 +598,7 @@
         <translation>Nada baixado ainda</translation>
     </message>
     <message>
-        <location line="+14"/>
-        <source>1080p</source>
-        <translation>1080p</translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>720p</source>
-        <translation>720p</translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>480p</source>
-        <translation>480p</translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>Audio</source>
-        <translation>Áudio</translation>
-    </message>
-    <message>
-        <location line="-556"/>
+        <location line="-525"/>
         <source>Open post page</source>
         <translation>Abrir página do post</translation>
     </message>
@@ -2492,7 +2477,7 @@
 <context>
     <name>SelectionBar</name>
     <message>
-        <location filename="../qml/ui/app/SelectionBar.qml" line="+71"/>
+        <location filename="../qml/ui/app/SelectionBar.qml" line="+70"/>
         <source>Clear the selection</source>
         <translation>Limpar a seleção</translation>
     </message>

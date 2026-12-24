@@ -125,6 +125,28 @@ class TestUiDownloads : public QObject {
         QStandardPaths::writableLocation(QStandardPaths::AppDataLocation));
   }
 
+  // The field's button pastes; with something written it is an ✕, which
+  // clears it (the user, 2026-12-24).
+  void theLinkIsPastedThenCleared() {
+    Scene scene;
+    QVERIFY(scene.open());
+    QGuiApplication::clipboard()->setText(QStringLiteral("https://x.test/a"));
+    const QQuickItem* field = scene.ui.find(QStringLiteral("dlLink"));
+    QQuickItem* button = scene.ui.find(QStringLiteral("dlLinkButton"));
+    QVERIFY(field && button);
+    const auto icon = [button] {
+      return button->property("source").toUrl().fileName();
+    };
+    QCOMPARE(icon(), QStringLiteral("paste.svg"));
+    scene.ui.tap(button);
+    QTRY_COMPARE(field->property("text").toString(),
+                 QStringLiteral("https://x.test/a"));
+    QCOMPARE(icon(), QStringLiteral("x.svg"));
+    scene.ui.tap(button);
+    QTRY_COMPARE(field->property("text").toString(), QString());
+    QCOMPARE(icon(), QStringLiteral("paste.svg"));
+  }
+
   // A cancelled one wears ↺; a tap queues it again.
   void theRetryButtonQueuesItAgain() {
     Scene scene;

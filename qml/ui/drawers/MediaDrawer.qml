@@ -49,6 +49,11 @@ SlidingPanel {
     // free), headerHeight puts it below.
     property real bodyTop: 0
     property alias headerHideAfter: headerHide.hideAfter
+    // The camera's hole, over the drawer when the app has the whole screen:
+    // the header's buttons go under it, its glass behind it (the user,
+    // 2026-12-24: "O simbolo de download fica exatamente em baixo da
+    // camera"). None while the status bar is above the app.
+    readonly property real cameraRoom: root.SafeArea.margins.top
     readonly property real headerRoom: headerBar.height * headerHide.shown
     readonly property real headerHeight: headerBar.height
     // The header's lines (the drawer's buttons, its search).
@@ -157,7 +162,7 @@ SlidingPanel {
 
         objectName: "drawerHeader"
         width: root.width
-        height: headerColumn.implicitHeight + 2 * barLook.padding
+        height: root.cameraRoom + headerColumn.implicitHeight + 2 * barLook.padding
         y: -height * (1 - headerHide.shown)
         visible: headerHide.shown > 0
 
@@ -172,7 +177,7 @@ SlidingPanel {
             id: headerColumn
 
             x: column.x
-            y: barLook.padding
+            y: root.cameraRoom + barLook.padding
             width: column.width
             spacing: barLook.spacing
             opacity: headerHide.shown

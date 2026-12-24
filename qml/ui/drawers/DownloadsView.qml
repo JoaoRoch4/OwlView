@@ -9,7 +9,8 @@ import Config
 import io.qt.filenameprovider
 
 // The file browser's Downloads tab (the Claude Design handoff's 3a and 4d): a
-// link to save (or the one playing), in the quality picked, and the downloads
+// link to save (or the one playing), in the quality the settings say (its box
+// here went on 2026-12-24, the user's request), and the downloads
 // as the drawers' frames, in the files tab's view, from DownloadManager (C++:
 // yt-dlp, one at a time on a thread of its own). Each shows its progress or
 // its error; a tap on a saved one plays it, + adds it to the playlist, ↺
@@ -182,8 +183,8 @@ ColumnLayout {
         }
     }
 
-    // The link, with paste inside it; the quality beside it in landscape;
-    // then the download button.
+    // The link, with paste inside it, or an ✕ that clears it once something is
+    // written (the user, 2026-12-24); then the download button.
     RowLayout {
         Layout.fillWidth: true
         spacing: 6
@@ -191,6 +192,7 @@ ColumnLayout {
         TextField {
             id: link
 
+            objectName: "dlLink"
             Layout.fillWidth: true
             implicitHeight: 40
             topPadding: 0
@@ -221,22 +223,22 @@ ColumnLayout {
             }
 
             HeaderButton {
+                readonly property bool written: link.text !== ""
+
+                objectName: "dlLinkButton"
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
                 width: 36
                 height: 40
-                source: "../icons/paste.svg"
+                source: written ? "../icons/x.svg" : "../icons/paste.svg"
+                Accessible.name: written ? qsTr("Clear") : qsTr("Paste")
                 onClicked: {
-                    link.clear()
-                    link.paste()
+                    if (written)
+                        link.clear()
+                    else
+                        link.paste()
                 }
             }
-        }
-
-        QualityBox {
-            visible: root.landscape
-            Layout.preferredWidth: 120
-            manager: root.downloads
         }
 
         AbstractButton {
@@ -266,24 +268,6 @@ ColumnLayout {
         text: qsTr("That isn't a link.")
         color: DetailText.errorColor
         font: DetailText.font
-    }
-
-    RowLayout {
-        Layout.fillWidth: true
-        visible: !root.landscape
-        spacing: 8
-
-        Label {
-            Layout.leftMargin: 4
-            text: qsTr("Quality")
-            color: DetailText.color
-            font: DetailText.font
-        }
-
-        QualityBox {
-            Layout.fillWidth: true
-            manager: root.downloads
-        }
     }
 
     // What plays, when it is a link; where the files go beside it in
@@ -701,40 +685,6 @@ ColumnLayout {
             text: qsTr("Nothing downloaded yet")
             color: HintText.color
             font: HintText.font
-        }
-    }
-
-    // In DownloadManager.Quality's order. An inline component: it reaches
-    // the downloads through its own property, not root.
-    component QualityBox: ComboBox {
-        id: box
-
-        required property DownloadManager manager
-
-        implicitHeight: 36
-        model: [qsTr("1080p"), qsTr("720p"), qsTr("480p"), qsTr("Audio")]
-        currentIndex: box.manager.quality
-        font: BodyText.font
-        onActivated: index => box.manager.quality = index
-
-        background: Rectangle {
-            color: Config.fieldColor
-            topLeftRadius: 4
-            topRightRadius: 4
-
-            Rectangle {
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.bottom: parent.bottom
-                height: 1
-                color: Config.secondaryTextColor
-            }
-        }
-        indicator: Icon {
-            x: box.width - width - 10
-            y: (box.height - height) / 2
-            size: 18
-            source: "../icons/chevron-down.svg"
         }
     }
 }
