@@ -39,6 +39,9 @@ BackScope {
 
 
     readonly property bool showingImage: session.image.toString() !== ""
+    // In Android's small window over the other apps: the video alone, all of
+    // it. Android draws the buttons there, and takes the touches.
+    readonly property bool pip: PictureInPicture.active
     // Portrait: the playback bar's narrow layout (wide in landscape).
     readonly property bool compactControls: width < height
     // A tall video or picture in portrait, not in full screen (README §3): it
@@ -412,7 +415,7 @@ BackScope {
         anchors.left: parent.left
         anchors.right: parent.right
 
-        visible: !videoOutput.fullScreen
+        visible: !videoOutput.fullScreen && !root.pip
 
         onOpenFileRequested: root.showBrowser()
         onOpenUrlRequested: urlPopup.open()
@@ -491,11 +494,15 @@ BackScope {
             if (home.visible && !fileBrowser.open)
                 home.folderAdded(folderName, count, playlist)
         }
-        onResumedPlaying: restartButton.offer()
+        onResumedPlaying: {
+            if (!root.pip)
+                restartButton.offer()
+        }
         // Started at a thumbnail's scrub: the way back to where it was.
         onReturnOffered: (position) => {
             restartButton.visible = false
-            returnButton.show(position)
+            if (!root.pip)
+                returnButton.show(position)
         }
     }
 
@@ -576,20 +583,20 @@ BackScope {
     VideoStage {
         id: videoOutput
 
-        anchors.top: fullScreen || Config.isMobileTarget ? parent.top : menuBar.bottom
+        anchors.top: fullScreen || root.pip || Config.isMobileTarget ? parent.top : menuBar.bottom
         // Above the seek bar in portrait (its height, not its top: it slides
         // away when the controls hide, and the video shouldn't follow); the
         // whole height in full screen, for a tall video in portrait and for a
         // picture (picture mode: the window is the picture's).
-        readonly property bool whole: fullScreen || root.tallVideoBar || root.showingImage
+        readonly property bool whole: fullScreen || root.pip || root.tallVideoBar || root.showingImage
         // The bar's top (PlayerControls.barTop: no anchor reaches into it).
         anchors.bottom: parent.bottom
         anchors.bottomMargin: whole ? 0 : parent.height - controls.barTop
                                           + (root.compactControls ? controls.seeker.implicitHeight : 0)
         anchors.left: parent.left
         anchors.right: parent.right
-        anchors.leftMargin: fullScreen || root.showingImage ? 0 : 20
-        anchors.rightMargin: fullScreen || root.showingImage ? 0 : 20
+        anchors.leftMargin: fullScreen || root.pip || root.showingImage ? 0 : 20
+        anchors.rightMargin: fullScreen || root.pip || root.showingImage ? 0 : 20
         // A picture entry shows here too, in place of the video.
         visible: mediaPlayer.hasVideo || root.showingImage
 
@@ -749,6 +756,7 @@ BackScope {
         id: controls
 
         anchors.fill: parent
+        visible: !root.pip
         // The whole app on the whole screen (Preferences::immersive): the
         // controls clear the camera's cutout; the video under them doesn't.
         anchors.leftMargin: root.SafeArea.margins.left
@@ -769,6 +777,41 @@ BackScope {
 
     // Paused from elsewhere too (the notification, another app's sound, a
     // drawer): the controls come up, and stay while it is.
+    // The small window over the other apps (C++).
+    Connections {
+        target: PictureInPicture
+
+        function onActiveChanged() {
+            if (root.pip) {
+                root.closeOverlays()
+                videoOutput.zoom.reset()
+            } else {
+                root.pokeControls()
+            }
+        }
+        // Its X: the video stops there, as on its pause.
+        function onClosed() {
+            session.stream.stopWaiting()
+            mediaPlayer.pause()
+        }
+    }
+    // What goes to the small window when the user leaves the app.
+    Binding {
+        target: PictureInPicture
+        property: "ready"
+        value: mediaPlayer.hasVideo && root.playing && !root.showingImage && !root.overlayOpen && !home.visible
+    }
+    Binding {
+        target: PictureInPicture
+        property: "aspect"
+        value: session.videoAspect
+    }
+    Binding {
+        target: PictureInPicture
+        property: "frame"
+        value: videoOutput.videoRect
+    }
+
     Connections {
         target: mediaPlayer
 
@@ -1014,6 +1057,10 @@ BackScope {
             else
                 fileBrowser.openStorage()
             root.showBrowser()
+        } else if (place === "downloads" || place === "conversions") {
+            // A notification's tap, the drawer over whatever is on show.
+            fileBrowser.tabs.current = place
+            root.showBrowser()
         }
     }
 
@@ -1242,7 +1289,7 @@ BackScope {
     // header leaves them room; in portrait they would sit on its header's
     // buttons, so they wait for it to close.
     readonly property bool cornerOverDrawers: !root.compactControls
-    readonly property real cornerOpacity: (playlistInfo.open || fileBrowser.open)
+    readonly property real cornerOpacity: root.pip ? 0 : (playlistInfo.open || fileBrowser.open)
                                           ? (root.cornerOverDrawers ? 1 : 0)
                                           : infoWindow.visible || settingsPanel.visible
                                             ? 1 : controls.seeker.opacity
@@ -1257,6 +1304,8 @@ BackScope {
         settingsOn: settingsPanel.visible
         infoOn: infoWindow.visible
         onCloseTapped: root.closeVideo()
+        pipOffered: PictureInPicture.available && mediaPlayer.hasVideo && !root.showingImage
+        onPipTapped: PictureInPicture.enter()
         onSettingsTapped: settingsPanel.visible ? root.closeOverlays() : root.showOverlay(settingsPanel)
         onInfoTapped: {
             if (infoWindow.visible) {

@@ -50,7 +50,7 @@ class DownloadService : Service() {
                 .setSmallIcon(android.R.drawable.stat_sys_download)
                 .setContentTitle(title)
                 .setContentText(text)
-                .setContentIntent(Notices.tap(context))
+                .setContentIntent(Notices.tap(context, "downloads"))
             return Notices.live(builder, percent).build()
         }
     }

@@ -115,6 +115,16 @@ TabWindow {
             onFlipped: Preferences.keepScreenOn = !Preferences.keepScreenOn
         }
 
+        // The user, 2026-12-24: "Faz o pip do owlview".
+        SettingsToggle {
+            objectName: "autoPictureInPicture"
+            Layout.fillWidth: true
+            label: qsTr("Small window when leaving the app")
+            subtitle: qsTr("A video that plays goes on over the other apps (picture-in-picture). Its button on the player works either way.")
+            on: Preferences.autoPictureInPicture
+            onFlipped: Preferences.autoPictureInPicture = !Preferences.autoPictureInPicture
+        }
+
         // In Preferences.ControlsStyle's order.
         SettingsChoice {
             Layout.fillWidth: true

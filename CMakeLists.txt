@@ -184,6 +184,8 @@ qt_add_executable(MediaPlayerApp
     src/android/jnicall.h
     src/presentation/ui/justify.h
     src/presentation/ui/justify.cpp
+    src/android/screen/pictureinpicture.h
+    src/android/screen/pictureinpicture.cpp
     src/android/screen/screenbrightness.h
     src/android/screen/screenbrightness.cpp
     src/android/screen/systemgestures.h

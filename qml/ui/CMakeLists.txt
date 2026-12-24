@@ -245,6 +245,7 @@ qt_add_qml_module(Ui
         "icons/playlist.svg"
         "icons/archive.svg"
         "icons/settings.svg"
+        "icons/picture-in-picture.svg"
         "icons/info.svg"
         "icons/power.svg"
     DEPENDENCIES

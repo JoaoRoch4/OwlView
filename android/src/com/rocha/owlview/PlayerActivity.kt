@@ -4,6 +4,7 @@ package com.rocha.owlview
 
 import android.app.Activity
 import android.content.Intent
+import android.content.res.Configuration
 import android.media.AudioManager
 import android.os.Bundle
 import android.system.ErrnoException
@@ -79,12 +80,17 @@ class PlayerActivity : QtActivity() {
         fun isShareDownload(intent: Intent): Boolean =
             entryOf(intent) == "ShareDownload"
 
+        // Where a notification's tap leads (Notices.tap()): what it tells of.
+        const val EXTRA_PLACE = BuildConfig.OWL_EXTRA_PLACE
+        val NOTICE_PLACES = listOf("downloads", "conversions")
+
         // The place an entry opened with no file leads to (the manifest's
-        // Gallery, PlayMusic and Files): "gallery", "music" or "files";
-        // empty for any other intent.
+        // Gallery, PlayMusic and Files): "gallery", "music" or "files"; or a
+        // notification's (NOTICE_PLACES); empty for any other intent.
         @JvmStatic
         fun placeOf(intent: Intent): String {
             if (intent.action != Intent.ACTION_MAIN) return ""
+            intent.getStringExtra(EXTRA_PLACE)?.let { return if (it in NOTICE_PLACES) it else "" }
             val entry = entryOf(intent)
             return PLACES.firstOrNull { it.entry == entry }?.place ?: ""
         }
@@ -178,6 +184,21 @@ class PlayerActivity : QtActivity() {
         }
         // The permissions (AppAccess.kt): the gallery's, then the rest.
         AppAccess.askAtStart(this)
+    }
+
+    override fun onStart() {
+        super.onStart()
+        PictureInPicture.activityStarted()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        PictureInPicture.activityStopped()
+    }
+
+    override fun onPictureInPictureModeChanged(active: Boolean, newConfig: Configuration) {
+        super.onPictureInPictureModeChanged(active, newConfig)
+        PictureInPicture.modeChanged(this, active)
     }
 
     override fun onRequestPermissionsResult(

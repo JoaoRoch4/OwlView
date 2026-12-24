@@ -38,6 +38,13 @@ class Preferences : public QObject {
   /** A playing video keeps the screen on (paused, it sleeps as usual). */
   Q_PROPERTY(bool keepScreenOn READ keepScreenOn WRITE setKeepScreenOn NOTIFY
                  keepScreenOnChanged FINAL)
+  /**
+   * Leaving the app with a video playing goes on in a small window over the
+   * other apps (PictureInPicture).
+   */
+  Q_PROPERTY(
+      bool autoPictureInPicture READ autoPictureInPicture WRITE
+          setAutoPictureInPicture NOTIFY autoPictureInPictureChanged FINAL)
   /** How long a hold opens the item menu: 0.4, 0.6 or 1.0 s only. */
   Q_PROPERTY(double holdSeconds READ holdSeconds WRITE setHoldSeconds NOTIFY
                  holdSecondsChanged FINAL)
@@ -267,7 +274,9 @@ class Preferences : public QObject {
   bool resume() const { return resume_; }
   void setResume(bool resume);
   bool keepScreenOn() const { return keep_screen_on_; }
+  bool autoPictureInPicture() const { return auto_picture_in_picture_; }
   void setKeepScreenOn(bool keep);
+  void setAutoPictureInPicture(bool automatic);
   double holdSeconds() const { return hold_seconds_; }
   void setHoldSeconds(double seconds);
   bool offerReduce() const { return offer_reduce_; }
@@ -350,6 +359,7 @@ class Preferences : public QObject {
  signals:
   void resumeChanged();
   void keepScreenOnChanged();
+  void autoPictureInPictureChanged();
   void holdSecondsChanged();
   void offerReduceChanged();
   void reduceDestinationChanged();
@@ -408,6 +418,7 @@ class Preferences : public QObject {
   QSettings settings_; /**< Read once, at the start; never written. */
   bool resume_ = true;
   bool keep_screen_on_ = true;
+  bool auto_picture_in_picture_ = true;
   double hold_seconds_ = 0.6;
   bool offer_reduce_ = true;
   ReduceDestination reduce_destination_ = AskEachTime;

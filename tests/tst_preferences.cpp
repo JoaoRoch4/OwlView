@@ -25,6 +25,7 @@ class TestPreferences : public QObject {
     const owl::core::Preferences prefs(nullptr);
     QVERIFY(prefs.resume());
     QVERIFY(prefs.keepScreenOn());
+    QVERIFY(prefs.autoPictureInPicture());
     QVERIFY(prefs.offerReduce());
     QCOMPARE(prefs.holdSeconds(), 0.6);
     QCOMPARE(prefs.reduceDestination(), owl::core::Preferences::AskEachTime);
@@ -147,12 +148,14 @@ class TestPreferences : public QObject {
       prefs.setGlassTransparency(0.55);
       prefs.setFullScreenFill(owl::core::Preferences::WholeVideo);
       prefs.setImmersive(false);
+      prefs.setAutoPictureInPicture(false);
     }
     const owl::core::Preferences prefs(nullptr);
     QCOMPARE(prefs.fullScreenFill(), owl::core::Preferences::WholeVideo);
     QVERIFY(!prefs.immersive());
     QVERIFY(!prefs.resume());
     QVERIFY(!prefs.keepScreenOn());
+    QVERIFY(!prefs.autoPictureInPicture());
     QCOMPARE(prefs.holdSeconds(), 1.0);
     QVERIFY(!prefs.offerReduce());
     QCOMPARE(prefs.reduceDestination(), owl::core::Preferences::OwnFolder);

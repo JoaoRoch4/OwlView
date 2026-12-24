@@ -79,6 +79,8 @@
  * (root CLAUDE.md), which stays when the package changes.
  */
 #define OWL_EXTRA_MODE "com.example.qtmediaplayer.extra.MODE"
+/** Where a notification's tap leads in the app (Notices.kt). */
+#define OWL_EXTRA_PLACE "com.rocha.owlview.extra.PLACE"
 /**
  * The type of a link Image Board Helper sends to this app: one entry takes it
  * (the manifest's PlayerActivity), where a video's type finds two, to watch

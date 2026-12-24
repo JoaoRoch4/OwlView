@@ -7,6 +7,7 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
+import android.content.Intent
 import android.os.Bundle
 import java.util.concurrent.ConcurrentHashMap
 
@@ -19,8 +20,9 @@ object Notices {
     // once only ask twice for the same thing.
     private val channels: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
-    @Volatile
-    private var app: PendingIntent? = null
+    // Each tap's intent, by the place it leads to; empty: the app as its icon
+    // opens it.
+    private val taps = ConcurrentHashMap<String, PendingIntent>()
 
     // The channel id, made the first time; Android ignores one it has.
     fun channel(context: Context, id: String, name: String): String {
@@ -49,10 +51,23 @@ object Notices {
             putBoolean(Notification.EXTRA_REQUEST_PROMOTED_ONGOING, true)
         })
 
-    // A tap on a notification: the app, as its icon opens it.
-    fun tap(context: Context): PendingIntent? {
-        app?.let { return it }
-        val intent = context.packageManager.getLaunchIntentForPackage(context.packageName) ?: return null
-        return PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_IMMUTABLE).also { app = it }
+    // A tap on a notification, or on its live update's bubble: the app, as its
+    // icon opens it, or at a place of it (PlayerActivity.NOTICE_PLACES; the
+    // user, 2026-12-24: "quando tá fazendo download, vai para a página
+    // download, porque ele só abre o aplicativo").
+    fun tap(context: Context, place: String = ""): PendingIntent? {
+        taps[place]?.let { return it }
+        val intent = if (place.isEmpty()) {
+            context.packageManager.getLaunchIntentForPackage(context.packageName) ?: return null
+        } else {
+            Intent(Intent.ACTION_MAIN)
+                .setClass(context, PlayerActivity::class.java)
+                .putExtra(PlayerActivity.EXTRA_PLACE, place)
+        }
+        // A request code each: two intents that differ in an extra alone are
+        // the same one to Android, and the last would be every notification's.
+        val code = if (place.isEmpty()) 0 else 1 + PlayerActivity.NOTICE_PLACES.indexOf(place)
+        return PendingIntent.getActivity(context, code, intent, PendingIntent.FLAG_IMMUTABLE)
+            .also { taps[place] = it }
     }
 }

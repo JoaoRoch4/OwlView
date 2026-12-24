@@ -62,6 +62,29 @@ sleep 2
 adb pull /sdcard/swipes.mp4 "$out/swipes.mp4"
 shot 03-end
 
+# The small window over the other apps (2026-12-24): a video plays, the user
+# goes home, and it goes on there; back in the app, it is whole again.
+video=$(adb shell ls "$dir" | tr -d '\r' | grep '\.mp4$' | head -n 1)
+command "{\"name\":\"play\",\"args\":{\"url\":\"file://$dir/$video\"}}"
+sleep 2
+pinned() { adb shell dumpsys activity activities | grep -E "$pkg" | grep -c "mode=pinned"; }
+adb shell input keyevent KEYCODE_HOME
+sleep 4
+shot 04-small-window
+adb shell dumpsys activity activities > "$out/activities-pip.txt"
+if [ "$(pinned)" -eq 0 ]; then
+  echo "::error::a playing video didn't go to the small window"
+  pip_failed=1
+fi
+adb shell am start -n "$pkg/$activity" > /dev/null
+sleep 4
+shot 05-back
+if [ "$(pinned)" -ne 0 ]; then
+  echo "::error::the small window didn't grow back into the app"
+  pip_failed=1
+fi
+
 api "http://127.0.0.1:$port/debug/state" > "$out/state-end.json" || true
 api "http://127.0.0.1:$port/debug/log" > "$out/app-log.json" || true
 kill "$logcat" || true
+[ -z "${pip_failed:-}" ]
