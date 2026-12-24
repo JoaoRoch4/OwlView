@@ -688,8 +688,19 @@ void FileActions::rename(const QUrl& url, const QString& name) {
 
 bool FileActions::trashQuietly(const QString& path) {
 #ifdef Q_OS_ANDROID
-  const QJniObject item = mediaUri(path);
-  if (!item.isValid()) return false;
+  QJniObject item = mediaUri(path);
+  if (!item.isValid()) {
+    // Not in Android's index, which its trash works on: read in first.
+    const bool found = QJniObject::callStaticMethod<jboolean>(
+        OWL_JNI_CLASS("MediaScan"), "index",
+        "(Landroid/content/Context;Ljava/lang/String;)Z", context().object(),
+        javaString(path).object<jstring>());
+    item = mediaUri(path);
+    owl::core::applog::info(
+        owl::core::applog::kStorage, "trash: {} wasn't in the media index, {}",
+        path, found && item.isValid() ? "now it is" : "and Android won't");
+    if (!item.isValid()) return false;
+  }
   // An app with "All files access" may trash any item by itself.
   QJniObject values("android/content/ContentValues");
   const QJniObject one = QJniObject::callStaticObjectMethod(

@@ -161,6 +161,7 @@ Gradle project (Kotlin DSL, `build.gradle.kts`), Kotlin sources (activity, foreg
 - `android/src/com/rocha/owlview/GalleryDl.kt`
 - `android/src/com/rocha/owlview/HeifDecoder.kt`
 - `android/src/com/rocha/owlview/MainThread.kt`
+- `android/src/com/rocha/owlview/MediaScan.kt`
 - `android/src/com/rocha/owlview/Notices.kt`
 - `android/src/com/rocha/owlview/PictureInPicture.kt`
 - `android/src/com/rocha/owlview/PlaybackService.kt`
