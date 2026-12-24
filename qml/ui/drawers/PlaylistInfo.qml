@@ -24,6 +24,8 @@ import io.qt.filenameprovider
 MediaDrawer {
     id: root
 
+    fingerBusy: tiles.raisedSourceRow >= 0
+
     // The list on show, and every list (the tabs).
     required property MediaList list
     required property MediaLists lists

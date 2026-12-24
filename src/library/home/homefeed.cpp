@@ -18,6 +18,7 @@
 #include "mediakind.h"
 #include "medialist.h"
 #include "owl/external/qt/core/naturalorder.h"
+#include "resolutionname.h"
 #include "searchquery.h"
 #include "searchscore.h"
 #include "searchservice.h"
@@ -785,6 +786,10 @@ HomeItem HomeFeed::withFacts(const HomeItem& entry) {
   next.aspect = facts.aspect;
   next.duration_ms = facts.duration_ms;
   next.chip = facts.duration_ms > 0 ? clock(facts.duration_ms) : QString();
+  next.resolution =
+      next.kind == owl::media::formats::ItemKind::Video
+          ? owl::media::formats::resolutionName(facts.width, facts.height)
+          : QString();
   return next;
 }
 

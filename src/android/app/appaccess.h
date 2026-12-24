@@ -86,6 +86,14 @@ class AppAccess : public QObject {
    * unknown key does nothing.
    */
   Q_INVOKABLE void request(const QString& key);
+  /**
+   * What isn't an access but is done where they are (the settings' Permissions
+   * page): `appPage` opens the app's page in Android's Settings,
+   * `resetPermissions` gives back what Android asked about and closes the
+   * app, `resetApp` erases all the app holds, which closes it too. The page
+   * asks before the last two; anything else does nothing.
+   */
+  Q_INVOKABLE void run(const QString& action);
   /** Asks every access's state again; the answers come later. */
   Q_INVOKABLE void refresh();
 

@@ -67,6 +67,9 @@ SlidingPanel {
     // The header's coming and going, for the body's list to drive: a pull
     // down at its top reveal()s it, its scroll follow()s.
     property alias headerHide: headerHide
+    // The finger holds something of the list (a frame on its way to another
+    // place): the drawer doesn't follow it.
+    property bool fingerBusy: false
 
     // What the drawer and its header look like (C++: every value is
     // there, this file only reads them).
@@ -155,6 +158,47 @@ SlidingPanel {
         PointHandler {
             target: null
             onActiveChanged: headerHide.touching = active
+        }
+
+        // The finger pushes the drawer back out of its side, at its speed,
+        // as EdgeDrag pulled it out (the user's AutorTodo: "gesto para a
+        // esquerda fecha a playlist, e para a direita fecha os arquivos"):
+        // let go past a third of the way, or with a flick, it closes, and a
+        // flick the other way closes it too. A long threshold, so a list
+        // scrolls and a held preview rubs first: each then keeps its finger.
+        DragHandler {
+            id: push
+
+            objectName: "drawerPush"
+
+            property real velocity: 0  // px/s outwards, kept for the release.
+
+            target: null
+            enabled: root.open && !root.fingerBusy
+            yAxis.enabled: false
+            dragThreshold: 24
+
+            onActiveChanged: {
+                if (active) {
+                    push.velocity = 0
+                    root.dragging = true
+                    root.dragOpen = 1
+                    return
+                }
+                const out = 1 - root.dragOpen
+                root.dragging = false
+                if (out > 0.35 || Math.abs(push.velocity) > 600)
+                    root.open = false
+                root.dragOpen = -1
+            }
+            onActiveTranslationChanged: {
+                if (!active)
+                    return
+                const outwards = root.fromLeft ? -1 : 1
+                push.velocity = centroid.velocity.x * outwards
+                root.dragOpen = Math.max(0, Math.min(1, 1 - activeTranslation.x * outwards
+                                                        / Math.max(1, root.width)))
+            }
         }
     }
 

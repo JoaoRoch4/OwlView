@@ -8,6 +8,7 @@
 #include <QEvent>
 #include <QGuiApplication>
 #include <algorithm>
+#include <array>
 #include <iterator>
 #include <string_view>
 
@@ -151,6 +152,13 @@ void AppAccess::setWatched(bool watched) {
   watched_ = watched;
   emit watchedChanged();
   if (watched_) refresh();
+}
+
+void AppAccess::run(const QString& action) {
+  static constexpr auto kActions = std::to_array<QLatin1StringView>(
+      {QLatin1StringView("appPage"), QLatin1StringView("resetPermissions"),
+       QLatin1StringView("resetApp")});
+  if (std::ranges::contains(kActions, action)) asker_(action);
 }
 
 void AppAccess::request(const QString& key) {

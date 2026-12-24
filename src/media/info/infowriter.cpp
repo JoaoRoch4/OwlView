@@ -23,6 +23,7 @@
 #include <variant>
 #include <vector>
 
+#include "resolutionname.h"
 #include "timetext.h"
 
 namespace owl::media::info {
@@ -590,14 +591,6 @@ QString levelText(std::string_view codec, std::int64_t level) {
              : locale.toString(level);
 }
 
-/** A picture's height as people say it: 4K, 1080p. */
-QString shortResolution(fi::Dimensions size) {
-  const std::int64_t lines = std::min(size.width, size.height);
-  if (lines >= 4320) return QStringLiteral("8K");
-  if (lines >= 2160) return QStringLiteral("4K");
-  return QStringLiteral("%1p").arg(lines);
-}
-
 QString dimensionsText(fi::Dimensions size) {
   // Without the locale's thousands: 3840 × 2160, as every player writes it.
   return QStringLiteral("%1 × %2").arg(size.width).arg(size.height);
@@ -838,7 +831,9 @@ class PageWriter {
   QString peekText(fi::Field field, const QString& value) const {
     switch (field) {
       case fi::Field::kResolution:
-        return resolution_ ? shortResolution(*resolution_) : value;
+        return resolution_ ? owl::media::formats::resolutionName(
+                                 resolution_->width, resolution_->height)
+                           : value;
       case fi::Field::kComment:
         return value.section(QLatin1Char('\n'), 0, 0);
       default:

@@ -620,6 +620,51 @@ class TestUiDrawer : public QObject {
     QVERIFY(!menu || !menu->property("opened").toBool());
   }
 
+  // The finger pushes the drawer back out (the user's AutorTodo: "gesto para
+  // a esquerda fecha a playlist"): it follows, and past a third of the way it
+  // closes; a small push slides back; a flick the other way closes it too.
+  void aPushClosesTheDrawer_data() {
+    QTest::addColumn<int>("by");
+    QTest::addColumn<int>("steps");
+    QTest::addColumn<bool>("stays");
+    QTest::newRow("out of its side") << 240 << 12 << false;
+    QTest::newRow("a little, slowly") << 60 << 60 << true;
+    QTest::newRow("a flick the other way") << -120 << 4 << false;
+  }
+
+  void aPushClosesTheDrawer() {
+    QFETCH(const int, by);
+    QFETCH(const int, steps);
+    Scene scene;
+    QVERIFY(scene.open());
+    QVERIFY(scene.show(QStringLiteral("0"), QStringLiteral("a.mp4")));
+    // From the frame with room on that side of it.
+    QTRY_VERIFY(scene.tile(1));
+    QQuickItem* name = scene.in(by < 0 ? 1 : 0, "tileLabel");
+    QVERIFY(name);
+    const int before = scene.lists.shownList()->rowCount();
+    scene.ui.press(name);
+    scene.ui.slide(QPointF(by, 0), steps);
+    if (by > 100) QVERIFY(scene.drawer->property("dragOpen").toReal() < 0.7);
+    scene.ui.lift();
+    QTEST(scene.drawer->property("open").toBool(), "stays");
+    QCOMPARE(scene.drawer->property("dragOpen").toReal(), -1.0);
+    QVERIFY(!scene.drawer->property("dragging").toBool());
+    QCOMPARE(scene.lists.shownList()->rowCount(), before);
+  }
+
+  // A scroll is the list's: the drawer stays.
+  void aScrollIsNoPush() {
+    Scene scene;
+    QVERIFY(scene.open());
+    QVERIFY(scene.show(QStringLiteral("0"), QStringLiteral("a.mp4")));
+    QQuickItem* name = scene.in(0, "tileLabel");
+    QVERIFY(name);
+    scene.ui.drag(name, QPointF(20, -200));
+    QVERIFY(scene.drawer->property("open").toBool());
+    QCOMPARE(scene.drawer->property("dragOpen").toReal(), -1.0);
+  }
+
   // Held still, a frame in the masonry opens its menu, as everywhere else,
   // and moves nothing.
   void aFrameHeldStillOpensItsMenu() {

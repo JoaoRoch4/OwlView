@@ -79,6 +79,12 @@ void MemoryCare::release(QQuickWindow* window) {
   timer_.start();
 }
 
+void MemoryCare::freeNow(QQuickWindow* window) {
+  window_ = window;
+  timer_.stop();
+  releaseNow("asked");
+}
+
 QString MemoryCare::dumpFolder() {
   return QStandardPaths::writableLocation(
              QStandardPaths::AppLocalDataLocation) +
@@ -116,6 +122,13 @@ void MemoryCare::releaseNow(const char* reason) {
         "{} ms); most: {}; dump {}",
         reason, before, after, gui_ms, heap_clock.elapsed(), most, file);
     releases_.fetch_add(1);
+    // heap_ joins before this object goes, so it is there to be told.
+    QMetaObject::invokeMethod(
+        this,
+        [this, before, after] {
+          emit freed(static_cast<int>(before), static_cast<int>(after));
+        },
+        Qt::QueuedConnection);
   });
 }
 

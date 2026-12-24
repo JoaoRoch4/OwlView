@@ -50,6 +50,11 @@ class MemoryCare : public QObject {
   Q_INVOKABLE void watch(QQuickWindow* window) { window_ = window; }
   /** A drawer of window closed: memory given back in a moment. */
   Q_INVOKABLE void release(QQuickWindow* window);
+  /**
+   * The same now, asked for in Settings (the user's AutorTodo: "botão de
+   * limpar a memória no app"); freed() says what came of it.
+   */
+  Q_INVOKABLE void freeNow(QQuickWindow* window);
   /** Where the dumps go: `memory/` in the app's local data. */
   static QString dumpFolder();
   /** Tests: waits for what the worker has to do. */
@@ -59,8 +64,15 @@ class MemoryCare : public QObject {
   /** Tests: the last release's heap and dump ran off the GUI thread. */
   bool releasedOffTheGuiThread() const { return off_gui_.load(); }
 
+ signals:
+  /** A release finished: the resident memory before and after it, in MB. */
+  void freed(int before, int after);
+
  private:
-  /** reason: a literal (`closed`, `background`), named in the log and dump. */
+  /**
+   * reason: a literal (`closed`, `background`, `asked`), named in the log and
+   * dump.
+   */
   void releaseNow(const char* reason);
 
   QPointer<QQuickWindow> window_;

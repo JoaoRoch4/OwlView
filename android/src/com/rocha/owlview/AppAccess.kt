@@ -10,6 +10,7 @@ import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.pm.PermissionInfo
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
@@ -144,7 +145,39 @@ object AppAccess {
             "nearby" -> askNearby(activity)
             "wifi" -> openForApp(activity, Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
             "shizuku" -> requestShizuku(activity)
+            // The buttons under the rows (AppAccess::run()).
+            "appPage" -> openForApp(activity, Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+            "resetPermissions" -> resetPermissions(activity)
+            // All the app keeps, the permissions too; Android ends the app.
+            "resetApp" -> activity.getSystemService(ActivityManager::class.java)
+                .clearApplicationUserData()
         }
+    }
+
+    // Gives back every permission Android asked the user about, and closes
+    // the app: Android takes them once its processes are gone, and the next
+    // start asks again. The accesses with a screen of their own (All files
+    // among them) aren't the app's to give back.
+    private fun resetPermissions(activity: Activity) {
+        val packages = activity.packageManager
+        val app = packages.getPackageInfo(
+            activity.packageName,
+            PackageManager.PackageInfoFlags.of(PackageManager.GET_PERMISSIONS.toLong()),
+        )
+        val held = app.requestedPermissions.orEmpty().filter {
+            activity.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED &&
+                isAsked(packages, it)
+        }
+        if (held.isNotEmpty()) activity.revokeSelfPermissionsOnKill(held)
+        AppExit.close(activity)
+    }
+
+    // Whether Android asks the user for it (a runtime permission).
+    private fun isAsked(packages: PackageManager, permission: String): Boolean = try {
+        packages.getPermissionInfo(permission, 0).protection ==
+            PermissionInfo.PROTECTION_DANGEROUS
+    } catch (e: PackageManager.NameNotFoundException) {
+        false // One this Android doesn't know.
     }
 
     // Whether the app may read the phone's videos, music and pictures: the

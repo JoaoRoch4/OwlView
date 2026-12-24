@@ -628,6 +628,9 @@ QML module `Ui` (was `MediaPlayer`), its files in folders by role; the module's 
 - `qml/ui/icons/star.svg`
 - `qml/ui/icons/tag.svg`
 - `qml/ui/icons/trash.svg`
+- `qml/ui/icons/kinds/gif.svg`
+- `qml/ui/icons/kinds/image.svg`
+- `qml/ui/icons/kinds/video.svg`
 - `qml/ui/icons/types/cone.svg`
 - `qml/ui/icons/types/film.svg`
 - `qml/ui/icons/types/gif.svg`
@@ -767,9 +770,11 @@ The video stage, the playback controls and the gestures over it.
 The settings panel and its pages.
 
 - `qml/ui/settings/AccessSettings.qml`
+- `qml/ui/settings/AppReset.qml`
 - `qml/ui/settings/AppearanceSettings.qml`
 - `qml/ui/settings/CreditGroup.qml`
 - `qml/ui/settings/CreditsSettings.qml`
+- `qml/ui/settings/FreeMemory.qml`
 - `qml/ui/settings/LanguageSettings.qml`
 - `qml/ui/settings/LogSettings.qml`
 - `qml/ui/settings/ScriptBridgeSettings.qml`
@@ -794,10 +799,12 @@ Shared pieces: dialogs, buttons, tabs, fields, text, menus.
 - `qml/ui/widgets/HeaderButton.qml`
 - `qml/ui/widgets/Icon.qml`
 - `qml/ui/widgets/IconTabs.qml`
+- `qml/ui/widgets/KindBadge.qml`
 - `qml/ui/widgets/ListScrollBar.qml`
 - `qml/ui/widgets/OnScreenImage.qml`
 - `qml/ui/widgets/OutlinedField.qml`
 - `qml/ui/widgets/PickBox.qml`
+- `qml/ui/widgets/ResolutionBadge.qml`
 - `qml/ui/widgets/ScrollGoal.qml`
 - `qml/ui/widgets/ScrollTop.qml`
 - `qml/ui/widgets/SearchBox.qml`
@@ -909,6 +916,7 @@ The image format plugins (AVIF, JPEG XL, RAW, HEIF) and what a file is (MediaKin
 - `mediakind` {cpp, h}
 - `raw` {json}
 - `rawformats` {h}
+- `resolutionname` {h}
 - `rawhandler` {cpp, h}
 
 ### src/media/thumbs/

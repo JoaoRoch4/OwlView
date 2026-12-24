@@ -4,7 +4,7 @@
 <context>
     <name>AppAccess</name>
     <message>
-        <location filename="../src/android/app/appaccess.cpp" line="+33"/>
+        <location filename="../src/android/app/appaccess.cpp" line="+34"/>
         <source>Videos, music and pictures</source>
         <translation>Vídeos, músicas e fotos</translation>
     </message>
@@ -281,6 +281,54 @@
         <location line="+2"/>
         <source>Compiled</source>
         <translation>Compilado</translation>
+    </message>
+</context>
+<context>
+    <name>AppReset</name>
+    <message>
+        <location filename="../qml/ui/settings/AppReset.qml" line="+23"/>
+        <source>Open in Android&apos;s settings</source>
+        <translation>Abrir nas configurações do Android</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Reset the permissions</source>
+        <translation>Redefinir as permissões</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Takes back what Android asked about in the app and closes it. The accesses with a screen of their own, All files among them, are only switched off there.</source>
+        <translation>Devolve o que o Android perguntou dentro do app e o fecha. Os acessos com tela própria, como Todos os arquivos, só são desligados lá.</translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Reset the app</source>
+        <translation>Redefinir o app</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Erases the playlists, the history, the positions and the settings. Your files stay.</source>
+        <translation>Apaga as playlists, o histórico, as posições e as configurações. Os seus arquivos ficam.</translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>Reset the permissions? The app closes, and asks for them again when you open it.</source>
+        <translation>Redefinir as permissões? O app fecha e pede de novo quando você abrir.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Reset</source>
+        <translation>Redefinir</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Reset the app? The playlists, the history, the positions, the settings and the permissions are erased for good, and the app closes. Your videos and pictures stay.</source>
+        <translation>Redefinir o app? As playlists, o histórico, as posições, as configurações e as permissões são apagados para sempre, e o app fecha. Os seus vídeos e fotos ficam.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Erase everything</source>
+        <translation>Apagar tudo</translation>
     </message>
 </context>
 <context>
@@ -745,6 +793,24 @@
     </message>
 </context>
 <context>
+    <name>FreeMemory</name>
+    <message>
+        <location filename="../qml/ui/settings/FreeMemory.qml" line="+23"/>
+        <source>Free memory</source>
+        <translation>Liberar memória</translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Gives back what the app no longer uses. It already does it by itself when a drawer closes and when you leave the app.</source>
+        <translation>Devolve o que o app não usa mais. Ele já faz isso sozinho quando uma gaveta fecha e quando você sai do app.</translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>The app holds %1 MB (it was %2 MB).</source>
+        <translation>O app ocupa %1 MB (eram %2 MB).</translation>
+    </message>
+</context>
+<context>
     <name>FullScreenFillChoice</name>
     <message>
         <location filename="../qml/ui/player/FullScreenFillChoice.qml" line="+21"/>
@@ -1159,7 +1225,7 @@
 <context>
     <name>InfoPage</name>
     <message>
-        <location filename="../src/media/info/infowriter.cpp" line="+97"/>
+        <location filename="../src/media/info/infowriter.cpp" line="+98"/>
         <source>Title</source>
         <translation>Título</translation>
     </message>
@@ -1854,7 +1920,7 @@
         <translation>%1 kb/s</translation>
     </message>
     <message>
-        <location line="+86"/>
+        <location line="+78"/>
         <source>%1–%2 nits</source>
         <translation>%1–%2 nits</translation>
     </message>
@@ -1874,7 +1940,7 @@
         <translation>%1 kHz</translation>
     </message>
     <message>
-        <location line="+184"/>
+        <location line="+186"/>
         <source>Yes</source>
         <translation>Sim</translation>
     </message>
@@ -2132,7 +2198,7 @@
 <context>
     <name>PickBox</name>
     <message>
-        <location filename="../qml/ui/widgets/PickBox.qml" line="+39"/>
+        <location filename="../qml/ui/widgets/PickBox.qml" line="+41"/>
         <source>Select</source>
         <translation>Selecionar</translation>
     </message>
@@ -2158,7 +2224,7 @@
 <context>
     <name>PlaylistInfo</name>
     <message>
-        <location filename="../qml/ui/drawers/PlaylistInfo.qml" line="+207"/>
+        <location filename="../qml/ui/drawers/PlaylistInfo.qml" line="+209"/>
         <source>Clear %1?</source>
         <translation>Limpar %1?</translation>
     </message>
@@ -2666,7 +2732,7 @@
         <translation>O vídeo segurado toca com som; senão, sem som.</translation>
     </message>
     <message>
-        <location line="+28"/>
+        <location line="+32"/>
         <source>Quality</source>
         <translation>Qualidade</translation>
     </message>
@@ -3615,7 +3681,7 @@
 <context>
     <name>owl::library::home::HomeFeed</name>
     <message>
-        <location filename="../src/library/home/homefeed.cpp" line="+311"/>
+        <location filename="../src/library/home/homefeed.cpp" line="+312"/>
         <source>Today</source>
         <translation>Hoje</translation>
     </message>
@@ -4006,41 +4072,41 @@
     <message>
         <location line="+2"/>
         <location line="+9"/>
-        <location line="+450"/>
+        <location line="+461"/>
         <source>Add to a playlist…</source>
         <translation>Adicionar a uma playlist…</translation>
     </message>
     <message>
-        <location line="-456"/>
+        <location line="-467"/>
         <source>Download</source>
         <translation>Baixar</translation>
     </message>
     <message>
         <location line="+4"/>
-        <location line="+454"/>
+        <location line="+465"/>
         <location line="+10"/>
         <source>Add to the end of the playlist</source>
         <translation>Adicionar ao fim da playlist</translation>
     </message>
     <message>
-        <location line="-461"/>
+        <location line="-472"/>
         <source>Show this folder alone</source>
         <translation>Mostrar só esta pasta</translation>
     </message>
     <message>
         <location line="+6"/>
-        <location line="+449"/>
+        <location line="+460"/>
         <source>Cut</source>
         <translation>Recortar</translation>
     </message>
     <message>
-        <location line="-448"/>
-        <location line="+447"/>
+        <location line="-459"/>
+        <location line="+458"/>
         <source>Copy</source>
         <translation>Copiar</translation>
     </message>
     <message>
-        <location line="-443"/>
+        <location line="-454"/>
         <source>Paste here</source>
         <translation>Colar aqui</translation>
     </message>
@@ -4071,25 +4137,25 @@
     </message>
     <message>
         <location line="+1"/>
-        <location line="+434"/>
+        <location line="+445"/>
         <source>Hide</source>
         <translation>Ocultar</translation>
     </message>
     <message>
-        <location line="-431"/>
+        <location line="-442"/>
         <location line="+2"/>
-        <location line="+424"/>
+        <location line="+435"/>
         <source>Move to the trash</source>
         <translation>Mover para a lixeira</translation>
     </message>
     <message>
-        <location line="-421"/>
-        <location line="+427"/>
+        <location line="-432"/>
+        <location line="+438"/>
         <source>Delete for good</source>
         <translation>Apagar de vez</translation>
     </message>
     <message>
-        <location line="-426"/>
+        <location line="-437"/>
         <source>Delete the folder “%1” and everything in it for good? It can&apos;t be undone.</source>
         <translation>Apagar de vez a pasta “%1” e tudo o que há nela? Não dá para desfazer.</translation>
     </message>
@@ -4100,12 +4166,12 @@
     </message>
     <message>
         <location line="+162"/>
-        <location line="+328"/>
+        <location line="+339"/>
         <source>This needs “All files access”: switch it on, then try again.</source>
         <translation>Isto precisa do “Acesso a todos os arquivos”: ligue-o e tente de novo.</translation>
     </message>
     <message>
-        <location line="-274"/>
+        <location line="-285"/>
         <source>“%1” can&apos;t be a name.</source>
         <translation>“%1” não pode ser um nome.</translation>
     </message>
@@ -4120,7 +4186,7 @@
         <translation>Não foi possível renomear “%1”.</translation>
     </message>
     <message>
-        <location line="+45"/>
+        <location line="+56"/>
         <source>“%1”</source>
         <translation>“%1”</translation>
     </message>

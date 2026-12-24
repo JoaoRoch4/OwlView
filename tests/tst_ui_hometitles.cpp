@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 #include <QByteArray>
+#include <QColor>
 #include <QLatin1String>
 #include <QList>
 #include <QPointF>
 #include <QQuickItem>
+#include <QRectF>
 #include <QSettings>
 #include <QSignalSpy>
 #include <QStandardPaths>
@@ -144,6 +146,52 @@ class TestUiHomeTitles : public QObject {
     QSettings settings;
     settings.clear();
     settings.sync();
+  }
+
+  // What a thumbnail is, a small drawing at its top left, and a video's
+  // resolution at its bottom right (the user, 2026-12-24); bare, neither.
+  void theTileSaysItsKindAndResolution_data() {
+    QTest::addColumn<QByteArray>("type");
+    QTest::newRow("masonry") << QByteArray("HomeMasonryTile");
+    QTest::newRow("grid") << QByteArray("HomeTile");
+  }
+
+  void theTileSaysItsKindAndResolution() {
+    QFETCH(const QByteArray, type);
+    const owl::core::Preferences prefs(nullptr);
+    UiHarness ui;
+    QQuickItem* tile = ui.loadInline(
+        "import QtQuick\nimport Ui\nimport io.qt.filenameprovider\n" + type +
+            " {\n"
+            "    width: 200\n"
+            "    height: 200\n"
+            "    item: ({ name: \"clip.mp4\", chip: \"01:12\", ext: \"mp4\",\n"
+            "             kind: ItemKind.Video, resolution: \"1080p\",\n"
+            "             source: \"file:///m/clip.mp4\" })\n"
+            "}\n",
+        {});
+    QVERIFY(tile);
+    QQuickItem* kind = ui.find(QStringLiteral("kindBadge"));
+    QQuickItem* size = ui.find(QStringLiteral("resolutionBadge"));
+    QQuickItem* length = ui.find(QStringLiteral("tileChip"));
+    QQuickItem* pick = ui.find(QStringLiteral("pickBox"));
+    QVERIFY(kind && size && length && pick);
+    QCOMPARE(kind->property("shows").toString(), QStringLiteral("video"));
+    QCOMPARE(size->property("text").toString(), QStringLiteral("1080p"));
+    const auto place = [tile](QQuickItem* item) {
+      return item->mapRectToItem(tile,
+                                 QRectF(0, 0, item->width(), item->height()));
+    };
+    QVERIFY(place(kind).left() >= place(pick).right());
+    QVERIFY(place(kind).right() < tile->width() / 2);
+    QVERIFY(place(size).left() > tile->width() / 2);
+    QVERIFY(place(size).right() <= place(length).left());
+    // The square is its line alone: the picture shows through it.
+    QCOMPARE(pick->property("color").value<QColor>().alpha(), 0);
+    ui.shot(QStringLiteral("kind-") + QString::fromLatin1(type));
+    tile->setProperty("bare", true);
+    QTRY_VERIFY(!kind->isVisible());
+    QVERIFY(!size->isVisible());
   }
 
   // Off at first; a tap on the "i" names the tile, another hides it again.
