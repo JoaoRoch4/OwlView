@@ -161,8 +161,8 @@ void InfoReader::refresh() {
 /**
  * A local file: what its file system says, and FFmpeg's reading of it. A
  * link: FFmpeg's reading only (up to its 10 s timeout, which busy shows).
- * The reading is kept only when the kind needs it: a picture's page has
- * no model of its own yet, and a text file's "stream" is FFmpeg's guess.
+ * FFmpeg's is kept only when the kind needs it: a picture's page is
+ * Exiv2's, and a text file's "stream" is FFmpeg's guess.
  */
 InfoReader::Read InfoReader::read(const QUrl& source) {
   Read answer;
@@ -195,8 +195,13 @@ InfoReader::Read InfoReader::read(const QUrl& source) {
   if (owl::async::asked_to_die()) return answer;
   std::optional<fi::video::VideoInfoData> probed = fi::video::probe(location);
   answer.kind = fi::classify(location, probed);
+  // Exiv2's part: a picture's camera and place, and what a phone or a camera
+  // writes in a video (the user, 2026-12-24). None for a link.
   if (answer.kind == fi::Kind::kVideo || answer.kind == fi::Kind::kAudio) {
+    answer.shot = fi::video::shotOf(*probed, fi::image::probe(location));
     answer.video = std::move(probed);
+  } else if (answer.kind == fi::Kind::kImage) {
+    answer.shot = fi::image::probe(location);
   }
   return answer;
 }
@@ -220,11 +225,15 @@ void InfoReader::publish(int generation, Read read) {
  */
 void InfoReader::word() {
   fi::FileInfoData file = read_.file;
-  fi::MediaInfoData media =
-      read_.video ? fi::video::mediaInfoOf(*read_.video) : fi::MediaInfoData{};
+  fi::MediaInfoData media = read_.video  ? fi::video::mediaInfoOf(*read_.video)
+                            : read_.shot ? read_.shot->media
+                                         : fi::MediaInfoData{};
   if (read_.tags) fi::addTags(*read_.tags, file, media);
   if (read_.video) {
-    page_ = pageOf(file, media, *read_.video);
+    page_ = pageOf(file, media, *read_.video,
+                   read_.shot.value_or(fi::image::ImageInfoData{}));
+  } else if (read_.shot) {
+    page_ = pageOf(file, media, *read_.shot);
   } else if (!media.tags.empty()) {
     page_ = pageOf(file, media);
   } else {

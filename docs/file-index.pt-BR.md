@@ -460,6 +460,9 @@ Traduções (.ts do pt_BR).
 Ports de overlay do vcpkg (FFmpeg com mbedTLS; ktx com um strnstr que o FORTIFY do Android aceita); só arquivos de port podem ficar aqui.
 
 - `ports/CLAUDE.md`
+- `ports/exiv2/dependencies.diff`
+- `ports/exiv2/portfile.cmake`
+- `ports/exiv2/vcpkg.json`
 - `ports/ffmpeg/0003-fix-windowsinclude.patch`
 - `ports/ffmpeg/0004-dependencies.patch`
 - `ports/ffmpeg/0005-fix-nasm.patch`
@@ -1245,6 +1248,7 @@ Projeto CMake separado: um Qt Test por tst_<name>.cpp; os tst_ui_* testam a tela
 - `tests/tst_filefetch.cpp`
 - `tests/tst_fileicons.cpp`
 - `tests/tst_foldericons.cpp`
+- `tests/tst_fileinfoimage.cpp`
 - `tests/tst_fileinfokind.cpp`
 - `tests/tst_fileinfolibraries.cpp`
 - `tests/tst_fileinfomodel.cpp`

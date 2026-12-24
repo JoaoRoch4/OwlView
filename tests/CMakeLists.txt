@@ -375,6 +375,9 @@ add_qt_test(fileinfovideo)
 target_link_libraries(tst_fileinfovideo PRIVATE owl::fileinfo)
 add_qt_test(fileinfomodel)
 target_link_libraries(tst_fileinfomodel PRIVATE owl::fileinfo)
+# A picture's camera and place, by Exiv2, whose own pen writes the pictures.
+add_qt_test(fileinfoimage)
+target_link_libraries(tst_fileinfoimage PRIVATE owl::fileinfo Exiv2::exiv2lib)
 add_qt_test(fileinfokind)
 target_link_libraries(tst_fileinfokind PRIVATE owl::fileinfo)
 # The one tag reader (owl::fileinfo::readTags()) against the app's real

@@ -4,6 +4,7 @@
 
 #include <owl/fileinfo/field.h>
 #include <owl/fileinfo/fileinfowindowmodel.h>
+#include <owl/fileinfo/image/imageinfowindowmodel.h>
 #include <owl/fileinfo/mediainfowindowmodel.h>
 #include <owl/fileinfo/video/videoinfowindowmodel.h>
 
@@ -77,6 +78,8 @@ enum class Format {
   kTransfer,  /**< smpte2084: PQ. */
   kMatrix,    /**< bt2020nc: BT.2020 non-constant. */
   kFirstLine, /**< A comment; its peek is its first line. */
+  kTaken,     /**< 2026-05-01 10:20:30, in the locale. */
+  kMetres,    /**< 760 m. */
 };
 
 /** A field's label, how its value is worded, and how many there are. */
@@ -222,6 +225,59 @@ constexpr std::array kFields{
     FieldWording{fi::Field::kDataTrack,
                  QT_TRANSLATE_NOOP("InfoPage", "Data %1"), Format::kPlain,
                  QT_TRANSLATE_N_NOOP("InfoPage", "%n data track(s)")},
+    FieldWording{fi::Field::kTaken, QT_TRANSLATE_NOOP("InfoPage", "Taken"),
+                 Format::kTaken},
+    FieldWording{fi::Field::kOrientation,
+                 QT_TRANSLATE_NOOP("InfoPage", "Orientation")},
+    FieldWording{fi::Field::kColorSpace,
+                 QT_TRANSLATE_NOOP("InfoPage", "Color space")},
+    FieldWording{fi::Field::kCameraMaker,
+                 QT_TRANSLATE_NOOP("InfoPage", "Maker")},
+    FieldWording{fi::Field::kCameraModel,
+                 QT_TRANSLATE_NOOP("InfoPage", "Camera")},
+    FieldWording{fi::Field::kLens, QT_TRANSLATE_NOOP("InfoPage", "Lens")},
+    FieldWording{fi::Field::kExposureTime,
+                 QT_TRANSLATE_NOOP("InfoPage", "Exposure")},
+    FieldWording{fi::Field::kAperture,
+                 QT_TRANSLATE_NOOP("InfoPage", "Aperture")},
+    FieldWording{fi::Field::kIso, QT_TRANSLATE_NOOP("InfoPage", "ISO")},
+    FieldWording{fi::Field::kFocalLength,
+                 QT_TRANSLATE_NOOP("InfoPage", "Focal length")},
+    FieldWording{fi::Field::kFocalLength35,
+                 QT_TRANSLATE_NOOP("InfoPage", "Focal length (35 mm)")},
+    FieldWording{fi::Field::kExposureBias,
+                 QT_TRANSLATE_NOOP("InfoPage", "Exposure bias")},
+    FieldWording{fi::Field::kExposureMode,
+                 QT_TRANSLATE_NOOP("InfoPage", "Exposure mode")},
+    FieldWording{fi::Field::kMetering,
+                 QT_TRANSLATE_NOOP("InfoPage", "Metering")},
+    FieldWording{fi::Field::kFlash, QT_TRANSLATE_NOOP("InfoPage", "Flash")},
+    FieldWording{fi::Field::kWhiteBalance,
+                 QT_TRANSLATE_NOOP("InfoPage", "White balance")},
+    FieldWording{fi::Field::kLightSource,
+                 QT_TRANSLATE_NOOP("InfoPage", "Light source")},
+    FieldWording{fi::Field::kSubjectDistance,
+                 QT_TRANSLATE_NOOP("InfoPage", "Subject distance")},
+    FieldWording{fi::Field::kScene, QT_TRANSLATE_NOOP("InfoPage", "Scene")},
+    FieldWording{fi::Field::kFocusPoint,
+                 QT_TRANSLATE_NOOP("InfoPage", "Focus point")},
+    FieldWording{fi::Field::kDigitalZoom,
+                 QT_TRANSLATE_NOOP("InfoPage", "Digital zoom")},
+    FieldWording{fi::Field::kSerialNumber,
+                 QT_TRANSLATE_NOOP("InfoPage", "Serial number")},
+    FieldWording{fi::Field::kCoordinates,
+                 QT_TRANSLATE_NOOP("InfoPage", "Coordinates")},
+    FieldWording{fi::Field::kAltitude,
+                 QT_TRANSLATE_NOOP("InfoPage", "Altitude"), Format::kMetres},
+    FieldWording{fi::Field::kDirection,
+                 QT_TRANSLATE_NOOP("InfoPage", "Direction")},
+    FieldWording{fi::Field::kSpot, QT_TRANSLATE_NOOP("InfoPage", "Location")},
+    FieldWording{fi::Field::kCity, QT_TRANSLATE_NOOP("InfoPage", "City")},
+    FieldWording{fi::Field::kRegion, QT_TRANSLATE_NOOP("InfoPage", "State")},
+    FieldWording{fi::Field::kCountry, QT_TRANSLATE_NOOP("InfoPage", "Country")},
+    // Its label is the datum's own (PageWriter::field()).
+    FieldWording{fi::Field::kDetail, "", Format::kPlain,
+                 QT_TRANSLATE_N_NOOP("InfoPage", "%n field(s)")},
 };
 
 constexpr std::size_t kFieldCount = kFields.size();
@@ -233,8 +289,7 @@ constexpr bool fieldsInOrder() {
   return true;
 }
 // A field added to owl::fileinfo::Field needs its wording here.
-static_assert(kFieldCount ==
-              static_cast<std::size_t>(fi::Field::kDataTrack) + 1);
+static_assert(kFieldCount == static_cast<std::size_t>(fi::Field::kDetail) + 1);
 static_assert(fieldsInOrder());
 
 constexpr std::size_t indexOf(fi::Field field) {
@@ -282,6 +337,22 @@ constexpr std::array kSections{
                    false,
                    {fi::Field::kContainerType, fi::Field::kChapter},
                    2},
+    SectionWording{fi::Section::kPicture,
+                   QT_TRANSLATE_NOOP("InfoPage", "Picture"),
+                   true,
+                   {fi::Field::kResolution, fi::Field::kTaken},
+                   2},
+    SectionWording{fi::Section::kCamera,
+                   QT_TRANSLATE_NOOP("InfoPage", "Camera"),
+                   true,
+                   {fi::Field::kCameraModel, fi::Field::kExposureTime,
+                    fi::Field::kAperture},
+                   3},
+    SectionWording{fi::Section::kPlace,
+                   QT_TRANSLATE_NOOP("InfoPage", "Place"),
+                   true,
+                   {fi::Field::kCity, fi::Field::kCoordinates},
+                   2},
     SectionWording{fi::Section::kComment,
                    QT_TRANSLATE_NOOP("InfoPage", "Comment"),
                    true,
@@ -291,6 +362,11 @@ constexpr std::array kSections{
                    QT_TRANSLATE_NOOP("InfoPage", "Tags"),
                    true,
                    {fi::Field::kTags},
+                   1},
+    SectionWording{fi::Section::kMetadata,
+                   QT_TRANSLATE_NOOP("InfoPage", "All metadata"),
+                   false,
+                   {fi::Field::kDetail},
                    1},
     SectionWording{fi::Section::kFile,
                    QT_TRANSLATE_NOOP("InfoPage", "File"),
@@ -611,6 +687,29 @@ QString subtitleTrackText(const video::SubtitleTrack& track) {
                  codecName(track.codec), dispositionText(track.disposition)});
 }
 
+/**
+ * A place as a map takes it when pasted: -23.55050, -46.63330, the same in
+ * every language.
+ */
+QString placeText(const fi::image::Place& place) {
+  constexpr int kDecimals = 5;  // About a metre.
+  return QStringLiteral("%1, %2").arg(
+      QString::number(place.latitude, 'f', kDecimals),
+      QString::number(place.longitude, 'f', kDecimals));
+}
+
+/** "2026-05-01 10:20:30 -03:00" in the locale; as it is when it's no date. */
+QString takenText(const QString& taken) {
+  constexpr qsizetype kDateTime = 19;
+  const QDateTime when =
+      QDateTime::fromString(taken.first(std::min(taken.size(), kDateTime)),
+                            QStringLiteral("yyyy-MM-dd HH:mm:ss"));
+  if (!when.isValid()) return taken;
+  // The camera's own clock, never moved to this phone's zone.
+  return QLocale().toString(when, QLocale::ShortFormat) +
+         taken.sliced(kDateTime);
+}
+
 QString dataTrackText(const video::DataTrack& track) {
   return joined({text(track.handler), text(track.codecTag)});
 }
@@ -665,8 +764,12 @@ class PageWriter {
     ++seen_[i];
     if (first_[i].isEmpty()) first_[i] = worded;
     if (inHeader_ || page_.sections.isEmpty()) return;
-    QString label = say(kFields[i].label);
-    if (label.contains(QLatin1String("%1"))) label = label.arg(seen_[i]);
+    const auto* detail = std::get_if<const fi::image::Detail*>(&value);
+    QString label = detail ? QString::fromStdString((*detail)->label)
+                           : say(kFields[i].label);
+    if (!detail && label.contains(QLatin1String("%1"))) {
+      label = label.arg(seen_[i]);
+    }
     page_.sections.back().rows.append({.label = label, .value = worded});
   }
 
@@ -748,9 +851,11 @@ class PageWriter {
         Overloaded{
             [&](const std::string& s) { return stringText(wording, s); },
             [&](std::int64_t n) { return numberText(wording, n); },
-            [](double degrees) {
-              return QStringLiteral("%1°").arg(
-                  QLocale().toString(degrees, 'g', 4));
+            [&](double number) {
+              const QString text = QLocale().toString(number, 'g', 5);
+              return wording.format == Format::kMetres
+                         ? QStringLiteral("%1 m").arg(text)
+                         : QStringLiteral("%1°").arg(text);
             },
             [](bool set) {
               return set ? say(QT_TRANSLATE_NOOP("InfoPage", "Yes"))
@@ -792,6 +897,10 @@ class PageWriter {
             [](const video::AudioTrack* t) { return audioTrackText(*t); },
             [](const video::SubtitleTrack* t) { return subtitleTrackText(*t); },
             [](const video::DataTrack* t) { return dataTrackText(*t); },
+            [](const fi::image::Place* p) { return placeText(*p); },
+            [](const fi::image::Detail* d) {
+              return QString::fromStdString(d->value).simplified();
+            },
         },
         value);
   }
@@ -808,6 +917,8 @@ class PageWriter {
         return nameOf(kTransferNames, value);
       case Format::kMatrix:
         return nameOf(kMatrixNames, value);
+      case Format::kTaken:
+        return takenText(QString::fromStdString(value));
       default:
         return QString::fromStdString(value).trimmed();
     }
@@ -846,9 +957,9 @@ class PageWriter {
 };
 
 /**
- * A file's page with the tags it keeps: MediaInfoWindowModel shows them
- * only from a media model's Show(), and a picture has none yet. The
- * header, the tags, the File section: kSections' order.
+ * A file's page with the tags it keeps, for one no reader says more of (a
+ * GIF, a picture Exiv2 can't open): the header, the tags, the File section,
+ * kSections' order.
  */
 class TaggedFileModel : public fi::MediaInfoWindowModel {
  public:
@@ -897,8 +1008,15 @@ InfoPage pageOf(const owl::fileinfo::FileInfoData& file,
 
 InfoPage pageOf(const owl::fileinfo::FileInfoData& file,
                 const owl::fileinfo::MediaInfoData& media,
-                const owl::fileinfo::video::VideoInfoData& video) {
-  return Writer<video::VideoInfoWindowModel>(file, media, video).write();
+                const owl::fileinfo::video::VideoInfoData& video,
+                const owl::fileinfo::image::ImageInfoData& shot) {
+  return Writer<video::VideoInfoWindowModel>(file, media, video, shot).write();
+}
+
+InfoPage pageOf(const owl::fileinfo::FileInfoData& file,
+                const owl::fileinfo::MediaInfoData& media,
+                const owl::fileinfo::image::ImageInfoData& picture) {
+  return Writer<fi::image::ImageInfoWindowModel>(file, media, picture).write();
 }
 
 QString textOf(const InfoPage& page) {

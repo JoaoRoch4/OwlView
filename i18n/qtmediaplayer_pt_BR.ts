@@ -1164,7 +1164,7 @@
 <context>
     <name>InfoPage</name>
     <message>
-        <location filename="../src/media/info/infowriter.cpp" line="+94"/>
+        <location filename="../src/media/info/infowriter.cpp" line="+97"/>
         <source>Title</source>
         <translation>Título</translation>
     </message>
@@ -1250,18 +1250,18 @@
     </message>
     <message>
         <location line="+1"/>
-        <location line="+164"/>
+        <location line="+232"/>
         <source>Comment</source>
         <translation>Comentário</translation>
     </message>
     <message>
-        <location line="-162"/>
-        <location line="+167"/>
+        <location line="-230"/>
+        <location line="+235"/>
         <source>Tags</source>
         <translation>Tags</translation>
     </message>
     <message numerus="yes">
-        <location line="-166"/>
+        <location line="-234"/>
         <source>%n tag(s)</source>
         <translation>
             <numerusform>%n tag</numerusform>
@@ -1565,7 +1565,161 @@
         </translation>
     </message>
     <message>
-        <location line="+35"/>
+        <location line="+1"/>
+        <source>Taken</source>
+        <translation>Tirada em</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Orientation</source>
+        <translation>Orientação</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Color space</source>
+        <translation>Espaço de cor</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Maker</source>
+        <translation>Fabricante</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <location line="+109"/>
+        <source>Camera</source>
+        <translation>Câmera</translation>
+    </message>
+    <message>
+        <location line="-108"/>
+        <source>Lens</source>
+        <translation>Lente</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Exposure</source>
+        <translation>Exposição</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Aperture</source>
+        <translation>Abertura</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>ISO</source>
+        <translation>ISO</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Focal length</source>
+        <translation>Distância focal</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Focal length (35 mm)</source>
+        <translation>Distância focal (35 mm)</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Exposure bias</source>
+        <translation>Compensação de exposição</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Exposure mode</source>
+        <translation>Modo de exposição</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Metering</source>
+        <translation>Medição</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Flash</source>
+        <translation>Flash</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>White balance</source>
+        <translation>Balanço de branco</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Light source</source>
+        <translation>Fonte de luz</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Subject distance</source>
+        <translation>Distância do assunto</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Scene</source>
+        <translation>Cena</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Focus point</source>
+        <translation>Ponto de foco</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Digital zoom</source>
+        <translation>Zoom digital</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Serial number</source>
+        <translation>Número de série</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Coordinates</source>
+        <translation>Coordenadas</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Altitude</source>
+        <translation>Altitude</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Direction</source>
+        <translation>Direção</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Location</source>
+        <translation>Local</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>City</source>
+        <translation>Cidade</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>State</source>
+        <translation>Estado</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Country</source>
+        <translation>País</translation>
+    </message>
+    <message numerus="yes">
+        <location line="+3"/>
+        <source>%n field(s)</source>
+        <translation>
+            <numerusform>%n campo</numerusform>
+            <numerusform>%n campos</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location line="+34"/>
         <source>Video</source>
         <translation>Vídeo</translation>
     </message>
@@ -1590,7 +1744,22 @@
         <translation>Contêiner</translation>
     </message>
     <message>
+        <location line="+5"/>
+        <source>Picture</source>
+        <translation>Imagem</translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>Place</source>
+        <translation>Lugar</translation>
+    </message>
+    <message>
         <location line="+15"/>
+        <source>All metadata</source>
+        <translation>Todos os metadados</translation>
+    </message>
+    <message>
+        <location line="+5"/>
         <source>File</source>
         <translation>Arquivo</translation>
     </message>
@@ -1710,7 +1879,7 @@
         <translation>%1 kHz</translation>
     </message>
     <message>
-        <location line="+155"/>
+        <location line="+184"/>
         <source>Yes</source>
         <translation>Sim</translation>
     </message>
@@ -1720,7 +1889,7 @@
         <translation>%1 fps</translation>
     </message>
     <message>
-        <location line="+69"/>
+        <location line="+75"/>
         <source>%1 nits</source>
         <translation>%1 nits</translation>
     </message>

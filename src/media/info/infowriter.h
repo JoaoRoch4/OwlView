@@ -4,6 +4,7 @@
 #define INFOWRITER_H
 
 #include <owl/fileinfo/file.h>
+#include <owl/fileinfo/image/imageinfo.h>
 #include <owl/fileinfo/video/videoinfo.h>
 
 #include <QString>
@@ -23,8 +24,8 @@ namespace owl::media::info {
 
 /**
  * The page of a video: the header, Video, Color and HDR, Tracks, Details,
- * Container, Comment, Tags and File, each only when the video has one of its
- * fields.
+ * Container, Camera, Place, Comment, Tags, All metadata and File, each only
+ * when the video, or its shot (video::shotOf()), has one of its fields.
  */
 /**
  * The page of a file that is no video or audio (a picture, a GIF) and
@@ -32,9 +33,19 @@ namespace owl::media::info {
  */
 [[nodiscard]] InfoPage pageOf(const owl::fileinfo::FileInfoData& file,
                               const owl::fileinfo::MediaInfoData& media);
-[[nodiscard]] InfoPage pageOf(const owl::fileinfo::FileInfoData& file,
-                              const owl::fileinfo::MediaInfoData& media,
-                              const owl::fileinfo::video::VideoInfoData& video);
+[[nodiscard]] InfoPage pageOf(
+    const owl::fileinfo::FileInfoData& file,
+    const owl::fileinfo::MediaInfoData& media,
+    const owl::fileinfo::video::VideoInfoData& video,
+    const owl::fileinfo::image::ImageInfoData& shot = {});
+/**
+ * The page of a picture: the header, Picture, Camera, Place, Comment, Tags,
+ * All metadata (what else Exiv2 read, folded) and File.
+ */
+[[nodiscard]] InfoPage pageOf(
+    const owl::fileinfo::FileInfoData& file,
+    const owl::fileinfo::MediaInfoData& media,
+    const owl::fileinfo::image::ImageInfoData& picture);
 
 /**
  * The page as text, for "Copy all": the header's lines (title, subtitle,

@@ -4,6 +4,7 @@
 #define INFOREADER_H
 
 #include <owl/fileinfo/file.h>
+#include <owl/fileinfo/image/imageinfo.h>
 #include <owl/fileinfo/tags.h>
 #include <owl/fileinfo/video/videoinfo.h>
 #include <qqmlregistration.h>
@@ -103,6 +104,8 @@ class InfoReader : public QObject {
     owl::fileinfo::FileInfoData file;
     /** FFmpeg's reading, kept only for a video or an audio. */
     std::optional<owl::fileinfo::video::VideoInfoData> video;
+    /** A picture's own words, by Exiv2; a video's shot, by both. */
+    std::optional<owl::fileinfo::image::ImageInfoData> shot;
     owl::fileinfo::Kind kind = owl::fileinfo::Kind::kFile;
     bool missing = false; /**< A local file that isn't there. */
     /** The tags and the post a local file keeps (readTags()). */
