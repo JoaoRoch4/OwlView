@@ -389,6 +389,7 @@ Design specs, plans, handoffs, notes.
 - `docs/handoff/2026-12-08-janela-de-info/Main.dc.html`
 - `docs/handoff/2026-12-08-janela-de-info/canvas.json`
 - `docs/handoff/2026-12-20-leitor-de-tirinhas.md`
+- `docs/handoff/2026-12-24-continuar-em-outra-conta.md`
 - `docs/image-board-helper.en.md`
 - `docs/image-board-helper.md`
 - `docs/otimizacoes-2026-10-25.md`
