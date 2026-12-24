@@ -82,12 +82,13 @@ constexpr qint64 kLargePicturesSince = 1797822000;
 constexpr qint64 kQtPictureLimitBytes = qint64{256} << 20;
 /**
  * Past this the oldest pages go, down to the second. A KTX2 page of 640 is
- * some 0.3 MB: room for the whole gallery, some ten thousand, since the user
- * makes them all at once (ThumbCache, 2026-12-24; 1 GB before, and the next
- * start would have removed what it made past that).
+ * some 0.3 MB, and the user makes one for each file of the gallery (ThumbCache,
+ * 2026-12-24): at 3 GB, some ten thousand, it stopped half way ("porque ele
+ * fala que acabou o espaço", the same day). What really bounds them is the
+ * phone's storage (kStorageLeft); this only keeps out a runaway.
  */
-constexpr qint64 kPagesMaxBytes = static_cast<qint64>(4096) << 20;
-constexpr qint64 kPagesKeepBytes = static_cast<qint64>(3072) << 20;
+constexpr qint64 kPagesMaxBytes = static_cast<qint64>(16) << 30;
+constexpr qint64 kPagesKeepBytes = static_cast<qint64>(14) << 30;
 /** The pages made ahead, which nobody asked for, stop here. */
 constexpr qint64 kAheadMostBytes = static_cast<qint64>(768) << 20;
 /** makePage() leaves the phone this much storage. */
@@ -128,7 +129,31 @@ QString cacheRoot() {
  * facts.json stays in v3, whose facts still hold, and the sweep removes the
  * pages of v3 (WebP, before 2026-10-24) and v4 (BMP or WebP levels).
  */
-QString pagesDir() { return cacheRoot() + QStringLiteral("/thumbs/v5"); }
+QString oldHome() { return cacheRoot() + QStringLiteral("/thumbs/v5"); }
+/**
+ * Out of the app's cache since 2026-12-24 (the user: "Cria uma pasta para
+ * colocar as thumbnails comprimidas para não estourar o cache"): Android
+ * empties a cache past its share, and with it went up to 4 GB of pages that
+ * take minutes to make. On Android the app's folder that no backup takes
+ * (files/ is copied to the user's Google account, 25 MB at most, and the
+ * playlists with it).
+ */
+QString pagesDir() {
+  static const QString dir = [] {
+#ifdef Q_OS_ANDROID
+    const QString kept =
+        QJniObject(QNativeInterface::QAndroidApplication::context().object())
+            .callObjectMethod("getNoBackupFilesDir", "()Ljava/io/File;")
+            .callObjectMethod("getAbsolutePath", "()Ljava/lang/String;")
+            .toString();
+    if (!kept.isEmpty()) return kept + QStringLiteral("/thumbs/v5");
+#endif
+    return QStandardPaths::writableLocation(
+               QStandardPaths::AppLocalDataLocation) +
+           QStringLiteral("/thumbs/v5");
+  }();
+  return dir;
+}
 QStringList oldPagesDirs() {
   return {cacheRoot() + QStringLiteral("/thumbs/v3"),
           cacheRoot() + QStringLiteral("/thumbs/v4")};
@@ -209,6 +234,11 @@ ThumbService::ThumbService(QObject* parent)
     : QObject(parent),
       facts_file_(QStringLiteral("thumbs/v3/facts.json"),
                   QStandardPaths::CacheLocation) {
+  // One rename, on the same storage: the pages already made come along.
+  if (thumbpages::moveFolder(oldHome(), pagesDir())) {
+    owl::core::applog::info(owl::core::applog::kMedia,
+                            "thumbs: the pages moved out of the cache");
+  }
   QDir().mkpath(pagesDir());
   readers_.setMaxThreadCount(2);
   art_ = std::make_unique<NotificationArt>(&artOf);
@@ -681,7 +711,7 @@ std::optional<qint64> ThumbService::writePage(const Encode& page) {
   owl::core::applog::info(
       owl::core::applog::kMedia, "thumbs: ktx2 {}x{} {} B in {} ms ({}{})",
       page.picture.width(), page.picture.height(), *written, took.elapsed(),
-      small ? "ASTC 6x6 on the CPU"
+      small ? "ASTC 8x8 on the CPU"
       : gpu ? "ASTC on the GPU"
             : "UASTC on the CPU",
       page.ahead ? ", ahead" : "");
@@ -827,7 +857,7 @@ ThumbService::PageMade ThumbService::makePage(const QUrl& source) {
   if (side <= 0) side = kDefault;
   PageMade result = PageMade::kNoPicture;
   if (QStorageInfo(pagesDir()).bytesAvailable() < kStorageLeft) {
-    result = PageMade::kFull;
+    result = PageMade::kNoStorage;
   } else if (const QImage top = make(source, key, Purpose::kPage, side);
              !top.isNull()) {
     const auto written = encodePage(key, top);
@@ -1320,6 +1350,8 @@ void ThumbService::sweep() {
       QStringLiteral("^[0-9a-f]{40}(-640)?\\.jpg$"));
   int old = 0;
   for (const QString& dir : oldPagesDirs()) old += thumbpages::removeOld(dir);
+  // Pages the move left in the cache: made again as they are shown.
+  QDir(oldHome()).removeRecursively();
   for (const QDirListing::DirEntry& entry :
        QDirListing(cacheRoot() + QStringLiteral("/thumbnails"),
                    QDirListing::IteratorFlag::FilesOnly)) {

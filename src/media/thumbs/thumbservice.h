@@ -54,7 +54,8 @@ class ThumbResponse;
  *   (thumbs/v3/facts.json, StateFile), so lists lay their frames out at the
  *   right shape before any picture is made. Filled in the background, at low
  *   priority, from the metadata only (want()).
- * - Pages: one KTX2 file a source (`thumbs/v5/<sha1>.ktx2`, the ASTC
+ * - Pages: one KTX2 file a source (`thumbs/v5/<sha1>.ktx2`, out of the
+ *   cache, the ASTC
  *   thumbnails plan, 2026-12-18), UASTC with RDO and zstd, its whole
  *   pyramid, at the largest side asked so far (never above the picture's
  *   own), in the app's cache, which Android's "Clear cache" empties. Read
@@ -160,7 +161,7 @@ class ThumbService : public QObject {
    */
   void forget(const QUrl& source);
   /**
-   * New pages small, in ASTC 6x6 by the CPU (true, the default), or in 4x4,
+   * New pages small, in ASTC 8x8 by the CPU (true, the default), or in 4x4,
    * by the GPU where there is one (thumbpages::Encoder). The pages there are
    * stay as they were made. Any thread.
    */
@@ -212,7 +213,8 @@ class ThumbService : public QObject {
   enum class PageMade {
     kMade,
     kNoPicture, /**< Nothing to show in it, or it wasn't written. */
-    kFull,      /**< The pages' budget, or the storage, is spent. */
+    kFull,      /**< The pages' own budget is spent. */
+    kNoStorage, /**< The phone has too little storage left. */
   };
   /**
    * source's page, from the file to the disk, on the calling thread

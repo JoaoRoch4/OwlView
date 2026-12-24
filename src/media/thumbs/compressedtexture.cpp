@@ -27,9 +27,9 @@ namespace owl::media::thumbs {
 
 namespace {
 /**
- * A texture of ASTC 6x6 levels, made here with GLES's own calls: the vkg's
- * formats are 4x4 and pixels. The same GPUs sample it (one extension brings
- * every block size). Made and destroyed on the render thread, with Qt's
+ * A texture of ASTC 6x6 or 8x8 levels, made here with GLES's own calls: the
+ * vkg's formats are 4x4 and pixels. The same GPUs sample it (one extension
+ * brings every block size). Made and destroyed on the render thread, with Qt's
  * context current.
  */
 class SmallTexture {
@@ -43,13 +43,15 @@ class SmallTexture {
     const auto side = [](std::uint32_t length) {
       return static_cast<GLsizei>(length);
     };
-    constexpr GLenum kFormat = GL_COMPRESSED_RGBA_ASTC_6x6;
-    glTexStorage2D(GL_TEXTURE_2D, static_cast<GLsizei>(levels.size()), kFormat,
+    const GLenum format = texture.format() == owl::texture::Gpu::kAstc8x8
+                              ? GL_COMPRESSED_RGBA_ASTC_8x8
+                              : GL_COMPRESSED_RGBA_ASTC_6x6;
+    glTexStorage2D(GL_TEXTURE_2D, static_cast<GLsizei>(levels.size()), format,
                    side(texture.width()), side(texture.height()));
     for (std::size_t i = 0; i < levels.size(); ++i) {
       const owl::texture::Level& level = levels[i];
       glCompressedTexSubImage2D(GL_TEXTURE_2D, static_cast<GLint>(i), 0, 0,
-                                side(level.width), side(level.height), kFormat,
+                                side(level.width), side(level.height), format,
                                 static_cast<GLsizei>(level.bytes.size()),
                                 level.bytes.data());
     }
@@ -75,7 +77,7 @@ class SmallTexture {
 };
 
 /** The first upload of each format, in the log (once per run). */
-std::array<std::atomic<bool>, 3> told{};
+std::array<std::atomic<bool>, 4> told{};
 
 const char* nameOf(owl::texture::Gpu format) {
   switch (format) {
@@ -83,6 +85,8 @@ const char* nameOf(owl::texture::Gpu format) {
       return "astc";
     case owl::texture::Gpu::kAstc6x6:
       return "astc 6x6";
+    case owl::texture::Gpu::kAstc8x8:
+      return "astc 8x8";
     case owl::texture::Gpu::kRgba8:
       break;
   }
@@ -129,7 +133,8 @@ void clearStaleErrors() {
 /** page's levels on the GPU, or why not. */
 std::expected<GlTextureOwner::Texture, std::string> upload(
     const owl::texture::KtxTex& page) {
-  if (page.format() == owl::texture::Gpu::kAstc6x6) {
+  if (page.format() == owl::texture::Gpu::kAstc6x6 ||
+      page.format() == owl::texture::Gpu::kAstc8x8) {
     SmallTexture made(page);
     if (made.error() != GL_NO_ERROR) {
       return std::unexpected(std::format("GL error 0x{:04x}", made.error()));

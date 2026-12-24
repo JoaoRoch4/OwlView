@@ -19,7 +19,7 @@ ColumnLayout {
         objectName: "compressThumbs"
         Layout.fillWidth: true
         label: qsTr("Compress thumbnails")
-        subtitle: qsTr("Up to half the space, with hardly any loss. For the ones made from now on; Redo thumbnails to change the rest.")
+        subtitle: qsTr("A quarter to a third of the space, a little less sharp. For the ones made from now on; Redo thumbnails to change the rest.")
         on: Preferences.compressThumbs
         onFlipped: Preferences.compressThumbs = !Preferences.compressThumbs
     }

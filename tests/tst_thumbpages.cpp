@@ -245,7 +245,7 @@ class TestThumbPages : public QObject {
     QTest::addColumn<Encoder>("encoder");
     QTest::addColumn<Gpu>("format");
     QTest::newRow("4x4") << Encoder::kThisCore << Gpu::kAstc4x4;
-    QTest::newRow("small") << Encoder::kSmall << Gpu::kAstc6x6;
+    QTest::newRow("small") << Encoder::kSmall << Gpu::kAstc8x8;
   }
   void keptByThisCore() {
     QFETCH(owl::media::thumbs::thumbpages::Encoder, encoder);
@@ -349,6 +349,26 @@ class TestThumbPages : public QObject {
     QVERIFY(
         !pages::keep(dir.path(), QStringLiteral("k"), QImage()).has_value());
     QVERIFY(!QFileInfo::exists(pages::path(dir.path(), QStringLiteral("k"))));
+  }
+
+  // Out of the cache, pages and all, once; never over a folder in use (the
+  // user, 2026-12-24: "para não estourar o cache").
+  void theFolderMovesWhole() {
+    QTemporaryDir root;
+    const QString from = root.filePath(QStringLiteral("cache/thumbs/v5"));
+    const QString to = root.filePath(QStringLiteral("kept/thumbs/v5"));
+    QVERIFY(!owl::media::thumbs::thumbpages::moveFolder(from, to));
+    QVERIFY(QDir().mkpath(from));
+    QFile page(from + QStringLiteral("/a.ktx2"));
+    QVERIFY(page.open(QIODevice::WriteOnly));
+    page.write("page");
+    page.close();
+    QVERIFY(owl::media::thumbs::thumbpages::moveFolder(from, to));
+    QVERIFY(!QFile::exists(from));
+    QCOMPARE(QFileInfo(to + QStringLiteral("/a.ktx2")).size(), 4);
+    QVERIFY(QDir().mkpath(from));
+    QVERIFY(!owl::media::thumbs::thumbpages::moveFolder(from, to));
+    QVERIFY(QFile::exists(to + QStringLiteral("/a.ktx2")));
   }
 };
 
