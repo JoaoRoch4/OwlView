@@ -61,7 +61,12 @@ class TestUiTopCorner : public QObject {
     QVERIFY(!pip->isVisible());
     corner->setProperty("pipOffered", true);
     QTRY_VERIFY(pip->isVisible());
-    QVERIFY(pip->x() < ui.find(QStringLiteral("cornerInfo"))->x());
+    // The row places it at its next frame, and a tap before that would land
+    // where it isn't: its place, a step left of the info card's.
+    const QQuickItem* info = ui.find(QStringLiteral("cornerInfo"));
+    QVERIFY(info);
+    const double step = pip->width() + corner->property("spacing").toDouble();
+    QTRY_COMPARE(pip->x(), info->x() - step);
     QSignalSpy tapped(corner, SIGNAL(pipTapped()));
     ui.tap(pip);
     QTRY_COMPARE(tapped.count(), 1);
