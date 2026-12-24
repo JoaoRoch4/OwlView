@@ -66,7 +66,7 @@ shot 03-end
 # goes home, and it goes on there; back in the app, it is whole again.
 # The player is shown as a tap on its notification shows it: the bridge's play
 # leaves the home screen over it, and then leaving takes nothing along.
-adb push -q "$here/../../tests/data/media/long.mp4" "$dir/99-long.mp4"
+adb push -q "$(dirname "$0")/../../tests/data/media/long.mp4" "$dir/99-long.mp4"
 pinned() { adb shell dumpsys activity activities | grep "$pkg" | grep -q "mode=pinned"; }
 # wait_for <seconds> <command…>: until it holds.
 wait_for() {
