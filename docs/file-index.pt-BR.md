@@ -162,6 +162,7 @@ Projeto Gradle (Kotlin DSL, `build.gradle.kts`), fontes Kotlin (activity, servi�
 - `android/src/com/rocha/owlview/HeifDecoder.kt`
 - `android/src/com/rocha/owlview/MainThread.kt`
 - `android/src/com/rocha/owlview/Notices.kt`
+- `android/src/com/rocha/owlview/PictureInPicture.kt`
 - `android/src/com/rocha/owlview/PlaybackService.kt`
 - `android/src/com/rocha/owlview/PlayerActivity.kt`
 - `android/src/com/rocha/owlview/ReduceService.kt`
@@ -324,6 +325,7 @@ Especificações de design, planos, handoffs, notas.
 - `docs/file-index.pt-BR.md`
 - `docs/handoff/2026-10-20-handoff.md`
 - `docs/handoff/2026-10-20-prompt.md`
+- `docs/handoff/2026-10-23-todo/icons/picture-in-picture.svg`
 - `docs/handoff/2026-10-23-todo/PROMPT.md`
 - `docs/handoff/2026-10-23-todo/QtMediaPlayer.dc.html`
 - `docs/handoff/2026-10-23-todo/README.md`
@@ -534,6 +536,7 @@ Módulo QML `Ui` (antes `MediaPlayer`), com os arquivos em pastas por papel; o C
 
 - `qml/ui/CMakeLists.txt`
 - `qml/ui/icons/Default_CoverArt.svg`
+- `qml/ui/icons/picture-in-picture.svg`
 - `qml/ui/icons/Shadow.png`
 - `qml/ui/icons/Shadow@2x.png`
 - `qml/ui/icons/archive.svg`
@@ -1135,6 +1138,7 @@ A tela e o toque: as dicas de taxa de quadros, o modo imersivo, os gestos do sis
 - `framehint` {cpp, h}
 - `haptics` {cpp, h}
 - `immersive` {cpp, h}
+- `pictureinpicture` {cpp, h}
 - `screenbrightness` {cpp, h}
 - `systemgestures` {cpp, h}
 
@@ -1272,6 +1276,7 @@ Projeto CMake separado: um Qt Test por tst_<name>.cpp; os tst_ui_* testam a tela
 - `tests/tst_modalthread.cpp`
 - `tests/tst_owlsync.cpp`
 - `tests/tst_owlwatchdog.cpp`
+- `tests/tst_pictureinpicture.cpp`
 - `tests/tst_reduceframes.cpp`
 - `tests/tst_seekpreview.cpp`
 - `tests/tst_streambuffer.cpp`

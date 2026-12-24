@@ -369,7 +369,9 @@ class PlaybackService : Service() {
                 },
                 Handler(Looper.getMainLooper()),
             )
-            Notices.tap(context)?.let(created::setSessionActivity)
+            // The player, not the app where it was left: Home may be over it
+            // (the user, 2026-12-24).
+            Notices.tap(context, "player")?.let(created::setSessionActivity)
             session = created
             return created
         }
@@ -410,7 +412,7 @@ class PlaybackService : Service() {
                 .setContentTitle(title)
                 .setContentText(artist)
                 .setLargeIcon(art)
-                .setContentIntent(Notices.tap(context))
+                .setContentIntent(Notices.tap(context, "player"))
                 .setOngoing(isPlaying)
                 .setOnlyAlertOnce(true)
                 .setVisibility(Notification.VISIBILITY_PUBLIC)

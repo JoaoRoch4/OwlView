@@ -62,6 +62,43 @@ sleep 2
 adb pull /sdcard/swipes.mp4 "$out/swipes.mp4"
 shot 03-end
 
+# The small window over the other apps (2026-12-24): a video plays, the user
+# goes home, and it goes on there; back in the app, it is whole again.
+# The player is shown as a tap on its notification shows it: the bridge's play
+# leaves the home screen over it, and then leaving takes nothing along.
+adb push -q "$(dirname "$0")/../../tests/data/media/long.mp4" "$dir/99-long.mp4"
+pinned() { adb shell dumpsys activity activities | grep "$pkg" | grep -q "mode=pinned"; }
+# wait_for <seconds> <command…>: until it holds.
+wait_for() {
+  local tries=$1
+  shift
+  for _ in $(seq 1 "$tries"); do
+    if "$@"; then return 0; fi
+    sleep 1
+  done
+  return 1
+}
+command "{\"name\":\"play\",\"args\":{\"url\":\"file://$dir/99-long.mp4\"}}"
+adb shell am start -a android.intent.action.MAIN -n "$pkg/$activity" \
+  --es com.rocha.owlview.extra.PLACE player > /dev/null
+sleep 2
+api "http://127.0.0.1:$port/debug/state" > "$out/state-player.json" || true
+adb shell input keyevent KEYCODE_HOME
+if ! wait_for 6 pinned; then
+  echo "::error::a playing video didn't go to the small window"
+  pip_failed=1
+fi
+shot 04-small-window
+adb shell dumpsys activity activities > "$out/activities-pip.txt"
+adb shell am start -n "$pkg/$activity" > /dev/null
+sleep 4
+shot 05-back
+if pinned; then
+  echo "::error::the small window didn't grow back into the app"
+  pip_failed=1
+fi
+
 api "http://127.0.0.1:$port/debug/state" > "$out/state-end.json" || true
 api "http://127.0.0.1:$port/debug/log" > "$out/app-log.json" || true
 kill "$logcat" || true
+[ -z "${pip_failed:-}" ]

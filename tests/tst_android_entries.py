@@ -118,6 +118,23 @@ class TestAndroidEntries(unittest.TestCase):
             encoding="utf-8")
         places = dict(re.findall(r'\bEntry\("(\w+)", "(\w+)", R\.', source))
         self.assertEqual({"gallery", "music", "files"}, set(places.values()))
+        # A notification's tap leads to what it tells of (the user,
+        # 2026-12-24): a place the activity knows, and the screen shows.
+        listed = re.search(r"NOTICE_PLACES = listOf\((.*?)\)", source)
+        assert listed is not None
+        known = set(re.findall(r'"(\w+)"', listed[1]))
+        asked = {
+            place
+            for service in ANDROID.glob("src/**/*Service.kt")
+            for place in re.findall(r'Notices\.tap\(context, "(\w+)"\)',
+                                    service.read_text(encoding="utf-8"))
+        }
+        self.assertEqual({"downloads", "conversions", "player"}, asked)
+        self.assertEqual(known, asked)
+        screen = (ANDROID.parent / "qml/ui/app/UiMain.qml").read_text(
+            encoding="utf-8")
+        for place in known:
+            self.assertIn(f'place === "{place}"', screen)
         self.assertLessEqual(set(places), set(aliases()))
 
 

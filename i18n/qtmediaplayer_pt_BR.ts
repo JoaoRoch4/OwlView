@@ -2345,6 +2345,16 @@
         <translation>Em pausa, ela apaga como de costume.</translation>
     </message>
     <message>
+        <location line="+9"/>
+        <source>Small window when leaving the app</source>
+        <translation>Janelinha ao sair do app</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>A video that plays goes on over the other apps (picture-in-picture). Its button on the player works either way.</source>
+        <translation>O vídeo que toca continua por cima dos outros apps (picture-in-picture). O botão no player funciona de qualquer jeito.</translation>
+    </message>
+    <message>
         <location line="+8"/>
         <source>Playback controls</source>
         <translation>Controles de reprodução</translation>
@@ -2703,7 +2713,7 @@
 <context>
     <name>TopCorner</name>
     <message>
-        <location filename="../qml/ui/app/TopCorner.qml" line="+29"/>
+        <location filename="../qml/ui/app/TopCorner.qml" line="+33"/>
         <source>Close the video</source>
         <translation>Fechar o vídeo</translation>
     </message>
@@ -2717,21 +2727,26 @@
         <source>Info</source>
         <translation>Informações</translation>
     </message>
+    <message>
+        <location line="+9"/>
+        <source>Small window</source>
+        <translation>Janelinha</translation>
+    </message>
 </context>
 <context>
     <name>UiMain</name>
     <message>
-        <location filename="../qml/ui/app/UiMain.qml" line="+390"/>
+        <location filename="../qml/ui/app/UiMain.qml" line="+393"/>
         <source>Click &lt;font color=&quot;%1&quot;&gt;here&lt;/font&gt; to open media file.</source>
         <translation>Clique &lt;font color=&quot;%1&quot;&gt;aqui&lt;/font&gt; para abrir um arquivo de mídia.</translation>
     </message>
     <message>
-        <location line="+232"/>
+        <location line="+236"/>
         <source>Brightness %1 %</source>
         <translation>Brilho %1 %</translation>
     </message>
     <message>
-        <location line="+249"/>
+        <location line="+285"/>
         <source>Already in %1</source>
         <translation>Já está em %1</translation>
     </message>
@@ -2751,7 +2766,7 @@
         <translation>Reduzindo para 1080p — veja em Conversões</translation>
     </message>
     <message>
-        <location line="+91"/>
+        <location line="+95"/>
         <source>Downloading %1 to convert it to 1080p</source>
         <translation>Baixando %1 para convertê-lo para 1080p</translation>
     </message>

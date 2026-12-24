@@ -30,6 +30,11 @@ Item {
     property url dragFrame
     // The video's surface, for the MediaPlayer's videoOutput.
     readonly property alias surface: videoSurface
+    // Where the video itself is, without its bars, in the player's own
+    // coordinates.
+    readonly property rect videoRect: Qt.rect(root.x + videoSurface.x + videoSurface.contentRect.x,
+                                              root.y + videoSurface.y + videoSurface.contentRect.y,
+                                              videoSurface.contentRect.width, videoSurface.contentRect.height)
     // The pinch (zoomed, pan, reset), for the gestures.
     readonly property alias zoom: pinch
 

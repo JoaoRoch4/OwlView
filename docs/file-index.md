@@ -162,6 +162,7 @@ Gradle project (Kotlin DSL, `build.gradle.kts`), Kotlin sources (activity, foreg
 - `android/src/com/rocha/owlview/HeifDecoder.kt`
 - `android/src/com/rocha/owlview/MainThread.kt`
 - `android/src/com/rocha/owlview/Notices.kt`
+- `android/src/com/rocha/owlview/PictureInPicture.kt`
 - `android/src/com/rocha/owlview/PlaybackService.kt`
 - `android/src/com/rocha/owlview/PlayerActivity.kt`
 - `android/src/com/rocha/owlview/ReduceService.kt`
@@ -324,6 +325,7 @@ Design specs, plans, handoffs, notes.
 - `docs/file-index.pt-BR.md`
 - `docs/handoff/2026-10-20-handoff.md`
 - `docs/handoff/2026-10-20-prompt.md`
+- `docs/handoff/2026-10-23-todo/icons/picture-in-picture.svg`
 - `docs/handoff/2026-10-23-todo/PROMPT.md`
 - `docs/handoff/2026-10-23-todo/QtMediaPlayer.dc.html`
 - `docs/handoff/2026-10-23-todo/README.md`
@@ -534,6 +536,7 @@ QML module `Ui` (was `MediaPlayer`), its files in folders by role; the module's 
 
 - `qml/ui/CMakeLists.txt`
 - `qml/ui/icons/Default_CoverArt.svg`
+- `qml/ui/icons/picture-in-picture.svg`
 - `qml/ui/icons/Shadow.png`
 - `qml/ui/icons/Shadow@2x.png`
 - `qml/ui/icons/archive.svg`
@@ -1137,6 +1140,7 @@ The screen and touch: frame rate hints, immersive mode, system gestures, haptics
 - `framehint` {cpp, h}
 - `haptics` {cpp, h}
 - `immersive` {cpp, h}
+- `pictureinpicture` {cpp, h}
 - `screenbrightness` {cpp, h}
 - `systemgestures` {cpp, h}
 
@@ -1274,6 +1278,7 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/tst_modalthread.cpp`
 - `tests/tst_owlsync.cpp`
 - `tests/tst_owlwatchdog.cpp`
+- `tests/tst_pictureinpicture.cpp`
 - `tests/tst_reduceframes.cpp`
 - `tests/tst_seekpreview.cpp`
 - `tests/tst_streambuffer.cpp`

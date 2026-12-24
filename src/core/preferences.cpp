@@ -74,6 +74,8 @@ Preferences::Preferences(QObject* parent) : QObject(parent) {
   settings_.beginGroup(QStringLiteral("prefs"));
   resume_ = settings_.value("resume", true).toBool();
   keep_screen_on_ = settings_.value("keepScreenOn", true).toBool();
+  auto_picture_in_picture_ =
+      settings_.value("autoPictureInPicture", true).toBool();
   const double hold = settings_.value("holdSeconds", kDefaultHold).toDouble();
   hold_seconds_ = isHoldChoice(hold) ? hold : kDefaultHold;
   offer_reduce_ = settings_.value("offerReduce", true).toBool();
@@ -162,6 +164,12 @@ void Preferences::setResume(bool resume) {
 
 void Preferences::setKeepScreenOn(bool keep) {
   if (store(keep_screen_on_, keep, "keepScreenOn")) emit keepScreenOnChanged();
+}
+
+void Preferences::setAutoPictureInPicture(bool automatic) {
+  if (store(auto_picture_in_picture_, automatic, "autoPictureInPicture")) {
+    emit autoPictureInPictureChanged();
+  }
 }
 
 void Preferences::setHoldSeconds(double seconds) {

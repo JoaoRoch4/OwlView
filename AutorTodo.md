@@ -35,7 +35,6 @@ Melhorar o player da thumbnail ver bugs
 3:
 Adicionar controles no player da thumbnail 
 Adicionar controles na notificação de saída de som do Android
-Introduzir modo PIP
 
 
 

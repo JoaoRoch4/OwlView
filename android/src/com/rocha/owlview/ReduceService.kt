@@ -51,7 +51,7 @@ class ReduceService : Service() {
                 .setSmallIcon(android.R.drawable.ic_popup_sync)
                 .setContentTitle(title)
                 .setContentText(text)
-                .setContentIntent(Notices.tap(context))
+                .setContentIntent(Notices.tap(context, "conversions"))
             return Notices.live(builder, percent).build()
         }
     }

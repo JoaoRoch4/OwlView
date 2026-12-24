@@ -4,7 +4,7 @@ import QtQuick
 import MediaControls
 
 // The player's top corner (README §1), right to left: the X, the gear (the
-// settings) and the info card. Split out of Main.qml on 2026-11-20, at the
+// settings), the info card and the small window over other apps. Split out of Main.qml on 2026-11-20, at the
 // user's request; Main.qml places it, fades it and opens what is tapped.
 Row {
     id: root
@@ -13,9 +13,13 @@ Row {
     property bool settingsOn: false
     property bool infoOn: false
 
+    // A video that can go on in the small window (PictureInPicture).
+    property bool pipOffered: false
+
     signal closeTapped()
     signal settingsTapped()
     signal infoTapped()
+    signal pipTapped()
 
     layoutDirection: Qt.RightToLeft
     spacing: 4
@@ -46,5 +50,14 @@ Row {
         active: root.infoOn
         Accessible.name: qsTr("Info")
         onClicked: root.infoTapped()
+    }
+
+    CircleButton {
+        objectName: "cornerPip"
+        visible: root.pipOffered
+        source: "../icons/picture-in-picture.svg"
+        tint: "transparent"
+        Accessible.name: qsTr("Small window")
+        onClicked: root.pipTapped()
     }
 }

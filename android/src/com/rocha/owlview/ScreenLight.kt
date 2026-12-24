@@ -30,6 +30,11 @@ object ScreenLight {
         activity.runOnUiThread { apply(activity, light) }
     }
 
+    // Back to the phone's (PictureInPicture.kt), on Android's main thread.
+    fun drop(activity: Activity) {
+        if (activity.window.attributes.screenBrightness >= 0) apply(activity, PHONE)
+    }
+
     // PlayerActivity.onWindowFocusChanged: Android's slider, in the shade,
     // does nothing over a window with a light of its own. Moved, it has the
     // last word: the window goes back to the phone's.

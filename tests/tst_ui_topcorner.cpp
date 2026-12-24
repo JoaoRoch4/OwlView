@@ -47,6 +47,31 @@ class TestUiTopCorner : public QObject {
     QVERIFY(settings->property("active").toBool());
     QVERIFY(!info->property("active").toBool());
   }
+
+  // The small window over the other apps, only for what can go to it (the
+  // user, 2026-12-24).
+  void theSmallWindowsButton() {
+    owl::core::Preferences prefs(nullptr);
+    UiHarness ui;
+    QQuickItem* corner =
+        ui.load(QStringLiteral("Ui"), QStringLiteral("TopCorner"), {});
+    QVERIFY(corner);
+    QQuickItem* pip = ui.find(QStringLiteral("cornerPip"));
+    QVERIFY(pip);
+    QVERIFY(!pip->isVisible());
+    corner->setProperty("pipOffered", true);
+    QTRY_VERIFY(pip->isVisible());
+    // The row places it at its next frame, and a tap before that would land
+    // where it isn't: its place, a step left of the info card's.
+    const QQuickItem* info = ui.find(QStringLiteral("cornerInfo"));
+    QVERIFY(info);
+    const double step = pip->width() + corner->property("spacing").toDouble();
+    QTRY_COMPARE(pip->x(), info->x() - step);
+    QSignalSpy tapped(corner, SIGNAL(pipTapped()));
+    ui.tap(pip);
+    QTRY_COMPARE(tapped.count(), 1);
+    ui.shot(QStringLiteral("pip"));
+  }
 };
 
 QTEST_MAIN(TestUiTopCorner)
