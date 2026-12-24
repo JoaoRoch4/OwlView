@@ -42,6 +42,10 @@ ListView {
         view: root
     }
 
+    TopRest {
+        view: root
+    }
+
     // Back to where it was (Back, HomeScreen.reopen).
     function scrollTo(y: real): void {
         scrollGoal.go(y)

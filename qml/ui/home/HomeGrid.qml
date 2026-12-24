@@ -58,6 +58,10 @@ GridView {
         view: root
     }
 
+    TopRest {
+        view: root
+    }
+
     ScrollBar.vertical: ListScrollBar {}
 
     // Back to where it was (Back, HomeScreen.reopen).

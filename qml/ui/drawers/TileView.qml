@@ -175,16 +175,8 @@ ListView {
             topScrolled(topSourceRow())
     }
 
-    // A list resting at its top stays at its top as a header floating over
-    // it (topMargin) comes, grows or goes: a Flickable keeps contentY when
-    // its margin changes, so a drawer placed at the top before its header
-    // was measured opened with its first row under the header (2026-11-23,
-    // tst_ui_drawer: contentY 0 under a topMargin of 84).
-    property real lastTopMargin: 0
-    onTopMarginChanged: {
-        if (!moving && contentY <= originY - lastTopMargin + 0.5)
-            contentY = originY - topMargin
-        lastTopMargin = topMargin
+    TopRest {
+        view: view
     }
 
     onContentYChanged: {

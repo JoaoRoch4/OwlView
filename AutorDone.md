@@ -227,3 +227,6 @@ O que já foi concluído do `AutorTodo.md`, recortado de lá ao terminar (marcad
 
 - [✓] Uma casca do app, só a interface sem função, em C++, WebAssembly e TypeScript, para ver a interface sem compilar o app inteiro
   *(2026-12-24; falta abrir no Firefox do celular.)* A pasta `web/`: o QML do app roda no navegador pelo Qt para WebAssembly (o `emcc`), com arquivos e playlists inventados em TypeScript. As classes do app que fazem o trabalho são dublês feitos sozinhos dos cabeçalhos. A nuvem compila (o workflow Web), e no celular um `.qml` mudado aparece ao recarregar a página. Como usar: `web/README.md`.
+
+- [✓] O primeiro título da Home ("Continuar assistindo") escondido atrás da linha do topo
+  *(0.1.164-beta, 2026-12-24; falta conferir no celular.)* Desde a 0.1.146 a barra de rolagem, mesmo desligada, mexia na posição da lista enquanto ela era criada, e a Home abria 56 px abaixo do topo. O mesmo título também ficava coberto quando a linha do topo voltava: ao abrir um menu, ao tocar na aba para subir e numa puxada curta. Agora toda lista com algo flutuando em cima usa a mesma peça, o `TopRest.qml`, e o `ScrollTop` vai ao topo de agora, não ao de quando começou. Testes: `tst_ui_scrolltop` e `tst_ui_feednav`.
