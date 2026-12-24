@@ -23,7 +23,6 @@ Aprimorar a memoria do agente da pasta. Incidente do agente burro. Max contexto 
 Criar uma árvore de classes que viga o vídeo e as thumbnails para que as thumbnails saem todas padrão até a última classe que desenha o texto do título e a caixa preta e o vídeo que gerencia a engenho das tambineios também então aí vai virar um galho e padronizar tanto o player de vídeo quanto o vídeo que toca na thumbnails também e também em plano de fundo e o PIP
 2:depois de agora 
 
-[ ] um botão de desligar na barra lateral, que fecha o app e desliga o servidor 
 botões do meio da tela: apenas um SVG transparente bem pequeno, com sombra (https://www.svgrepo.com/download/441499/play.svg)
 ] Depois do OwlView: a notificação de reprodução, um download, uma conversão e o servidor do script.TERMINAR
 
@@ -54,7 +53,6 @@ Abrir as permissões na interface do android
 - [ ] botão para baixo e para o topo (https://www.svgrepo.com/download/439594/chevron-bar-down-square-fill.svg): um SVG como o PgDn do teclado, no canto inferior direito, e ao lado um botão de seta para cima
 - [ ] gesto para a esquerda fecha a playlist, e para a direita fecha os arquivos, se estiverem abertos
 - [ ] resolução do vídeo na thumb, no canto superior esquerdo
-- [ ] bloco para selecionar os arquivos e fazer operações em pilha
 - [ ] conexão com o adb e o Shizuku
   *(2026-11-28: hoje o app só pede a permissão do Shizuku, em Configurações → Permissões, e não a usa para nada; nenhuma conexão com o adb.)*
 - [ ] acesso a SFTP e SMB 3.1, e escanear a rede
@@ -62,7 +60,6 @@ Abrir as permissões na interface do android
 ## Substituir
 
 - [ ] diminuir o tamanho do texto que diz o formato: um texto pequeno no canto inferior direito, com a fonte do app e uma sombra
-- [ ] tela de log na versão de debug do app, com barra de comandos
 
 ## Pedidos de 2026-11-28, feitos no chat
 
