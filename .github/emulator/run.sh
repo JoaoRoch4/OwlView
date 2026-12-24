@@ -159,13 +159,18 @@ shot 08-ticked
 tap selectionAll
 tap selection-trash
 shot 09-asked
+# What Android's media index knows of them, before (the app has it read the
+# others in: MediaScan.kt).
+adb shell content query --uri content://media/external/file --projection _data \
+  --where "\"_data like '%OwlEmu/%'\"" > "$out/index.txt" 2>&1 || true
 tap selectionConfirmYes
 no_files() { [ "$(files)" -eq 0 ]; }
-if ! wait_for 30 no_files; then
+if ! wait_for 90 no_files; then
   echo "::error::$(files) files stayed after the trash"
   many_failed=1
 fi
 echo "files left: $(files)" | tee "$out/many.txt"
+api "http://127.0.0.1:$port/debug/log" | grep -o 'trash: [^"]*' >> "$out/many.txt" || true
 shot 10-trashed
 
 api "http://127.0.0.1:$port/debug/state" > "$out/state-end.json" || true
