@@ -143,7 +143,7 @@ std::expected<qint64, QString> keep(const QString& dir, const QString& key,
   if (encoder == Encoder::kThisCore || encoder == Encoder::kSmall) {
     const bool small = encoder == Encoder::kSmall;
     const auto levels =
-        owl::texture::compress(pixels, small ? owl::texture::Gpu::kAstc6x6
+        owl::texture::compress(pixels, small ? owl::texture::Gpu::kAstc8x8
                                              : owl::texture::Gpu::kAstc4x4);
     if (!levels) {
       return std::unexpected(QString::fromStdString(levels.error().message));
@@ -171,6 +171,11 @@ QImage toImage(const owl::texture::KtxTex& texture) {
                 first.bytes.data() + static_cast<std::size_t>(y) * row, row);
   }
   return image;
+}
+
+bool moveFolder(const QString& from, const QString& to) {
+  if (!QFileInfo(from).isDir() || QFileInfo::exists(to)) return false;
+  return QDir().mkpath(QFileInfo(to).absolutePath()) && QDir().rename(from, to);
 }
 
 int removeOld(const QString& dir) {

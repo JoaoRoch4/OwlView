@@ -1,23 +1,23 @@
 # Handoff: continuar em outra conta (2026-12-24)
 
-A conta que fazia este trabalho chegou perto do limite da semana. Este arquivo basta para outra sessão do Claude seguir. Apague-o quando os Tests da `main` estiverem verdes.
+A conta que fazia este trabalho chegou perto do limite da semana. Este arquivo basta para outra sessão do Claude seguir. Apague-o quando a `main` estiver verde.
 
 ## Prompt pronto
 
-> Leia o `CLAUDE.md` e o `docs/handoff/2026-12-24-continuar-em-outra-conta.md` do OwlView e continue de lá. Comece pelos Tests da `main`.
+> Leia o `CLAUDE.md` e o `docs/handoff/2026-12-24-continuar-em-outra-conta.md` do OwlView e continue de lá. Comece pelas execuções da `main`.
 
 ## Onde parou
 
-- **`main`:** 0.1.161-beta, com o PR #148. **O merge foi antes de os Tests terminarem**, a pedido do usuário ("esquece o teste, põe na main logo, se der problema outra conta resolve"). O X11, o APK de debug, o `protocol` e a revisão automática tinham passado.
-- **O último maxxxl** é o da 0.1.158 (execução 51543633191). O da 0.1.161 não foi disparado.
+- **`main`:** 0.1.163-beta (PR #149), com a owl-stl 0.33.0 (PR #29 dela, verde). **O merge foi antes de os Tests e o X11 terminarem**, a pedido do usuário ("passa tudo para main e compila o max"), e o maxxxl foi disparado logo depois. A 0.1.161 tinha passado em tudo.
+- **A 0.1.162 e a 0.1.163:** as miniaturas fora do cache do Android (`getNoBackupFilesDir()/thumbs/v5`), o limite delas de 3 para 14 GB, o aviso de falta de espaço dizendo o motivo, e o ASTC 8×8 (metade do 6×6) com Comprimir miniaturas ligada.
 - **owl-stl e Upper-Level-Vulkan:** o workflow Build de cada uma está na `main`, verde. Nada pendente.
 - **ImageBoardHelper e maestro-build:** nada pendente do lado do código.
 
 ## O primeiro passo
 
-1. Ver os Tests da `main` no commit do merge: `gh api "repos/JoaoRoch4/OwlView/actions/workflows/tests.yml/runs?branch=main&per_page=1" --jq '.workflow_runs[0]|.id,.status,.conclusion'`.
+1. Ver os Tests, o X11 e o maxxxl da `main`: `gh api "repos/JoaoRoch4/OwlView/actions/runs?branch=main&per_page=6" --jq '.workflow_runs[]|"\(.id) \(.name) \(.status) \(.conclusion)"'`.
 2. **Vermelho:** achar a causa e corrigir numa branch, subindo o `VERSION` se o app mudar, e abrir um PR. O `tests.yml` não roda em push nas branches; dispare-o (`gh api -X POST repos/JoaoRoch4/OwlView/actions/workflows/tests.yml/dispatches -f ref=<branch>`).
-3. **Verde:** perguntar ao usuário se ele quer o maxxxl da 0.1.161. Antes de disparar, veja se já há um rodando na `main`: um pedido novo cancela o anterior, e o `native maestro B -gz` dele também dispara um.
+3. **Verde:** avisar o usuário que pode instalar com `native maestro B -gz`. Antes de disparar outro maxxxl, veja se já há um rodando na `main`: um pedido novo cancela o anterior, e o comando dele também dispara um.
 
 ## O que o PR #148 traz
 

@@ -390,6 +390,7 @@ class TestOwlTexture : public QObject {
     QTest::addColumn<int>("bytes");
     QTest::newRow("4x4") << texture::Gpu::kAstc4x4 << 50 * 30 * 16;
     QTest::newRow("6x6") << texture::Gpu::kAstc6x6 << 34 * 20 * 16;
+    QTest::newRow("8x8") << texture::Gpu::kAstc8x8 << 25 * 15 * 16;
   }
   void compressedOnTheCpu() {
     QFETCH(texture::Gpu, blocks);

@@ -58,6 +58,12 @@ std::optional<int> pageSide(int requested, int have, QSize source);
  */
 int removeOld(const QString& dir);
 
+/**
+ * Moves the pages' folder from to to, whole: one rename, whatever it holds.
+ * False when there was nothing to move, to is there already, or it couldn't.
+ */
+bool moveFolder(const QString& from, const QString& to);
+
 /** Why load() gave no texture. */
 enum class Miss : std::uint8_t {
   kNone,     /**< No page yet: make one. */
@@ -89,10 +95,10 @@ enum class Encoder {
    */
   kThisCore,
   /**
-   * kThisCore in ASTC 6x6: a third to a half smaller than 4x4 on the disk and
-   * under half of it on the GPU, a loss hardly seen (Preferences::
-   * compressThumbs; the user, 2026-12-24: "comprime bastante … mas com pouca
-   * perda de qualidade").
+   * kThisCore in ASTC 8x8: a quarter to a third of 4x4 on the disk and a
+   * quarter on the GPU, for a little sharpness (Preferences::compressThumbs;
+   * the user, 2026-12-24: "comprime bastante … mas com pouca perda de
+   * qualidade", then "Comprime mais o ktx": 6x6 for a day, twice the size).
    */
   kSmall,
 };

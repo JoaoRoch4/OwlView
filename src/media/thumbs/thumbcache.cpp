@@ -74,6 +74,7 @@ void ThumbCache::start() {
   without_ = 0;
   stop_ = false;
   full_ = false;
+  storage_spent_ = false;
   setStage(Looking);
   emit progressChanged();
   // Now, with the app on screen: Android starts no such service later.
@@ -117,7 +118,9 @@ void ThumbCache::work() {
     if (at >= files_.size()) break;
     const owl::async::Busy busy("make a page for the cache", kSlowFile);
     const auto made = source_.make(files_.at(at));
-    if (made == ThumbService::PageMade::kFull) {
+    if (made == ThumbService::PageMade::kFull ||
+        made == ThumbService::PageMade::kNoStorage) {
+      if (made == ThumbService::PageMade::kNoStorage) storage_spent_ = true;
       full_ = true;
       break;
     }
@@ -137,7 +140,10 @@ void ThumbCache::finish() {
   owl::core::applog::info(
       owl::core::applog::kMedia,
       "thumb cache: {} of {} files in {} ms, {} without a picture{}", done,
-      total(), took_.elapsed(), without_.load(), full_ ? ", no more room" : "");
+      total(), took_.elapsed(), without_.load(),
+      storage_spent_ ? ", the storage is spent"
+      : full_        ? ", the pages' limit is reached"
+                     : "");
   setStage(full_ ? Full : done < total() ? Stopped : Finished);
   emit progressChanged();
 }
