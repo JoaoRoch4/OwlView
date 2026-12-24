@@ -6,7 +6,9 @@
 #include <QImage>
 #include <QSize>
 #include <QString>
+#include <atomic>
 #include <memory>
+#include <optional>
 
 namespace owl::media::thumbs {
 
@@ -61,6 +63,12 @@ class SoftFrames {
   QImage decode(QSize room);
   /** The key frame after the one at key, by the file's index; -1 unknown. */
   [[nodiscard]] qint64 keyAfter(qint64 key) const;
+  /**
+   * Whether the video is one picture that never changes (Stillness), read
+   * from its start, none of it decoded; none when it can't be told, or gone
+   * turned true. Of its own: findKey() goes elsewhere in the file.
+   */
+  std::optional<bool> isStill(const std::atomic<bool>& gone);
   /** Writes that frame to file as a JPEG; false, and no file, without one. */
   bool writeKeyFrame(qint64 at_ms, const QString& file, QSize room);
 

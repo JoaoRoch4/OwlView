@@ -389,6 +389,7 @@ Especificações de design, planos, handoffs, notas.
 - `docs/handoff/2026-12-08-janela-de-info/Main.dc.html`
 - `docs/handoff/2026-12-08-janela-de-info/canvas.json`
 - `docs/handoff/2026-12-20-leitor-de-tirinhas.md`
+- `docs/handoff/2026-12-24-continuar-em-outra-conta.md`
 - `docs/image-board-helper.en.md`
 - `docs/image-board-helper.md`
 - `docs/otimizacoes-2026-10-25.md`
@@ -607,6 +608,7 @@ Módulo QML `Ui` (antes `MediaPlayer`), com os arquivos em pastas por papel; o C
 - `qml/ui/icons/grid-3x3.svg`
 - `qml/ui/icons/history.svg`
 - `qml/ui/icons/house.svg`
+- `qml/ui/icons/infinity.svg`
 - `qml/ui/icons/info.svg`
 - `qml/ui/icons/link.svg`
 - `qml/ui/icons/list.svg`
@@ -889,6 +891,7 @@ O que toca: o PlayerSession, a proporção do vídeo, o ritmo dos quadros, a tax
 - `screenrate` {cpp, h}
 - `soundboost` {cpp, h}
 - `stagestrip` {cpp, h}
+- `stillpicture` {cpp, h}
 - `streambuffer` {cpp, h}
 - `videoaspect` {cpp, h}
 - `videocover` {cpp, h}
@@ -938,6 +941,7 @@ Miniaturas e prévias: o ThumbService com a fila e as páginas dele, os quadros 
 - `scenepreview` {cpp, h}
 - `scrubplace` {h}
 - `seekpreview` {cpp, h}
+- `sidereader` {h}
 - `softframes` {cpp, h}
 - `thumbcache` {cpp, h}
 - `thumbnailer` {cpp, h}
@@ -1453,6 +1457,8 @@ Projeto CMake separado: um Qt Test por tst_<name>.cpp; os tst_ui_* testam a tela
 - `tests/tst_arttrace.py`
 - `tests/tst_jni_check.py`
 - `tests/tst_liftedframes.cpp`
+- `tests/tst_stillness.cpp`
+- `tests/tst_stillpicture.cpp`
 - `tests/tst_unity_blocks.py`
 - `tests/tst_ytdlp_zipapp.py`
 - `tests/tst_ytdlpattempts.cpp`
@@ -1467,10 +1473,12 @@ Arquivos de mídia pequenos que os testes do fileinfo leem (o make.sh os cria; o
 - `tests/data/media/cover.mp3`
 - `tests/data/media/fate.cmake`
 - `tests/data/media/h264_sdr.mp4`
+- `tests/data/media/lone.mp4`
 - `tests/data/media/long.mp4`
 - `tests/data/media/pair_audio.mp4`
 - `tests/data/media/pair_video.mp4`
 - `tests/data/media/make.sh`
+- `tests/data/media/still.mp4`
 - `tests/data/media/tracks.mkv`
 
 ## tests/quick/

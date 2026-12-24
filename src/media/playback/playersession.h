@@ -28,6 +28,7 @@
 #include "positionbook.h"
 #include "preferences.h"
 #include "scrubplace.h"
+#include "stillpicture.h"
 #include "streambuffer.h"
 #include "videocover.h"
 
@@ -161,6 +162,13 @@ class PlayerSession : public QObject {
    * picture (the screen's rate, ScreenRate).
    */
   Q_PROPERTY(double videoFps READ videoFps NOTIFY videoFpsChanged FINAL)
+  /** The video on the player is a picture that stands still (StillPicture). */
+  Q_PROPERTY(bool still READ still NOTIFY listeningChanged FINAL)
+  /**
+   * What is on the player is heard, not watched: no video, a still one, or a
+   * page of YouTube Music. Opening something over it doesn't pause it.
+   */
+  Q_PROPERTY(bool listening READ listening NOTIFY listeningChanged FINAL)
   /**
    * The video's shape on screen (width / height, turned as it shows); 0
    * while unknown, or for none.
@@ -335,6 +343,8 @@ class PlayerSession : public QObject {
   QString currentLinkName() const;
   QUrl currentSource() const;
   double videoFps() const { return video_fps_; }
+  bool still() const { return still_.still(); }
+  bool listening() const;
   double videoAspect() const { return video_aspect_; }
   /**
    * Whether a video of video_aspect fills a screen of screen_aspect in full
@@ -367,6 +377,7 @@ class PlayerSession : public QObject {
   void statusChanged();
   void currentLinkChanged();
   void videoFpsChanged();
+  void listeningChanged();
   void videoAspectChanged();
   void loopModeChanged();
   void reducerChanged();
@@ -517,6 +528,7 @@ class PlayerSession : public QObject {
   Neighbours neighbours_{this};
   VideoCover cover_{this};
   StreamBuffer stream_{this};
+  StillPicture still_{this}; /**< After stream_, whose fetch it reads. */
   bool was_playing_ = false; /**< As updatePlaying() left it. */
   QTimer save_timer_;
   QThreadPool folder_pool_; /**< Lists folders, off the UI thread. */

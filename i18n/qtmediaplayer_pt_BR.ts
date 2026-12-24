@@ -2475,7 +2475,7 @@
 <context>
     <name>SceneThumbnail</name>
     <message>
-        <location filename="../qml/ui/drawers/SceneThumbnail.qml" line="+360"/>
+        <location filename="../qml/ui/drawers/SceneThumbnail.qml" line="+381"/>
         <source>Mute the previews</source>
         <translation>Tirar o som das prévias</translation>
     </message>
@@ -3094,7 +3094,7 @@
 <context>
     <name>ThumbSettings</name>
     <message>
-        <location filename="../qml/ui/settings/ThumbSettings.qml" line="+20"/>
+        <location filename="../qml/ui/settings/ThumbSettings.qml" line="+21"/>
         <source>Compress thumbnails</source>
         <translation>Comprimir miniaturas</translation>
     </message>
@@ -3115,11 +3115,16 @@
     </message>
     <message>
         <location line="+14"/>
-        <source>Thumbnails cleared</source>
-        <translation>Miniaturas apagadas</translation>
+        <source>Redoing</source>
+        <translation>Refazendo</translation>
     </message>
     <message>
-        <location line="+0"/>
+        <location line="+24"/>
+        <source>Also reads every file again: its length, size and tags, and the folders. Your playlists, positions and downloaded posts stay.</source>
+        <translation>Também relê todos os arquivos: a duração, o tamanho e as tags, e as pastas. As suas playlists, os pontos e os posts baixados continuam.</translation>
+    </message>
+    <message>
+        <location line="-24"/>
         <source>Redo thumbnails</source>
         <translation>Refazer miniaturas</translation>
     </message>
@@ -3127,7 +3132,7 @@
 <context>
     <name>TopCorner</name>
     <message>
-        <location filename="../qml/ui/app/TopCorner.qml" line="+33"/>
+        <location filename="../qml/ui/app/TopCorner.qml" line="+40"/>
         <source>Close the video</source>
         <translation>Fechar o vídeo</translation>
     </message>
@@ -3146,11 +3151,16 @@
         <source>Small window</source>
         <translation>Janelinha</translation>
     </message>
+    <message>
+        <location line="+11"/>
+        <source>Endless scrolling</source>
+        <translation>Rolagem infinita</translation>
+    </message>
 </context>
 <context>
     <name>UiMain</name>
     <message>
-        <location filename="../qml/ui/app/UiMain.qml" line="+411"/>
+        <location filename="../qml/ui/app/UiMain.qml" line="+412"/>
         <source>Click &lt;font color=&quot;%1&quot;&gt;here&lt;/font&gt; to open media file.</source>
         <translation>Clique &lt;font color=&quot;%1&quot;&gt;aqui&lt;/font&gt; para abrir um arquivo de mídia.</translation>
     </message>
@@ -3208,6 +3218,16 @@
         <location line="+1"/>
         <source>Quit</source>
         <translation>Sair</translation>
+    </message>
+    <message>
+        <location line="+54"/>
+        <source>Endless scrolling on</source>
+        <translation>Rolagem infinita ligada</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Endless scrolling off</source>
+        <translation>Rolagem infinita desligada</translation>
     </message>
 </context>
 <context>

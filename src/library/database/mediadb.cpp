@@ -374,6 +374,27 @@ bool MediaDb::reset() {
   return renamed && db_ != nullptr;
 }
 
+bool MediaDb::forgetFiles() {
+  // A move queued before is of the files forgotten.
+  writer_.waitForDone();
+  const QMutexLocker lock(&mutex_);
+  if (!db_) return false;
+  const bool gone = sqlite3_exec(db_,
+                                 "BEGIN;"
+                                 "DELETE FROM files;"
+                                 "DELETE FROM media WHERE origin IS NULL;"
+                                 "COMMIT;",
+                                 nullptr, nullptr, nullptr) == SQLITE_OK;
+  if (!gone) {
+    owl::core::applog::warning(owl::core::applog::kLibrary,
+                               "media.db: forget the files: {}",
+                               sqlite3_errmsg(db_));
+    sqlite3_exec(db_, "ROLLBACK", nullptr, nullptr, nullptr);
+  }
+  if (tags_changed_) tags_changed_();
+  return gone;
+}
+
 QString MediaDb::kindOf(const QString& file_name) {
   switch (owl::media::formats::mediaKindOf(file_name)) {
     case owl::media::formats::MediaKind::kVideo:

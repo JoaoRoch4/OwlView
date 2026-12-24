@@ -34,6 +34,7 @@
 #include "reducemanager.h"
 #include "snapshotqueue.h"
 #include "thumbservice.h"
+#include "ytdlpattempts.h"
 
 #ifdef Q_OS_ANDROID
 #include <QCoreApplication>
@@ -70,6 +71,10 @@ void disconnectAll(QList<QMetaObject::Connection>& connections) {
 }  // namespace
 
 PlayerSession::PlayerSession(QObject* parent) : QObject(parent) {
+  connect(&still_, &StillPicture::changed, this, [this] {
+    updateKeepScreenOn();
+    emit listeningChanged();
+  });
   // Folders listed for "Add folder" and "Play next": two at once over FUSE
   // at most (the default is one per core, 8 here).
   folder_pool_.setMaxThreadCount(2);
@@ -249,11 +254,17 @@ void PlayerSession::setPlayer(QMediaPlayer* player) {
                 [this] {
                   readMetaData();
                   updateKeepScreenOn();
+                  emit listeningChanged();
                 }),
     };
   }
   applyModes();
   emit playerChanged();
+}
+
+bool PlayerSession::listening() const {
+  return player_ && (!player_->hasVideo() || still_.still() ||
+                     owl::connection::web::ytdlp::isYoutubeMusic(QUrl(key_)));
 }
 
 bool PlayerSession::playing() const {
@@ -370,6 +381,7 @@ void PlayerSession::letGo(bool keep_stream) {
   setTall(false);
   disconnect(cover_connection_);
   cover_.clear();
+  still_.forget();
   if (player_) stream_.set(player_, QUrl(), keep_stream);
 }
 
@@ -782,6 +794,8 @@ void PlayerSession::startMedia(const QUrl& url, const QUrl& audio) {
   } else {
     stream_.set(player_, url);
   }
+  still_.look(url, stream_.fetch());
+  emit listeningChanged();  // Of another page.
   watchFrames();
   if (seek_to_ == 0 && play_after_seek_) player_->play();
 }
@@ -1265,8 +1279,8 @@ void PlayerSession::updateKeepScreenOn() {
   // The screen sleeps as usual for audio, when paused or stopped, and when
   // the settings say so.
   const owl::core::Preferences* prefs = owl::core::Preferences::instance();
-  const bool keep = player_ && player_->hasVideo() && playing() &&
-                    (!prefs || prefs->keepScreenOn());
+  const bool keep = player_ && player_->hasVideo() && !still_.still() &&
+                    playing() && (!prefs || prefs->keepScreenOn());
   if (keep == keep_screen_on_) return;
   keep_screen_on_ = keep;
 #ifdef Q_OS_ANDROID

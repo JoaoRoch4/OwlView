@@ -323,6 +323,10 @@ qt_add_executable(MediaPlayerApp
     src/android/app/openwith.cpp
     src/media/playback/playersession.h
     src/media/playback/playersession.cpp
+    src/media/playback/stillpicture.h
+    src/media/playback/stillpicture.cpp
+    src/media/formats/stillness.h
+    src/media/thumbs/sidereader.h
     src/media/playback/stagestrip.h
     src/media/playback/stagestrip.cpp
     src/media/playback/neighbours.h

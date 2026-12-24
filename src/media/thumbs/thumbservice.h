@@ -89,6 +89,8 @@ class ThumbService : public QObject {
     int width = 0;
     int height = 0;
     double fps = 0;
+    /** redoAll() came since: read again when next wanted, as they stay. */
+    bool stale = false;
   };
 
   explicit ThumbService(QObject* parent = nullptr);

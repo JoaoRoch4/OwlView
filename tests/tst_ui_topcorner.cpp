@@ -72,6 +72,43 @@ class TestUiTopCorner : public QObject {
     QTRY_COMPARE(tapped.count(), 1);
     ui.shot(QStringLiteral("pip"));
   }
+
+  // The endless scrolling at hand, for a picture or a video: a tap is
+  // Settings' own switch, and the button is lit while it is on (the user,
+  // 2026-12-24: "coloque um atalho no player pra rolagen infinita").
+  void theEndlessScrollingsButton() {
+    owl::core::Preferences prefs(nullptr);
+    prefs.setSwipePages(true);
+    UiHarness ui;
+    QQuickItem* corner =
+        ui.load(QStringLiteral("Ui"), QStringLiteral("TopCorner"), {});
+    QVERIFY(corner);
+    QQuickItem* endless = ui.find(QStringLiteral("cornerEndless"));
+    QVERIFY(endless);
+    QVERIFY(!endless->isVisible());
+    corner->setProperty("pipOffered", true);
+    corner->setProperty("endlessOffered", true);
+    QTRY_VERIFY(endless->isVisible());
+    // The leftmost: the others stay where they were.
+    const QQuickItem* pip = ui.find(QStringLiteral("cornerPip"));
+    QVERIFY(pip);
+    const double step =
+        endless->width() + corner->property("spacing").toDouble();
+    QTRY_COMPARE(endless->x(), pip->x() - step);
+    QVERIFY(endless->property("active").toBool());
+    QSignalSpy switched(corner, SIGNAL(endlessSwitched(bool)));
+    ui.shot(QStringLiteral("endless"));
+    ui.tap(endless);
+    QTRY_COMPARE(switched.count(), 1);
+    QCOMPARE(switched.takeFirst().at(0).toBool(), false);
+    QVERIFY(!prefs.swipePages());
+    QVERIFY(!endless->property("active").toBool());
+    ui.tap(endless);
+    QTRY_COMPARE(switched.count(), 1);
+    QCOMPARE(switched.takeFirst().at(0).toBool(), true);
+    QVERIFY(prefs.swipePages());
+    QVERIFY(endless->property("active").toBool());
+  }
 };
 
 QTEST_MAIN(TestUiTopCorner)
