@@ -435,6 +435,7 @@ class TestUiSceneThumbnail : public QObject {
   // they were made from the bottom up); a scroll raises the frames that come
   // on screen and lowers those that leave it.
   void framesOnScreenAreRaisedInOrder() {
+    owl::core::Preferences prefs(nullptr);  // The sound chip reads it.
     owl::media::thumbs::thumbScreenCalls().clear();
     UiHarness ui(QSize(360, kScreen));
     ui.view().engine()->addImageProvider(QStringLiteral("pending"),
@@ -472,6 +473,7 @@ class TestUiSceneThumbnail : public QObject {
   // nothing, and a frame scrolled further away before its picture came
   // gives its request up.
   void onlyFramesNearTheScreenAskForTheirPicture() {
+    owl::core::Preferences prefs(nullptr);  // The sound chip reads it.
     providerCalls().clear();
     UiHarness ui(QSize(360, kScreen));
     ui.view().engine()->addImageProvider(QStringLiteral("pending"),
@@ -518,6 +520,7 @@ class TestUiSceneThumbnail : public QObject {
   // 2026-12-20: "toma cuidado pro app também não ficar carregando thumbnail
   // o tempo todo").
   void aPictureThatCameStaysWhileItsFrameIsKept() {
+    owl::core::Preferences prefs(nullptr);  // The sound chip reads it.
     providerCalls().clear();
     UiHarness ui(QSize(360, kScreen));
     ui.view().engine()->addImageProvider(QStringLiteral("ready"),
