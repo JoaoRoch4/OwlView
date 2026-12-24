@@ -710,6 +710,8 @@ class TestHomeFeed : public QObject {
     owl::media::thumbs::ThumbService::Facts facts;
     facts.aspect = 1.5;
     facts.duration_ms = 65'000;
+    facts.width = 1080;  // Upright: named by its shorter side.
+    facts.height = 1920;
     owl::media::thumbs::thumbFacts().insert(shown.toString(), facts);
     owl::media::thumbs::thumbFacts().insert(later.toString(), facts);
     owl::media::thumbs::thumbFactsCalls() = 0;
@@ -720,6 +722,8 @@ class TestHomeFeed : public QObject {
     QCOMPARE(at(0).duration_ms, 65'000);
     QCOMPARE(at(0).aspect, 1.5);
     QCOMPARE(at(0).chip, QStringLiteral("01:05"));
+    QCOMPARE(at(0).resolution, QStringLiteral("1080p"));
+    QVERIFY(at(1).resolution.isEmpty());  // Not known yet.
     QCOMPARE(reset.count(), 0);
     QCOMPARE(changed.count(), 1);  // Row 30 is not shown: no word for it.
     QVERIFY2(owl::media::thumbs::thumbFactsCalls() < kFiles,

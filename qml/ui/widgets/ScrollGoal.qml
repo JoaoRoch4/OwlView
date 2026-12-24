@@ -22,6 +22,11 @@ QtObject {
         root.reach()
     }
 
+    // To the very end, every page of a list that pages brought first.
+    function goToEnd(): void {
+        root.go(Number.MAX_SAFE_INTEGER)
+    }
+
     // As far toward the goal as the list is long; done there, or at its
     // end when no page is left. The view's own paging (more(), near its
     // end) brings the next page, and the new height comes back here.
@@ -32,8 +37,11 @@ QtObject {
         const top = view.originY - view.topMargin
         const end = Math.max(top, view.originY + view.contentHeight + view.bottomMargin - view.height)
         const target = view.originY + root.goal
+        // Asked before moving: near the end the move itself brings the last
+        // page (the view's more()), and its height is still to come.
+        const growing = root.stream !== null && root.stream.hasMore
         view.contentY = Math.max(top, Math.min(target, end))
-        if (target <= end || root.stream === null || !root.stream.hasMore)
+        if (target <= end || !growing)
             root.goal = NaN
     }
 

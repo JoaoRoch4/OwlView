@@ -54,6 +54,37 @@ class TestFileIcons : public QObject {
     QTEST(FileIcons::nameOf(extension, static_cast<ItemKind::Kind>(kind)),
           "icon");
   }
+
+  // The small icon over a thumbnail (the user, 2026-12-24): a video's, a
+  // picture's or a GIF's, and none for the rest.
+  void theKindOverAThumbnail_data() {
+    QTest::addColumn<QString>("extension");
+    QTest::addColumn<int>("kind");
+    QTest::addColumn<QString>("icon");
+    const auto row = [](const char* extension, ItemKind::Kind kind,
+                        const char* icon) {
+      QTest::addRow("%s %d", extension, static_cast<int>(kind))
+          << QString::fromLatin1(extension) << static_cast<int>(kind)
+          << QString::fromLatin1(icon);
+    };
+    row("mkv", ItemKind::Video, "video");
+    row("jpg", ItemKind::Image, "image");
+    row("GIF", ItemKind::Image, "gif");
+    row("gif", ItemKind::None, "gif");
+    row("mp4", ItemKind::None, "video");  // The drawers know only this.
+    row("webp", ItemKind::None, "image");
+    row("mp3", ItemKind::Audio, "");
+    row("m4a", ItemKind::None, "");
+    row("", ItemKind::Link, "");
+    row("", ItemKind::None, "");
+  }
+
+  void theKindOverAThumbnail() {
+    QFETCH(QString, extension);
+    QFETCH(int, kind);
+    QTEST(FileIcons::kindOf(extension, static_cast<ItemKind::Kind>(kind)),
+          "icon");
+  }
 };
 
 QTEST_GUILESS_MAIN(TestFileIcons)

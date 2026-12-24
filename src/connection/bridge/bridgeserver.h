@@ -181,6 +181,7 @@ class BridgeServer : public QObject {
     qint64 contact_ms = 0;
     QString open;  /**< The action that opens Firefox. */
     QString close; /**< The action that ends the app (AppExit.kt). */
+    QString off;   /**< The one that switches the server off; empty: none. */
   };
   std::unique_ptr<const NotificationTexts> notificationTexts() const;
   /** BridgeService.kt's method with texts; waits for Android. */

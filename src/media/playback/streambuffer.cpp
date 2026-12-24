@@ -8,6 +8,7 @@
 #include <utility>
 
 #include "applogcalls.h"
+#include "streampair.h"
 
 namespace owl::media::playback {
 namespace {
@@ -62,18 +63,25 @@ void StreamBuffer::set(QMediaPlayer* player, const QUrl& source, bool keep) {
   show(false, 0, QString());
 }
 
-void StreamBuffer::open(QMediaPlayer* player, const QUrl& url) {
+void StreamBuffer::open(QMediaPlayer* player, const QUrl& url,
+                        const QUrl& audio) {
   hangUp();
   timer_.stop();
   disconnect(state_connection_);
   // The device reads the old one until the player lets go of it.
-  std::shared_ptr<owl::connection::web::StreamFetch> old;
-  if (fetch_ && (fetch_->url() != url || fetch_->look(0).failed)) {
+  std::shared_ptr<owl::connection::web::StreamSource> old;
+  if (fetch_ &&
+      (fetch_->url() != url || audio_ != audio || fetch_->look(0).failed)) {
     old = std::move(fetch_);
     fetch_.reset();
   }
   if (!fetch_) {
-    fetch_ = std::make_shared<owl::connection::web::StreamFetch>(url);
+    if (audio.isEmpty()) {
+      fetch_ = std::make_shared<owl::connection::web::StreamFetch>(url);
+    } else {
+      fetch_ = std::make_shared<owl::connection::web::StreamPair>(url, audio);
+    }
+    audio_ = audio;
   }
   auto device = std::make_unique<owl::connection::web::StreamDevice>(fetch_);
   player_ = player;
@@ -87,6 +95,12 @@ void StreamBuffer::open(QMediaPlayer* player, const QUrl& url) {
   state_connection_ = connect(player, &QMediaPlayer::playbackStateChanged, this,
                               &StreamBuffer::look, Qt::QueuedConnection);
   timer_.start();
+}
+
+std::shared_ptr<owl::connection::web::StreamFetch> StreamBuffer::fetch() const {
+  if (!on() || device_->size() <= 0) return nullptr;
+  if (auto picture = fetch_->picture()) return picture;
+  return std::dynamic_pointer_cast<owl::connection::web::StreamFetch>(fetch_);
 }
 
 bool StreamBuffer::refused() const {

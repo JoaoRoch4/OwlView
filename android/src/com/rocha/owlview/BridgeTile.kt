@@ -46,6 +46,15 @@ class BridgeTile : TileService() {
         @JvmStatic
         private external fun switchServer(on: Boolean)
 
+        // The server's notification has the same switch (BridgeService.kt);
+        // false in a process with no Qt.
+        fun switchOff(): Boolean = try {
+            switchServer(false)
+            true
+        } catch (_: UnsatisfiedLinkError) {
+            false
+        }
+
         @JvmStatic
         fun show(on: Boolean) {
             listening = on

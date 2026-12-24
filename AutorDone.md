@@ -179,3 +179,45 @@ O que já foi concluído do `AutorTodo.md`, recortado de lá ao terminar (marcad
   *(Está em todas as versões, em Configurações → Log → Abrir o log.)* A janela mostra as últimas linhas, com filtro por nível, e a caixa de baixo aceita comandos (`help` lista todos). Ela também exporta tudo para a pasta Download.
 - [✓] scrollbar opcional
   *(0.1.146-beta, 2026-12-24; falta conferir no celular.)* Uma chave em Configurações → Aparência, desligada no começo. Ligada, as listas da Home e das gavetas mostram uma barra à direita que se arrasta para ir longe de uma vez. É a `ScrollBar` do Qt, que aqui só recebe a regra de quando aparecer (`ListScrollBar.qml`).
+
+- [✓] botão de limpar a memória no app
+  *(0.1.149-beta, 2026-12-24; falta conferir no celular.)* Configurações → Arquivos → "Liberar memória": o que o `MemoryCare` já fazia ao fechar uma gaveta, na hora, dizendo quanto o app ocupa depois (`FreeMemory.qml`, `MemoryCare::freeNow()`).
+
+- [✓] botão de reiniciar as permissões, e também outro para redefinir o app
+  *(0.1.149-beta, 2026-12-24; falta conferir no celular.)* Configurações → Permissões: os dois perguntam antes. As permissões que o Android pergunta no app voltam ao começo (`revokeSelfPermissionsOnKill`) e o app fecha; as de tela própria só saem nas configurações do Android. Redefinir o app apaga tudo o que ele guarda (`clearApplicationUserData`), nunca os arquivos.
+
+- [✓] Abrir as permissões na interface do android
+  *(0.1.149-beta, 2026-12-24; falta conferir no celular.)* O botão "Abrir nas configurações do Android", na mesma página.
+
+- [✓] gesto para a esquerda fecha a playlist, e para a direita fecha os arquivos, se estiverem abertos
+  *(0.1.149-beta, 2026-12-24; falta conferir no celular.)* O dedo empurra a gaveta para fora do lado dela, na velocidade dele, e um deslize rápido para o outro lado também a fecha (`MediaDrawer.qml`).
+
+- [✓] resolução do vídeo na thumb, no canto superior esquerdo
+  *(0.1.149-beta, 2026-12-24; falta conferir no celular.)* No canto inferior direito, ao lado da duração, como ele pediu no mesmo dia: "a resolução na miniatura você coloca no canto inferior direito" (`ResolutionBadge.qml`).
+
+- [✓] diminuir o tamanho do texto que diz o formato: um texto pequeno no canto inferior direito, com a fonte do app e uma sombra
+  *(0.1.149-beta, 2026-12-24; falta conferir no celular.)* O texto virou um desenho pequeno, de vídeo, imagem ou GIF, ao lado do quadradinho: "Coloca só um SVG de vídeo, ou representando uma imagem, ou o SVG de GIF só" (`KindBadge.qml`, `FileIcons::kindOf()`).
+
+- [✓] em modo vertical, exibir apenas uma thumb no modo coluna, mas ela não está aparecendo inteira; e adicionar o modo de duas colunas apenas se estiver em modo vertical
+  *(0.1.33-beta, 2026-12-15; achado já feito na revisão de 2026-12-24.)* O Mosaico com 1 coluna mostra a imagem inteira, de ponta a ponta, e com 2 colunas em pé; deitado, 2 a 4 colunas viram Auto.
+
+- [✓] thumbs de ponta a ponta na tela, e exibir uma thumb vertical inteira
+  *(2026-12-16; achado já feito na revisão de 2026-12-24.)* O mosaico vai de uma borda à outra da tela, e cada imagem mantém a sua forma.
+
+- [✓] botões do meio da tela: apenas um SVG transparente bem pequeno, com sombra (https://www.svgrepo.com/download/441499/play.svg)
+  *(0.1.151-beta, 2026-12-24; falta conferir no celular.)* O play e o pause que aparecem ao tocar no vídeo ficam no meio da tela, só o desenho, com sombra e sem a pílula escura atrás (`ShadowedIcon.qml`, o mesmo do tipo na miniatura). O texto dos gestos ("+10s", o brilho) continua na pílula, no alto.
+
+- [✓] botão de desligar o servidor e mostrar o token na notificação
+  *(0.1.151-beta, 2026-12-24; falta conferir no celular.)* A notificação do servidor do Image Board Helper ganhou "Desligar o servidor", a mesma chave das configurações e do bloco dos atalhos rápidos. O token virou o endereço do app em 2026-12-23, e ela o mostra até o script se conectar.
+
+- [✓] O player na thumb é registrado apenas no vídeo e não na thumbnail em si o video da thumbnail também eu volta para o começo e rever o código do IbH porque continua extremamente superior ao código do app Eu quero um comportamento mais parecido com o que o IDH faz.
+  *(0.1.152-beta, 2026-12-24; falta conferir no celular.)* Segurar a miniatura, soltar e segurar de novo continua de onde parou, por um minuto, como o `holdResume` do script (antes, só depois de deslizar o dedo). Um botão com a hora, no canto de baixo da miniatura, volta ao começo. Do script ainda falta a capa mostrar o quadro em que se soltou.
+
+- [✓] botão para baixo e para o topo (https://www.svgrepo.com/download/439594/chevron-bar-down-square-fill.svg): um SVG como o PgDn do teclado, no canto inferior direito, e ao lado um botão de seta para cima
+  *(0.1.153-beta, 2026-12-24; falta conferir no celular.)* Na Home e nas gavetas, enquanto a lista rola e por um instante depois, dois botões de vidro lado a lado no canto inferior direito: para o fim e para o topo (`ScrollEnds.qml`). O do fim traz as páginas que faltam da galeria. O Mosaico de uma coluna continua com os quatro dele (`FeedNav.qml`).
+
+- [✓] Controles e barra de progresso na noti
+  *(Achado já feito na revisão de 2026-12-24.)* A notificação de reprodução tem anterior, tocar/pausar e próximo e a barra que se arrasta (`PlaybackService.kt`, a `MediaSession`); downloads e conversões mostram o progresso na deles.
+
+- [✓] O download de um post de booru (o plano das tags dos boorus, 2026-11-25)
+  *(Achado já feito na revisão de 2026-12-24.)* O `DownloadManager::downloadPost()` baixa o post com as tags dele, e os 7 testes que esperavam o código rodam no `tst_downloadmanager`.

@@ -4,6 +4,7 @@
 #include <QDirIterator>
 #include <QFile>
 #include <QMetaObject>
+#include <QPointF>
 #include <QQuickItem>
 #include <QRegularExpression>
 #include <QSettings>
@@ -142,9 +143,20 @@ class TestUiIcons : public QObject {
     QTRY_VERIFY(icon->isVisible());
     QVERIFY(icon->property("source").toUrl().toString().endsWith(
         QStringLiteral("icons/pause.svg")));
-    QCOMPARE(icon->property("tint").value<QColor>().alpha(), 0);
+    // White in both themes, over its dark copy; no pill behind it, and in
+    // the middle of the video.
+    const auto tint = [icon](int child) {
+      return icon->childItems().at(child)->property("tint").value<QColor>();
+    };
+    QCOMPARE(icon->childItems().size(), 2);
+    QVERIFY(tint(0).alpha() > 0);
+    QCOMPARE(tint(1).alpha(), 0);
     prefs.setTheme(owl::core::Preferences::Light);
-    QCOMPARE(icon->property("tint").value<QColor>().alpha(), 0);
+    QCOMPARE(tint(1).alpha(), 0);
+    QCOMPARE(icon->parentItem()->property("color").value<QColor>().alpha(), 0);
+    const qreal middle =
+        icon->mapToItem(gestures, QPointF(0, icon->height() / 2)).y();
+    QVERIFY(qAbs(middle - gestures->height() / 2) <= 2);
     ui.shot(QStringLiteral("badge"));
     QVERIFY(QMetaObject::invokeMethod(gestures, "showBadge",
                                       Q_ARG(QString, QStringLiteral("+10s")),

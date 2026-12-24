@@ -37,11 +37,13 @@ class BridgeService : Service() {
 
         // The Close action's intent, back to this service.
         private const val CLOSE = "close"
+        private const val OFF = "off"
 
         // Each action's PendingIntent has a request code of its own, or the
         // second would replace the first.
         private const val REQUEST_FIREFOX = 1
         private const val REQUEST_CLOSE = 2
+        private const val REQUEST_OFF = 3
 
         // In the foreground with its notification. The main thread says when
         // it is and when it is gone, stop() when it is about to be; start()
@@ -83,7 +85,7 @@ class BridgeService : Service() {
         // service from the background. Running already, it isn't started
         // again, which the main thread would have to answer at each return to
         // the app: its notification alone is renewed. when: the last contact,
-        // in ms since the epoch (0 for none). open and close: the actions'
+        // in ms since the epoch (0 for none). open, close and off: the actions'
         // labels, in the app's language (the C++'s tr()). False when it
         // refused all the same.
         @JvmStatic
@@ -94,9 +96,10 @@ class BridgeService : Service() {
             `when`: Long,
             open: String?,
             close: String?,
+            off: String?,
         ): Boolean {
             val app = context.applicationContext
-            val notification = build(app, title, text, `when`, open, close)
+            val notification = build(app, title, text, `when`, open, close, off)
             if (renew(app, notification)) return true
             made = notification
             return try {
@@ -125,10 +128,11 @@ class BridgeService : Service() {
             `when`: Long,
             open: String?,
             close: String?,
+            off: String?,
         ) {
             if (!shown) return
             val app = context.applicationContext
-            renew(app, build(app, title, text, `when`, open, close))
+            renew(app, build(app, title, text, `when`, open, close, off))
         }
 
         // The notification in place of the running service's; false when there
@@ -184,6 +188,7 @@ class BridgeService : Service() {
             `when`: Long,
             open: String?,
             close: String?,
+            off: String?,
         ): Notification {
             val builder = Notification.Builder(context, Notices.channel(context, CHANNEL, "Image Board Helper server"))
                 .setSmallIcon(android.R.drawable.stat_sys_download_done)
@@ -203,19 +208,33 @@ class BridgeService : Service() {
                 builder.setShowWhen(false)
             }
             firefoxAction(context, open)?.let(builder::addAction)
+            // The switch of the settings, from here (the user's AutorTodo:
+            // "botão de desligar o servidor"); empty with the server off,
+            // when only the debug bridge answers.
+            if (!off.isNullOrEmpty()) {
+                builder.addAction(ownAction(context, off, OFF, REQUEST_OFF))
+            }
             if (close != null) {
-                // Back to this service (onStartCommand()), which is running
-                // while its notification shows.
-                val intent = Intent(context, BridgeService::class.java).setAction(CLOSE)
-                val pending = PendingIntent.getService(
-                    context,
-                    REQUEST_CLOSE,
-                    intent,
-                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-                )
-                builder.addAction(Notification.Action.Builder(null, close, pending).build())
+                builder.addAction(ownAction(context, close, CLOSE, REQUEST_CLOSE))
             }
             return builder.build()
+        }
+
+        // Back to this service (onStartCommand()), which is running while its
+        // notification shows.
+        private fun ownAction(
+            context: Context,
+            label: String,
+            action: String,
+            request: Int,
+        ): Notification.Action {
+            val pending = PendingIntent.getService(
+                context,
+                request,
+                Intent(context, BridgeService::class.java).setAction(action),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+            return Notification.Action.Builder(null, label, pending).build()
         }
 
         // Firefox, where the userscript runs (its panel takes the token), on
@@ -251,10 +270,16 @@ class BridgeService : Service() {
             AppExit.close(this)
             return START_NOT_STICKY
         }
+        // The C++ switches the setting off, and that stops this service. In a
+        // process with no Qt there is no server to stop.
+        if (intent?.action == OFF) {
+            if (!BridgeTile.switchOff()) stopSelf()
+            return START_NOT_STICKY
+        }
         try {
             startForeground(
                 NOTIFICATION,
-                made ?: build(this, "Image Board Helper", "", 0, null, null),
+                made ?: build(this, "Image Board Helper", "", 0, null, null, null),
                 ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE,
             )
             shown = true

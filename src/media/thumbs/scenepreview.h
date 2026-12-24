@@ -15,6 +15,8 @@
 #include <QUrl>
 #include <atomic>
 
+#include "holdplaces.h"
+
 namespace owl::media::thumbs {
 
 /**
@@ -56,6 +58,9 @@ class ScenePreview : public QObject {
   Q_PROPERTY(bool mainPlaying READ mainPlaying WRITE setMainPlaying NOTIFY
                  mainPlayingChanged FINAL)
 
+  /** Bumped when a placeOf() changed. */
+  Q_PROPERTY(int places READ places NOTIFY placesChanged FINAL)
+
  public:
   explicit ScenePreview(QObject* parent = nullptr);
   ~ScenePreview() override;
@@ -82,28 +87,36 @@ class ScenePreview : public QObject {
    * (placeOf; the user, 2026-11-23: "o próprio player na miniatura tem que
    * parar ali também e continuar dali").
    */
-  Q_INVOKABLE void keepPlace(const QUrl& source, qint64 position_ms) {
-    places_.insert(source, position_ms);
-    emit placeKept(source, position_ms);
-  }
+  Q_INVOKABLE void keepPlace(const QUrl& source, qint64 position_ms);
   /**
-   * Where source's thumbnail player starts: where the last rub on it left
-   * it, -1 for none (from the start). Kept while the app runs.
+   * The finger lifted off source's thumbnail while it played, at
+   * position_ms: the thumbnail's player goes on from there when held again;
+   * the video itself, tapped, starts as always.
    */
-  Q_INVOKABLE qint64 placeOf(const QUrl& source) const {
-    return places_.value(source, -1);
-  }
+  Q_INVOKABLE void liftedAt(const QUrl& source, qint64 position_ms);
+  /** source's thumbnail plays from the start again. */
+  Q_INVOKABLE void forgetPlace(const QUrl& source);
+  /**
+   * Where source's thumbnail player starts: where the last hold left it, for
+   * a minute (HoldPlaces); -1 for none (from the start). A binding reads
+   * places with it, to be told of a change.
+   */
+  Q_INVOKABLE qint64 placeOf(const QUrl& source) const;
+  int places() const { return places_changed_; }
 
  signals:
   void sourceChanged();
   void frameChanged();
   void mainPlayingChanged();
   void placeKept(const QUrl& source, qint64 position_ms);
+  void placesChanged();
 
  private:
   void grab(const QUrl& source, const QList<int>& missing, int generation);
   void show(int scene);
   void tick();
+  /** A place came or went: who shows one looks, and again in a minute. */
+  void notePlaces();
 
   QThreadPool pool_; /**< One grab at a time; a stopped one ends early. */
   QTimer timer_;
@@ -119,7 +132,9 @@ class ScenePreview : public QObject {
   int next_ = 0;      /**< The scene due after it. */
   qint64 duration_ms_ = -1;
   QHash<QUrl, qint64> durations_; /**< Of the videos held before, in ms. */
-  QHash<QUrl, qint64> places_;    /**< keepPlace's, by video, in ms. */
+  HoldPlaces places_;
+  int places_changed_ = 0;
+  QTimer places_timer_; /**< A place's minute, up. */
 };
 
 }  // namespace owl::media::thumbs

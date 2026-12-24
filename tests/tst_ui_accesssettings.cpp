@@ -66,6 +66,55 @@ class TestUiAccessSettings : public QObject {
     QTRY_VERIFY(
         ui.find(QStringLiteral("access-") + key)->property("on").toBool());
   }
+
+  // The buttons under the rows: Android's page at once; each reset only
+  // after its question, and Cancel does nothing.
+  void aResetAsksFirst_data() {
+    QTest::addColumn<QString>("button");
+    QTest::addColumn<QString>("question");
+    QTest::newRow("permissions") << QStringLiteral("resetPermissions")
+                                 << QStringLiteral("confirmPermissions");
+    QTest::newRow("app") << QStringLiteral("resetApp")
+                         << QStringLiteral("confirmApp");
+  }
+
+  void aResetAsksFirst() {
+    QFETCH(const QString, button);
+    QFETCH(const QString, question);
+    const owl::core::Preferences prefs(nullptr);
+    AppAccess access(&answer, &note);
+    UiHarness ui;
+    QVERIFY(
+        ui.load(QStringLiteral("Ui"), QStringLiteral("AppReset"),
+                {{QStringLiteral("access"), QVariant::fromValue(&access)}}));
+    ui.tap(ui.find(QStringLiteral("openAppPage")));
+    QCOMPARE(requested, QStringList(QStringLiteral("appPage")));
+    requested.clear();
+    QQuickItem* reset = ui.find(button);
+    QVERIFY(reset);
+    ui.tap(reset);
+    QQuickItem* no = nullptr;
+    QTRY_VERIFY((no = ui.find(question + QStringLiteral("No"))) != nullptr);
+    QTRY_VERIFY(no->isVisible());
+    QVERIFY(requested.isEmpty());
+    ui.tap(no);
+    QTRY_VERIFY(!no->isVisible());
+    QVERIFY(requested.isEmpty());
+    ui.tap(reset);
+    QQuickItem* yes = nullptr;
+    QTRY_VERIFY((yes = ui.find(question + QStringLiteral("Yes"))) != nullptr);
+    QTRY_VERIFY(yes->isVisible());
+    ui.tap(yes);
+    QTRY_COMPARE(requested, QStringList(button));
+  }
+
+  // Only those three: a name QML misspelt never reaches Android.
+  void anUnknownActionDoesNothing() {
+    AppAccess access(&answer, &note);
+    access.run(QStringLiteral("resetEverything"));
+    access.run(QStringLiteral("media"));  // An access: request()'s.
+    QVERIFY(requested.isEmpty());
+  }
 };
 
 QTEST_MAIN(TestUiAccessSettings)

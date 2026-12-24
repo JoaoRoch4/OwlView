@@ -5,6 +5,7 @@
 #include <owl/external/qt/async/thread.h>
 
 #include <QChar>
+#include <QDateTime>
 #include <QFileInfo>
 #include <QMetaObject>
 #include <utility>
@@ -36,6 +37,13 @@ constexpr int kHeight = 180;
 }  // namespace
 
 ScenePreview::ScenePreview(QObject* parent) : QObject(parent) {
+  places_timer_.setSingleShot(true);
+  places_timer_.setInterval(static_cast<int>(HoldPlaces::kLifeMs));
+  connect(&places_timer_, &QTimer::timeout, this, [this] {
+    if (!places_.expire(QDateTime::currentMSecsSinceEpoch())) return;
+    ++places_changed_;
+    emit placesChanged();
+  });
   pool_.setMaxThreadCount(1);
   timer_.setInterval(kTickMs);
   connect(&timer_, &QTimer::timeout, this, &ScenePreview::tick);
@@ -103,6 +111,36 @@ void ScenePreview::start(const QUrl& source) {
                                     });
   }
   tick();  // A cached first scene shows at once.
+}
+
+void ScenePreview::keepPlace(const QUrl& source, qint64 position_ms) {
+  places_.keep(source, position_ms, QDateTime::currentMSecsSinceEpoch());
+  notePlaces();
+  emit placeKept(source, position_ms);
+}
+
+void ScenePreview::liftedAt(const QUrl& source, qint64 position_ms) {
+  if (places_.keepLifted(source, position_ms,
+                         QDateTime::currentMSecsSinceEpoch())) {
+    notePlaces();
+  }
+}
+
+void ScenePreview::forgetPlace(const QUrl& source) {
+  places_.forget(source);
+  notePlaces();
+}
+
+qint64 ScenePreview::placeOf(const QUrl& source) const {
+  return places_.at(source, QDateTime::currentMSecsSinceEpoch());
+}
+
+void ScenePreview::notePlaces() {
+  ++places_changed_;
+  emit placesChanged();
+  // From the newest on: an older one's mark may outstay its minute a while,
+  // placeOf() doesn't.
+  places_timer_.start();
 }
 
 void ScenePreview::setMainPlaying(bool playing) {

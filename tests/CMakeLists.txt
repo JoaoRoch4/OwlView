@@ -299,6 +299,8 @@ add_qt_test(videoaspect ${APP_SRC}/media/playback/videoaspect.h ${APP_SRC}/media
     ${APP_SRC}/media/playback/framepacing.h ${APP_SRC}/media/playback/framepacing.cpp
     ${APP_SRC}/core/preferences.h ${APP_SRC}/core/preferences.cpp ${APP_SRC}/core/localaddress.h ${APP_SRC}/core/localaddress.cpp
     ${APP_SRC}/android/app/applocale.h ${APP_SRC}/android/app/applocale.cpp)
+# Where a held thumbnail plays on from (2026-12-24).
+add_qt_test(holdplaces ${APP_SRC}/media/thumbs/holdplaces.h)
 add_qt_test(previewrub ${APP_SRC}/media/thumbs/previewrub.h ${APP_SRC}/media/thumbs/previewrub.cpp)
 # The downloads' list, cancel and retry: yt-dlp is the host's own (QProcess)
 # here, and the storage a temporary folder (stubs/filebrowser_stub.cpp).
@@ -308,6 +310,8 @@ add_qt_test(downloadmanager
     ${APP_SRC}/android/notify/progressnotification.h ${APP_SRC}/android/notify/progressnotification.cpp
     ${APP_SRC}/connection/web/ytdlp.h ${APP_SRC}/connection/web/ytdlp.cpp
     ${APP_SRC}/connection/web/ytdlpattempts.h ${APP_SRC}/connection/web/ytdlpattempts.cpp
+    ${APP_SRC}/connection/link/linkanswer.h ${APP_SRC}/connection/link/linkanswer.cpp
+    ${APP_SRC}/connection/link/listpages.h ${APP_SRC}/connection/link/listpages.cpp
     ${APP_SRC}/connection/link/linkname.h ${APP_SRC}/connection/link/linkname.cpp
     ${APP_SRC}/media/formats/mediakind.h ${APP_SRC}/media/formats/mediakind.cpp
     ${APP_SRC}/core/statefile.h ${APP_SRC}/core/statefile.cpp
@@ -434,6 +438,11 @@ add_qt_test(timetext ${APP_SRC}/presentation/ui/timetext.h ${APP_SRC}/presentati
 add_qt_test(ytdlpattempts ${APP_SRC}/connection/web/ytdlpattempts.h ${APP_SRC}/connection/web/ytdlpattempts.cpp
     ${APP_SRC}/connection/link/linkname.h ${APP_SRC}/connection/link/linkname.cpp
     ${APP_SRC}/media/formats/mediakind.h ${APP_SRC}/media/formats/mediakind.cpp)
+# What yt-dlp prints of a page: a stream, an HD video's two files, a list.
+add_qt_test(linkanswer ${APP_SRC}/connection/link/linkanswer.h ${APP_SRC}/connection/link/linkanswer.cpp
+    ${APP_SRC}/connection/web/ytdlpattempts.h ${APP_SRC}/connection/web/ytdlpattempts.cpp
+    ${APP_SRC}/connection/link/linkname.h ${APP_SRC}/connection/link/linkname.cpp
+    ${APP_SRC}/media/formats/mediakind.h ${APP_SRC}/media/formats/mediakind.cpp)
 # The yt-dlp in the APK against the copy youtubedl-android unpacked for an
 # older build (ytdlp::dropStaleBundle; 0.0.79).
 add_qt_test(ytdlpbundle ${APP_SRC}/connection/web/ytdlp.h ${APP_SRC}/connection/web/ytdlp.cpp
@@ -469,11 +478,16 @@ find_package(Qt6 REQUIRED COMPONENTS Multimedia)
 set(STREAM_SOURCES
     ${APP_SRC}/connection/web/byteranges.h ${APP_SRC}/connection/web/byteranges.cpp
     ${APP_SRC}/connection/web/streamfetch.h ${APP_SRC}/connection/web/streamfetch.cpp
+    ${APP_SRC}/connection/web/mp4pair.h ${APP_SRC}/connection/web/mp4pair.cpp
+    ${APP_SRC}/connection/web/streampair.h ${APP_SRC}/connection/web/streampair.cpp
     ${APP_SRC}/connection/web/curlcerts.h ${APP_SRC}/connection/web/curlcerts.cpp)
 add_qt_test(byteranges ${APP_SRC}/connection/web/byteranges.h ${APP_SRC}/connection/web/byteranges.cpp)
 add_qt_test(buffergate ${APP_SRC}/media/playback/buffergate.h ${APP_SRC}/media/playback/buffergate.cpp)
 add_qt_test(streamfetch ${STREAM_SOURCES})
 target_link_libraries(tst_streamfetch PRIVATE CURL::libcurl Qt6::Network)
+# A video and its sound, two files, as one (YouTube in HD).
+add_qt_test(mp4pair ${STREAM_SOURCES})
+target_link_libraries(tst_mp4pair PRIVATE CURL::libcurl Qt6::Network)
 add_qt_test(streambuffer)
 target_sources(tst_streambuffer PRIVATE
     ${APP_SRC}/media/playback/streambuffer.h ${APP_SRC}/media/playback/streambuffer.cpp)
@@ -889,6 +903,8 @@ qt_add_qml_module(AppTypes
         ${APP_SRC}/storage/treepath.h ${APP_SRC}/storage/treepath.cpp
         ${APP_SRC}/storage/folderpicker.h ${APP_SRC}/storage/folderpicker.cpp
         ${APP_SRC}/connection/web/ytdlp.h ${APP_SRC}/connection/web/ytdlp.cpp
+        ${APP_SRC}/connection/link/linkanswer.h ${APP_SRC}/connection/link/linkanswer.cpp
+        ${APP_SRC}/connection/link/listpages.h ${APP_SRC}/connection/link/listpages.cpp
         ${APP_SRC}/connection/web/ytdlpattempts.h ${APP_SRC}/connection/web/ytdlpattempts.cpp
         ${APP_SRC}/android/notify/notifications.h ${APP_SRC}/android/notify/notifications.cpp
         ${APP_SRC}/core/threadpriority.h

@@ -119,6 +119,14 @@ ListView {
         view: view
     }
 
+    ScrollEnds {
+        objectName: "scrollEnds"
+        view: view
+        backdrop: view.contentItem
+        onToTop: scrollTop.run()
+        onToEnd: view.positionViewAtEnd()
+    }
+
     // The source row of the first item at the top, below a header floating
     // over the list (topMargin); -1 while empty.
     function topSourceRow(): int {

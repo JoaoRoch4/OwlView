@@ -19,16 +19,11 @@ Bom trabalho.
 Espalhar memorias no arquivos /src para resolver o 200kch e transferir memórias velhas em outros arquivos 
 Aprimorar o maestro; ler a doc. Delegado.
 Aprimorar a memoria do agente da pasta. Incidente do agente burro. Max contexto sobre o OwlView e ambiente. Delegado.
-!!!!![ ] em modo vertical, exibir apenas uma thumb no modo coluna, mas ela não está aparecendo inteira; e adicionar o modo de duas colunas apenas se estiver em modo vertical
 Criar uma árvore de classes que viga o vídeo e as thumbnails para que as thumbnails saem todas padrão até a última classe que desenha o texto do título e a caixa preta e o vídeo que gerencia a engenho das tambineios também então aí vai virar um galho e padronizar tanto o player de vídeo quanto o vídeo que toca na thumbnails também e também em plano de fundo e o PIP
 2:depois de agora 
 
-botões do meio da tela: apenas um SVG transparente bem pequeno, com sombra (https://www.svgrepo.com/download/441499/play.svg)
 ] Depois do OwlView: a notificação de reprodução, um download, uma conversão e o servidor do script.TERMINAR
 
- botão de desligar o servidor e mostrar o token na notificação
-Controles e barra de progresso na noti
-- [ ] thumbs de ponta a ponta na tela, e exibir uma thumb vertical inteira
 Melhorar o player da thumbnail ver bugs 
 
 3:
@@ -39,26 +34,18 @@ Adicionar controles na notificação de saída de som do Android
 
 ## Bugs
 
-O player na thumb é registrado apenas no vídeo e não na thumbnail em si o video da thumbnail também eu volta para o começo e rever o código do IbH porque continua extremamente superior ao código do app Eu quero um comportamento mais parecido com o que o IDH faz.
 
 ## Novo
 Baixar fotos e gifs pelo aplicativo atravez do gallery-dl com metadata
 
-- [ ] botão de limpar a memória no app
-- [ ] botão de reiniciar as permissões, e também outro para redefinir o app
-Abrir as permissões na interface do android
 - [ ] janela própria de configurações na janela da home, e preservar o painel durante o vídeo
   *(2026-11-28: a janela própria existe desde 2026-11-24, a `TabWindow` com as abas, no `AutorDone.md`; falta preservar o painel durante o vídeo.)*
-- [ ] botão para baixo e para o topo (https://www.svgrepo.com/download/439594/chevron-bar-down-square-fill.svg): um SVG como o PgDn do teclado, no canto inferior direito, e ao lado um botão de seta para cima
-- [ ] gesto para a esquerda fecha a playlist, e para a direita fecha os arquivos, se estiverem abertos
-- [ ] resolução do vídeo na thumb, no canto superior esquerdo
 - [ ] conexão com o adb e o Shizuku
   *(2026-11-28: hoje o app só pede a permissão do Shizuku, em Configurações → Permissões, e não a usa para nada; nenhuma conexão com o adb.)*
 - [ ] acesso a SFTP e SMB 3.1, e escanear a rede
 
 ## Substituir
 
-- [ ] diminuir o tamanho do texto que diz o formato: um texto pequeno no canto inferior direito, com a fonte do app e uma sombra
 
 ## Pedidos de 2026-11-28, feitos no chat
 
@@ -66,8 +53,6 @@ Abrir as permissões na interface do android
 
 - [ ] atualizar para o JDK 27
   *(Não começado.)* Hoje o Gradle roda no JDK 25 (o `openjdk-25` do Termux, o da nuvem e o do PC), e o Java do APK mira o 17. Antes de trocar, conferir se o Gradle 9.8 e o AGP 9.4 aceitam o 27 e se o Termux já tem o pacote.
-- !!!!!!![ ] O download de um post de booru (o plano das tags dos boorus, 2026-11-25)
-  *(Só os testes existem: 7 em QSKIP no `tst_downloadmanager`, esperando o código; `TODO.md`, seção Agora.)*
 
 ## Pedidos de 2026-12-03, feitos no chat
 

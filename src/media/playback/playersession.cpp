@@ -81,6 +81,21 @@ PlayerSession::PlayerSession(QObject* parent) : QObject(parent) {
           [this](const QUrl& page, const QString& message) {
             if (keyOf(page) == key_) emit linkFailed(message);
           });
+  connect(&resolver_, &owl::connection::link::LinkResolver::listed, this,
+          &PlayerSession::listResolved);
+  connect(&ahead_, &owl::connection::link::LinkResolver::statusChanged, this,
+          &PlayerSession::statusChanged);
+  connect(&ahead_, &owl::connection::link::LinkResolver::resolved, this,
+          [this](const owl::connection::link::LinkResolver::Stream& stream) {
+            ahead_key_.clear();
+            streamResolved(stream);
+          });
+  connect(&ahead_, &owl::connection::link::LinkResolver::failed, this,
+          [this](const QUrl& page, const QString& /*message*/) {
+            ahead_failed_ = std::exchange(ahead_key_, QString());
+            // It is wanted by now: asked again, and this time it says why.
+            if (keyOf(page) == key_) resolver_.resolve(page);
+          });
   connect(&stream_, &StreamBuffer::changed, this, [this] {
     emit statusChanged();
     if (playing() != was_playing_) updatePlaying();
@@ -95,6 +110,7 @@ PlayerSession::PlayerSession(QObject* parent) : QObject(parent) {
           });
   save_timer_.setInterval(kSaveIntervalMs);
   connect(&save_timer_, &QTimer::timeout, this, &PlayerSession::notePosition);
+  connect(&save_timer_, &QTimer::timeout, this, &PlayerSession::prepareNext);
   // Android may kill the app at any time once it leaves the screen.
   connect(qGuiApp, &QGuiApplication::applicationStateChanged, this,
           [this](Qt::ApplicationState state) {
@@ -719,6 +735,7 @@ void PlayerSession::load(const QUrl& source, bool play, bool chosen) {
   setShape(Shape::kUnknown);
   link_ = owl::connection::link::LinkResolver::isPage(source) ? source : QUrl();
   link_retried_ = false;
+  together_ = false;
   stream_without_challenge_ = false;
   if (resolver_.needsResolving(source)) {
     constexpr qint64 kStreamLifeMs = qint64{60} * 60 * 1000;
@@ -728,7 +745,7 @@ void PlayerSession::load(const QUrl& source, bool play, bool chosen) {
       key_ = keyOf(source);
       seek_to_ = startOf(key_);
       stream_without_challenge_ = !cached->first.challenge_solved;
-      startMedia(cached->first.url);
+      startMedia(cached->first.url, cached->first.audio);
       return;
     }
     // The player lets go of the last entry while yt-dlp works: its position
@@ -739,6 +756,11 @@ void PlayerSession::load(const QUrl& source, bool play, bool chosen) {
     stream_.set(player_, QUrl());
     key_ = keyOf(source);
     seek_to_ = startOf(key_);
+    // On its way already (prepareNext()): it plays as it comes.
+    if (ahead_key_ == key_) {
+      emit statusChanged();
+      return;
+    }
     resolver_.resolve(source);
     return;
   }
@@ -753,10 +775,10 @@ void PlayerSession::load(const QUrl& source, bool play, bool chosen) {
   startMedia(copy.isEmpty() ? source : copy);
 }
 
-void PlayerSession::startMedia(const QUrl& url) {
+void PlayerSession::startMedia(const QUrl& url, const QUrl& audio) {
   loaded_key_ = key_;
   if (StreamBuffer::takes(url)) {
-    stream_.open(player_, url);
+    stream_.open(player_, url, audio);
   } else {
     stream_.set(player_, url);
   }
@@ -766,6 +788,21 @@ void PlayerSession::startMedia(const QUrl& url) {
 
 void PlayerSession::playbackError(QMediaPlayer::Error /*error*/,
                                   const QString& message) {
+  // The picture and the sound apart didn't do: one file with both, though
+  // smaller.
+  if (!together_ && !link_.isEmpty() && keyOf(link_) == key_ &&
+      !streams_.value(key_).first.audio.isEmpty()) {
+    together_ = true;
+    owl::core::applog::warning(owl::core::applog::kMedia,
+                               "player: {} on two files of {}; asking for one",
+                               message, link_.host());
+    streams_.remove(key_);
+    loaded_key_.clear();
+    player_->stop();
+    stream_.set(player_, QUrl());
+    resolver_.resolve(link_, false);
+    return;
+  }
   // A link that can't be brought ahead (a list of pieces, a server without
   // Range): the player gets it as it is, and what follows is about that.
   if (stream_.refused()) {
@@ -795,7 +832,7 @@ void PlayerSession::playbackError(QMediaPlayer::Error /*error*/,
     loaded_key_.clear();
     player_->stop();
     stream_.set(player_, QUrl());
-    resolver_.resolve(link_);
+    resolver_.resolve(link_, !together_);
     return;
   }
   emit playbackFailed(message);
@@ -805,15 +842,60 @@ void PlayerSession::streamResolved(
     const owl::connection::link::LinkResolver::Stream& stream) {
   const QString key = keyOf(stream.page);
   streams_.insert(key, {stream, QDateTime::currentMSecsSinceEpoch()});
+  // A song's own picture has the album's in the middle: the album's stays.
+  const QUrl picture = covers_.value(key, stream.thumbnail);
   if (queue_) {
-    queue_->describe(stream.page, stream.title, stream.duration_ms,
-                     stream.thumbnail);
+    queue_->describe(stream.page, stream.title, stream.duration_ms, picture);
   }
-  emit described(stream.page, stream.title, stream.duration_ms,
-                 stream.thumbnail);
+  emit described(stream.page, stream.title, stream.duration_ms, picture);
+  if (owl::media::thumbs::ThumbService* thumbs =
+          owl::media::thumbs::ThumbService::instance()) {
+    thumbs->setRemoteImage(stream.page, picture);  // The notification's art.
+  }
   if (key != key_ || !player_) return;  // The user moved on.
   stream_without_challenge_ = !stream.challenge_solved;
-  startMedia(stream.url);
+  startMedia(stream.url, stream.audio);
+}
+
+void PlayerSession::listResolved(const QUrl& page,
+                                 const owl::connection::link::LinkList& list) {
+  emit described(
+      page, list.title, -1,
+      list.cover.isEmpty() ? list.entries.first().thumbnail : list.cover);
+  if (keyOf(page) != key_ || !player_) return;  // The user moved on.
+  QList<QUrl> sources;
+  for (const owl::connection::link::LinkListEntry& entry : list.entries) {
+    sources.append(entry.page);
+  }
+  auto* queue = new owl::library::playlist::SnapshotQueue(sources, 0, this);
+  owl::media::thumbs::ThumbService* thumbs =
+      owl::media::thumbs::ThumbService::instance();
+  for (const owl::connection::link::LinkListEntry& entry : list.entries) {
+    const QUrl picture = list.cover.isEmpty() ? entry.thumbnail : list.cover;
+    if (!list.cover.isEmpty()) covers_.insert(keyOf(entry.page), list.cover);
+    queue->describe(entry.page, entry.title, entry.duration_ms, picture);
+    if (thumbs) thumbs->setRemoteImage(entry.page, picture);
+    if (!entry.title.isEmpty()) {
+      titles_.insert(keyOf(entry.page), entry.title);
+    }
+  }
+  const bool play = play_after_seek_;
+  follow(queue);
+  queue->setCurrentIndex(0);
+  load(sources.first(), play, true);
+}
+
+void PlayerSession::prepareNext() {
+  if (!playing() || !ahead_key_.isEmpty()) return;
+  const QUrl next = neighbours_.nextSource();
+  if (next.isEmpty() || !resolver_.needsResolving(next) ||
+      owl::connection::link::isListPage(next)) {
+    return;
+  }
+  const QString key = keyOf(next);
+  if (key == key_ || streams_.contains(key) || ahead_failed_ == key) return;
+  ahead_key_ = key;
+  ahead_.resolve(next);
 }
 
 void PlayerSession::showImage(const QUrl& source) {
@@ -1154,13 +1236,16 @@ void PlayerSession::updateNotification() {
   if (artist.isEmpty()) {
     artist = meta.stringValue(QMediaMetaData::AlbumArtist);
   }
+  if (artist.isEmpty()) artist = streams_.value(key_).first.artist;
   if (artist.isEmpty() && queue_) artist = queue_->title();
   const bool playing = this->playing();
   // Empty until it is made, off this thread: pictureMade brings us back.
   owl::media::thumbs::ThumbService* thumbs =
       owl::media::thumbs::ThumbService::instance();
+  // A page's by the page: the player has its stream's passing address.
   const QByteArray art =
-      thumbs ? thumbs->pictureBytes(player_->source()) : QByteArray();
+      thumbs ? thumbs->pictureBytes(link_.isEmpty() ? player_->source() : link_)
+             : QByteArray();
   // The picture by its hash: the bytes only go to Java when it changed
   const QString shown = QStringLiteral("%1\n%2\n%3\n%4\n%5\n%6")
                             .arg(title, artist, QString::number(qHash(art)))

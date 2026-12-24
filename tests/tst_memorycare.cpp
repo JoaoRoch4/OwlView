@@ -5,6 +5,7 @@
 #include <QDir>
 #include <QFile>
 #include <QGuiApplication>
+#include <QSignalSpy>
 #include <QStandardPaths>
 #include <QStringList>
 #include <QTest>
@@ -53,6 +54,17 @@ class TestMemoryCare : public QObject {
     QVERIFY(dump.has_value());
     QCOMPARE(dump->reason, std::string("closed"));
     QVERIFY(!dump->regions.empty());
+  }
+
+  // Settings' button (the user's AutorTodo: "botão de limpar a memória no
+  // app"): at once, and it says how much the app holds.
+  void askedForItSaysWhatCameOfIt() {
+    MemoryCare care;
+    QSignalSpy freed(&care, &MemoryCare::freed);
+    care.freeNow(nullptr);
+    QTRY_COMPARE_WITH_TIMEOUT(freed.count(), 1, 10000);
+    QVERIFY(freed.first().at(0).toInt() > 0);
+    QVERIFY(freed.first().at(1).toInt() > 0);
   }
 
   void itsWorkRunsOffTheGuiThread() {

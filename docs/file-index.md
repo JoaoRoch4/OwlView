@@ -628,6 +628,9 @@ QML module `Ui` (was `MediaPlayer`), its files in folders by role; the module's 
 - `qml/ui/icons/star.svg`
 - `qml/ui/icons/tag.svg`
 - `qml/ui/icons/trash.svg`
+- `qml/ui/icons/kinds/gif.svg`
+- `qml/ui/icons/kinds/image.svg`
+- `qml/ui/icons/kinds/video.svg`
 - `qml/ui/icons/types/cone.svg`
 - `qml/ui/icons/types/film.svg`
 - `qml/ui/icons/types/gif.svg`
@@ -767,9 +770,11 @@ The video stage, the playback controls and the gestures over it.
 The settings panel and its pages.
 
 - `qml/ui/settings/AccessSettings.qml`
+- `qml/ui/settings/AppReset.qml`
 - `qml/ui/settings/AppearanceSettings.qml`
 - `qml/ui/settings/CreditGroup.qml`
 - `qml/ui/settings/CreditsSettings.qml`
+- `qml/ui/settings/FreeMemory.qml`
 - `qml/ui/settings/LanguageSettings.qml`
 - `qml/ui/settings/LogSettings.qml`
 - `qml/ui/settings/ScriptBridgeSettings.qml`
@@ -794,13 +799,17 @@ Shared pieces: dialogs, buttons, tabs, fields, text, menus.
 - `qml/ui/widgets/HeaderButton.qml`
 - `qml/ui/widgets/Icon.qml`
 - `qml/ui/widgets/IconTabs.qml`
+- `qml/ui/widgets/KindBadge.qml`
 - `qml/ui/widgets/ListScrollBar.qml`
 - `qml/ui/widgets/OnScreenImage.qml`
 - `qml/ui/widgets/OutlinedField.qml`
 - `qml/ui/widgets/PickBox.qml`
+- `qml/ui/widgets/ResolutionBadge.qml`
+- `qml/ui/widgets/ScrollEnds.qml`
 - `qml/ui/widgets/ScrollGoal.qml`
 - `qml/ui/widgets/ScrollTop.qml`
 - `qml/ui/widgets/SearchBox.qml`
+- `qml/ui/widgets/ShadowedIcon.qml`
 - `qml/ui/widgets/SlidingPanel.qml`
 - `qml/ui/widgets/SmoothMenu.qml`
 - `qml/ui/widgets/TextTabs.qml`
@@ -909,6 +918,7 @@ The image format plugins (AVIF, JPEG XL, RAW, HEIF) and what a file is (MediaKin
 - `mediakind` {cpp, h}
 - `raw` {json}
 - `rawformats` {h}
+- `resolutionname` {h}
 - `rawhandler` {cpp, h}
 
 ### src/media/thumbs/
@@ -917,6 +927,7 @@ Thumbnails and previews: ThumbService and its queue and pages, frames of a video
 - `astc4x4.comp.gles`
 - `compressedtexture` {cpp, h}
 - `framegrabber` {cpp, h}
+- `holdplaces` {h}
 - `gpuastc` {cpp, h}
 - `gpuformats` {cpp, h}
 - `halve.comp.gles`
@@ -1024,14 +1035,18 @@ The web: yt-dlp, libcurl fetches, certificates.
 - `curlcerts` {cpp, h}
 - `filefetch` {cpp, h}
 - `imagefetch` {cpp, h}
+- `mp4pair` {cpp, h}
 - `streamfetch` {cpp, h}
+- `streampair` {cpp, h}
 - `ytdlp` {cpp, h}
 - `ytdlpattempts` {cpp, h}
 
 ### src/connection/link/
 Links: what one is, its name, the prompt, resolving it.
 
+- `linkanswer` {cpp, h}
 - `linkkinds` {cpp, h}
+- `listpages` {cpp, h}
 - `linkname` {cpp, h}
 - `linkprompt` {cpp, h}
 - `linkresolver` {cpp, h}
@@ -1279,6 +1294,7 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/tst_hdelegate.cpp`
 - `tests/tst_headerrow.cpp`
 - `tests/tst_historylist.cpp`
+- `tests/tst_holdplaces.cpp`
 - `tests/tst_homefeed.cpp`
 - `tests/tst_homestream.cpp`
 - `tests/tst_icons.cpp`
@@ -1286,6 +1302,7 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/tst_infopage.cpp`
 - `tests/tst_inforeader.cpp`
 - `tests/tst_lamp.cpp`
+- `tests/tst_linkanswer.cpp`
 - `tests/tst_linkkinds.cpp`
 - `tests/tst_linkname.cpp`
 - `tests/tst_linkprompt.cpp`
@@ -1296,6 +1313,7 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/tst_logmodel.cpp`
 - `tests/tst_logstream.cpp`
 - `tests/tst_modalthread.cpp`
+- `tests/tst_mp4pair.cpp`
 - `tests/tst_owlsync.cpp`
 - `tests/tst_owlwatchdog.cpp`
 - `tests/tst_pictureinpicture.cpp`
@@ -1450,6 +1468,8 @@ Small media files the fileinfo tests read (make.sh makes them; fate.cmake fetche
 - `tests/data/media/fate.cmake`
 - `tests/data/media/h264_sdr.mp4`
 - `tests/data/media/long.mp4`
+- `tests/data/media/pair_audio.mp4`
+- `tests/data/media/pair_video.mp4`
 - `tests/data/media/make.sh`
 - `tests/data/media/tracks.mkv`
 

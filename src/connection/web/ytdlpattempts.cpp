@@ -50,17 +50,26 @@ bool worthRetrying(const QString& error) {
   return false;
 }
 
-QString playerFormat(const QUrl& url, const Attempt& attempt) {
+QString playerFormat(const QUrl& url, const Attempt& attempt, bool apart) {
+  const bool youtube = isYoutube(url);
+  // YouTube gives anything past 360p as two files, the picture and the sound
+  // (StreamPair): H.264 and AAC, which the phone decodes in hardware, up to
+  // 1080p, upright ones too. The rest of the list is for when it has none.
+  const QString hd =
+      youtube && apart
+          ? QStringLiteral(
+                "bv[vcodec^=avc1][width<=1920][height<=1920][protocol=https]"
+                "+ba[acodec^=mp4a][protocol=https]/")
+          : QString();
   // A video page without the challenge may offer only its audio (251): asking
   // for a file with both makes yt-dlp fail ("Requested format is not
   // available"), and the next attempt solves the challenge, instead of the
   // video playing as sound.
-  if (isYoutube(url) && !isYoutubeMusic(url) && !attempt.solves_challenge) {
-    return QStringLiteral("b");
+  if (youtube && !isYoutubeMusic(url) && !attempt.solves_challenge) {
+    return hd + QStringLiteral("b");
   }
-  // The best single file with video and audio, else the best audio: never a
-  // merged format, which has two URLs where the player opens one.
-  return QStringLiteral("b/ba");
+  // The best single file with video and audio, else the best audio.
+  return hd + QStringLiteral("b/ba");
 }
 
 namespace {
@@ -92,6 +101,20 @@ QStringList directFileOptions(const QUrl& link) {
   if (directFileName(link).isEmpty()) return {};
   return {QStringLiteral("--compat-options"),
           QStringLiteral("allow-unsafe-ext")};
+}
+
+QStringList songOptions(const QUrl& link) {
+  QStringList options{
+      QStringLiteral("--embed-metadata"), QStringLiteral("--embed-thumbnail"),
+      QStringLiteral("--convert-thumbnails"), QStringLiteral("jpg")};
+  if (isYoutubeMusic(link)) {
+    // An unescaped comma would end the filter.
+    options << QStringLiteral("--postprocessor-args")
+            << QStringLiteral(
+                   "ThumbnailsConvertor+ffmpeg_o:-vf crop=min(iw\\\\,ih):min("
+                   "iw\\\\,ih)");
+  }
+  return options;
 }
 
 }  // namespace owl::connection::web::ytdlp

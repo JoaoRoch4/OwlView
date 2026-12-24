@@ -209,6 +209,10 @@ TabWindow {
             Layout.fillWidth: true
         }
 
+        FreeMemory {
+            Layout.fillWidth: true
+        }
+
         // The tags of a folder every level down, and Redo all
         // (2026-12-14).
         TagScanSettings {
@@ -324,6 +328,11 @@ TabWindow {
         spacing: 2
 
         AccessSettings {
+            Layout.fillWidth: true
+            access: root.access
+        }
+
+        AppReset {
             Layout.fillWidth: true
             access: root.access
         }

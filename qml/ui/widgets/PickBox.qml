@@ -7,8 +7,10 @@ import io.qt.filenameprovider
 // The small square in a thumbnail's left corner (the user, 2026-12-24: "cria
 // um quadradinho no canto esquerdo para operações de arquivos em escala"):
 // empty, or ticked when its file is in the Selection (C++). Only drawn here:
-// the tile's own TapHandler asks pressed() and toggles, as with its ⋮. Over a
-// picture, so dark in both themes, white its line.
+// the tile's own TapHandler asks pressed() and toggles, as with its ⋮. Empty
+// it is the square's line alone, the picture seen through it (the user, the
+// same day: "colocou um fundo preto nele, era para ser só a forma do
+// quadrado"): white, with a hairline of shade around it for a white picture.
 Rectangle {
     id: root
 
@@ -32,12 +34,22 @@ Rectangle {
     width: 20
     height: 20
     radius: 4
-    color: root.picked ? Config.highlightColor : Config.overlayColor
+    color: root.picked ? Config.highlightColor : "transparent"
     border.width: root.picked ? 0 : 1.5
     border.color: "white"
     Accessible.role: Accessible.CheckBox
     Accessible.name: qsTr("Select")
     Accessible.checked: root.picked
+
+    Rectangle {
+        anchors.fill: parent
+        anchors.margins: -1
+        visible: !root.picked
+        radius: root.radius + 1
+        color: "transparent"
+        border.width: 1
+        border.color: Qt.rgba(18 / 255, 18 / 255, 18 / 255, 0.45)
+    }
 
     Icon {
         anchors.centerIn: parent

@@ -31,6 +31,14 @@ class FileIcons : public QObject {
    */
   Q_INVOKABLE static QString nameOf(const QString& extension,
                                     owl::media::formats::ItemKind::Kind kind);
+  /**
+   * The small icon over a file's thumbnail that says what it is
+   * (qml/ui/icons/kinds/, the user, 2026-12-24: "Coloca só um SVG de vídeo,
+   * ou representando uma imagem, ou o SVG de GIF só"): `video`, `image` or
+   * `gif`; empty for the rest, music and links among them.
+   */
+  Q_INVOKABLE static QString kindOf(const QString& extension,
+                                    owl::media::formats::ItemKind::Kind kind);
 };
 
 }  // namespace owl::media::formats

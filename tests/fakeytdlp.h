@@ -29,6 +29,9 @@ class FakeYtDlp {
         "    -P) case \"$2\" in home:*) home=${2#home:} ;;"
         " temp:*) temp=${2#temp:} ;; esac; shift ;;",
         "    --print-to-file) print=$3; shift 2 ;;",
+        // Only a list's pages, as setList() has them.
+        "    --flat-playlist) echo list >> \"$FAKE_YTDLP_LOG\";"
+        " cat \"$FAKE_YTDLP_LIST\"; exit 0 ;;",
         "  esac",
         "  shift",
         "done",
@@ -62,6 +65,7 @@ class FakeYtDlp {
     if (hold.open(QIODevice::WriteOnly)) hold.close();
     qputenv("FAKE_YTDLP_LOG", QFile::encodeName(logPath()));
     qputenv("FAKE_YTDLP_HOLD", QFile::encodeName(holdPath()));
+    qputenv("FAKE_YTDLP_LIST", QFile::encodeName(listPath()));
     qputenv("PATH", QFile::encodeName(dir_.path()) + ':' + old_path_);
   }
 
@@ -70,6 +74,7 @@ class FakeYtDlp {
     qputenv("PATH", old_path_);
     qunsetenv("FAKE_YTDLP_LOG");
     qunsetenv("FAKE_YTDLP_HOLD");
+    qunsetenv("FAKE_YTDLP_LIST");
   }
 
   FakeYtDlp(const FakeYtDlp&) = delete;
@@ -77,6 +82,12 @@ class FakeYtDlp {
 
   // The runs held so far, and those to come, finish.
   void release() { QFile::remove(holdPath()); }
+
+  // What a list's page answers, a line a video.
+  void setList(const QByteArray& lines) const {
+    QFile file(listPath());
+    if (file.open(QIODevice::WriteOnly)) file.write(lines);
+  }
 
   // One per run so far: "<pid> <temp> <home>".
   QStringList starts() const {
@@ -101,6 +112,7 @@ class FakeYtDlp {
  private:
   QString logPath() const { return dir_.filePath(QStringLiteral("log")); }
   QString holdPath() const { return dir_.filePath(QStringLiteral("hold")); }
+  QString listPath() const { return dir_.filePath(QStringLiteral("list")); }
   QStringList lines() const { return log().split(u'\n', Qt::SkipEmptyParts); }
 
   QTemporaryDir dir_;

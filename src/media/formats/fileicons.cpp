@@ -71,6 +71,23 @@ QString FileIcons::nameOf(const QString& extension,
   return iconOfKind(kind);
 }
 
+QString FileIcons::kindOf(const QString& extension,
+                          owl::media::formats::ItemKind::Kind kind) {
+  if (extension.compare(QLatin1StringView("gif"), Qt::CaseInsensitive) == 0) {
+    return QStringLiteral("gif");
+  }
+  if (kind == ItemKind::None && !extension.isEmpty()) {
+    kind = itemKindOf(mediaKindOf(QStringLiteral("a.") + extension));
+  }
+  static constexpr auto kKinds =
+      std::to_array<std::pair<ItemKind::Kind, QLatin1StringView>>(
+          {{ItemKind::Video, QLatin1StringView("video")},
+           {ItemKind::Image, QLatin1StringView("image")}});
+  const auto* found =
+      std::ranges::find(kKinds, kind, &decltype(kKinds)::value_type::first);
+  return found != kKinds.end() ? QString(found->second) : QString();
+}
+
 }  // namespace owl::media::formats
 
 #include "moc_fileicons.cpp"  // IWYU pragma: keep

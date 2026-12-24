@@ -42,11 +42,11 @@ constexpr char kService[] = OWL_JNI_CLASS("BridgeService");
  */
 constexpr char kUpdate[] =
     "(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;J"
-    "Ljava/lang/String;Ljava/lang/String;)V";
+    "Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V";
 /** Its start(): update()'s arguments; false when Android refused. */
 constexpr char kStart[] =
     "(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;J"
-    "Ljava/lang/String;Ljava/lang/String;)Z";
+    "Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Z";
 
 QJniObject androidContext() {
   return QJniObject(QNativeInterface::QAndroidApplication::context().object());
@@ -413,6 +413,7 @@ BridgeServer::notificationTexts() const {
       // Firefox, where the script runs (BridgeService.kt).
       .open = tr("Open the script"),
       .close = tr("Close the app"),
+      .off = listening() ? tr("Turn the server off") : QString(),
   });
 }
 
@@ -423,11 +424,12 @@ T BridgeServer::tell(const char* method, const char* signature,
   const QJniObject text = QJniObject::fromString(texts.text);
   const QJniObject open = QJniObject::fromString(texts.open);
   const QJniObject close = QJniObject::fromString(texts.close);
+  const QJniObject off = QJniObject::fromString(texts.off);
   return QJniObject::callStaticMethod<T>(
       kService, method, signature, androidContext().object(),
       title.object<jstring>(), text.object<jstring>(),
       static_cast<jlong>(texts.contact_ms), open.object<jstring>(),
-      close.object<jstring>());
+      close.object<jstring>(), off.object<jstring>());
 }
 #endif
 

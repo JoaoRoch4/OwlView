@@ -295,6 +295,55 @@ Rectangle {
         }
     }
 
+    // Where the next hold plays on from, in ms; -1: from the start.
+    readonly property real resumesAt: root.preview !== null && root.preview.places >= 0
+                                      && !root.previewing ? root.preview.placeOf(root.source) : -1
+
+    // The way back to the start (the Image Board Helper's ⏮ and its time):
+    // a tap drops the place, and is no tap on the tile.
+    AbstractButton {
+        id: fromStart
+
+        objectName: "holdFromStart"
+        visible: root.resumesAt >= 0
+        anchors.left: parent.left
+        anchors.bottom: parent.bottom
+        anchors.margins: 4
+        anchors.bottomMargin: 4 + root.barInset
+        padding: 0
+        implicitWidth: startRow.implicitWidth + 12
+        implicitHeight: 24
+        Accessible.name: qsTr("Preview from the start")
+        onClicked: root.preview.forgetPlace(root.source)
+
+        contentItem: Item {
+            Row {
+                id: startRow
+
+                anchors.centerIn: parent
+                spacing: 4
+
+                Icon {
+                    anchors.verticalCenter: parent.verticalCenter
+                    source: "../icons/rotate-ccw.svg"
+                    size: 12
+                    tint: "transparent"
+                }
+
+                Label {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: TimeText.clock(root.resumesAt)
+                    color: DurationText.color
+                    font: DurationText.font
+                }
+            }
+        }
+        background: Rectangle {
+            radius: 3
+            color: Qt.rgba(18 / 255, 18 / 255, 18 / 255, 0.7)
+        }
+    }
+
     // The finger lifted, or taken by a list: the preview ends, unless the
     // rub holds the finger (it took over from this TapHandler).
     // Where the rub has the video now, in ms; -1 when it doesn't play.
@@ -310,8 +359,12 @@ Rectangle {
     }
 
     function fingerGone(): void {
-        if (root.previewing && !rubDrag.active)
-            root.preview.stop()
+        if (!root.previewing || rubDrag.active)
+            return
+        // Held again soon, it goes on from here.
+        if (root.played !== null)
+            root.preview.liftedAt(root.source, root.played.position)
+        root.preview.stop()
     }
 
     // Moves the playing preview where the finger slides it (the Image Board

@@ -98,6 +98,15 @@ Item {
         anchors.margins: 6
     }
 
+    KindBadge {
+        extension: root.fileType
+        visible: shows !== "" && !root.online
+        anchors.left: pick.visible ? pick.right : parent.left
+        anchors.top: parent.top
+        anchors.topMargin: 6 + (pick.height - height) / 2
+        anchors.leftMargin: pick.visible ? 6 : root.feed ? 10 : 8
+    }
+
     // A link, in the history: the corner opposite the length's.
     Rectangle {
         objectName: "onlineBadge"

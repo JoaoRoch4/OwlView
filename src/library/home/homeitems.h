@@ -17,7 +17,8 @@ namespace owl::library::home {
 /**
  * A medium on the home screen, as QML reads it (homeItem), already worded:
  * chip is the length, empty with none (until 2026-12-23 the file type,
- * which only the icon of a file with no picture says now); progress is 0–1, or
+ * which only the icon of a file with no picture says now); resolution is a
+ * video's, as people say it (1080p), empty while unknown; progress is 0–1, or
  * -1 with no position; kind is ItemKind's Video, Audio, Image or Link.
  */
 struct HomeItem {
@@ -35,6 +36,7 @@ struct HomeItem {
   Q_PROPERTY(owl::media::formats::ItemKind::Kind kind MEMBER kind FINAL)
   Q_PROPERTY(QString ext MEMBER ext FINAL)
   Q_PROPERTY(QString chip MEMBER chip FINAL)
+  Q_PROPERTY(QString resolution MEMBER resolution FINAL)
   /** A picture twice as tall as wide or more (a comic's strip): the masonry
    * shows its file in strips at the tile's width, not its thumbnail. */
   Q_PROPERTY(bool longPicture READ longPicture FINAL)
@@ -52,6 +54,7 @@ struct HomeItem {
       owl::media::formats::ItemKind::None;
   QString ext;
   QString chip;
+  QString resolution;
 
   /** Whether it is a long picture (owl::media::playback::isLongAspect). */
   [[nodiscard]] bool longPicture() const {

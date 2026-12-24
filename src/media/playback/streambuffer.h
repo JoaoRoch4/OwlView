@@ -45,8 +45,11 @@ class StreamBuffer : public QObject {
   /** Whether url may be brought ahead: a video's own link on the web. */
   [[nodiscard]] static bool takes(const QUrl& url);
 
-  /** url on player, read through the file; what was there goes. */
-  void open(QMediaPlayer* player, const QUrl& url);
+  /**
+   * url on player, read through the file; what was there goes. audio: its
+   * sound, when that is another file (StreamPair).
+   */
+  void open(QMediaPlayer* player, const QUrl& url, const QUrl& audio = QUrl());
   /**
    * source on player as it is (a file; none), and the video from the web let
    * go of. keep: its file stays, for an open() of the same link.
@@ -57,11 +60,11 @@ class StreamBuffer : public QObject {
   /** It couldn't be brought ahead: the player is to have the link itself. */
   [[nodiscard]] bool refused() const;
 
-  /** What brings the link on the player; null for a file, or refused. */
+  /**
+   * What brings the picture on the player; null for a file, or refused.
+   */
   [[nodiscard]] std::shared_ptr<owl::connection::web::StreamFetch> fetch()
-      const {
-    return on() && device_->size() > 0 ? fetch_ : nullptr;
-  }
+      const;
 
   [[nodiscard]] bool waiting() const { return waiting_; }
   [[nodiscard]] double reach() const { return reach_; }
@@ -84,7 +87,8 @@ class StreamBuffer : public QObject {
 
   QPointer<QMediaPlayer> player_;
   QMetaObject::Connection state_connection_;
-  std::shared_ptr<owl::connection::web::StreamFetch> fetch_;
+  std::shared_ptr<owl::connection::web::StreamSource> fetch_;
+  QUrl audio_; /**< fetch_'s sound, when apart. */
   std::unique_ptr<owl::connection::web::StreamDevice> device_;
   BufferGate gate_;
   QTimer timer_;

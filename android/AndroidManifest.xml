@@ -196,6 +196,9 @@
                 <data android:pathPrefix="/shorts/" />
                 <data android:pathPrefix="/live/" />
                 <data android:pathPrefix="/embed/" />
+                <!-- Playlists and albums (YouTube Music's too), as a queue. -->
+                <data android:path="/playlist" />
+                <data android:pathPrefix="/browse/" />
             </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
@@ -425,6 +428,9 @@
                 <data android:pathPrefix="/shorts/" />
                 <data android:pathPrefix="/live/" />
                 <data android:pathPrefix="/embed/" />
+                <!-- Playlists and albums (YouTube Music's too), as a queue. -->
+                <data android:path="/playlist" />
+                <data android:pathPrefix="/browse/" />
             </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />

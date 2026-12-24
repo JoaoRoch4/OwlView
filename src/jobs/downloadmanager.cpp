@@ -2,6 +2,8 @@
 
 #include "downloadmanager.h"
 
+#include <owl/external/qt/async/async.h>
+
 #include <QAnyStringView>
 #include <QDesktopServices>
 #include <QDir>
@@ -20,7 +22,9 @@
 #include <QVariantList>
 #include <QVariantMap>
 #include <algorithm>
+#include <atomic>
 #include <exception>
+#include <expected>
 #include <ranges>
 #include <rfl/json.hpp>
 #include <string>
@@ -35,6 +39,7 @@
 #include "folderpicker.h"
 #include "gallerydl.h"
 #include "linkname.h"
+#include "listpages.h"
 #include "mediadb.h"
 #include "mediakind.h"
 #include "notifications.h"
@@ -112,6 +117,17 @@ struct SavedDownload {
 constexpr qint64 kPostIntervalMs = 500;
 
 /** A run's, unique among the runs of the app (each run a number of its own). */
+/**
+ * A run's number, never given twice while the app lives, whatever manager
+ * asks: yt-dlp's and gallery-dl's runs are stopped by it, and one stopped as
+ * it ended would stop the next to have its number (the tests' second manager
+ * lost a download so, 2026-12-24).
+ */
+int newRun() {
+  static std::atomic<int> last = 0;
+  return ++last;
+}
+
 QString processId(int run) { return QStringLiteral("download-%1").arg(run); }
 
 /** A post's tags as downloads.json keeps them, "ns:name". */
@@ -279,6 +295,9 @@ DownloadManager::~DownloadManager() {
   }
   // Or closing the app would wait for the downloads to end.
   for (const int id : std::as_const(running)) stopProcess(id);
+  if (list_run_ > 0) {
+    owl::connection::web::ytdlp::cancel(processId(list_run_));
+  }
   wake_.wakeAll();
   threads_.clear();
 }
@@ -477,7 +496,7 @@ void DownloadManager::resume(int row) {
   if (entry.status != Paused) return;
   owl::core::applog::info(owl::core::applog::kJobs, "downloads: #{} resume",
                           entry.id);
-  entry.run = next_run_++;
+  entry.run = newRun();
   entry.status = Queued;
   entry.detail = tr("Waiting");
   emit dataChanged(index(row), index(row));
@@ -535,8 +554,43 @@ void DownloadManager::stopProcess(int run) {
 }
 
 bool DownloadManager::download(const QString& text) {
-  return queue(QUrl(text.trimmed(), QUrl::StrictMode), QUrl(), QString(),
-               false) > 0;
+  const QUrl link(text.trimmed(), QUrl::StrictMode);
+  if (owl::connection::link::isListPage(link)) {
+    downloadList(link);
+    return true;
+  }
+  return queue(link, QUrl(), QString(), false) > 0;
+}
+
+void DownloadManager::downloadList(const QUrl& page) {
+  list_run_ = newRun();
+  owl::external::qt::async::run(
+      listing_, this,
+      [page, process = processId(list_run_)] {
+        return owl::connection::link::listPages(page, process);
+      },
+      [this, page](
+          const std::expected<owl::connection::link::LinkList, QString>& list) {
+        if (!list) {
+          owl::core::applog::warning(owl::core::applog::kJobs,
+                                     "downloads: the list {}: {}",
+                                     page.toString(), list.error());
+          emit listFailed(list.error());
+          return;
+        }
+        // Asked for in the list's order; the newest is on top on screen.
+        owl::media::thumbs::ThumbService* thumbs =
+            owl::media::thumbs::ThumbService::instance();
+        for (const owl::connection::link::LinkListEntry& entry :
+             list->entries) {
+          if (thumbs) {
+            thumbs->setRemoteImage(entry.page, list->cover.isEmpty()
+                                                   ? entry.thumbnail
+                                                   : list->cover);
+          }
+          queue(entry.page, QUrl(), entry.title, false);
+        }
+      });
 }
 
 bool DownloadManager::downloadAndReduce(const QString& text) {
@@ -651,7 +705,7 @@ void DownloadManager::fillTags(int row) {
   info.post = owl::library::post::postUrlFor(board->site, board->id);
   entry.filling = true;
   // A run of its own: what an older one reports isn't this one's.
-  entry.run = next_run_++;
+  entry.run = newRun();
   entry.detail = tr("Filling in tags…");
   emit dataChanged(index(row), index(row));
   {
@@ -681,7 +735,7 @@ DownloadManager::Engine DownloadManager::engineOf(const QUrl& page) {
 int DownloadManager::add(Entry entry) {
   entry.id = next_id_++;
   entry.engine = engineOf(entry.page);
-  entry.run = next_run_++;
+  entry.run = newRun();
   entry.work = newWork();
   entry.quality = quality_;
   entry.detail = tr("Waiting");
@@ -820,7 +874,7 @@ void DownloadManager::retry(int row) {
   // work; a cancelled one's work went, and starts over in a new one.
   owl::core::applog::info(owl::core::applog::kJobs, "downloads: #{} retry",
                           entry.id);
-  entry.run = next_run_++;
+  entry.run = newRun();
   if (entry.status == Cancelled) entry.work = newWork();
   entry.status = Queued;
   entry.progress = -1;
@@ -1417,8 +1471,12 @@ DownloadManager::Outcome DownloadManager::fetch(const Job& job) {
   const QList<owl::connection::web::ytdlp::Attempt> attempts =
       owl::connection::web::ytdlp::attemptsFor(job.page);
   owl::connection::web::ytdlp::Run run;
+  // The sound alone gets its cover and its tags (the user, 2026-12-24: "E
+  // capa do album").
+  bool dressed = job.quality == AudioOnly;
   for (qsizetype i = 0; i < attempts.size(); ++i) {
     QStringList options = attempts[i].options;
+    if (dressed) options << owl::connection::web::ytdlp::songOptions(job.page);
     options << QStringLiteral("--no-playlist") << QStringLiteral("-f")
             << formatFor(job.quality)
             // Video and audio joined (by FFmpeg) into an MP4, which every
@@ -1450,6 +1508,17 @@ DownloadManager::Outcome DownloadManager::fetch(const Job& job) {
     }
     run = owl::connection::web::ytdlp::run(job.page, options,
                                            processId(job.run), on_line);
+    // The song came, only its cover or its tags couldn't be put in: again
+    // without, which finds it there.
+    if (dressed && run.error.contains(QLatin1String("Postprocessing"),
+                                      Qt::CaseInsensitive)) {
+      owl::core::applog::warning(owl::core::applog::kJobs,
+                                 "yt-dlp: {}; again, without the cover",
+                                 run.error.left(200));
+      dressed = false;
+      --i;
+      continue;
+    }
     if (run.error.isEmpty() || i + 1 == attempts.size() ||
         !owl::connection::web::ytdlp::worthRetrying(run.error)) {
       break;
@@ -1748,7 +1817,7 @@ void DownloadManager::load() {
       entry.post.tags.append(
           owl::library::post::postTagFromText(QString::fromStdString(tag)));
     }
-    entry.run = next_run_++;
+    entry.run = newRun();
     entry.engine = engineOf(entry.page);
     // One saved before 2026-11-18 had no work of its own.
     entry.work =

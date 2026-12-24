@@ -83,6 +83,8 @@ Item {
             thumbnail: root.item.thumbnail
             icon: Images.fileIcon(root.item.ext, root.item.kind)
             extension: root.item.ext
+            // Its name on the picture's foot, below.
+            barInset: root.showName && !root.bare ? 28 : 0
             level: picture.levelFor(Math.max(root.width, root.height))
             preview: root.preview
             previewEnabled: root.previewable && !root.pressOnMenu
@@ -143,9 +145,20 @@ Item {
             border.color: Config.highlightColor
         }
 
+        KindBadge {
+            id: kindBadge
+
+            extension: root.item.ext
+            kind: root.item.kind
+            visible: shows !== "" && !root.bare
+            anchors.left: pick.right
+            anchors.verticalCenter: pick.verticalCenter
+            anchors.leftMargin: 6
+        }
+
         NewBadge {
             visible: root.item.isNew && !root.bare
-            anchors.left: pick.right
+            anchors.left: kindBadge.visible ? kindBadge.right : pick.right
             anchors.top: parent.top
             anchors.margins: 6
         }
@@ -178,7 +191,8 @@ Item {
                 anchors.right: parent.right
                 anchors.bottom: parent.bottom
                 anchors.leftMargin: 8
-                anchors.rightMargin: chipBox.visible ? chipBox.width + 12 : 8
+                anchors.rightMargin: 8 + (chipBox.visible ? chipBox.width + 4 : 0)
+                                     + (resolution.visible ? resolution.width + 6 : 0)
                 anchors.bottomMargin: 9
                 text: root.item.name
                 color: SmallPictureText.color
@@ -209,6 +223,16 @@ Item {
                 color: TagText.color
                 font: TagText.font
             }
+        }
+
+        ResolutionBadge {
+            id: resolution
+
+            text: root.item.resolution
+            visible: text !== "" && !root.bare
+            anchors.right: chipBox.visible ? chipBox.left : parent.right
+            anchors.verticalCenter: chipBox.verticalCenter
+            anchors.rightMargin: 6
         }
 
         Rectangle {

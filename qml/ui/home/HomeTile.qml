@@ -133,9 +133,20 @@ Item {
                 border.color: Config.highlightColor
             }
 
+            KindBadge {
+                id: kindBadge
+
+                extension: root.item.ext
+                kind: root.item.kind
+                visible: shows !== "" && !root.bare
+                anchors.left: pick.right
+                anchors.verticalCenter: pick.verticalCenter
+                anchors.leftMargin: 6
+            }
+
             NewBadge {
                 visible: root.item.isNew && !root.bare
-                anchors.left: pick.right
+                anchors.left: kindBadge.visible ? kindBadge.right : pick.right
                 anchors.top: parent.top
                 anchors.margins: 6
             }
@@ -150,6 +161,8 @@ Item {
             }
 
             Rectangle {
+                id: chipBox
+
                 objectName: "tileChip"
                 visible: root.item.chip !== "" && !root.bare
                 anchors.right: parent.right
@@ -169,6 +182,16 @@ Item {
                     color: TagText.color
                     font: TagText.font
                 }
+            }
+
+            ResolutionBadge {
+                id: resolution
+
+                text: root.item.resolution
+                visible: text !== "" && !root.bare
+                anchors.right: chipBox.visible ? chipBox.left : parent.right
+                anchors.verticalCenter: chipBox.verticalCenter
+                anchors.rightMargin: 6
             }
 
             Rectangle {

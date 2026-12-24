@@ -237,11 +237,15 @@ QString forLog(const QString& output) {
 
 Run run(const QUrl& post, const QString& dir, bool metadataOnly,
         const QString& processId, const BoardLogin& login) {
-  QDir().mkpath(dir);
   {
+    // Stopped before it began: it doesn't. Forgetting that here left the app
+    // waiting, as it closed, for a gallery-dl nobody would stop.
     const QMutexLocker lock(&mutex);
-    cancelled.remove(processId);
+    if (cancelled.remove(processId)) {
+      return Run{.error = QStringLiteral("Cancelled")};
+    }
   }
+  QDir().mkpath(dir);
   QElapsedTimer took;
   took.start();
   const Exit exit =

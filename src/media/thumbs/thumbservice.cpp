@@ -42,6 +42,7 @@
 #include "gpuastc.h"
 #include "gpuformats.h"
 #include "imagefetch.h"
+#include "linkanswer.h"
 #include "linkresolver.h"
 #include "mediaentry.h"
 #include "mediakind.h"
@@ -130,6 +131,13 @@ QString pagesDir() { return cacheRoot() + QStringLiteral("/thumbs/v5"); }
 QStringList oldPagesDirs() {
   return {cacheRoot() + QStringLiteral("/thumbs/v3"),
           cacheRoot() + QStringLiteral("/thumbs/v4")};
+}
+
+/** The square in the middle of image. */
+QImage middleSquare(const QImage& image) {
+  const int side = std::min(image.width(), image.height());
+  return image.copy((image.width() - side) / 2, (image.height() - side) / 2,
+                    side, side);
 }
 
 /** A source's key: the SHA-1 of its URL. */
@@ -1119,8 +1127,13 @@ QImage ThumbService::make(const QUrl& source, const QString& key,
     // A page's length comes from yt-dlp; its picture from the address it
     // gave.
     if (probe || remote.isEmpty()) return QImage();
-    const QImage fetched =
-        owl::connection::web::imagefetch::fetch(QUrl(remote));
+    const QUrl address(remote);
+    QImage fetched = owl::connection::web::imagefetch::fetch(
+        address.adjusted(QUrl::RemoveFragment));
+    // A song's: the album's cover, without what YouTube puts at its sides.
+    if (address.fragment() == QLatin1String(owl::connection::link::kSquare)) {
+      fetched = middleSquare(fetched);
+    }
     if (!fetched.isNull()) {
       facts.width = fetched.width();  // pageSide()'s cap
       facts.height = fetched.height();

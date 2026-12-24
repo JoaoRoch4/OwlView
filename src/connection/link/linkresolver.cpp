@@ -9,11 +9,10 @@
 #include <QList>
 #include <QMetaObject>
 #include <QStringList>
-#include <optional>
-#include <rfl/json.hpp>
-#include <string>
+#include <memory>
 
 #include "applogcalls.h"
+#include "listpages.h"
 #include "mediaentry.h"
 #include "mediakind.h"
 #include "ytdlp.h"
@@ -23,47 +22,36 @@ namespace owl::connection::link {
 
 namespace {
 
-/**
- * yt-dlp's --print below, as JSON: any field may be missing or null (a live
- * stream has no duration).
- */
-struct Info {
-  std::optional<std::string> title;
-  std::optional<double> duration;
-  std::optional<std::string> url;
-  std::optional<std::string> thumbnail;
-  std::optional<std::string> format_id;
-  std::optional<std::string> protocol;
-  std::optional<std::string> extractor;
-  /** yt-dlp's generic extractor found a media file at the link itself. */
-  std::optional<bool> direct;
-};
-
-/**
- * The format comes from ytdlp::playerFormat(): one URL, which the player
- * opens.
- */
-constexpr char kPrint[] =
-    "%(.{title,duration,url,thumbnail,format_id,protocol,extractor,direct})j";
+/** For processId(): two resolvers may work at once. */
+std::atomic<int> g_resolvers = 0;
 
 QString translate(const char* text) {
   return QCoreApplication::translate("owl::connection::link::LinkResolver",
                                      text);
 }
 
-QString processId(int generation) {
-  return QStringLiteral("resolve-%1").arg(generation);
-}
-
 }  // namespace
 
-LinkResolver::LinkResolver(QObject* parent) : QObject(parent) {
+LinkResolver::LinkResolver(QObject* parent)
+    : QObject(parent),
+      number_(++g_resolvers),
+      own_kinds_(std::make_unique<LinkKinds>()),
+      kinds_(*own_kinds_) {
+  pool_.setMaxThreadCount(1);
+}
+
+LinkResolver::LinkResolver(LinkKinds& kinds, QObject* parent)
+    : QObject(parent), number_(++g_resolvers), kinds_(kinds) {
   pool_.setMaxThreadCount(1);
 }
 
 LinkResolver::~LinkResolver() {
   cancel();
   pool_.waitForDone();  // A resolve in progress posts back to this.
+}
+
+QString LinkResolver::processId(int generation) const {
+  return QStringLiteral("resolve-%1-%2").arg(number_).arg(generation);
 }
 
 bool LinkResolver::needsResolving(const QUrl& url) const {
@@ -79,7 +67,7 @@ bool LinkResolver::isPage(const QUrl& url) {
              owl::media::formats::MediaKind::kNone;
 }
 
-void LinkResolver::resolve(const QUrl& page) {
+void LinkResolver::resolve(const QUrl& page, bool apart) {
   cancel();
   const int generation = generation_;
   setStatus(tr("Resolving the link…"));
@@ -95,7 +83,7 @@ void LinkResolver::resolve(const QUrl& page) {
     });
   }
   owl::external::qt::async::start(
-      pool_, "link resolve", [this, page, generation, attempts] {
+      pool_, "link resolve", [this, page, generation, attempts, apart] {
         const auto fail = [this, page, generation](const QString& error) {
           QMetaObject::invokeMethod(
               this,
@@ -118,14 +106,32 @@ void LinkResolver::resolve(const QUrl& page) {
         post(generation, tr("Resolving the link…"));
         QElapsedTimer clock;
         clock.start();
+        if (isListPage(page)) {
+          const auto list = listPages(page, processId(generation));
+          if (generation != generation_) return;  // Cancelled.
+          if (!list) {
+            fail(list.error());
+            return;
+          }
+          QMetaObject::invokeMethod(
+              this,
+              [this, page, list = *list, generation] {
+                if (generation != generation_) return;
+                setStatus(QString());
+                emit listed(page, list);
+              },
+              Qt::QueuedConnection);
+          return;
+        }
         owl::connection::web::ytdlp::Run run;
         qsizetype i = 0;
         for (; i < attempts.size(); ++i) {
           QStringList options = attempts[i].options;
           options << QStringLiteral("--no-playlist") << QStringLiteral("-f")
-                  << owl::connection::web::ytdlp::playerFormat(page,
-                                                               attempts[i])
-                  << QStringLiteral("--print") << QString::fromUtf8(kPrint);
+                  << owl::connection::web::ytdlp::playerFormat(
+                         page, attempts[i], apart)
+                  << QStringLiteral("--print")
+                  << QString::fromUtf8(kAnswerPrint);
           run = owl::connection::web::ytdlp::run(page, options,
                                                  processId(generation));
           if (generation != generation_) return;  // Cancelled.
@@ -143,35 +149,25 @@ void LinkResolver::resolve(const QUrl& page) {
           return;
         }
 
-        const std::string json = run.out.trimmed().toStdString();
-        const auto info = rfl::json::read<Info>(json);
-        if (!info) {
-          fail(translate("yt-dlp's answer wasn't readable: %1")
-                   .arg(QString::fromStdString(info.error().what())));
+        const auto answer = readAnswer(run.out);
+        if (!answer) {
+          fail(answer.error());
           return;
         }
-        if (!info->url || info->url->empty()) {
-          fail(translate("yt-dlp found nothing to play."));
-          return;
-        }
-        Stream stream;
-        stream.page = page;
-        stream.url = QUrl(QString::fromStdString(*info->url));
-        stream.title = QString::fromStdString(info->title.value_or(""));
-        if (info->duration) {
-          stream.duration_ms = static_cast<qint64>(*info->duration * 1000);
-        }
-        stream.thumbnail =
-            QUrl(QString::fromStdString(info->thumbnail.value_or("")));
-        stream.challenge_solved = attempts[i].solves_challenge;
+        const Stream stream{.page = page,
+                            .url = answer->url,
+                            .audio = answer->audio,
+                            .title = answer->title,
+                            .duration_ms = answer->duration_ms,
+                            .thumbnail = answer->thumbnail,
+                            .artist = answer->artist,
+                            .challenge_solved = attempts[i].solves_challenge};
         const bool learnt_challenge = i > 0 && attempts[i].solves_challenge;
-        const bool direct = info->direct.value_or(false) &&
-                            info->extractor.value_or("") == "generic";
+        const bool direct = answer->direct;
         owl::core::applog::info(
             owl::core::applog::kWeb,
             "yt-dlp: resolved in {} ms: format {} ({}) on {}", clock.elapsed(),
-            info->format_id.value_or("?").c_str(),
-            info->protocol.value_or("?").c_str(), stream.url.host());
+            answer->format, answer->protocol, stream.url.host());
         QMetaObject::invokeMethod(
             this,
             [this, stream, generation, learnt_challenge, direct] {

@@ -180,6 +180,10 @@ qt_add_executable(MediaPlayerApp
     src/connection/web/byteranges.cpp
     src/connection/web/streamfetch.h
     src/connection/web/streamfetch.cpp
+    src/connection/web/mp4pair.h
+    src/connection/web/mp4pair.cpp
+    src/connection/web/streampair.h
+    src/connection/web/streampair.cpp
     src/connection/web/imagefetch.h
     src/connection/web/imagefetch.cpp
     src/android/jnicall.h
@@ -223,6 +227,10 @@ qt_add_executable(MediaPlayerApp
     src/presentation/style/animations.cpp
     src/connection/link/linkresolver.h
     src/connection/link/linkresolver.cpp
+    src/connection/link/linkanswer.h
+    src/connection/link/linkanswer.cpp
+    src/connection/link/listpages.h
+    src/connection/link/listpages.cpp
     src/library/database/mediaindex.h
     src/library/database/mediaindex.cpp
     src/library/database/filetags.h
@@ -370,6 +378,7 @@ qt_add_executable(MediaPlayerApp
     src/jobs/reducemanager.cpp
     src/library/playlist/snapshotqueue.h
     src/library/playlist/snapshotqueue.cpp
+    src/media/thumbs/holdplaces.h
     src/media/thumbs/scenepreview.h
     src/library/seendata.h
     src/library/seedlists.h

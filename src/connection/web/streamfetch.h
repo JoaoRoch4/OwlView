@@ -26,6 +26,51 @@
 
 namespace owl::connection::web {
 
+class StreamFetch;
+
+/**
+ * A video on the web as the player reads it (StreamDevice): one file
+ * (StreamFetch), or its picture and its sound apart (StreamPair).
+ */
+class StreamSource {
+ public:
+  /** How it goes, for the bar and for holding the play (BufferGate). */
+  struct Look {
+    qint64 size = -1;     /**< The video's; -1 while unknown. */
+    qint64 ahead_to = 0;  /**< Where the bytes that came without a gap end. */
+    double speed = 0;     /**< Bytes per second, lately. */
+    bool whole = false;   /**< Every byte came. */
+    bool refused = false; /**< It can't be brought this way: play the link. */
+    bool failed = false;  /**< It gave up midway. */
+  };
+
+  StreamSource() = default;
+  virtual ~StreamSource() = default;
+  StreamSource(const StreamSource&) = delete;
+  StreamSource& operator=(const StreamSource&) = delete;
+
+  [[nodiscard]] virtual const QUrl& url() const = 0;
+  /**
+   * The file with the picture; null when it is this one, which who asks
+   * holds already.
+   */
+  [[nodiscard]] virtual std::shared_ptr<StreamFetch> picture() const {
+    return nullptr;
+  }
+  /** The bytes there from at on, and the rest. */
+  [[nodiscard]] virtual Look look(qint64 at) const = 0;
+  /** Waits until the size is known: false when it can't be brought. */
+  virtual bool ready(const std::atomic<bool>& gone) = 0;
+  /**
+   * Up to most bytes at at, waiting for the first of them; -1 when they won't
+   * come, or once gone turned true (wake()).
+   */
+  virtual qint64 read(qint64 at, char* to, qint64 most,
+                      const std::atomic<bool>& gone) = 0;
+  /** Who waits looks again: at its gone, for one. */
+  virtual void wake() = 0;
+};
+
 /**
  * A video on the web, brought whole to a temporary file while it plays (the
  * user, 2026-12-24: "o player online, ele não dá buffer, ele fica travando.
@@ -42,7 +87,7 @@ namespace owl::connection::web {
  * What can't be brought this way says so before it is read (ready() false): a
  * playlist of pieces (HLS, DASH), a server that takes no Range, no room.
  */
-class StreamFetch {
+class StreamFetch : public StreamSource {
  public:
   struct Options {
     /** After the first failure; it doubles, up to 8 times. */
@@ -52,33 +97,16 @@ class StreamFetch {
     /** Left free on the disk, at least. */
     qint64 spare = qint64{512} * 1024 * 1024;
   };
-  /** How it goes, for the bar and for holding the play (BufferGate). */
-  struct Look {
-    qint64 size = -1;     /**< The video's; -1 while unknown. */
-    qint64 ahead_to = 0;  /**< Where the bytes that came without a gap end. */
-    double speed = 0;     /**< Bytes per second, lately. */
-    bool whole = false;   /**< Every byte came. */
-    bool refused = false; /**< It can't be brought this way: play the link. */
-    bool failed = false;  /**< It gave up midway. */
-  };
-
   explicit StreamFetch(const QUrl& url);
   StreamFetch(const QUrl& url, const Options& options);
   /** Asks the thread to stop and waits: off the GUI thread (an Errand). */
-  ~StreamFetch();
-  StreamFetch(const StreamFetch&) = delete;
-  StreamFetch& operator=(const StreamFetch&) = delete;
+  ~StreamFetch() override;
 
-  [[nodiscard]] const QUrl& url() const { return url_; }
-  /** The bytes there from at on, and the rest. */
-  [[nodiscard]] Look look(qint64 at) const OWL_EXCLUDES(mutex_);
-  /** Waits until the size is known: false when it can't be brought. */
-  bool ready(const std::atomic<bool>& gone) OWL_EXCLUDES(mutex_);
-  /**
-   * Up to most bytes at at, waiting for the first of them; -1 when they won't
-   * come, or once gone turned true (wake()).
-   */
-  qint64 read(qint64 at, char* to, qint64 most, const std::atomic<bool>& gone)
+  [[nodiscard]] const QUrl& url() const override { return url_; }
+  [[nodiscard]] Look look(qint64 at) const override OWL_EXCLUDES(mutex_);
+  bool ready(const std::atomic<bool>& gone) override OWL_EXCLUDES(mutex_);
+  qint64 read(qint64 at, char* to, qint64 most,
+              const std::atomic<bool>& gone) override
       OWL_EXCLUDES(mutex_, read_mutex_);
   /** What is there already of at's most bytes, without waiting; 0: nothing. */
   qint64 peek(qint64 at, char* to, qint64 most)
@@ -89,8 +117,7 @@ class StreamFetch {
   /** Where the piece missing at at ends, at most most further on. */
   [[nodiscard]] qint64 missingTo(qint64 at, qint64 most) const
       OWL_EXCLUDES(mutex_);
-  /** Who waits looks again: at its gone, for one. */
-  void wake() OWL_EXCLUDES(mutex_);
+  void wake() override OWL_EXCLUDES(mutex_);
 
  private:
   struct Request; /**< One request's state, for libcurl's callbacks. */
@@ -125,7 +152,7 @@ class StreamFetch {
 };
 
 /**
- * A StreamFetch as the file QMediaPlayer reads (setSourceDevice). open(),
+ * A StreamSource as the file QMediaPlayer reads (setSourceDevice). open(),
  * read() and seek() are FFmpeg's threads'; they wait for the bytes. hangUp()
  * ends every wait: before the player is given something else, as it waits for
  * those threads.
@@ -134,7 +161,7 @@ class StreamDevice : public QIODevice {
   Q_OBJECT
 
  public:
-  explicit StreamDevice(std::shared_ptr<StreamFetch> fetch,
+  explicit StreamDevice(std::shared_ptr<StreamSource> stream,
                         QObject* parent = nullptr);
 
   void hangUp();
@@ -146,7 +173,7 @@ class StreamDevice : public QIODevice {
   qint64 writeData(const char* data, qint64 most) override;
 
  private:
-  std::shared_ptr<StreamFetch> fetch_;
+  std::shared_ptr<StreamSource> stream_;
   std::atomic<bool> gone_ = false;
   std::atomic<qint64> size_ = 0;
 };

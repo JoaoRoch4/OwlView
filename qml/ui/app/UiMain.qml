@@ -968,6 +968,10 @@ BackScope {
         // Past the hardware decoder: a conversion offered, once measured, or
         // started for a download asked to be converted (⚡ 1080p).
         onLost: UiSounds.play(UiSounds.Failed)
+        onListFailed: (message) => {
+            errorPopup.errorMsg = message
+            errorPopup.open()
+        }
         onSaved: (file, reduce) => {
             UiSounds.play(UiSounds.Downloaded)
             if (reduce)
