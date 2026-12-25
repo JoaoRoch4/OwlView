@@ -36,4 +36,4 @@ O `.debug` é `-O0`: toda variável existe. O `.reldebug` é `-O2`: algumas apar
 
 ## O que falta conferir
 
-O fluxo inteiro (prender, parar, mudar uma variável, sair) foi testado com o lldb do NDK num programa Linux e um celular falso. O emulador só confere que o servidor do APK abre: lá o app é ARM traduzido, e o lldb não se prende a ele. **Prender-se ao app no celular ainda não foi testado.**
+O fluxo inteiro (prender, parar, mudar uma variável, sair) foi testado com o lldb do NDK num programa Linux e um celular falso. A nuvem confere que o servidor dentro do APK é idêntico ao do NDK, e o emulador, que ele está instalado e que o app pode executá-lo. Mais que isso o emulador não faz: o tradutor de ARM dele cai ao abrir o servidor (que no `qemu` abre), e o lldb não se prende a um app traduzido. **Prender-se ao app no celular ainda não foi testado.**
