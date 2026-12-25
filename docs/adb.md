@@ -5,6 +5,7 @@ O usuário, 2026-12-25: "Faz o app se conectar no ADB, porque o Shizuki não tá
 ## Parear (uma vez)
 
 1. No app: **Configurações → Permissões → ADB (Depuração por Wi-Fi)**. O Android abre nas Opções do desenvolvedor, e uma notificação do OwlView fica à espera do código.
+   (Com as Opções do desenvolvedor ainda escondidas, ele abre "Sobre o telefone": toque 7 vezes no número da versão e volte ao passo 1.)
 2. Ligue a **Depuração por Wi-Fi**, entre nela e toque em **Parear o dispositivo com um código de pareamento**.
 3. Sem sair dessa tela, puxe a barra de notificações, toque em **Digitar o código** e mande os 6 dígitos.
 

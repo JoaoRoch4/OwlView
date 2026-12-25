@@ -78,7 +78,16 @@ for _ in $(seq 1 12); do
   sleep 1
 done
 shot 02-permissions
+# Hidden Developer options, as a new phone has them: the app leads to where
+# they are brought out.
+adb shell settings put global development_settings_enabled 0
 tap access-adb | grep -q '"ok":true' || fail "the Permissions page has no ADB row in reach"
+ui read '^About ' > /dev/null || fail "hidden Developer options lead nowhere"
+shot 02-about-phone
+adb shell settings put global development_settings_enabled 1
+adb shell am start -n "$pkg/$activity" > /dev/null
+sleep 3
+tap access-adb
 sleep 3
 shot 03-developer-options
 

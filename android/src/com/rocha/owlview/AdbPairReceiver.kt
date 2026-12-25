@@ -52,18 +52,23 @@ class AdbPairReceiver : BroadcastReceiver() {
 
         /**
          * Android's Developer options, at Wireless debugging, and the
-         * notification for the code when one is needed.
+         * notification for the code when one is needed. While they are hidden
+         * Android only says so and closes that screen (seen in the emulator,
+         * 2026-12-25): the one that brings them out, and how, in their place.
          */
         fun start(activity: Activity) {
+            if (Settings.Global.getInt(activity.contentResolver, Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 0) == 0) {
+                show(activity, activity.getString(R.string.adb_pair_developer), again = false)
+                activity.startActivity(Intent(Settings.ACTION_DEVICE_INFO_SETTINGS))
+                return
+            }
             if (AdbShell.needsCode(activity)) ask(activity, activity.getString(R.string.adb_pair_how))
             val row = "toggle_adb_wireless"
             val screen = Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)
                 // Settings' own way of scrolling to a row and lighting it up.
                 .putExtra(":settings:fragment_args_key", row)
                 .putExtra(":settings:show_fragment_args", Bundle().apply { putString(":settings:fragment_args_key", row) })
-            // Developer options are hidden until the build number is tapped.
-            runCatching { activity.startActivity(screen) }
-                .recoverCatching { activity.startActivity(Intent(Settings.ACTION_DEVICE_INFO_SETTINGS)) }
+            activity.startActivity(screen)
         }
 
         private fun ask(context: Context, text: String) = show(context, text, again = true)

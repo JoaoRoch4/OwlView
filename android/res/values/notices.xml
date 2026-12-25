@@ -4,6 +4,7 @@
 <resources>
     <!-- Pairing with the phone's own ADB (AdbPairReceiver.kt). -->
     <string name="adb_pair_title">Pair with ADB</string>
+    <string name="adb_pair_developer">First bring out Android\'s Developer options: tap the build number 7 times. Then come back to OwlView and tap ADB again.</string>
     <string name="adb_pair_how">Turn on Wireless debugging, tap “Pair device with pairing code”, leave that screen open, and type its code here.</string>
     <string name="adb_pair_type">Type the code</string>
     <string name="adb_pair_code">6-digit code</string>
