@@ -22,12 +22,17 @@ BOUNDS = re.compile(r"\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]")
 
 
 def adb(*words: str) -> str:
-    return subprocess.run(["adb", *words], capture_output=True, text=True, check=False).stdout
+    done = subprocess.run(["adb", *words], capture_output=True, text=True, check=False)
+    return done.stdout + done.stderr if words[:2] == ("shell", "uiautomator") else done.stdout
 
 
 def screen() -> list[tuple[str, tuple[int, int, int, int], bool]]:
     """What is on the screen: its text, its place, whether it scrolls."""
-    adb("shell", "uiautomator", "dump", "/sdcard/ui.xml")
+    adb("shell", "rm", "-f", "/sdcard/ui.xml")  # Never the last screen's.
+    said = adb("shell", "uiautomator", "dump", "/sdcard/ui.xml")
+    if "dumped to" not in said:
+        print(f"uiautomator: {said.strip()}", file=sys.stderr)
+        return []
     try:
         root = ET.fromstring(adb("exec-out", "cat", "/sdcard/ui.xml"))
     except ET.ParseError:
