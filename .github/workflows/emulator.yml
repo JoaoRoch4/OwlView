@@ -36,7 +36,7 @@ on:
         description: "The emulator's -gpu, and any flag after it"
         default: 'swiftshader_indirect'
       api_level:
-        description: "The emulator's Android API (36 is Android 16, the phone's)"
+        description: "The emulator's Android API: 36 is Android 16, 37.0 is Android 17, the phone's"
         default: '36'
   push:
     branches: ['claude/**']
@@ -49,7 +49,7 @@ permissions:
   actions: read
 
 concurrency:
-  group: emulator-${{ github.ref }}-${{ inputs.perf && 'perf' || inputs.cube && inputs.gpu || inputs.adb && 'adb' || 'swipes' }}
+  group: emulator-${{ github.ref }}-${{ inputs.perf && 'perf' || inputs.cube && inputs.gpu || inputs.adb && format('adb-{0}', inputs.api_level) || 'swipes' }}
   cancel-in-progress: true
 
 jobs:
