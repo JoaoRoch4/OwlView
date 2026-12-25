@@ -166,6 +166,10 @@ if(Python3_Interpreter_FOUND)
     add_test(NAME phone_shell
         COMMAND ${Python3_EXECUTABLE}
             ${CMAKE_CURRENT_SOURCE_DIR}/tst_phone_shell.py)
+    # A component's own rule for being seen, not written over where it is used.
+    add_test(NAME qml_visible
+        COMMAND ${Python3_EXECUTABLE}
+            ${CMAKE_CURRENT_SOURCE_DIR}/tst_qml_visible.py)
     # The app's entries in Android: the manifest's aliases, their names, the
     # places PlayerActivity.kt knows.
     add_test(NAME android_entries
@@ -1130,6 +1134,8 @@ add_ui_test(logwindow)
 add_ui_test(modal)
 # A seek bar nobody sees draws nothing (2026-12-22).
 add_ui_test(seekbar)
+# The player's controls: a video's alone, never over a picture (2026-12-25).
+add_ui_test(playercontrols)
 add_ui_test(onscreenimage)
 # The live statistics over the video (2026-12-24), and their GLES graph.
 add_ui_test(statspanel)

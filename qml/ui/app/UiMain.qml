@@ -788,7 +788,7 @@ BackScope {
         id: controls
 
         anchors.fill: parent
-        visible: !root.pip
+        alone: root.pip
         // The whole app on the whole screen (Preferences::immersive): the
         // controls clear the camera's cutout; the video under them doesn't.
         anchors.leftMargin: root.SafeArea.margins.left

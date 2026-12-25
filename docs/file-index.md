@@ -1388,6 +1388,7 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/tst_owlwatchdog.cpp`
 - `tests/tst_phone_shell.py`
 - `tests/tst_pictureinpicture.cpp`
+- `tests/tst_qml_visible.py`
 - `tests/tst_reduceframes.cpp`
 - `tests/tst_seekpreview.cpp`
 - `tests/tst_selection.cpp`
@@ -1492,6 +1493,7 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/tst_ui_linkchoice.cpp`
 - `tests/tst_ui_logwindow.cpp`
 - `tests/tst_ui_onscreenimage.cpp`
+- `tests/tst_ui_playercontrols.cpp`
 - `tests/tst_ui_playlistsdialog.cpp`
 - `tests/tst_ui_playlistsearch.cpp`
 - `tests/tst_ui_playlisttabs.cpp`
