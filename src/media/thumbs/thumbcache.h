@@ -78,9 +78,10 @@ class ThumbCache : public QObject {
   bool storageSpent() const { return storage_spent_; }
   double leftMs() const;
   /**
-   * The notification's: how far it is and the file taken last (the user,
+   * The notification's: how far it is and a file under way (the user,
    * 2026-12-25: "eu queria que ela mostrasse qual é o arquivo que está sendo
-   * processado"); each thread is on one. Empty until the files are known.
+   * processado"): each thread is on one, and this is the last one taken.
+   * Empty until the files are known.
    */
   QString notificationText() const;
 
@@ -95,7 +96,7 @@ class ThumbCache : public QObject {
  private:
   void setStage(Stage stage);
   void begin(const QList<QUrl>& files); /**< Looking is over. */
-  void work();                          /**< A thread's. */
+  void work(std::atomic<int>& on);      /**< A thread's; on: its on_. */
   void finish();                        /**< The last thread is through. */
   void show();                          /**< The progress, told. */
 
@@ -108,6 +109,8 @@ class ThumbCache : public QObject {
   std::atomic<int> done_ = 0;
   std::atomic<int> without_ = 0;
   std::atomic<int> working_ = 0; /**< The threads not through yet. */
+  /** The file each thread is on, counted from 1; 0: through, or not begun. */
+  std::vector<std::atomic<int>> on_;
   std::atomic<bool> stop_ = false;
   std::atomic<bool> full_ = false;
   std::atomic<bool> storage_spent_ = false;

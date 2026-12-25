@@ -4077,12 +4077,12 @@
 <context>
     <name>owl::media::thumbs::ThumbCache</name>
     <message>
-        <location filename="../src/media/thumbs/thumbcache.cpp" line="+169"/>
+        <location filename="../src/media/thumbs/thumbcache.cpp" line="+174"/>
         <source>Creating the thumbnail cache</source>
         <translation>Criando o cache de thumbnails</translation>
     </message>
     <message>
-        <location line="-98"/>
+        <location line="-102"/>
         <source>%1 of %2</source>
         <translation>%1 de %2</translation>
     </message>

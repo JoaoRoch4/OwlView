@@ -463,7 +463,13 @@ void BridgeServer::updateService() {
   // case Android stopped it: running, it only gets its notification with the
   // text as it is now (BridgeService.kt).
   const bool active = qGuiApp->applicationState() == Qt::ApplicationActive;
-  if (!std::exchange(from_tile_, false) && !active) return;
+  if (!std::exchange(from_tile_, false) && !active) {
+    // The one running still takes its new text: with the script's server
+    // switched off from the notification and the debug bridge on, it kept
+    // the actions of a server gone, and the address to copy.
+    if (service_on_) schedulePush();
+    return;
+  }
   // Its notification needs POST_NOTIFICATIONS (Android 13+).
   if (active) owl::android::notify::askForNotifications();
   service_on_ = true;  // Until Android says otherwise.

@@ -13,6 +13,7 @@
 #include <QTest>
 #include <QThread>
 #include <QUrl>
+#include <algorithm>
 #include <atomic>
 #include <memory>
 
@@ -28,6 +29,7 @@ namespace {
 struct Bench {
   int files = 0;
   int ms = 0;            /**< Each file takes. */
+  int first_ms = 0;      /**< The first file takes, if longer. */
   int no_picture_at = 0; /**< Every so many files, one has none; 0: never. */
   int full_after = 0; /**< This many files and the room is spent; 0: never. */
   bool of_storage = false;  // Then: the phone's, not the pages' limit.
@@ -64,7 +66,8 @@ PageMade make(const QUrl& source) {
     ++b.times[source];
     b.threads.insert(QThread::currentThread());
   }
-  if (b.ms > 0) QThread::msleep(static_cast<unsigned long>(b.ms));
+  const int ms = call == 1 ? std::max(b.ms, b.first_ms) : b.ms;
+  if (ms > 0) QThread::msleep(static_cast<unsigned long>(ms));
   --b.at_once;
   if (b.full_after > 0 && call > b.full_after) {
     return b.of_storage ? PageMade::kNoStorage : PageMade::kFull;
@@ -142,6 +145,20 @@ class TestThumbCache : public QObject {
     QVERIFY(file <= cache.done() + 2);
     QTRY_COMPARE_WITH_TIMEOUT(cache.stage(), ThumbCache::Finished, 5000);
     QVERIFY(cache.notificationText().isEmpty());
+  }
+
+  // A long video taken first is what the others leave behind: the file still
+  // being made is named, not the last one taken, which is done.
+  void theNotificationNamesTheOneLeft() {
+    bench()->files = 10;
+    bench()->first_ms = 1500;
+    ThumbCache cache(kSource, 2);
+    cache.start();
+    QTRY_COMPARE(cache.done(), 9);
+    QTRY_COMPARE_WITH_TIMEOUT(cache.notificationText(),
+                              QStringLiteral("9 of 10 · 0.jpg"), 1000);
+    QCOMPARE(cache.done(), 9);
+    QTRY_COMPARE_WITH_TIMEOUT(cache.stage(), ThumbCache::Finished, 5000);
   }
 
   // Each thread ends the file it is on, and the next run takes what is left.
