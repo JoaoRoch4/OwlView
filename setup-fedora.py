@@ -218,6 +218,21 @@ def python_run(ctx: Context) -> None:
     ctx.run(["uv", "python", "install", PYTHON_FOR_MCP])
 
 
+def git_done(_: Context) -> bool:
+    return quiet(["git", "config", "--global", "--get", "core.createObject"]) == "rename\n"
+
+
+def git_run(ctx: Context) -> None:
+    # git writes each object by hard-linking its temporary file, and proot
+    # (link2symlink, which proot-distro turns on) fakes a hard link with a
+    # symlink into the container's rootfs/.l2s: when the container was made
+    # again on 2026-12-25, the objects written in it were gone. rename writes
+    # plain files (the user, 2026-12-25: "põe o createObject"). Before the
+    # repos step, so its clones already have them; ~/.gitconfig is the Termux
+    # side's too.
+    ctx.run(["git", "config", "--global", "core.createObject", "rename"])
+
+
 def path_files(ctx: Context) -> list[Path]:
     """The shells' startup files: bash's and zsh's, the login shell."""
     return [ctx.home / ".bashrc", ctx.home / ".zshrc"]
@@ -381,6 +396,8 @@ class Step:
 
 STEPS: tuple[Step, ...] = (
     Step("packages", "Fedora's packages (dnf)", packages_done, packages_run),
+    Step("git", "core.createObject=rename in ~/.gitconfig (no hard links in proot)",
+         git_done, git_run),
     Step("path", "~/.local/bin on the PATH of bash and zsh", path_done, path_run),
     Step("python", f"uv's Python {PYTHON_FOR_MCP} for the MCP servers",
          python_done, python_run),
