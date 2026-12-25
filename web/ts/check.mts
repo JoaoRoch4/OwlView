@@ -20,6 +20,12 @@ interface Screen {
   readonly name: string;
   /** Where to tap from the home screen, one after another. */
   readonly taps: readonly Point[];
+  /** Held once those are done. */
+  readonly hold?: Point;
+  /** What the page says when that has worked. */
+  readonly says?: string;
+  /** Tapped once it has said so. */
+  readonly after?: readonly Point[];
   readonly sideways?: boolean;
   /** Before the first tap, in ms: the files come a little after the rest. */
   readonly wait?: number;
@@ -31,6 +37,13 @@ interface Screen {
  * tap fell on the picture under it.
  */
 const rail = (name: string, at: number): Screen => ({ name, taps: [[18, 28 + 40 * at]], wait: 700 });
+/** The demo's cube, by Dawn: a hold on the line of the info that says WebGPU. */
+const cube = (name: string, after: readonly Point[]): Screen => ({
+  ...rail(name, 12),
+  hold: [240, 350],
+  says: 'shell: the cube is drawn',
+  after,
+});
 const SCREENS: readonly Screen[] = [
   { name: '01-home', taps: [] },
   { name: '02-home-sideways', taps: [], sideways: true },
@@ -45,8 +58,10 @@ const SCREENS: readonly Screen[] = [
   rail('11-info', 12),
   { name: '12-player', taps: [[180, 110], [180, 400]] },
   { name: '13-player-sideways', taps: [[180, 170], [400, 120]], sideways: true },
+  cube('14-cube-glass', []),
+  cube('15-cube-stone', [[84, 28]]),
 ];
-const TROUBLE = /qrc:.*(Error|not a type|Unable to assign|Cannot (read|assign|call|find)|unavailable|non-existent)|shell: .*Error|has no property|didn't load/;
+const TROUBLE = /the cube isn't drawn|qrc:.*(Error|not a type|Unable to assign|Cannot (read|assign|call|find)|unavailable|non-existent)|shell: .*Error|has no property|didn't load/;
 /** Nothing here holds a picture: a tap went astray (ScenePreview, app/player.mts). */
 const HELD = 'shell: a picture is held';
 const ON_SCREEN = 'shell: on the screen';
@@ -64,6 +79,16 @@ async function look(port: number, url: string, screen: Screen, shots: string): P
   if (!tab.said.includes(ON_SCREEN)) trouble.push("the interface didn't come up");
   await sleep(screen.wait ?? 2500);
   for (const at of screen.taps) {
+    await tab.tap(at);
+    await sleep(1200);
+  }
+  if (screen.hold !== undefined) await tab.hold(screen.hold, 1200);
+  if (screen.says !== undefined) {
+    const line = screen.says;
+    for (let tries = 0; tries < 150 && !tab.gone && !tab.said.includes(line); ++tries) await sleep(200);
+    if (!tab.said.includes(line)) trouble.push(`it never said "${line}"`);
+  }
+  for (const at of screen.after ?? []) {
     await tab.tap(at);
     await sleep(1200);
   }
@@ -107,6 +132,11 @@ async function main(): Promise<void> {
       '--use-gl=angle',
       '--use-angle=swiftshader',
       '--enable-unsafe-swiftshader',
+      // WebGPU by the CPU too: Chrome has it only where it draws with Vulkan.
+      '--enable-unsafe-webgpu',
+      '--use-webgpu-adapter=swiftshader',
+      '--enable-features=Vulkan',
+      '--use-vulkan=swiftshader',
     ],
     { stdio: ['ignore', 'ignore', 'pipe'] },
   );
@@ -132,8 +162,13 @@ async function main(): Promise<void> {
     chrome.kill();
     await gone;
     server.close();
-    // Chrome's own children can still be writing there.
-    rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+    try {
+      rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+    } catch (error) {
+      // Chrome's own children can still be writing there: a folder left in
+      // /tmp says nothing about the page.
+      console.warn(String(error));
+    }
   }
   process.exitCode = failed ? 1 : 0;
 }

@@ -11,7 +11,7 @@ import { createServer } from 'node:http';
 import { stripTypeScriptTypes } from 'node:module';
 import { extname, join, normalize } from 'node:path';
 import { gunzipSync } from 'node:zlib';
-import { bundle } from './bundle.mts';
+import { bundle, demo } from './bundle.mts';
 import { BUILD, index } from './site.mts';
 
 const TYPES: Readonly<Record<string, string>> = {
@@ -41,6 +41,7 @@ function script(name: string): Uint8Array {
 function answer(path: string): Uint8Array {
   if (path === 'index.html') return Buffer.from(index(false));
   if (path === 'interface.rcc') return bundle();
+  if (path === 'demo.rcc') return demo();
   return path.endsWith('.mjs') ? script(path) : engine(path);
 }
 

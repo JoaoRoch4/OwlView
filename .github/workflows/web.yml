@@ -17,6 +17,7 @@ on:
       # The doubles are made from the app's headers, and what draws is
       # compiled as it is.
       - 'src/**/*.h'
+      - 'src/presentation/demo/**'
       - 'src/presentation/style/**'
       - 'src/presentation/ui/**'
       - 'cmake/owl.cmake'

@@ -27,6 +27,7 @@ Um `.qml`, um ícone, uma tradução ou um dado inventado (`web/ts/app/`) mudado
 | O resto do C++ (player, listas, downloads, Android) | dublês, feitos dos cabeçalhos do app por `tools/make_doubles.py` a cada configure |
 | O que os dublês respondem | TypeScript, em `ts/app/`: `files.mts` (os arquivos), `home.mts`, `lists.mts`, `player.mts`, `kinds.mts` |
 | O Qt Multimedia, que não existe no WebAssembly | `src/mediaplayer.{h,cpp}`: o relógio anda, e o vídeo é uma imagem parada |
+| O cubo da demo | `src/webgpu/`: o Dawn no lugar do OpenGL ES 3.2 (abaixo) |
 | As miniaturas | `src/pictures.cpp` desenha uma paisagem a partir do nome do arquivo |
 
 **Um dublê** tem o nome, as propriedades, as funções, os sinais e os enums da classe do app, lidos pelo `moc`: uma propriedade nova aparece sozinha. Sem resposta no TypeScript, ela vale vazio ou zero. Para dar uma, no `ts/app/`:
@@ -44,6 +45,18 @@ Uma propriedade que falta no TypeScript é avisada no console ("has no property"
 **Uma thread só:** a página não tem outras, então o `Worker` e a thread do log da owl-stl são trocados por versões que fazem tudo na hora (`src/onethread/`).
 
 **Só números na ponte** (`src/double.cpp`): o `embind` sem `eval` guarda os textos de todas as chamadas numa lista só, e uma chamada dentro de outra os libera duas vezes. O C++ busca o texto no lugar disso.
+
+## O cubo, pelo Dawn
+
+A demo do cubo do app (`src/presentation/demo`) também está na página, desenhada pelo **Dawn**, a implementação de WebGPU do Google (o usuário, 2026-12-25: "instala o google dawn na demo", "o cubo na página desenhado pelo Dawn"). Informações técnicas → segure a linha **WebGPU**.
+
+- O `emcc` traz a API em C++ do Dawn pronta (`--use-port=emdawnwebgpu`, a versão que vem com ele); quem desenha é o Dawn que já está dentro do navegador. O Chrome do Android tem; um navegador sem WebGPU mostra um aviso, e nada é baixado.
+- O Qt Quick não desenha com WebGPU: ele fica no WebGL. O cubo é desenhado num canvas que ninguém vê e copiado para uma textura do Qt, no mesmo instante (`src/webgpu/cubepicture.cpp`).
+- O mundo (`cubeworld`) e a luz (`environment`) são os do app, compilados como estão, e o `CubeWindow.qml` também. Só o `cubeview.cpp` é da página, com o cabeçalho do app.
+- `src/webgpu/cube.wgsl` são os shaders do app, na linguagem do WebGPU. **Mudou um `.gles` lá, muda aqui.** Ele é lido a cada carga, como o QML: mudou, recarregue.
+- As fotos e os HDRIs vêm num arquivo à parte (`demo.rcc`, 3 MB), só quando o cubo abre.
+
+O desenho, e por que assim: `docs/superpowers/specs/2026-12-25-cubo-dawn-na-pagina-design.md`.
 
 ## Compilar e conferir
 

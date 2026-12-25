@@ -16,11 +16,9 @@
 #include <QQuickWindow>
 #include <QResource>
 #include <QScreen>
-#include <algorithm>
 #include <bit>
-#include <cstdint>
-#include <vector>
 
+#include "bytes.h"
 #include "drawtext.h"
 #include "pictures.h"
 #include "preferences.h"
@@ -28,22 +26,11 @@
 #include "settingswriter.h"
 #include "texts.h"
 
-namespace {
-
-/** The interface's files, as the page packed them (web/ts/rcc.mts). */
-QByteArray interfaceFiles() {
-  const std::vector<uint8_t> bytes = emscripten::vecFromJSArray<uint8_t>(
-      emscripten::val::global("owlInterface"));
-  QByteArray made(static_cast<qsizetype>(bytes.size()), Qt::Uninitialized);
-  std::ranges::copy(bytes, made.begin());
-  return made;
-}
-
-}  // namespace
-
 int main(int argc, char* argv[]) {
-  // Kept to the end: Qt reads them where they are.
-  static const QByteArray files = interfaceFiles();
+  // The interface's, as the page packed them (web/ts/rcc.mts). Kept to the
+  // end: Qt reads them where they are.
+  static const QByteArray files =
+      owl::shell::bytesOf(emscripten::val::global("owlInterface"));
   if (!QResource::registerResource(
           std::bit_cast<const uchar*>(files.constData()))) {
     qFatal("the interface's files can't be read");

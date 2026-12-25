@@ -8,7 +8,7 @@
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
-import { bundle, ROOT } from './bundle.mts';
+import { bundle, demo, ROOT } from './bundle.mts';
 
 export const BUILD = join(ROOT, 'build/web');
 
@@ -27,6 +27,8 @@ export function index(packed: boolean): string {
   #loading { position: fixed; inset: 0; display: grid; place-content: center; text-align: center;
     background: #121212; pointer-events: none; }
   #loading[hidden] { display: none; }
+  /* Over the interface, not in its place. */
+  #loading.over { background: none; }
 </style>
 </head>
 <body>
@@ -54,6 +56,7 @@ function site(): void {
   };
   pack('owlview.wasm', readFileSync(join(engine, 'owlview.wasm')));
   pack('interface.rcc', bundle());
+  pack('demo.rcc', demo());
   writeFileSync(join(out, 'index.html'), index(true));
   console.log(`the page: ${out}`);
 }

@@ -6,6 +6,8 @@
  * (2026-12-24 and 25), two of them for their whole 40 minutes.
  */
 
+import { setTimeout as sleep } from 'node:timers/promises';
+
 export type Point = readonly [x: number, y: number];
 
 /** What a tab needs of a WebSocket; the tests stand in one of their own. */
@@ -125,6 +127,13 @@ export class Tab {
       this.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] }),
       this.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }),
     ]);
+  }
+
+  /** A long press: down for so many ms. */
+  async hold([x, y]: Point, ms: number): Promise<void> {
+    await this.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+    await sleep(ms);
+    await this.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   }
 
   /** Closed is closed: Chrome's socket often goes before its answer gets out. */

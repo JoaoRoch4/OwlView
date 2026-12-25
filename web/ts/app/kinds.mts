@@ -75,7 +75,14 @@ const otherKinds: Readonly<Record<string, Kind>> = {
   AppInfo: {
     calls: {
       gather: () => [
-        { title: 'App', rows: [{ label: 'OwlView', value: 'casca da interface, no navegador' }] },
+        {
+          title: 'App',
+          rows: [
+            { label: 'OwlView', value: 'casca da interface, no navegador' },
+            // Held, it opens the cube, as the OpenGL ES line does in the app.
+            { label: 'WebGPU', value: 'Dawn · segure aqui para ver o cubo', demo: true },
+          ],
+        },
         {
           title: 'Aparelho',
           rows: [

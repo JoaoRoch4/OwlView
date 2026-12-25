@@ -13,6 +13,9 @@ declare global {
   var owlview_entry: unknown;
   var owlInterface: Uint8Array;
   var owlDoubles: unknown;
+  /** For web/src/webgpu/cubeview.cpp: the demo's files, or null; and how it went. */
+  var owlDemo: () => Promise<Uint8Array | null>;
+  var owlDemoShown: (drawn: boolean) => void;
 }
 
 function element(id: string): HTMLElement {
@@ -48,6 +51,25 @@ async function fetched(name: string, label: string): Promise<Uint8Array<ArrayBuf
   const plain = packed ? counted.pipeThrough(new DecompressionStream('gzip')) : counted;
   return new Uint8Array(await new Response(plain).arrayBuffer());
 }
+
+/** Only once the cube is opened: they weigh as much as the interface. */
+globalThis.owlDemo = async () => {
+  element('loading').classList.add('over');
+  try {
+    const files = await fetched('demo.rcc', 'Baixando o cubo…');
+    // Decoding them stops the page a moment: this is on the screen first.
+    say('Montando o cubo…');
+    await new Promise((done) => requestAnimationFrame(() => setTimeout(done)));
+    return files;
+  } catch (error) {
+    console.error(error);
+    return null;
+  }
+};
+globalThis.owlDemoShown = (drawn) => {
+  say('');
+  if (drawn) console.info('shell: the cube is drawn');
+};
 
 async function start(): Promise<void> {
   globalThis.owlDoubles = owlDoubles(kinds, () => {

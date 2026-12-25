@@ -44,11 +44,14 @@ set(real
     videoaspect)
 # What those lean on.
 set(helpers
-    applocale applog appversion framepacing justify localaddress logfile
-    settingswriter tileviewmodes)
+    applocale applog appversion cubeworld environment framepacing justify
+    localaddress logfile settingswriter tileviewmodes)
+# The app's header, with a body of the page's (src/webgpu/): the phone's GPU is
+# asked in OpenGL ES 3.2, the browser's in WebGPU.
+set(drawn_by_dawn cubeview)
 
 set(app_sources)
-foreach(name IN LISTS real helpers)
+foreach(name IN LISTS real helpers drawn_by_dawn)
     set(found ${app_headers})
     list(FILTER found INCLUDE REGEX "/${name}\\.h$")
     if(NOT found)
@@ -56,7 +59,7 @@ foreach(name IN LISTS real helpers)
     endif()
     list(APPEND app_sources ${found})
     string(REGEX REPLACE "\\.h$" ".cpp" source "${found}")
-    if(EXISTS ${source})
+    if(EXISTS ${source} AND NOT name IN_LIST drawn_by_dawn)
         list(APPEND app_sources ${source})
     endif()
 endforeach()
@@ -73,7 +76,7 @@ endforeach()
 execute_process(
     COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tools/make_doubles.py
         --moc ${moc} --src ${root}/src --out ${doubles}
-        ${moc_includes} --real ${real}
+        ${moc_includes} --real ${real} ${drawn_by_dawn}
     COMMAND_ERROR_IS_FATAL ANY)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
     ${app_headers} ${CMAKE_CURRENT_SOURCE_DIR}/tools/make_doubles.py)
@@ -90,12 +93,15 @@ qt_add_qml_module(owlview
 )
 target_sources(owlview PRIVATE
     src/main.cpp
+    src/bytes.h
     src/bases.h src/bases.cpp
     src/double.h src/double.cpp
     src/pictures.h src/pictures.cpp
     src/texts.h src/texts.cpp
     src/onethread/worker.cpp
     src/onethread/logthread.cpp
+    src/webgpu/cubepicture.h src/webgpu/cubepicture.cpp
+    src/webgpu/cubeview.cpp
     ${OWL_STL_DIR}/src/async/registry.cpp
     ${OWL_STL_DIR}/src/async/mutex.cpp
     ${OWL_STL_DIR}/src/log/logger.cpp
@@ -117,7 +123,7 @@ qt_add_qml_module(multimedia
 
 foreach(target IN ITEMS owlview multimedia)
     target_include_directories(${target} PRIVATE
-        src ${doubles} ${app_folders} ${CMAKE_CURRENT_BINARY_DIR}
+        src src/webgpu ${doubles} ${app_folders} ${CMAKE_CURRENT_BINARY_DIR}
         ${OWL_STL_DIR}/include)
 endforeach()
 target_link_libraries(multimedia PRIVATE Qt6::Quick)
@@ -136,7 +142,11 @@ qt_add_shaders(owlview "glass_shaders"
         ${root}/qml/ui/look/shaders/glassblurv.frag
 )
 
+# Dawn's WebGPU for C++, by Emscripten's own port of it: it downloads the
+# release its version pins, and compiles it once.
+target_compile_options(owlview PRIVATE --use-port=emdawnwebgpu)
 target_link_options(owlview PRIVATE
+    --use-port=emdawnwebgpu
     -sALLOW_MEMORY_GROWTH=1
     -sSTACK_SIZE=5MB
     # No code made from text: a host that forbids it still runs the page.

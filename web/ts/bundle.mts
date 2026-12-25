@@ -58,9 +58,22 @@ export function missingImports(sources: Iterable<string>): string[] {
   return [...missing].sort();
 }
 
+/**
+ * What the app says where it can't draw the demo's cube, and what a page says:
+ * there it is WebGPU that is missing (web/src/webgpu).
+ */
+const NO_CUBE: readonly (readonly [app: string, page: string])[] = [
+  ['This needs OpenGL ES 3.2', 'This browser has no WebGPU: open the page in Chrome'],
+  ['Isto precisa do OpenGL ES 3.2', 'Este navegador não tem WebGPU: abra a página no Chrome'],
+];
+
+function asInAPage(text: string): string {
+  return NO_CUBE.reduce((said, [app, page]) => said.replaceAll(app, page), text);
+}
+
 /** The QML as the phone runs it: the page's system is "wasm". */
 function asOnThePhone(text: string): string {
-  return text.replaceAll('Qt.platform.os === "android"', 'true');
+  return asInAPage(text.replaceAll('Qt.platform.os === "android"', 'true'));
 }
 
 export function bundle(): Uint8Array {
@@ -96,11 +109,23 @@ export function bundle(): Uint8Array {
     console.warn(`web/src/imports.qml lacks ${missing.join(', ')}: add it and build the engine`);
   }
   for (const file of readdirSync(join(ROOT, 'i18n'))) {
-    if (file.endsWith('.ts')) files.set(`i18n/${file}`, readFileSync(join(ROOT, 'i18n', file)));
+    if (!file.endsWith('.ts')) continue;
+    files.set(`i18n/${file}`, Buffer.from(asInAPage(readFileSync(join(ROOT, 'i18n', file), 'utf8'))));
   }
   const licences = 'src/presentation/ui/licences';
   for (const file of readdirSync(join(ROOT, licences))) {
     files.set(`credits/licences/${file}`, readFileSync(join(ROOT, licences, file)));
   }
+  return pack(files);
+}
+
+/** What the demo's cube is made of, for the page to bring when it is opened. */
+export function demo(): Uint8Array {
+  const textures = 'src/presentation/demo/textures';
+  const files = new Map<string, Uint8Array>();
+  for (const file of readdirSync(join(ROOT, textures))) {
+    if (/\.(jpg|hdr)$/.test(file)) files.set(`demo/${file}`, readFileSync(join(ROOT, textures, file)));
+  }
+  files.set('demo/cube.wgsl', readFileSync(join(ROOT, 'web/src/webgpu/cube.wgsl')));
   return pack(files);
 }

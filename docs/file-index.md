@@ -432,6 +432,7 @@ Design specs, plans, handoffs, notes.
 - `docs/superpowers/specs/2026-12-12-owl-metadados-e-serializacao-design.md`
 - `docs/superpowers/specs/2026-12-14-janela-de-log-design.md`
 - `docs/superpowers/specs/2026-12-24-estatisticas-do-video-design.md`
+- `docs/superpowers/specs/2026-12-25-cubo-dawn-na-pagina-design.md`
 - `docs/thread-safety.en.md`
 - `docs/thread-safety.md`
 - `docs/threads.md`
@@ -1572,6 +1573,7 @@ The interface alone, in a browser: the app's QML on Qt for WebAssembly, with inv
 - `web/build.sh`
 - `web/src/bases.cpp`
 - `web/src/bases.h`
+- `web/src/bytes.h`
 - `web/src/double.cpp`
 - `web/src/double.h`
 - `web/src/imports.qml`
@@ -1585,6 +1587,10 @@ The interface alone, in a browser: the app's QML on Qt for WebAssembly, with inv
 - `web/src/pictures.h`
 - `web/src/texts.cpp`
 - `web/src/texts.h`
+- `web/src/webgpu/cube.wgsl`
+- `web/src/webgpu/cubepicture.cpp`
+- `web/src/webgpu/cubepicture.h`
+- `web/src/webgpu/cubeview.cpp`
 - `web/tools/get_qt.py`
 - `web/tools/make_doubles.py`
 - `web/ts/app/files.mts`
