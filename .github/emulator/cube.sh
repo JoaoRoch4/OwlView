@@ -78,7 +78,13 @@ for _ in 1 2 3 4 5 6; do
 done
 [ -n "$line" ] || { tree > "$out/tree.json"; echo "::error::no line says OpenGL ES"; exit 1; }
 tree | jq -r '.items[] | select((.objectName // "") | startswith("infoValue-102")) | .text' | tee "$out/graphics.txt"
-touch_item hold "${line/infoValue/infoRow}"
+# The list still moves after a swipe, and a hold on a moving list is only a
+# stop: again, until the demo is there.
+for _ in 1 2 3; do
+  sleep 2
+  touch_item hold "${line/infoValue/infoRow}"
+  if shown cubeClose; then break; fi
+done
 until_shown cubeClose
 sleep 12  # The debug build reads the place in some seconds.
 shot 02-open
