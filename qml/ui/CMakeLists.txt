@@ -86,6 +86,7 @@ qt_add_qml_module(Ui
         "settings/CreditGroup.qml"
         "settings/CreditsSettings.qml"
         "windows/LogView.qml"
+        "windows/CubeWindow.qml"
         "windows/LogWindow.qml"
         "windows/BridgeLogWindow.qml"
         "player/FullScreenFillChoice.qml"

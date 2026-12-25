@@ -102,7 +102,11 @@ QList<InfoSection> AppInfo::sectionsOf(const QStringList& lines) {
     const bool found = known != kKnown.end();
     all[found ? known->place : kInSystem].rows.append(
         {.label = found ? words(known->label) : name,
-         .value = line.mid(colon + 2)});
+         .value = line.mid(colon + 2),
+         // The user, 2026-12-24: "para acessar você tem que segurar onde
+         // diz lá nas informações do app OpenGL ES".
+         .demo = found && known->place == kInGraphics &&
+                 line.contains(QStringLiteral("OpenGL ES"))});
   }
   QList<InfoSection> sections;
   for (const InfoSection& section : all) {

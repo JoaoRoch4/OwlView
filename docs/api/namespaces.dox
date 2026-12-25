@@ -404,6 +404,11 @@
  * and motion (Animations and the *Anim types).
  */
 
+/**
+ * @namespace owl::presentation::demo
+ * The OpenGL ES demo. In src/presentation/demo/: the cube and its confetti
+ * (CubeWorld), and what draws them (CubeView, with shaders/).
+ */
 
 /**
  * @namespace owl::presentation::ui

@@ -89,7 +89,7 @@ endif()
 # LinguistTools: lrelease, for the translations (i18n/); a cross build finds
 # it in the host Qt (QT_HOST_PATH).
 find_package(Qt6 6.8 REQUIRED COMPONENTS Core Quick QuickControls2 Svg Multimedia
-    Network LinguistTools)
+    Network OpenGL LinguistTools)
 # The APK's step (androiddeployqt, then Gradle) in Ninja's console pool, so its
 # output shows as it comes: Ninja holds a step's output until it ends, and
 # after "Copying MediaPlayerApp binary to apk folder" nothing showed for the
@@ -222,6 +222,10 @@ qt_add_executable(MediaPlayerApp
     src/presentation/ui/headerrow.cpp
     src/presentation/ui/tabs.h
     src/presentation/ui/tabs.cpp
+    src/presentation/demo/cubeworld.h
+    src/presentation/demo/cubeworld.cpp
+    src/presentation/demo/cubeview.h
+    src/presentation/demo/cubeview.cpp
     src/presentation/ui/appinfo.h
     src/presentation/ui/appinfo.cpp
     src/presentation/ui/credits.h
@@ -825,6 +829,16 @@ qt_add_resources(MediaPlayerApp "shaders"
     BASE "src/media/thumbs"
     FILES "src/media/thumbs/astc4x4.comp.gles" "src/media/thumbs/halve.comp.gles"
 )
+# The OpenGL ES demo's (CubeView): GLSL ES 3.00, plain.
+set(cube_shaders world ground.vert ground.frag cube.vert cube.frag
+    shadow.vert shadow.frag piece.vert piece.frag)
+list(TRANSFORM cube_shaders
+    REPLACE "(.+)" "src/presentation/demo/shaders/cube_\\1.glsl")
+qt_add_resources(MediaPlayerApp "cube_shaders"
+    PREFIX "/shaders"
+    BASE "src/presentation/demo/shaders"
+    FILES ${cube_shaders}
+)
 # The video's statistics' ground and graph (FrameGraph), the same way.
 qt_add_resources(MediaPlayerApp "graph_shaders"
     PREFIX "/shaders"
@@ -1130,6 +1144,7 @@ target_link_libraries(MediaPlayerApp PRIVATE
     Qt6::Core
     Qt6::Svg
     Qt6::Quick
+    Qt6::OpenGL
     Qt6::Multimedia
     Qt6::Network
     reflectcpp::reflectcpp

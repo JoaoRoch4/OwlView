@@ -194,6 +194,7 @@ BackScope {
     function closeOverlays() {
         infoWindow.close()
         appInfoWindow.close()
+        cubeWindow.close()
         settingsPanel.visible = false
         playlistInfo.open = false
         fileBrowser.open = false
@@ -1341,6 +1342,12 @@ BackScope {
         gathering: appInfo.busy
         extra: appInfo.sections
         onAboutToShow: appInfo.refresh()
+        onDemoHeld: cubeWindow.open()
+    }
+
+    // Over the technical info, which is there again once it closes.
+    CubeWindow {
+        id: cubeWindow
     }
 
     AppInfo {

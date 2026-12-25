@@ -39,6 +39,8 @@ AppDialog {
 
     // The home screen's search, for this text.
     signal searchFor(text: string)
+    // A line held that opens the OpenGL ES demo (infoRow.demo).
+    signal demoHeld()
 
     function pick(tag: string): void {
         const at = root.picked.indexOf(tag)
@@ -60,6 +62,17 @@ AppDialog {
             root.flipped.splice(at, 1)
         else
             root.flipped.push(section)
+    }
+
+    // A row held: the demo's opens it, any other is copied, as by a tap (a
+    // hold that is heard clicks no more).
+    function hold(row: infoRow): void {
+        if (!row.demo) {
+            root.copy(row.value, row.label)
+            return
+        }
+        Haptics.longPress()
+        root.demoHeld()
     }
 
     // A tap on a row, or the foot's copy: the text to the clipboard, and what
@@ -371,6 +384,7 @@ AppDialog {
                                         bottomPadding: 11
                                         Accessible.name: line.modelData.label
                                         onClicked: root.copy(line.modelData.value, line.modelData.label)
+                                        onPressAndHold: root.hold(line.modelData)
 
                                         background: Rectangle {
                                             color: line.down ? Config.currentLineColor : "transparent"
