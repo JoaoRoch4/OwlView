@@ -77,6 +77,12 @@ class ThumbCache : public QObject {
   int without() const { return without_; }
   bool storageSpent() const { return storage_spent_; }
   double leftMs() const;
+  /**
+   * The notification's: how far it is and the file taken last (the user,
+   * 2026-12-25: "eu queria que ela mostrasse qual é o arquivo que está sendo
+   * processado"); each thread is on one. Empty until the files are known.
+   */
+  QString notificationText() const;
 
   Q_INVOKABLE void start();
   /** Each thread ends the file it is on; Stopped once they all have. */

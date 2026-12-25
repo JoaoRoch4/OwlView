@@ -855,7 +855,7 @@
 <context>
     <name>HomeFolders</name>
     <message>
-        <location filename="../qml/ui/home/HomeFolders.qml" line="+101"/>
+        <location filename="../qml/ui/home/HomeFolders.qml" line="+105"/>
         <source>1 folder</source>
         <translation>1 pasta</translation>
     </message>
@@ -896,7 +896,7 @@
 <context>
     <name>HomePlaylists</name>
     <message>
-        <location filename="../qml/ui/home/HomePlaylists.qml" line="+300"/>
+        <location filename="../qml/ui/home/HomePlaylists.qml" line="+304"/>
         <source>More</source>
         <translation>Mais</translation>
     </message>
@@ -3330,17 +3330,17 @@
 <context>
     <name>owl::connection::bridge::BridgeServer</name>
     <message>
-        <location filename="../src/connection/bridge/bridgeserver.cpp" line="+382"/>
+        <location filename="../src/connection/bridge/bridgeserver.cpp" line="+389"/>
         <source>Debug bridge</source>
         <translation>Ponte de debug</translation>
     </message>
     <message>
-        <location line="-285"/>
+        <location line="-290"/>
         <source>Waiting for the script</source>
         <translation>Esperando o script</translation>
     </message>
     <message>
-        <location line="+187"/>
+        <location line="+192"/>
         <source>The server&apos;s protocol didn&apos;t load (%1).</source>
         <translation>O protocolo do servidor não carregou (%1).</translation>
     </message>
@@ -3400,7 +3400,12 @@
         <translation>Endereço %1</translation>
     </message>
     <message>
-        <location line="+29"/>
+        <location line="+26"/>
+        <source>Copy address</source>
+        <translation>Copiar endereço</translation>
+    </message>
+    <message>
+        <location line="+3"/>
         <source>Turn the server off</source>
         <translation>Desligar o servidor</translation>
     </message>
@@ -3435,12 +3440,7 @@
         <translation>Servidor do Image Board Helper</translation>
     </message>
     <message>
-        <location line="+4"/>
-        <source>Open the script</source>
-        <translation>Abrir o script</translation>
-    </message>
-    <message>
-        <location line="+1"/>
+        <location line="+5"/>
         <source>Close the app</source>
         <translation>Fechar o app</translation>
     </message>
@@ -3959,7 +3959,7 @@
 <context>
     <name>owl::media::stats::VideoStats</name>
     <message>
-        <location filename="../src/media/stats/videostats.cpp" line="+218"/>
+        <location filename="../src/media/stats/videostats.cpp" line="+221"/>
         <source>How long each frame stays on screen; the line: %1 ms</source>
         <translation>Quanto tempo cada quadro fica na tela; a linha: %1 ms</translation>
     </message>
@@ -3974,7 +3974,7 @@
         <translation>Vídeo</translation>
     </message>
     <message>
-        <location line="+5"/>
+        <location line="+6"/>
         <location line="+5"/>
         <source>%1 fps</source>
         <translation>%1 fps</translation>
@@ -4019,7 +4019,7 @@
         </translation>
     </message>
     <message>
-        <location line="+13"/>
+        <location line="+14"/>
         <source>Processor</source>
         <translation>Processador</translation>
     </message>
@@ -4029,22 +4029,22 @@
         <translation>App</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="+2"/>
         <source>%1 % of the CPU</source>
         <translation>%1 % da CPU</translation>
     </message>
     <message>
-        <location line="+4"/>
+        <location line="+3"/>
         <source>GPU</source>
         <translation>GPU</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="+2"/>
         <source>%1 ms per frame</source>
         <translation>%1 ms por quadro</translation>
     </message>
     <message>
-        <location line="+4"/>
+        <location line="+3"/>
         <source>Memory</source>
         <translation>Memória</translation>
     </message>
@@ -4077,12 +4077,12 @@
 <context>
     <name>owl::media::thumbs::ThumbCache</name>
     <message>
-        <location filename="../src/media/thumbs/thumbcache.cpp" line="+159"/>
+        <location filename="../src/media/thumbs/thumbcache.cpp" line="+169"/>
         <source>Creating the thumbnail cache</source>
         <translation>Criando o cache de thumbnails</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="-98"/>
         <source>%1 of %2</source>
         <translation>%1 de %2</translation>
     </message>

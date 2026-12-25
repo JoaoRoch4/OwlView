@@ -121,6 +121,29 @@ class TestThumbCache : public QObject {
     QVERIFY(told.count() >= 3);
   }
 
+  // The live update's text: how far, and a file some thread is on.
+  void theNotificationNamesTheFile() {
+    bench()->files = 40;
+    bench()->ms = 20;
+    ThumbCache cache(kSource, 2);
+    QVERIFY(cache.notificationText().isEmpty());
+    cache.start();
+    QVERIFY(cache.notificationText().isEmpty());  // Looking: no file yet.
+    QTRY_VERIFY(cache.done() >= 4);
+    const QStringList words =
+        cache.notificationText().split(QStringLiteral(" · "));
+    QCOMPARE(words.size(), 2);
+    QVERIFY2(words.first().endsWith(QStringLiteral(" of 40")),
+             qPrintable(words.first()));
+    QVERIFY(words.last().endsWith(QStringLiteral(".jpg")));
+    // Files are taken in order, two at once: the last one taken.
+    const int file = words.last().chopped(4).toInt();
+    QVERIFY(file >= words.first().section(QLatin1Char(' '), 0, 0).toInt() - 1);
+    QVERIFY(file <= cache.done() + 2);
+    QTRY_COMPARE_WITH_TIMEOUT(cache.stage(), ThumbCache::Finished, 5000);
+    QVERIFY(cache.notificationText().isEmpty());
+  }
+
   // Each thread ends the file it is on, and the next run takes what is left.
   void stopKeepsWhatWasMade() {
     bench()->files = 1000;

@@ -10,6 +10,7 @@
 
 #include "addresses.h"
 #include "applogcalls.h"
+#include "mediaentry.h"
 #include "notifications.h"
 #include "owl/async/registry.h"
 
@@ -63,6 +64,16 @@ double ThumbCache::leftMs() const {
   // The first of each thread start together: a pace only after some rounds.
   if (stage_ != Making || done < 2 * threads_) return -1;
   return static_cast<double>(took_.elapsed()) / done * (total() - done);
+}
+
+QString ThumbCache::notificationText() const {
+  if (stage_ != Making || files_.isEmpty()) return {};
+  const QString count = tr("%1 of %2").arg(done_.load()).arg(total());
+  // Past the end once the threads run out of files.
+  const int taken = std::min(next_.load(), total());
+  if (taken == 0) return count;
+  return count + QStringLiteral(" · ") +
+         owl::library::database::sources::nameOf(files_.at(taken - 1));
 }
 
 void ThumbCache::start() {
@@ -154,11 +165,9 @@ void ThumbCache::stop() {
 
 void ThumbCache::show() {
   emit progressChanged();
-  const int done = done_;
   const bool known = stage_ == Making && total() > 0;
-  service_.show(tr("Creating the thumbnail cache"),
-                known ? tr("%1 of %2").arg(done).arg(total()) : QString(),
-                known ? 100 * done / total() : -1);
+  service_.show(tr("Creating the thumbnail cache"), notificationText(),
+                known ? 100 * done_ / total() : -1);
 }
 
 }  // namespace owl::media::thumbs

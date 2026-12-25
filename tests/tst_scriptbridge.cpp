@@ -339,6 +339,11 @@ class TestScriptBridge : public QObject {
     const QString second = prefs.bridgeAddress();
     QCOMPARE(answers(owl::core::LocalAddress::parse(second), second), 200);
     QCOMPARE(answers(at, first), 0);
+    // The notification copies the new one, and nothing with the server off.
+    QCOMPARE(server.address(), second);
+    prefs.setScriptBridge(false);
+    QVERIFY(!server.listening());
+    QVERIFY(server.address().isEmpty());
   }
 
   // The page the script learns the address on needs no address, and leaves

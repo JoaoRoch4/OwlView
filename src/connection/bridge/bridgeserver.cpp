@@ -37,16 +37,18 @@ constexpr qint64 kNotifyMs = 1000;
 /** android/src/com/rocha/owlview/BridgeService.kt. */
 constexpr char kService[] = OWL_JNI_CLASS("BridgeService");
 /**
- * Its update(): the context, the title, the text, the last contact and the
- * two actions' labels.
+ * Its update(): the context, the title, the text, the last contact, and the
+ * actions: copy and its address, close, off.
  */
 constexpr char kUpdate[] =
     "(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;J"
-    "Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V";
+    "Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;"
+    "Ljava/lang/String;)V";
 /** Its start(): update()'s arguments; false when Android refused. */
 constexpr char kStart[] =
     "(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;J"
-    "Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Z";
+    "Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;"
+    "Ljava/lang/String;)Z";
 
 QJniObject androidContext() {
   return QJniObject(QNativeInterface::QAndroidApplication::context().object());
@@ -186,6 +188,11 @@ void BridgeServer::connectScript() {
 #else
   QDesktopServices::openUrl(QUrl(page));
 #endif
+}
+
+QString BridgeServer::address() const {
+  const owl::core::Preferences* prefs = owl::core::Preferences::instance();
+  return listening() && prefs ? prefs->bridgeAddress() : QString();
 }
 
 void BridgeServer::update() {
@@ -410,8 +417,8 @@ BridgeServer::notificationTexts() const {
       .title = tr("Image Board Helper server"),
       .text = notificationText(),
       .contact_ms = contact_ms_,
-      // Firefox, where the script runs (BridgeService.kt).
-      .open = tr("Open the script"),
+      .copy = tr("Copy address"),
+      .address = address(),
       .close = tr("Close the app"),
       .off = listening() ? tr("Turn the server off") : QString(),
   });
@@ -422,14 +429,16 @@ T BridgeServer::tell(const char* method, const char* signature,
                      const NotificationTexts& texts) {
   const QJniObject title = QJniObject::fromString(texts.title);
   const QJniObject text = QJniObject::fromString(texts.text);
-  const QJniObject open = QJniObject::fromString(texts.open);
+  const QJniObject copy = QJniObject::fromString(texts.copy);
+  const QJniObject address = QJniObject::fromString(texts.address);
   const QJniObject close = QJniObject::fromString(texts.close);
   const QJniObject off = QJniObject::fromString(texts.off);
   return QJniObject::callStaticMethod<T>(
       kService, method, signature, androidContext().object(),
       title.object<jstring>(), text.object<jstring>(),
-      static_cast<jlong>(texts.contact_ms), open.object<jstring>(),
-      close.object<jstring>(), off.object<jstring>());
+      static_cast<jlong>(texts.contact_ms), copy.object<jstring>(),
+      address.object<jstring>(), close.object<jstring>(),
+      off.object<jstring>());
 }
 #endif
 
