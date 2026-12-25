@@ -23,7 +23,6 @@ trap 'shot 99-end; ui list > "$out/screen-end.txt" 2>&1 || true' EXIT
 
 adb wait-for-device
 adb shell getprop ro.build.version.release | tee "$out/android.txt"
-settle
 use_app "$apk"
 install_app "$apk"
 adb logcat -c
