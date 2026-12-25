@@ -9,12 +9,10 @@ A interface do OwlView sozinha, no navegador, sem nada por trás (o usuário, 20
 No container, a partir da raiz do repositório:
 
 ```sh
-# Uma vez, e de novo quando o C++ mudar: o motor pronto, da última execução verde
-gh run download -R JoaoRoch4/OwlView -n owlview-web -D build/web/site \
-  "$(gh run list -R JoaoRoch4/OwlView -w Web -s success -L 1 --json databaseId -q '.[0].databaseId')"
-
-node web/ts/serve.mts        # e abra http://127.0.0.1:8790 no Firefox
+web/build.py --serve        # e abra http://127.0.0.1:8790 no navegador
 ```
+
+No celular ele não compila: busca pelo `gh` o motor da última execução verde (do seu branch; senão, da `main`), e só baixa de novo quando há um mais novo.
 
 Um `.qml`, um ícone, uma tradução ou um dado inventado (`web/ts/app/`) mudado aparece ao recarregar a página. Só uma mudança no C++ que desenha, ou numa propriedade nova que o QML usa, pede um motor novo: faça o push e espere o workflow **Web**.
 
@@ -60,7 +58,7 @@ O desenho, e por que assim: `docs/superpowers/specs/2026-12-25-cubo-dawn-na-pagi
 
 ## Compilar e conferir
 
-Num computador ou na nuvem, nunca no celular: `web/build.sh` (o cabeçalho dele diz o que precisa) deixa a página em `build/web/site`. O workflow **Web** faz isso em todo push que mexe na interface, guarda a página no artifact `owlview-web` e uma foto de cada tela no `web-shots`.
+Num computador ou na nuvem, nunca no celular: `web/build.py` deixa a página em `build/web/site`. O workflow **Web** faz isso em todo push que mexe na interface, guarda a página no artifact `owlview-web` e uma foto de cada tela no `web-shots`.
 
 `node web/ts/check.mts` abre cada tela num Chrome sem janela, toca nela e fotografa; um erro do QML deixa a execução vermelha. `npm run check` e `npm test`, em `web/ts`, conferem o TypeScript.
 

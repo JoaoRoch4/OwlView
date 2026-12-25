@@ -36,9 +36,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     env:
+      # web/build.py's QT, for the cache's name.
       QT_VERSION: '6.12.1'
-      # The one this Qt was built with (QtPublicWasmToolchainHelpers.cmake).
-      EMSDK_VERSION: '5.0.5'
     steps:
       - uses: actions/checkout@v7
 
@@ -57,7 +56,6 @@ jobs:
       # The desktop Qt (moc, qsb, the QML scanner), from the cache Tests and
       # X11 keep; this workflow saves none of it.
       - name: Qt desktop's cache
-        id: qt-desktop
         uses: actions/cache/restore@v6
         with:
           path: ${{ runner.temp }}/Qt/${{ env.QT_VERSION }}/gcc_64
@@ -66,14 +64,9 @@ jobs:
       # Neither Qt for WebAssembly nor Emscripten is kept: 2 GB of the
       # repository's 10 for a minute of downloads.
       - name: Qt and Emscripten
-        run: |
-          [ "$CACHED" = true ] || .github/qt-download.py "$QT_VERSION" "$RUNNER_TEMP/Qt" desktop
-          web/tools/get_qt.py "$QT_VERSION" "$RUNNER_TEMP/Qt"
-          git clone -q --depth 1 https://github.com/emscripten-core/emsdk "$RUNNER_TEMP/emsdk"
-          "$RUNNER_TEMP/emsdk/emsdk" install "$EMSDK_VERSION"
-          "$RUNNER_TEMP/emsdk/emsdk" activate "$EMSDK_VERSION"
+        run: web/build.py --tools
         env:
-          CACHED: ${{ steps.qt-desktop.outputs.cache-hit }}
+          OWLVIEW_WEB_TOOLS: ${{ runner.temp }}
 
       - name: ccache's cache
         uses: actions/cache/restore@v6
@@ -84,13 +77,10 @@ jobs:
 
       - name: Build
         run: |
-          source "$RUNNER_TEMP/emsdk/emsdk_env.sh"
-          web/build.sh
+          web/build.py
           ccache -s
         env:
-          QT_WASM: ${{ runner.temp }}/Qt/${{ env.QT_VERSION }}/wasm_singlethread
-          QT_HOST: ${{ runner.temp }}/Qt/${{ env.QT_VERSION }}/gcc_64
-          LAUNCHER: ccache
+          OWLVIEW_WEB_TOOLS: ${{ runner.temp }}
           CCACHE_DIR: ${{ runner.temp }}/ccache
           CCACHE_BASEDIR: ${{ github.workspace }}
           CCACHE_COMPILERCHECK: content

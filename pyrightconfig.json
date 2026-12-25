@@ -5,7 +5,8 @@
     "buildmcp",
     "docmcp",
     "cmake",
-    "android/launcher"
+    "android/launcher",
+    "web/build.py"
   ],
   "exclude": [
     "build*",

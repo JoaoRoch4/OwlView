@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 /**
- * Puts the page together in build/web/site: the engine (web/build.sh built
+ * Puts the page together in build/web/site: the engine (web/build.py built
  * it), the interface as it is now and the page. Files alone: any server, or
  * claude.ai, can hold it.
  */

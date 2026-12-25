@@ -1570,7 +1570,7 @@ The interface alone, in a browser: the app's QML on Qt for WebAssembly, with inv
 
 - `web/CMakeLists.txt`
 - `web/README.md`
-- `web/build.sh`
+- `web/build.py`
 - `web/src/bases.cpp`
 - `web/src/bases.h`
 - `web/src/bytes.h`

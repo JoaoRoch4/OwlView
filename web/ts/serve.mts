@@ -2,7 +2,7 @@
 /**
  * The page while the interface is being changed: the QML is packed again at
  * every load, and the TypeScript is served as it is, so an edit needs only
- * the page reloaded. The engine is the one built (web/build.sh), or a site
+ * the page reloaded. The engine is the one built (web/build.py), or a site
  * downloaded: node serve.mts [port].
  */
 

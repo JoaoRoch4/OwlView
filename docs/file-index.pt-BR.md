@@ -1566,7 +1566,7 @@ A interface sozinha, no navegador: o QML do app no Qt para WebAssembly, com dado
 
 - `web/CMakeLists.txt`
 - `web/README.md`
-- `web/build.sh`
+- `web/build.py`
 - `web/src/bases.cpp`
 - `web/src/bases.h`
 - `web/src/bytes.h`

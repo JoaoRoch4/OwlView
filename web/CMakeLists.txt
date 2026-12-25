@@ -12,7 +12,7 @@ set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 if(NOT EMSCRIPTEN)
-    message(FATAL_ERROR "web/ is for Qt for WebAssembly: web/build.sh")
+    message(FATAL_ERROR "web/ is for Qt for WebAssembly: web/build.py")
 endif()
 
 get_filename_component(root "${CMAKE_CURRENT_SOURCE_DIR}/.." ABSOLUTE)
@@ -23,7 +23,7 @@ find_package(Qt6 6.12 REQUIRED COMPONENTS Core Gui Qml Quick QuickControls2 Svg
 qt_standard_project_setup(REQUIRES 6.8)
 
 # owl-stl, at the app's commit (cmake/owl.cmake): its parts without threads.
-set(OWL_STL_DIR "" CACHE PATH "owl-stl's source at the app's commit (build.sh)")
+set(OWL_STL_DIR "" CACHE PATH "owl-stl's source at the app's commit (build.py)")
 if(NOT EXISTS ${OWL_STL_DIR}/include/owl/async/worker.h)
     message(FATAL_ERROR "OWL_STL_DIR: no owl-stl in \"${OWL_STL_DIR}\"")
 endif()
