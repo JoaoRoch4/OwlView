@@ -48,6 +48,9 @@ O que já foi concluído do `AutorTodo.md`, recortado de lá ao terminar (marcad
 - [✓] cor e duração de cada linha no script (a saída do buildApk)
   *(2026-11-20: `4a5e897`, depois da hora e duração em toda linha de `439d170`.)* Cada coluna numa cor: a hora em azul, o tempo da execução em magenta, o tempo desde a linha anterior conforme a demora (apagado, amarelo a partir de 1 s, vermelho a partir de 10 s) e o texto pelo tipo (passo em ciano, erro em vermelho, aviso em amarelo, o fim em verde). Só num terminal e nunca com `NO_COLOR`; o arquivo de log continua sem cor.
 
+- [✓] conexão com o adb e o Shizuku ("Faz o app se conectar no ADB, porque o Shizuki não tá funcionando")
+  *(0.1.173-beta, 2026-12-25; conferido no emulador do Android 16, falta no celular.)* O app se pareia com a Depuração por Wi-Fi do próprio celular, como um computador faria: Configurações → Permissões → ADB, e o código de 6 dígitos vai numa notificação do OwlView, sem sair da tela do Android. Com isso a ponte de debug traz os relatórios do sistema (memória, travamentos, por que o app fechou) sem o Shizuku, que fica de reserva. Nenhuma biblioteca nova; a chave fica no hardware do celular, só oito comandos de leitura, e o app nunca liga a Depuração por Wi-Fi. O `tools/debug-bridge.sh` e o `tools/lldb.sh` também usam o adb antes do Shizuku. Como funciona: `docs/adb.md`. Teste: `emulator.yml` com `adb=true`.
+
 ## Substituir
 
 - [✓] abas na janela de config

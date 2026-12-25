@@ -39,8 +39,6 @@ Baixar fotos e gifs pelo aplicativo atravez do gallery-dl com metadata
 
 - [ ] janela própria de configurações na janela da home, e preservar o painel durante o vídeo
   *(2026-11-28: a janela própria existe desde 2026-11-24, a `TabWindow` com as abas, no `AutorDone.md`; falta preservar o painel durante o vídeo.)*
-- [ ] conexão com o adb e o Shizuku
-  *(2026-11-28: hoje o app só pede a permissão do Shizuku, em Configurações → Permissões, e não a usa para nada; nenhuma conexão com o adb.)*
 - [ ] acesso a SFTP e SMB 3.1, e escanear a rede
 
 ## Substituir
