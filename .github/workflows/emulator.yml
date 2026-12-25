@@ -23,6 +23,13 @@ on:
         description: "Trace the Kotlin (.github/emulator/kotlin-perf.sh) in place of the swipes; run_id may then name several runs, by spaces"
         type: boolean
         default: false
+      cube:
+        description: "The OpenGL ES demo (.github/emulator/cube.sh) in place of the swipes; it needs a gpu of OpenGL ES 3.1 or newer"
+        type: boolean
+        default: false
+      gpu:
+        description: "The emulator's -gpu, and any flag after it"
+        default: 'swiftshader_indirect'
       api_level:
         description: "The emulator's Android API (36 is Android 16, the phone's)"
         default: '36'
@@ -37,7 +44,7 @@ permissions:
   actions: read
 
 concurrency:
-  group: emulator-${{ github.ref }}-${{ inputs.perf && 'perf' || 'swipes' }}
+  group: emulator-${{ github.ref }}-${{ inputs.perf && 'perf' || inputs.cube && inputs.gpu || 'swipes' }}
   cancel-in-progress: true
 
 jobs:
@@ -89,6 +96,7 @@ jobs:
       - name: Emulator
         env:
           IMAGE: system-images;android-${{ inputs.api_level || '36' }};google_apis;x86_64
+          GPU: ${{ inputs.gpu || 'swiftshader_indirect' }}
         run: |
           sdk="$ANDROID_HOME/cmdline-tools/latest/bin"
           # The SDK's adb, here and in the steps after (the runner's PATH
@@ -108,7 +116,8 @@ jobs:
             || { echo "::error::no AVD named owl in $ANDROID_AVD_HOME"; ls -la "$ANDROID_AVD_HOME"; exit 1; }
           # 6 GB of the runner's 16: with its own choice, 2.5 GB, Android's
           # system_server died while the app was being installed (2026-12-23).
-          "$ANDROID_HOME/emulator/emulator" -avd owl -memory 6144 -no-window -gpu swiftshader_indirect \
+          read -ra gpu <<< "$GPU"
+          "$ANDROID_HOME/emulator/emulator" -avd owl -memory 6144 -no-window -gpu "${gpu[@]}" \
             -noaudio -no-boot-anim -no-snapshot -camera-back none > emulator.log 2>&1 &
           emulator=$!
           # Bounded: a dead emulator held the first run's wait for an hour.
@@ -126,8 +135,12 @@ jobs:
       # Google APIs x86_64 images run arm64 apps (the APK's only ABI)
       # through their translation layer.
       - name: Install and swipe
-        if: ${{ !inputs.perf }}
+        if: ${{ !inputs.perf && !inputs.cube }}
         run: bash .github/emulator/run.sh "$(head -n 1 apks.txt)" emulator-out
+
+      - name: The OpenGL ES demo
+        if: ${{ inputs.cube }}
+        run: bash .github/emulator/cube.sh "$(head -n 1 apks.txt)" emulator-out
 
       - name: Perf of the Kotlin
         if: ${{ inputs.perf }}
@@ -136,7 +149,7 @@ jobs:
           bash .github/emulator/kotlin-perf.sh emulator-out "${apks[@]}"
 
       - name: Flash frames per swipe
-        if: ${{ always() && !inputs.perf }}
+        if: ${{ always() && !inputs.perf && !inputs.cube }}
         run: python3 .github/emulator/flashes.py emulator-out || true
 
       - name: The emulator's own log
