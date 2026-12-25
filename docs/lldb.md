@@ -4,7 +4,7 @@ O usuário, 2026-12-25: "instala lldb dentro do apk debug", "e reldeb". O `.debu
 
 ## Usar
 
-Com o app aberto, no Termux (precisa do `pkg install lldb` e do Shizuku) ou num computador com o adb:
+Com o app aberto, no Termux (precisa do `pkg install lldb`, e do adb conectado ou do Shizuku) ou num computador com o adb:
 
 ```sh
 tools/lldb.sh                                    # o .debug, com o prompt do lldb

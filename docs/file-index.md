@@ -56,6 +56,7 @@ Workflows (build-apk, tests, tidy, x11, claude), apt package lists, CI helper sc
 - `.github/claude-web-setup.sh`
 - `.github/copilot-instructions.md`
 - `.github/copilot/settings.json`
+- `.github/emulator/adb.sh`
 - `.github/emulator/app.sh`
 - `.github/emulator/arttrace.py`
 - `.github/emulator/cube.sh`
@@ -63,6 +64,7 @@ Workflows (build-apk, tests, tidy, x11, claude), apt package lists, CI helper sc
 - `.github/emulator/kotlin-perf.sh`
 - `.github/emulator/lldb_stacks.py`
 - `.github/emulator/run.sh`
+- `.github/emulator/ui.py`
 - `.github/llvm-apt.sh`
 - `.github/ndk-llvm.sh`
 - `.github/prune-caches.sh`
@@ -150,11 +152,18 @@ Gradle project (Kotlin DSL, `build.gradle.kts`), Kotlin sources (activity, foreg
 - `android/res/drawable/ic_tile_bridge.xml`
 - `android/res/mipmap-anydpi/ic_launcher.xml`
 - `android/res/values-pt-rBR/activities.xml`
+- `android/res/values-pt-rBR/notices.xml`
 - `android/res/values/activities.xml`
 - `android/res/values/ic_launcher_background.xml`
+- `android/res/values/notices.xml`
 - `android/res/xml/locales_config.xml`
 - `android/res/xml/shortcuts.xml`
 - `android/settings.gradle`
+- `android/src/com/rocha/owlview/AdbLink.kt`
+- `android/src/com/rocha/owlview/AdbPairReceiver.kt`
+- `android/src/com/rocha/owlview/AdbPairing.kt`
+- `android/src/com/rocha/owlview/AdbPorts.kt`
+- `android/src/com/rocha/owlview/AdbShell.kt`
 - `android/src/com/rocha/owlview/AppAccess.kt`
 - `android/src/com/rocha/owlview/AppExit.kt`
 - `android/src/com/rocha/owlview/AppLocale.kt`
@@ -175,8 +184,11 @@ Gradle project (Kotlin DSL, `build.gradle.kts`), Kotlin sources (activity, foreg
 - `android/src/com/rocha/owlview/ReduceService.kt`
 - `android/src/com/rocha/owlview/RefreshRate.kt`
 - `android/src/com/rocha/owlview/ScreenLight.kt`
+- `android/src/com/rocha/owlview/ShellReports.kt`
 - `android/src/com/rocha/owlview/ShellService.kt`
 - `android/src/com/rocha/owlview/ShizukuReports.kt`
+- `android/src/com/rocha/owlview/Spake2.kt`
+- `android/src/com/rocha/owlview/SystemReports.kt`
 - `android/src/com/rocha/owlview/ThumbCacheService.kt`
 - `android/src/com/rocha/owlview/TreePicker.kt`
 - `android/src/com/rocha/owlview/YtDlpLines.kt`
@@ -319,6 +331,7 @@ Design specs, plans, handoffs, notes.
 
 - `docs/AGENTS-QUICKSTART.md`
 - `docs/AGENTS-QUICKSTART.pt-BR.md`
+- `docs/adb.md`
 - `docs/android-studio.md`
 - `docs/android-studio.pt-BR.md`
 - `docs/api/namespaces.dox`
@@ -1373,6 +1386,7 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/tst_mp4pair.cpp`
 - `tests/tst_owlsync.cpp`
 - `tests/tst_owlwatchdog.cpp`
+- `tests/tst_phone_shell.py`
 - `tests/tst_pictureinpicture.cpp`
 - `tests/tst_reduceframes.cpp`
 - `tests/tst_seekpreview.cpp`
@@ -1564,6 +1578,7 @@ Setting up a new Termux from nothing (2026-12-12): `bootstrap.sh` (the first com
 
 - `tools/debug-bridge.sh`
 - `tools/lldb.sh`
+- `tools/phone-shell.sh`
 - `tools/termux/androiddeployqt/CMakeLists.txt`
 - `tools/termux/bootstrap.sh`
 - `tools/termux/setup-termux.py`

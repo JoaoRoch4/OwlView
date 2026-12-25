@@ -36,7 +36,8 @@ struct AccessItem {
 /**
  * The Android accesses the app asks for (the user's requests of 2026-11-16),
  * for the settings panel's Permissions section: the gallery's permissions
- * and Shizuku's, asked in the app; battery optimization off (Android's own
+ * and Shizuku's, asked in the app; the phone's own ADB, paired with by a
+ * notification (AdbPairReceiver.kt); battery optimization off (Android's own
  * question) and background activity not restricted (the app's page in
  * Android's Settings), both also asked at every start while off
  * (AppAccess.kt); "All files access", media management,
@@ -54,8 +55,9 @@ struct AccessItem {
  * as it opens and each time the app comes back to it. Never on the GUI
  * thread, which until 0.1.120 waited for all eleven answers, each from
  * another process, every time the app came back (the user, 2026-12-23:
- * "essas chamadas de JNI elas dão uma travada"). Shizuku's is asked apart:
- * its service may be frozen, and only its own row waits for it.
+ * "essas chamadas de JNI elas dão uma travada"). ADB's and Shizuku's are
+ * asked apart, each on its own: one connects, the other's service may be
+ * frozen, and only their own rows wait for them.
  */
 class AppAccess : public QObject {
   Q_OBJECT
@@ -119,6 +121,7 @@ class AppAccess : public QObject {
   QList<AccessItem> items_;
   // Last: destroyed first, each waits for the answer it is out for.
   owl::async::Errand errand_{"access"};
+  owl::async::Errand adb_{"adb-access"};
   owl::async::Errand shizuku_{"shizuku-access"};
 };
 

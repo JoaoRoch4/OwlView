@@ -28,7 +28,7 @@ tools/debug-bridge.sh command '{"name":"help"}'
 | `GET /debug/stream` | The log live, as text, line by line, until the connection closes; `?since=N` skips the lines already read |
 | `GET /debug/tree` | The tree of visible items |
 | `GET /debug/system` | The reports of Android there are, and what keeps them away (`missing`) |
-| `GET /debug/system/<name>` | One report, as text, by Shizuku's shell: `logcat` (the system's lines about the app), `crashes`, `exits` (why the app ended), `memory`, `frames`, `threads`, `process`, `heat` |
+| `GET /debug/system/<name>` | One report, as text, by the phone's own ADB (paired in Settings → Permissions → ADB) or by Shizuku: `logcat` (the system's lines about the app), `crashes`, `exits` (why the app ended), `memory`, `frames`, `threads`, `process`, `heat` |
 | `POST /debug/tap` | Tap at `{x, y}` or on `{objectName}` |
 | `POST /debug/hold` | Hold |
 | `POST /debug/drag` | Drag `{x1, y1, x2, y2, ms}` |

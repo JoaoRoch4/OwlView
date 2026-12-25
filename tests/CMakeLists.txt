@@ -162,6 +162,10 @@ if(Python3_Interpreter_FOUND)
         COMMAND ${Python3_EXECUTABLE}
             ${CMAKE_CURRENT_SOURCE_DIR}/tst_arttrace.py
             ${CMAKE_CURRENT_SOURCE_DIR}/../.github/emulator/arttrace.py)
+    # The scripts' way to Android's shell: adb, else Shizuku.
+    add_test(NAME phone_shell
+        COMMAND ${Python3_EXECUTABLE}
+            ${CMAKE_CURRENT_SOURCE_DIR}/tst_phone_shell.py)
     # The app's entries in Android: the manifest's aliases, their names, the
     # places PlayerActivity.kt knows.
     add_test(NAME android_entries

@@ -840,6 +840,12 @@
             android:theme="@android:style/Theme.Translucent.NoTitleBar"
             android:exported="false" />
 
+        <!-- The code of Wireless debugging's pairing, typed into a
+             notification (AdbPairReceiver.kt). -->
+        <receiver
+            android:name="${OWL_JAVA_PACKAGE}.AdbPairReceiver"
+            android:exported="false" />
+
         <!-- Shizuku's binder reaches the app through this provider; the
              permission is asked at start (PlayerActivity), for the debug
              bridge's system reports (ShizukuReports.kt). -->

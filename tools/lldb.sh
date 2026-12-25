@@ -1,8 +1,8 @@
 #!/bin/sh
 # SPDX-License-Identifier: BSD-3-Clause
 # lldb on the running app. Its debuggable APKs carry the NDK's lldb-server
-# (CMakeLists.txt), which Android's shell starts as the app (run-as), by
-# Shizuku's rish or by adb: nothing is copied to the phone.
+# (CMakeLists.txt), which Android's shell starts as the app (run-as), by adb or
+# by Shizuku's rish (phone-shell.sh): nothing is copied to the phone.
 #
 #   tools/lldb.sh [-p <package>]              attach, and lldb's prompt
 #   tools/lldb.sh [-p <package>] -b -o 'thread backtrace all'
@@ -25,28 +25,17 @@ die() {
   echo "lldb.sh: $1" >&2
   exit 1
 }
-# Android's shell, on this phone or on adb's.
-if command -v rish > /dev/null 2>&1; then
-  here=yes
-else
-  here=
-fi
-phone() {
-  if [ -n "$here" ]; then
-    rish -c "$1"
-  else
-    # shellcheck disable=SC2086  # ADB may carry -s <serial>.
-    ${ADB:-adb} shell "$1"
-  fi
-}
 
 case $package in
   *.debug | *.reldebug) ;;
   *) die "$package isn't debuggable: use its .debug or .reldebug" ;;
 esac
+# shellcheck source=phone-shell.sh
+. "$(dirname "$0")/phone-shell.sh"
+[ -n "$phone_way" ] || die "neither adb nor Shizuku answers: is Wireless debugging on, and paired?"
 folder=$(phone "pm path $package" 2> /dev/null | tr -d '\r' |
   sed -n 's,^package:\(.*\)/base\.apk$,\1,p' | head -n 1) || true
-[ -n "$folder" ] || die "$package isn't installed (or Android's shell doesn't answer)"
+[ -n "$folder" ] || die "$package isn't installed"
 server=$folder/lib/arm64/liblldb-server.so
 
 # In the app's own name: the only one Android lets hold it.
@@ -73,8 +62,7 @@ finish() {
   phone "run-as $package pkill -f liblldb-server.so" > /dev/null 2>&1 || true
   if [ -n "$started" ]; then wait "$started" 2> /dev/null || true; fi
   if [ -z "$here" ]; then
-    # shellcheck disable=SC2086
-    for each in $port $((port + 1)); do ${ADB:-adb} forward --remove "tcp:$each" 2> /dev/null || true; done
+    for each in $port $((port + 1)); do phone_adb forward --remove "tcp:$each" 2> /dev/null || true; done
   fi
   rm -f "$log"
 }
@@ -102,8 +90,7 @@ sysroot=
 if [ -n "$here" ]; then
   sysroot=' --sysroot /'
 else
-  # shellcheck disable=SC2086
-  for each in $port $((port + 1)); do ${ADB:-adb} forward "tcp:$each" "tcp:$each" > /dev/null; done
+  for each in $port $((port + 1)); do phone_adb forward "tcp:$each" "tcp:$each" > /dev/null; done
 fi
 root=$(cd "$(dirname "$0")/.." && pwd)
 # Not gdbserver's shorter way: there, quitting lldb kills the app.

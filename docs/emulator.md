@@ -23,6 +23,14 @@ O usuário, 2026-12-25: "testa … no emulador do celular também". O `.github/e
 gh workflow run emulator.yml --ref <branch> -f cube=true -f "gpu=<modo e flags>" -f run_id=<Build APK debug>
 ```
 
+## O ADB do próprio celular
+
+O usuário, 2026-12-25: "Faz o app se conectar no ADB". O `.github/emulator/adb.sh` pareia o app com a Depuração por Wi-Fi do emulador como uma pessoa faria: a linha ADB das Permissões, a tela do Android (lida e tocada pelo `ui.py`, com o `uiautomator`) e o código digitado na notificação do app. Depois pede cada relatório do sistema à ponte de debug. No emulador não há Shizuku, então eles só podem ter vindo pelo ADB. O que o app faz: `docs/adb.md`.
+
+```sh
+gh workflow run emulator.yml --ref <branch> -f adb=true [-f run_id=<Build APK debug>]
+```
+
 ## O perf do Kotlin
 
 O usuário, 2026-12-23: "Faz um perf no Kotlin que a gente só fez em C++". O `perf` do `x11.yml` só vê o C++, e o app de Linux não tem Kotlin. Aqui quem mede é a própria ART (`am profile`), que grava cada método que entra e sai, com o relógio de parede e o da CPU. Parede alta com CPU baixa é espera: outro processo do Android ainda não respondeu.

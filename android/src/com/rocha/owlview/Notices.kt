@@ -25,10 +25,15 @@ object Notices {
     private val taps = ConcurrentHashMap<String, PendingIntent>()
 
     // The channel id, made the first time; Android ignores one it has.
-    fun channel(context: Context, id: String, name: String): String {
+    fun channel(
+        context: Context,
+        id: String,
+        name: String,
+        importance: Int = NotificationManager.IMPORTANCE_LOW,
+    ): String {
         if (id !in channels) {
             context.getSystemService(NotificationManager::class.java)?.let {
-                it.createNotificationChannel(NotificationChannel(id, name, NotificationManager.IMPORTANCE_LOW))
+                it.createNotificationChannel(NotificationChannel(id, name, importance))
                 channels += id
             }
         }

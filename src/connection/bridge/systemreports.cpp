@@ -17,18 +17,21 @@ namespace owl::connection::bridge::systemreports {
 
 namespace {
 
-/** android/src/com/rocha/owlview/ShizukuReports.kt. */
-constexpr char kReports[] = OWL_JNI_CLASS("ShizukuReports");
+/** android/src/com/rocha/owlview/SystemReports.kt. */
+constexpr char kReports[] = OWL_JNI_CLASS("SystemReports");
 
 }  // namespace
 
 QString missing() {
   QJniEnvironment env;
-  const QString why = QJniObject::callStaticObjectMethod(kReports, "missing",
-                                                         "()Ljava/lang/String;")
-                          .toString();
-  return env.checkAndClearExceptions() ? QStringLiteral("Shizuku didn't answer")
-                                       : why;
+  const QString why =
+      QJniObject::callStaticObjectMethod(
+          kReports, "missing", "(Landroid/content/Context;)Ljava/lang/String;",
+          QNativeInterface::QAndroidApplication::context().object())
+          .toString();
+  return env.checkAndClearExceptions()
+             ? QStringLiteral("neither ADB nor Shizuku answered")
+             : why;
 }
 
 QByteArray read(const QString& name) {
@@ -38,7 +41,7 @@ QByteArray read(const QString& name) {
       QNativeInterface::QAndroidApplication::context().object(),
       QJniObject::fromString(name).object<jstring>());
   if (env.checkAndClearExceptions() || !said.isValid()) {
-    return "(Shizuku gave no report)\n";
+    return "(neither ADB nor Shizuku gave a report)\n";
   }
   auto* const bytes = said.object<jbyteArray>();
   const jsize size = env->GetArrayLength(bytes);
@@ -56,7 +59,7 @@ void stop() {
 
 #else
 
-QString missing() { return QStringLiteral("only Android has Shizuku"); }
+QString missing() { return QStringLiteral("only Android has a shell to ask"); }
 
 QByteArray read(const QString& name) {
   return "(no shell to ask for " + name.toUtf8() + ")\n";
