@@ -95,8 +95,8 @@ shot 03-developer-options
 ui tap '^(Use )?Wireless debugging$'
 sleep 2
 shot 04-wireless
-if ! ui read 'Pair (new )?devices? with (a )?(pairing )?code|Pair device with pairing code' 4; then
-  ui tap '^Use wireless debugging$|^Off$|^Wireless debugging$' 6
+if ! ui read 'Pair device with pairing code' 3; then
+  ui tap '^Use wireless debugging$'
   # "Allow wireless debugging on this network?"
   ui tap '^Always allow on this network$' 10 || true
   ui tap '^Allow$' 10 || true
