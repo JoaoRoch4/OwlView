@@ -37,9 +37,9 @@ def aliases() -> dict[str, ET.Element]:
     }
 
 
-def strings(folder: str) -> set[str]:
-    """The names of the strings in res/<folder>/activities.xml."""
-    root = ET.parse(ANDROID / "res" / folder / "activities.xml").getroot()
+def strings(folder: str, file: str = "activities.xml") -> set[str]:
+    """The names of the strings in res/<folder>/<file>."""
+    root = ET.parse(ANDROID / "res" / folder / file).getroot()
     return {string.attrib["name"] for string in root.iter("string")}
 
 
@@ -81,6 +81,17 @@ class TestAndroidEntries(unittest.TestCase):
         self.assertTrue(used)
         self.assertEqual(used, strings("values"))
         self.assertEqual(used, strings("values-pt-rBR"))
+
+    def test_the_notices_are_in_both_languages(self) -> None:
+        # What the notifications say, and what the Kotlin asks for.
+        used = {
+            name
+            for source in (ANDROID / "src").rglob("*.kt")
+            for name in re.findall(r"R\.string\.(adb_\w+)", source.read_text())
+        }
+        self.assertTrue(used)
+        self.assertEqual(used, strings("values", "notices.xml"))
+        self.assertEqual(used, strings("values-pt-rBR", "notices.xml"))
 
     def test_a_kind_of_file_has_one_entry(self) -> None:
         root = ET.parse(ANDROID / "AndroidManifest.xml").getroot()

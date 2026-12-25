@@ -57,7 +57,13 @@ settle() {
 }
 
 install_app() {
-  adb install -r -g "$1" 2>&1 | tee "$out/install.txt"
+  # Installed right after the boot, Android's package service once died under
+  # it ("Broken pipe", run 51785370051, 2026-12-25).
+  settle
+  if ! adb install -r -g "$1" 2>&1 | tee "$out/install.txt"; then
+    adb logcat -d -b all > "$out/install-logcat.txt" || true
+    return 1
+  fi
   adb shell appops set "$pkg" MANAGE_EXTERNAL_STORAGE allow
   # Android's own dialogs covered the screen in the first full run and took
   # every swipe: the full screen tip ("Viewing full screen") and the app's

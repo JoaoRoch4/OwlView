@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- values/notices.xml in Portuguese. -->
+<resources>
+    <!-- Pairing with the phone's own ADB (AdbPairReceiver.kt). -->
+    <string name="adb_pair_title">Parear com o ADB</string>
+    <string name="adb_pair_developer">Antes, libere as Opções do desenvolvedor do Android: toque 7 vezes no número da versão. Depois volte ao OwlView e toque em ADB de novo.</string>
+    <string name="adb_pair_how">Ligue a Depuração por Wi-Fi, toque em “Parear o dispositivo com um código de pareamento”, deixe essa tela aberta e digite o código aqui.</string>
+    <string name="adb_pair_type">Digitar o código</string>
+    <string name="adb_pair_code">Código de 6 dígitos</string>
+    <string name="adb_pair_working">Pareando…</string>
+    <string name="adb_pair_done">Pareado. O OwlView já pode usar o ADB do celular.</string>
+    <string name="adb_pair_six_digits">O código tem 6 dígitos. Digite de novo.</string>
+    <string name="adb_pair_wrong">Não era esse o código. Abra um novo e digite aqui.</string>
+    <string name="adb_pair_closed">Nenhum código aberto. Deixe a tela do código de pareamento aberta e digite aqui.</string>
+    <string name="adb_pair_failed">Não pareou: %1$s</string>
+</resources>

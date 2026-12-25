@@ -50,7 +50,7 @@ class TestAppAccess : public QObject {
              QStringLiteral("overlay"), QStringLiteral("pictureInPicture"),
              QStringLiteral("bubbles"), QStringLiteral("liveUpdates"),
              QStringLiteral("wifi"), QStringLiteral("nearby"),
-             QStringLiteral("shizuku")}));
+             QStringLiteral("adb"), QStringLiteral("shizuku")}));
   }
 
   // Off Android every one is held, once the Permissions screen asks, and a
@@ -102,18 +102,27 @@ class TestAppAccess : public QObject {
   }
 
   // An Android that takes its time holds neither the screen nor, when it is
-  // Shizuku alone, the other answers.
+  // Shizuku or the phone's ADB alone, the other answers, each other's too.
+  void aSlowAnswerHoldsNobody_data() {
+    QTest::addColumn<QString>("slow");
+    QTest::newRow("adb") << QStringLiteral("adb");
+    QTest::newRow("shizuku") << QStringLiteral("shizuku");
+  }
   void aSlowAnswerHoldsNobody() {
+    QFETCH(const QString, slow);
     AppAccess access(&answer, &note);
-    const std::unique_lock held(shizuku);
+    const std::unique_lock held(slow == QStringLiteral("adb") ? adb : shizuku);
     QElapsedTimer clock;
     clock.start();
     access.setWatched(true);
     QVERIFY(clock.elapsed() < 500);
-    QTRY_VERIFY(access.items().first().granted);
-    for (const AccessItem& item : access.items()) {
-      QCOMPARE(item.granted, item.key != QStringLiteral("shizuku"));
-    }
+    const auto others = [&access, &slow] {
+      const QList<AccessItem> items = access.items();
+      return std::ranges::all_of(items, [&slow](const AccessItem& item) {
+        return item.granted == (item.key != slow);
+      });
+    };
+    QTRY_VERIFY(others());
   }
 
   // What was asked is answered on another thread, every one.
@@ -125,18 +134,21 @@ class TestAppAccess : public QObject {
   }
 
  private:
-  static constexpr int kAll = 15;
+  static constexpr int kAll = 16;
   static inline QStringList requested;
   static void note(const QString& key) { requested << key; }
   static inline std::atomic<int> asked = 0;
   static inline std::atomic<bool> grant = true;
   static inline std::atomic<bool> on_gui = false;
-  /** Held: Shizuku's service doesn't answer. */
+  /** Held: that one doesn't answer. */
+  static inline std::mutex adb;
   static inline std::mutex shizuku;
 
   static bool answer(const char* key) {
     if (QThread::currentThread() == qApp->thread()) on_gui = true;
-    if (std::string_view(key) == "shizuku") {
+    if (std::string_view(key) == "adb") {
+      const std::scoped_lock wait(adb);
+    } else if (std::string_view(key) == "shizuku") {
       const std::scoped_lock wait(shizuku);
     }
     ++asked;

@@ -3,7 +3,7 @@
 # Asks the app's debug bridge (/debug/*). Its address, port and token are drawn
 # each time it is switched on (Settings, Image Board Helper, "Debug server for
 # agents"; or --debug-bridge), and only Android's shell can read them: this
-# asks it by Shizuku's rish, or by adb.
+# asks it by adb, or by Shizuku's rish (phone-shell.sh).
 #
 #   tools/debug-bridge.sh [-p <package>] where            its address and token
 #   tools/debug-bridge.sh [-p <package>] state|tree|...   GET /debug/<route>
@@ -23,13 +23,13 @@ if [ $# -eq 0 ]; then
   exit 2
 fi
 
-service="dumpsys activity service $package/com.rocha.owlview.BridgeService"
-if command -v rish > /dev/null 2>&1; then
-  dump=$(rish -c "$service" 2> /dev/null)
-else
-  # shellcheck disable=SC2086  # ADB may carry -s <serial>.
-  dump=$(${ADB:-adb} shell "$service")
+# shellcheck source=phone-shell.sh
+. "$(dirname "$0")/phone-shell.sh"
+if [ -z "$phone_way" ]; then
+  echo "neither adb nor Shizuku answers: is Wireless debugging on, and paired?" >&2
+  exit 1
 fi
+dump=$(phone "dumpsys activity service $package/com.rocha.owlview.BridgeService" 2> /dev/null)
 line=$(printf '%s\n' "$dump" | tr -d '\r' |
   sed -n 's/.*agent \([0-9.]*:[0-9]*\) token=\([^ ]*\).*/\1 \2/p' | head -n 1)
 if [ -z "$line" ]; then
@@ -44,9 +44,8 @@ if [ "$1" = where ]; then
 fi
 # From a computer: adb reaches the phone's 127.0.0.1 alone, where
 # --debug-bridge listens.
-if ! command -v rish > /dev/null 2>&1; then
-  # shellcheck disable=SC2086
-  address=127.0.0.1:$(${ADB:-adb} forward tcp:0 "tcp:${address#*:}")
+if [ -z "$here" ]; then
+  address=127.0.0.1:$(phone_adb forward tcp:0 "tcp:${address#*:}")
 fi
 
 if [ $# -gt 1 ]; then

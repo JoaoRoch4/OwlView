@@ -80,14 +80,21 @@ constexpr Access kAccesses[] = {
      QT_TRANSLATE_NOOP("AppAccess",
                        "For Bluetooth and Wi-Fi devices around (later) and, "
                        "from Android 17 on, links on the local network.")},
+    {"adb", QT_TRANSLATE_NOOP("AppAccess", "ADB (Wireless debugging)"),
+     QT_TRANSLATE_NOOP("AppAccess",
+                       "For what only Android's shell can say of the app: the "
+                       "debug server's system reports. Pair once, with the "
+                       "code Android shows; no Shizuku needed.")},
     {"shizuku", QT_TRANSLATE_NOOP("AppAccess", "Shizuku"),
      QT_TRANSLATE_NOOP("AppAccess",
-                       "For what Android allows only through "
-                       "Shizuku (later). Needs Shizuku running.")},
+                       "The same as ADB, by another app. Needs Shizuku "
+                       "running.")},
 };
 
-/** Where Shizuku's is in the list, the last. */
+/** Where the two that take their time are in the list, the last ones. */
 constexpr qsizetype kShizuku = std::ssize(kAccesses) - 1;
+constexpr qsizetype kAdb = kShizuku - 1;
+static_assert(std::string_view(kAccesses[kAdb].key) == "adb");
 static_assert(std::string_view(kAccesses[kShizuku].key) == "shizuku");
 
 constexpr char kHelper[] = OWL_JNI_CLASS("AppAccess");
@@ -168,7 +175,8 @@ void AppAccess::request(const QString& key) {
 }
 
 void AppAccess::refresh() {
-  read(errand_, 0, kShizuku);
+  read(errand_, 0, kAdb);
+  read(adb_, kAdb, kShizuku);
   read(shizuku_, kShizuku, items_.size());
 }
 

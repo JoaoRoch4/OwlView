@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The texts of the app's notifications that Android draws while the app
+     isn't there. In Portuguese in values-pt-rBR/. -->
+<resources>
+    <!-- Pairing with the phone's own ADB (AdbPairReceiver.kt). -->
+    <string name="adb_pair_title">Pair with ADB</string>
+    <string name="adb_pair_developer">First bring out Android\'s Developer options: tap the build number 7 times. Then come back to OwlView and tap ADB again.</string>
+    <string name="adb_pair_how">Turn on Wireless debugging, tap “Pair device with pairing code”, leave that screen open, and type its code here.</string>
+    <string name="adb_pair_type">Type the code</string>
+    <string name="adb_pair_code">6-digit code</string>
+    <string name="adb_pair_working">Pairing…</string>
+    <string name="adb_pair_done">Paired. OwlView can now use the phone\'s ADB.</string>
+    <string name="adb_pair_six_digits">The code has 6 digits. Type it again.</string>
+    <string name="adb_pair_wrong">That wasn\'t the code. Open a new one and type it here.</string>
+    <string name="adb_pair_closed">No code is open. Leave “Pair device with pairing code” on the screen and type it here.</string>
+    <string name="adb_pair_failed">It didn\'t pair: %1$s</string>
+</resources>

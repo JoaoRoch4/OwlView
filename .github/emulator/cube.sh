@@ -17,7 +17,6 @@ mkdir -p "$out"
 . "$(dirname "$0")/app.sh"
 
 adb wait-for-device
-settle
 use_app "$apk"
 install_app "$apk"
 adb logcat -c

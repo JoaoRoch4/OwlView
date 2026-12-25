@@ -145,13 +145,23 @@
     </message>
     <message>
         <location line="+3"/>
+        <source>ADB (Wireless debugging)</source>
+        <translation>ADB (Depuração por Wi-Fi)</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>For what only Android&apos;s shell can say of the app: the debug server&apos;s system reports. Pair once, with the code Android shows; no Shizuku needed.</source>
+        <translation>Para o que só o shell do Android sabe dizer do app: os relatórios do sistema do servidor de debug. Pareie uma vez, com o código que o Android mostra; não precisa do Shizuku.</translation>
+    </message>
+    <message>
+        <location line="+4"/>
         <source>Shizuku</source>
         <translation>Shizuku</translation>
     </message>
     <message>
         <location line="+1"/>
-        <source>For what Android allows only through Shizuku (later). Needs Shizuku running.</source>
-        <translation>Para o que o Android só permite pelo Shizuku (futuramente). Precisa do Shizuku rodando.</translation>
+        <source>The same as ADB, by another app. Needs Shizuku running.</source>
+        <translation>O mesmo que o ADB, por outro app. Precisa do Shizuku rodando.</translation>
     </message>
 </context>
 <context>

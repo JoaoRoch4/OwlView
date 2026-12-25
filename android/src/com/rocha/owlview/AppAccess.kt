@@ -61,6 +61,7 @@ object AppAccess {
     private const val REQUEST_SHIZUKU = 4202
     private const val REQUEST_SHIZUKU_FROM_SETTINGS = 4203
     private const val REQUEST_NEARBY = 4204
+    private const val REQUEST_NEARBY_FOR_ADB = 4205
 
     // Whether Android would have explained the nearby question as it was
     // asked: only after a first refusal (answered()).
@@ -94,6 +95,8 @@ object AppAccess {
         }
         "wifi" -> opAllowed(context, "android:change_wifi_state",
                             Manifest.permission.CHANGE_WIFI_STATE)
+        // Asked of adbd itself: Android may have forgotten the app.
+        "adb" -> AdbShell.works(context)
         "shizuku" -> try {
             shizukuRuns() &&
                 Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED
@@ -144,6 +147,7 @@ object AppAccess {
                 openNotices(activity, Settings.ACTION_APP_NOTIFICATION_PROMOTION_SETTINGS)
             "nearby" -> askNearby(activity)
             "wifi" -> openForApp(activity, Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+            "adb" -> requestAdb(activity)
             "shizuku" -> requestShizuku(activity)
             // The buttons under the rows (AppAccess::run()).
             "appPage" -> openForApp(activity, Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
@@ -213,7 +217,11 @@ object AppAccess {
             REQUEST_MEDIA -> askNext(activity)
             // Refused with nothing to explain, before or after: Android no
             // longer shows the question, so the app's page has the switch.
-            REQUEST_NEARBY -> if (!granted(activity, "nearby") &&
+            REQUEST_NEARBY, REQUEST_NEARBY_FOR_ADB -> if (requestCode == REQUEST_NEARBY_FOR_ADB &&
+                AdbShell.mayFind(activity)
+            ) {
+                requestAdb(activity)
+            } else if (!granted(activity, "nearby") &&
                 !nearbyExplained && !explainsNearby(activity)
             ) {
                 openForApp(activity, Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
@@ -230,6 +238,24 @@ object AppAccess {
         }
         nearbyExplained = explainsNearby(activity)
         activity.requestPermissions(NEARBY_PERMISSIONS, REQUEST_NEARBY)
+    }
+
+    // Settings' ADB row: the pairing (AdbPairReceiver.kt), once the app may
+    // look for adbd's port on the local network and show the notification
+    // that takes the code. The app never switches Wireless debugging on.
+    private fun requestAdb(activity: Activity) {
+        if (AdbShell.needsCode(activity)) {
+            if (!AdbShell.mayFind(activity)) {
+                nearbyExplained = explainsNearby(activity)
+                activity.requestPermissions(NEARBY_PERMISSIONS, REQUEST_NEARBY_FOR_ADB)
+                return
+            }
+            if (!activity.getSystemService(NotificationManager::class.java).areNotificationsEnabled()) {
+                openNotices(activity, Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                return
+            }
+        }
+        AdbPairReceiver.start(activity)
     }
 
     private fun explainsNearby(activity: Activity): Boolean =

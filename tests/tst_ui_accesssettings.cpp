@@ -41,7 +41,7 @@ class TestUiAccessSettings : public QObject {
   void aTapAsksForItsAccess_data() {
     QTest::addColumn<QString>("key");
     for (const char* key :
-         {"externalStorage", "bubbles", "liveUpdates", "nearby"}) {
+         {"externalStorage", "bubbles", "liveUpdates", "nearby", "adb"}) {
       QTest::newRow(key) << QString::fromLatin1(key);
     }
   }

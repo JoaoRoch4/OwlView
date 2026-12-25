@@ -11,9 +11,9 @@
  * What Android says of the app and only its shell may ask, for the debug
  * bridge's GET /debug/system/<name> (the user, 2026-12-22: "complementa a
  * ponte de debug pelo shisuku"): why it was killed, its memory, frames and
- * threads. The shell is Shizuku's (ShizukuReports.kt), without a computer or
- * adb; debug.mts has the names and ShellService.kt the commands, which only
- * read.
+ * threads. The shell is the phone's own ADB's or Shizuku's, without a computer
+ * (SystemReports.kt); debug.mts has the names and ShellReports.kt the commands,
+ * which only read.
  */
 namespace owl::connection::bridge::systemreports {
 

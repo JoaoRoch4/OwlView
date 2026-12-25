@@ -10,7 +10,8 @@
 #   gh workflow run emulator.yml --ref <branch> [-f run_id=<Build APK debug run>]
 #
 # With -f perf=true, a perf of the Kotlin instead of the swipes
-# (kotlin-perf.sh), and run_id may name several runs, to compare them.
+# (kotlin-perf.sh), and run_id may name several runs, to compare them. With
+# -f adb=true, the app paired with the phone's own ADB (adb.sh).
 name: Emulator
 
 on:
@@ -27,11 +28,15 @@ on:
         description: "The OpenGL ES demo (.github/emulator/cube.sh) in place of the swipes; it needs a gpu of OpenGL ES 3.1 or newer"
         type: boolean
         default: false
+      adb:
+        description: "The app paired with the phone's own ADB (.github/emulator/adb.sh) in place of the swipes"
+        type: boolean
+        default: false
       gpu:
         description: "The emulator's -gpu, and any flag after it"
         default: 'swiftshader_indirect'
       api_level:
-        description: "The emulator's Android API (36 is Android 16, the phone's)"
+        description: "The emulator's Android API: 36 is Android 16, 37.0 is Android 17, the phone's"
         default: '36'
   push:
     branches: ['claude/**']
@@ -44,7 +49,7 @@ permissions:
   actions: read
 
 concurrency:
-  group: emulator-${{ github.ref }}-${{ inputs.perf && 'perf' || inputs.cube && inputs.gpu || 'swipes' }}
+  group: emulator-${{ github.ref }}-${{ inputs.perf && 'perf' || inputs.cube && inputs.gpu || inputs.adb && format('adb-{0}', inputs.api_level) || 'swipes' }}
   cancel-in-progress: true
 
 jobs:
@@ -116,6 +121,8 @@ jobs:
             || { echo "::error::no AVD named owl in $ANDROID_AVD_HOME"; ls -la "$ANDROID_AVD_HOME"; exit 1; }
           # 6 GB of the runner's 16: with its own choice, 2.5 GB, Android's
           # system_server died while the app was being installed (2026-12-23).
+          # 8 GB of disk: Android 17's image has no room for the debug APK in
+          # its own choice ("not enough space", run 51784245428).
           read -ra gpu <<< "$GPU"
           # -gpu host is the runner's own OpenGL: Mesa's, on the CPU, and it
           # asks for a screen.
@@ -124,7 +131,7 @@ jobs:
             Xvfb :77 -screen 0 1280x2800x24 > /dev/null 2>&1 &
             export DISPLAY=:77 LIBGL_ALWAYS_SOFTWARE=1
           fi
-          "$ANDROID_HOME/emulator/emulator" -avd owl -memory 6144 -no-window -gpu "${gpu[@]}" \
+          "$ANDROID_HOME/emulator/emulator" -avd owl -memory 6144 -partition-size 8192 -no-window -gpu "${gpu[@]}" \
             -noaudio -no-boot-anim -no-snapshot -camera-back none > emulator.log 2>&1 &
           emulator=$!
           # Bounded: a dead emulator held the first run's wait for an hour.
@@ -142,12 +149,16 @@ jobs:
       # Google APIs x86_64 images run arm64 apps (the APK's only ABI)
       # through their translation layer.
       - name: Install and swipe
-        if: ${{ !inputs.perf && !inputs.cube }}
+        if: ${{ !inputs.perf && !inputs.cube && !inputs.adb }}
         run: bash .github/emulator/run.sh "$(head -n 1 apks.txt)" emulator-out
 
       - name: The OpenGL ES demo
         if: ${{ inputs.cube }}
         run: bash .github/emulator/cube.sh "$(head -n 1 apks.txt)" emulator-out
+
+      - name: The phone's own ADB
+        if: ${{ inputs.adb }}
+        run: bash .github/emulator/adb.sh "$(head -n 1 apks.txt)" emulator-out
 
       - name: Perf of the Kotlin
         if: ${{ inputs.perf }}
@@ -156,7 +167,7 @@ jobs:
           bash .github/emulator/kotlin-perf.sh emulator-out "${apks[@]}"
 
       - name: Flash frames per swipe
-        if: ${{ always() && !inputs.perf && !inputs.cube }}
+        if: ${{ always() && !inputs.perf && !inputs.cube && !inputs.adb }}
         run: python3 .github/emulator/flashes.py emulator-out || true
 
       - name: The emulator's own log
