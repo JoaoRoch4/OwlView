@@ -82,6 +82,16 @@ class TestAppCommands : public QObject {
     QVERIFY2(reply.contains(QStringLiteral("\nqt: ")), qPrintable(reply));
   }
 
+  // `help` keeps the descriptions' "…": they are UTF-8, and read as Latin-1
+  // its three bytes came out as three letters, "â€¦" (the bridge, 0.1.171).
+  void helpKeepsTheEllipsis() {
+    commands::AppCommands app;
+    const QString reply = app.run(QStringLiteral("help"));
+    QVERIFY2(reply.contains(QStringLiteral("home — the home screen [tab=…]")),
+             qPrintable(reply));
+    QVERIFY2(!reply.contains(QChar(0x00E2)), qPrintable(reply));
+  }
+
   // `quit` ends the app as the server's Close does: the event loop returns.
   void quitEndsTheApp() {
     commands::AppCommands app;

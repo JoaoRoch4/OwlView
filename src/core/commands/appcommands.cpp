@@ -59,7 +59,7 @@ QQuickItem* findNamed(QQuickItem* item, const QString& name) {
 /** A command: its name, what it does for help, and the function. */
 struct Command {
   QLatin1StringView name;
-  QLatin1StringView help;
+  QUtf8StringView help; /**< UTF-8: a description may hold an "…". */
   Reply (*run)(const Call& call);
 };
 
@@ -70,27 +70,27 @@ Reply helpReply(const Call& call);
 // constexpr. nao por std function que ocupa heap"): the lambdas capture
 // nothing, so each is a plain function pointer.
 constexpr auto kCommands = std::to_array<Command>({
-    {QLatin1StringView("home"), QLatin1StringView("the home screen [tab=…]"),
+    {QLatin1StringView("home"), QUtf8StringView("the home screen [tab=…]"),
      [](const Call& c) {
        emit c.self.homeRequested(c.string("tab"));
        return Reply{};
      }},
     {QLatin1StringView("drawer"),
-     QLatin1StringView("a drawer: which=playlist|browser|settings, or none "
-                       "to close them"),
+     QUtf8StringView("a drawer: which=playlist|browser|settings, or none "
+                     "to close them"),
      [](const Call& c) {
        emit c.self.drawerRequested(c.string("which"));
        return Reply{};
      }},
     {QLatin1StringView("thumbCache"),
-     QLatin1StringView("makes every thumbnail the gallery lacks, on every "
-                       "core; stop=1 ends it"),
+     QUtf8StringView("makes every thumbnail the gallery lacks, on every "
+                     "core; stop=1 ends it"),
      [](const Call& c) {
        emit c.self.thumbCacheRequested(!c.string("stop").isEmpty());
        return Reply{};
      }},
     {QLatin1StringView("showTab"),
-     QLatin1StringView("the drawer's tab: tab=playlists|history|…"),
+     QUtf8StringView("the drawer's tab: tab=playlists|history|…"),
      [](const Call& c) {
        QObject* lists = c.self.mediaLists();
        if (!lists || !QMetaObject::invokeMethod(
@@ -100,7 +100,7 @@ constexpr auto kCommands = std::to_array<Command>({
        return Reply{};
      }},
     {QLatin1StringView("scrollTo"),
-     QLatin1StringView("a list to a row: objectName=… index=…"),
+     QUtf8StringView("a list to a row: objectName=… index=…"),
      [](const Call& c) {
        QQuickWindow* window = c.self.window();
        if (!window || !window->isExposed() || !window->contentItem()) {
@@ -118,8 +118,7 @@ constexpr auto kCommands = std::to_array<Command>({
        }
        return Reply{};
      }},
-    {QLatin1StringView("play"),
-     QLatin1StringView("plays a file or link: url=…"),
+    {QLatin1StringView("play"), QUtf8StringView("plays a file or link: url=…"),
      [](const Call& c) {
        const QUrl url(c.string("url"));
        if (!url.isValid() || url.isEmpty()) {
@@ -134,7 +133,7 @@ constexpr auto kCommands = std::to_array<Command>({
        return Reply{};
      }},
     {QLatin1StringView("redoThumbs"),
-     QLatin1StringView("makes every thumbnail again"),
+     QUtf8StringView("makes every thumbnail again"),
      [](const Call&) {
        owl::media::thumbs::ThumbService* thumbs =
            owl::media::thumbs::ThumbService::instance();
@@ -143,7 +142,7 @@ constexpr auto kCommands = std::to_array<Command>({
        return Reply{};
      }},
     {QLatin1StringView("setPreference"),
-     QLatin1StringView("a setting: name=… value=…"),
+     QUtf8StringView("a setting: name=… value=…"),
      [](const Call& c) {
        owl::core::Preferences* prefs = owl::core::Preferences::instance();
        if (!prefs) return failed(QStringLiteral("no preferences"));
@@ -161,15 +160,15 @@ constexpr auto kCommands = std::to_array<Command>({
        }
        return Reply{};
      }},
-    {QLatin1StringView("help"), QLatin1StringView("these lines"), helpReply},
-    {QLatin1StringView("clear"), QLatin1StringView("empties the log window"),
+    {QLatin1StringView("help"), QUtf8StringView("these lines"), helpReply},
+    {QLatin1StringView("clear"), QUtf8StringView("empties the log window"),
      [](const Call& c) {
        emit c.self.clearRequested();
        return Reply{};
      }},
     {QLatin1StringView("level"),
-     QLatin1StringView("the log's level: debug|info|warning|error; none says "
-                       "which"),
+     QUtf8StringView("the log's level: debug|info|warning|error; none says "
+                     "which"),
      [](const Call& c) {
        owl::core::applog::AppLog& log = owl::core::applog::AppLog::instance();
        QString name = c.string("level");
@@ -185,7 +184,7 @@ constexpr auto kCommands = std::to_array<Command>({
        }
        return Reply{.text = QStringLiteral("level ") + name};
      }},
-    {QLatin1StringView("log"), QLatin1StringView("switches the log: on|off"),
+    {QLatin1StringView("log"), QUtf8StringView("switches the log: on|off"),
      [](const Call& c) {
        const QString state = c.string("state");
        if (state != QStringLiteral("on") && state != QStringLiteral("off")) {
@@ -197,22 +196,22 @@ constexpr auto kCommands = std::to_array<Command>({
        return Reply{.text = QStringLiteral("log ") + state};
      }},
     {QLatin1StringView("threads"),
-     QLatin1StringView("the app's threads: what each is at, since when"),
+     QUtf8StringView("the app's threads: what each is at, since when"),
      [](const Call&) { return Reply{.text = owl::core::ThreadWatch::list()}; }},
     {QLatin1StringView("info"),
-     QLatin1StringView("the phone's hardware and its APIs, as the log starts"),
+     QUtf8StringView("the phone's hardware and its APIs, as the log starts"),
      [](const Call&) {
        return Reply{.text =
                         owl::core::deviceinfo::lines().join(QLatin1Char('\n'))};
      }},
     {QLatin1StringView("quit"),
-     QLatin1StringView("ends the app: the lists saved, the server closed"),
+     QUtf8StringView("ends the app: the lists saved, the server closed"),
      [](const Call&) {
        owl::android::app::closeApp();
        return Reply{};
      }},
     {QLatin1StringView("filter"),
-     QLatin1StringView("shows only the lines with the text; none shows all"),
+     QUtf8StringView("shows only the lines with the text; none shows all"),
      [](const Call& c) {
        emit c.self.filterRequested(c.string("text"));
        return Reply{};
@@ -222,7 +221,8 @@ constexpr auto kCommands = std::to_array<Command>({
 Reply helpReply(const Call& /*call*/) {
   QStringList lines;
   for (const Command& command : kCommands) {
-    lines.append(command.name + QStringLiteral(" — ") + command.help);
+    lines.append(command.name + QStringLiteral(" — ") +
+                 command.help.toString());
   }
   return Reply{.text = lines.join(QLatin1Char('\n'))};
 }
