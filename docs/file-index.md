@@ -1584,6 +1584,8 @@ The interface alone, in a browser: the app's QML on Qt for WebAssembly, with inv
 - `web/ts/rcc.test.mts`
 - `web/ts/serve.mts`
 - `web/ts/site.mts`
+- `web/ts/tab.mts`
+- `web/ts/tab.test.mts`
 - `web/ts/tsconfig.json`
 - `web/ts/tsconfig.page.json`
 
