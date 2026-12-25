@@ -58,14 +58,18 @@ tap() {
 row() {
   api "http://127.0.0.1:$port/debug/tree" | tee "$out/tree.json" |
     jq -r --argjson high "$2" '[.items[] | select(.objectName == "'"$1"'")][0] // empty
-      | select(.y > 60 and .y + .h < $high - 40) | .objectName'
+      | select(.y > 110 and .y + .h < $high - 40) | .objectName'
 }
 command '{"name":"home","args":{"tab":"foryou"}}'
 command '{"name":"drawer","args":{"which":"settings"}}'
 sleep 2
 shot 01-settings
+# The tabs are a list that scrolls sideways, and Permissions is the eighth.
+command '{"name":"scrollTo","args":{"objectName":"tabList","index":"7"}}'
+sleep 1
 tap tab-permissions
 sleep 2
+api "http://127.0.0.1:$port/debug/tree" | grep -q '"page-permissions"' || fail "Settings' Permissions didn't open"
 read -r width height < <(adb shell wm size | sed -n 's/.*: \([0-9]*\)x\([0-9]*\).*/\1 \2/p' | tail -n 1)
 # The tree counts in the app's own units.
 high=$((height * 160 / $(adb shell wm density | sed -n 's/.*: \([0-9]*\).*/\1/p' | tail -n 1)))
@@ -75,7 +79,7 @@ for _ in $(seq 1 12); do
   sleep 1
 done
 shot 02-permissions
-tap access-adb
+tap access-adb | grep -q '"ok":true' || fail "the Permissions page has no ADB row in reach"
 sleep 3
 shot 03-developer-options
 
