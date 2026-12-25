@@ -119,7 +119,10 @@ jobs:
           npm run check
           npm test
 
+      # About 90 s. The cap is for whatever hangs all the same: the job's own is
+      # 40 minutes, for a cold build.
       - name: Every screen
+        timeout-minutes: 10
         run: node web/ts/check.mts
 
       - uses: actions/upload-artifact@v7
