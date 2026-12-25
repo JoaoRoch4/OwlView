@@ -30,6 +30,13 @@ ColumnLayout {
 
     CreditGroup {
         Layout.fillWidth: true
+        name: "pictures"
+        title: qsTr("Pictures")
+        credits: root.visible ? Credits.pictures : root.none
+    }
+
+    CreditGroup {
+        Layout.fillWidth: true
         name: "sounds"
         title: qsTr("Sounds")
         credits: root.visible ? Credits.sounds : root.none

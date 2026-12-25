@@ -13,6 +13,7 @@
 #include <QtTypes>
 #include <array>
 #include <cstddef>
+#include <cstdint>
 #include <span>
 
 namespace owl::presentation::demo {
@@ -44,12 +45,12 @@ class CubeWorld {
     QQuaternion turn;
     QVector3D spin; /**< Radians a second, in the air. */
     QVector3D color;
-    float size = 0;    /**< Half its longer side. */
-    float lift = 0;    /**< Its own height over the cube: no two flicker. */
-    float phase = 0;   /**< Where its flutter is. */
-    float age = 0;     /**< Seconds since it appeared. */
-    float stay = 0;    /**< How long it lies on the cube before it goes. */
-    float lain = 0;    /**< How long it has. */
+    float size = 0;     /**< Half its longer side. */
+    float lift = 0;     /**< Its own height over the cube: no two flicker. */
+    float phase = 0;    /**< Where its flutter is. */
+    float age = 0;      /**< Seconds since it appeared. */
+    float stay = 0;     /**< How long it lies on the cube before it goes. */
+    float lain = 0;     /**< How long it has. */
     bool round = false; /**< A dot, else a strip. */
     bool lying = false; /**< Touching the cube in the last step. */
     /** 0 to 1: it grows in and shrinks out. */
@@ -79,11 +80,17 @@ class CubeWorld {
   float distance() const { return distance_; }
   std::span<const Piece> pieces() const { return pieces_; }
 
+  /** The pieces' order of drawing: there is no depth buffer (CubeView). */
+  struct Order {
+    std::array<std::uint16_t, kPieces> pieces; /**< The furthest first. */
+    /** So many of them go before the cube, which may hide them. */
+    std::size_t behind = 0;
+  };
+  Order order() const;
+
   QVector3D eye() const;
   /** From the world to GL's clip space. */
   QMatrix4x4 clipFromWorld() const;
-  /** Where the lamp is. */
-  static QVector3D lamp() { return {3.5F, 7.0F, 5.0F}; }
 
   /** How far at, in the cube's space, is from its skin; negative inside. */
   static float outside(QVector3D at);

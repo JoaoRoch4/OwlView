@@ -268,7 +268,7 @@
         <translation>Depuração</translation>
     </message>
     <message>
-        <location line="+43"/>
+        <location line="+47"/>
         <source>Libraries</source>
         <translation>Bibliotecas</translation>
     </message>
@@ -521,6 +521,11 @@
     </message>
     <message>
         <location line="+7"/>
+        <source>Pictures</source>
+        <translation>Imagens</translation>
+    </message>
+    <message>
+        <location line="+7"/>
         <source>Sounds</source>
         <translation>Sons</translation>
     </message>
@@ -548,6 +553,39 @@
         <location line="+13"/>
         <source>This app was developed with the help of AI. However, all of its content was reviewed and supervised by the author. Any error the AI may have caused is the author&apos;s responsibility.</source>
         <translation>Este app foi desenvolvido com a ajuda de IA. Porém, todo o conteúdo foi revisado e supervisionado pelo autor. Qualquer erro que possa ser causado pela IA é responsabilidade do autor.</translation>
+    </message>
+</context>
+<context>
+    <name>CubeWindow</name>
+    <message>
+        <location filename="../qml/ui/windows/CubeWindow.qml" line="+48"/>
+        <source>A stone cube under falling confetti</source>
+        <translation>Um cubo de pedra sob confete caindo</translation>
+    </message>
+    <message>
+        <location line="+44"/>
+        <source>This needs OpenGL ES 3.2</source>
+        <translation>Isto precisa do OpenGL ES 3.2</translation>
+    </message>
+    <message>
+        <location line="+14"/>
+        <source>Drag to turn, pinch to come closer</source>
+        <translation>Arraste para girar, use a pinça para aproximar</translation>
+    </message>
+    <message>
+        <location line="+28"/>
+        <source>Day</source>
+        <translation>Dia</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Night</source>
+        <translation>Noite</translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <source>Close</source>
+        <translation>Fechar</translation>
     </message>
 </context>
 <context>
@@ -855,7 +893,7 @@
 <context>
     <name>HomeFolders</name>
     <message>
-        <location filename="../qml/ui/home/HomeFolders.qml" line="+101"/>
+        <location filename="../qml/ui/home/HomeFolders.qml" line="+105"/>
         <source>1 folder</source>
         <translation>1 pasta</translation>
     </message>
@@ -896,7 +934,7 @@
 <context>
     <name>HomePlaylists</name>
     <message>
-        <location filename="../qml/ui/home/HomePlaylists.qml" line="+300"/>
+        <location filename="../qml/ui/home/HomePlaylists.qml" line="+304"/>
         <source>More</source>
         <translation>Mais</translation>
     </message>
@@ -1963,17 +2001,17 @@
 <context>
     <name>InfoWindow</name>
     <message>
-        <location filename="../qml/ui/windows/InfoWindow.qml" line="+69"/>
+        <location filename="../qml/ui/windows/InfoWindow.qml" line="+82"/>
         <source>Copied: %1</source>
         <translation>Copiado: %1</translation>
     </message>
     <message>
-        <location line="-33"/>
+        <location line="-46"/>
         <source>Info</source>
         <translation>Informações</translation>
     </message>
     <message>
-        <location line="+88"/>
+        <location line="+101"/>
         <source>Copy all</source>
         <translation>Copiar tudo</translation>
     </message>
@@ -2003,7 +2041,7 @@
         <translation>Não encontrado</translation>
     </message>
     <message numerus="yes">
-        <location line="+219"/>
+        <location line="+220"/>
         <source>%n tag(s)</source>
         <translation>
             <numerusform>%n tag</numerusform>
@@ -3183,7 +3221,7 @@
 <context>
     <name>UiMain</name>
     <message>
-        <location filename="../qml/ui/app/UiMain.qml" line="+412"/>
+        <location filename="../qml/ui/app/UiMain.qml" line="+413"/>
         <source>Click &lt;font color=&quot;%1&quot;&gt;here&lt;/font&gt; to open media file.</source>
         <translation>Clique &lt;font color=&quot;%1&quot;&gt;aqui&lt;/font&gt; para abrir um arquivo de mídia.</translation>
     </message>
@@ -3233,7 +3271,7 @@
         <translation>Informações técnicas</translation>
     </message>
     <message>
-        <location line="+15"/>
+        <location line="+21"/>
         <source>A download or a conversion is under way. Quit and stop it?</source>
         <translation>Há um download ou uma conversão em andamento. Sair e interromper?</translation>
     </message>
@@ -3959,7 +3997,7 @@
 <context>
     <name>owl::media::stats::VideoStats</name>
     <message>
-        <location filename="../src/media/stats/videostats.cpp" line="+218"/>
+        <location filename="../src/media/stats/videostats.cpp" line="+221"/>
         <source>How long each frame stays on screen; the line: %1 ms</source>
         <translation>Quanto tempo cada quadro fica na tela; a linha: %1 ms</translation>
     </message>
@@ -3974,7 +4012,7 @@
         <translation>Vídeo</translation>
     </message>
     <message>
-        <location line="+5"/>
+        <location line="+6"/>
         <location line="+5"/>
         <source>%1 fps</source>
         <translation>%1 fps</translation>
@@ -4019,7 +4057,7 @@
         </translation>
     </message>
     <message>
-        <location line="+13"/>
+        <location line="+14"/>
         <source>Processor</source>
         <translation>Processador</translation>
     </message>
@@ -4029,22 +4067,22 @@
         <translation>App</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="+2"/>
         <source>%1 % of the CPU</source>
         <translation>%1 % da CPU</translation>
     </message>
     <message>
-        <location line="+4"/>
+        <location line="+3"/>
         <source>GPU</source>
         <translation>GPU</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="+2"/>
         <source>%1 ms per frame</source>
         <translation>%1 ms por quadro</translation>
     </message>
     <message>
-        <location line="+4"/>
+        <location line="+3"/>
         <source>Memory</source>
         <translation>Memória</translation>
     </message>

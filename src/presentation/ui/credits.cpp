@@ -41,6 +41,14 @@ constexpr auto kIcons = std::to_array<Line>({
      .licence = "phosphor"},
 });
 
+// The OpenGL ES demo's (src/presentation/demo/textures/).
+constexpr auto kPictures = std::to_array<Line>({
+    {.text = "Simon's Town Rocks, Golden Bay — Greg Zaal, Poly Haven (CC0)",
+     .url = OWL_GREG_ZAAL_URL},
+    {.text = "Dark Rock 02 — Amal Kumar, Poly Haven (CC0)",
+     .url = OWL_POLY_HAVEN_URL "dark_rock_02"},
+});
+
 constexpr auto kSounds = std::to_array<Line>({
     {.text = "Sound Effect by juniorsoundays from Pixabay",
      .url = OWL_PIXABAY_USER_URL "juniorsoundays-19205462/"},
@@ -222,6 +230,8 @@ QList<Library> librariesOf(const QString& table) {
 QList<Credit> Credits::app() { return creditsOf(kApp); }
 
 QList<Credit> Credits::icons() { return creditsOf(kIcons); }
+
+QList<Credit> Credits::pictures() { return creditsOf(kPictures); }
 
 QList<Credit> Credits::sounds() { return creditsOf(kSounds); }
 

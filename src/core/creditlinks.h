@@ -14,6 +14,9 @@
 #define OWL_SVG_REPO_URL "https://www.svgrepo.com"
 /** Phosphor Icons' repository, with the licence. */
 #define OWL_PHOSPHOR_URL "https://github.com/phosphor-icons/core"
+/** The demo cube's stone and its places' HDRIs, and who took those. */
+#define OWL_POLY_HAVEN_URL "https://polyhaven.com/a/"
+#define OWL_GREG_ZAAL_URL "https://gregzaal.com/"
 /** The app's own repository, and its library's. */
 #define OWL_PROJECT_URL "https://github.com/JoaoRoch4/OwlView"
 #define OWL_STL_URL "https://github.com/JoaoRoch4/owl-stl"

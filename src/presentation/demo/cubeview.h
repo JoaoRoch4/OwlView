@@ -5,35 +5,53 @@
 
 #include <qqmlregistration.h>
 
-#include <QElapsedTimer>
-#include <QQuickFramebufferObject>
+#include <QQuickItem>
+#include <QThreadPool>
 #include <QtTypes>
+#include <memory>
 
 #include "cubeworld.h"
 
 namespace owl::presentation::demo {
 
+struct Environment;
+/** The stone's pictures, decoded, each with its pyramid (cubeview.cpp). */
+struct Stone;
+
 /**
- * The demo's picture (CubeWorld), drawn by the app's own OpenGL ES shaders
- * into a texture the scene graph shows: with a depth buffer, which Qt Quick
- * doesn't lend (a piece of confetti is before or behind the cube), and four
- * samples a pixel. It moves while it is on the screen. CubeWindow.qml passes
- * the fingers on.
+ * The demo's picture: CubeWorld, drawn with OpenGL ES (owl::gl) among the
+ * scene graph's own commands, in the light of a place: its HDRI, by day or by
+ * night. The pictures are decoded on a thread of the pool, so all of it comes
+ * a moment after the window. CubeWindow.qml
+ * passes the fingers and the time on.
  *
- * Where the window isn't drawn by GL, or the driver refuses the shaders,
- * broken is true and nothing is drawn.
+ * Nothing moves by itself: advance() does it, once a frame. Never put it in
+ * an item with a layer: it would come out upside down there.
  */
-class CubeView : public QQuickFramebufferObject {
+class CubeView : public QQuickItem {
   Q_OBJECT
   QML_ELEMENT
-  Q_PROPERTY(bool broken READ broken NOTIFY brokenChanged FINAL)
+  /** False where GLES can't draw it: a window of another API, or a driver
+   * that refused the shaders. */
+  Q_PROPERTY(bool drawn READ drawn NOTIFY drawnChanged FINAL)
+  /** The pictures are there, and the cube with them. */
+  Q_PROPERTY(bool ready READ ready NOTIFY readyChanged FINAL)
+  /** Which place: at first, the one the hour asks for. */
+  Q_PROPERTY(bool night READ night WRITE setNight NOTIFY nightChanged FINAL)
 
  public:
   explicit CubeView(QQuickItem* parent = nullptr);
 
-  Renderer* createRenderer() const override;
-  bool broken() const { return broken_; }
+  bool drawn() const { return drawn_; }
+  bool ready() const { return stone_ != nullptr && place_ != nullptr; }
+  bool night() const { return night_; }
+  void setNight(bool night);
+  /** Whether it is dark at that hour of the day. */
+  static bool darkAt(int hour) { return hour < 6 || hour >= 18; }
+  const CubeWorld& world() const { return world_; }
 
+  /** seconds went by. */
+  Q_INVOKABLE void advance(qreal seconds);
   /** A finger down, and the last one up. */
   Q_INVOKABLE void grab();
   Q_INVOKABLE void letGo();
@@ -42,27 +60,31 @@ class CubeView : public QQuickFramebufferObject {
   /** Two fingers: scale times as far apart, turned by degrees. */
   Q_INVOKABLE void pinchBy(qreal scale, qreal degrees);
 
-  /**
-   * The world as it is now, for the renderer: the GUI thread waits
-   * meanwhile. refused: the driver's no.
-   */
-  const CubeWorld& now(bool refused);
-  /** The world as it was last drawn. */
-  const CubeWorld& world() const { return world_; }
-
  signals:
-  void brokenChanged();
+  void drawnChanged();
+  void readyChanged();
+  void nightChanged();
 
  protected:
   QSGNode* updatePaintNode(QSGNode* old, UpdatePaintNodeData* data) override;
+  void itemChange(ItemChange change, const ItemChangeData& value) override;
+  void geometryChange(const QRectF& now, const QRectF& before) override;
 
  private:
-  /** From the render thread, the GUI thread waiting. */
-  void giveUp();
+  /** Whether the window draws with OpenGL, once that is known. */
+  void findOut();
+  /** Reads night_'s place, off this thread. */
+  void goThere();
+  void refuse(const char* why);
 
   CubeWorld world_;
-  QElapsedTimer clock_;
-  bool broken_ = false;
+  std::shared_ptr<const Stone> stone_;
+  std::shared_ptr<const Environment> place_;
+  bool night_;
+  bool drawn_ = false;
+  bool refused_ = false;
+  /** Last: it waits for the decoding before the rest goes. */
+  QThreadPool pool_;
 };
 
 }  // namespace owl::presentation::demo

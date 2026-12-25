@@ -206,6 +206,7 @@ CMake helpers (unity blocks, clangd database, ...).
 - `cmake/appversion_value.h.in`
 - `cmake/clangd_database.py`
 - `cmake/credits.cmake`
+- `cmake/cubedemo.cmake`
 - `cmake/emit_ast.py`
 - `cmake/exports.map`
 - `cmake/format.py`
@@ -616,6 +617,7 @@ QML module `Ui` (was `MediaPlayer`), its files in folders by role; the module's 
 - `qml/ui/icons/link.svg`
 - `qml/ui/icons/list.svg`
 - `qml/ui/icons/masonry.svg`
+- `qml/ui/icons/moon.svg`
 - `qml/ui/icons/more_vert.svg`
 - `qml/ui/icons/paste.svg`
 - `qml/ui/icons/pause.svg`
@@ -634,6 +636,7 @@ QML module `Ui` (was `MediaPlayer`), its files in folders by role; the module's 
 - `qml/ui/icons/speaker-slash.svg`
 - `qml/ui/icons/square.svg`
 - `qml/ui/icons/star.svg`
+- `qml/ui/icons/sun.svg`
 - `qml/ui/icons/tag.svg`
 - `qml/ui/icons/trash.svg`
 - `qml/ui/icons/kinds/gif.svg`
@@ -828,6 +831,7 @@ Shared pieces: dialogs, buttons, tabs, fields, text, menus.
 Info, tags and log windows.
 
 - `qml/ui/windows/BridgeLogWindow.qml`
+- `qml/ui/windows/CubeWindow.qml`
 - `qml/ui/windows/InfoWindow.qml`
 - `qml/ui/windows/LogView.qml`
 - `qml/ui/windows/LogWindow.qml`
@@ -1123,6 +1127,14 @@ How things look: Draw and its kinds, DrawText, the windows, light and shade, col
 - `textvalues` {h}
 
 
+### src/presentation/demo/
+The OpenGL ES demo held open in the technical info: the cube and its confetti, a place's light from its HDRI, and their drawing.
+
+- `cubeview` {cpp, h}
+- `cubeworld` {cpp, h}
+- `environment` {cpp, h}
+- `shaders/`: `cube_world.glsl`, `cube_ground`, `cube_piece`, `cube_cube`, `cube_shadow` {vert.gles, frag.gles}
+- `textures/`: `README.md`, `make_hdr.py`, `simons_town_rocks.hdr`, `golden_bay.hdr`, `rock_color.jpg`, `rock_normal.jpg`, `rock_arm.jpg`
 ### src/presentation/logwindow/
 The log window's list (LogModel): the ring's lines in batches, filtered by level, text and category, the typed commands' history.
 
@@ -1288,6 +1300,7 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/tst_buffergate.cpp`
 - `tests/tst_byteranges.cpp`
 - `tests/tst_colors.cpp`
+- `tests/tst_cubeworld.cpp`
 - `tests/tst_debugbridge.cpp`
 - `tests/tst_devicelist.cpp`
 - `tests/tst_deviceinfo.cpp`
@@ -1296,6 +1309,7 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/tst_draw.cpp`
 - `tests/tst_drawtext.cpp`
 - `tests/tst_enumor.cpp`
+- `tests/tst_environment.cpp`
 - `tests/tst_filebrowser.cpp`
 - `tests/tst_filefetch.cpp`
 - `tests/tst_fileicons.cpp`
@@ -1352,6 +1366,7 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/tst_thumbcache.cpp`
 - `tests/tst_ui_accesssettings.cpp`
 - `tests/tst_ui_credits.cpp`
+- `tests/tst_ui_cube.cpp`
 - `tests/tst_ui_fileicons.cpp`
 - `tests/tst_ui_foldericons.cpp`
 - `tests/tst_ui_modal.cpp`

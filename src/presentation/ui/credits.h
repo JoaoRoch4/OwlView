@@ -45,9 +45,9 @@ QList<Library> librariesOf(const QString& table);
 
 /**
  * Settings → Credits: everyone whose work is in the app (the user,
- * 2026-12-23: "creditos pra todo mundo"): the icons, the sounds, the
- * programs inside the APK, and each library with its GitHub page and its
- * authors' own notice. Never translated: the names and the licences are
+ * 2026-12-23: "creditos pra todo mundo"): the icons, the pictures, the
+ * sounds, the programs inside the APK, and each library with its GitHub page
+ * and its authors' own notice. Never translated: the names and the licences are
  * their owners' own words.
  */
 class Credits : public QObject {
@@ -57,6 +57,8 @@ class Credits : public QObject {
   Q_PROPERTY(QList<owl::presentation::ui::Credit> app READ app CONSTANT FINAL)
   Q_PROPERTY(
       QList<owl::presentation::ui::Credit> icons READ icons CONSTANT FINAL)
+  Q_PROPERTY(QList<owl::presentation::ui::Credit> pictures READ pictures
+                 CONSTANT FINAL)
   Q_PROPERTY(
       QList<owl::presentation::ui::Credit> sounds READ sounds CONSTANT FINAL)
   Q_PROPERTY(QList<owl::presentation::ui::Credit> programs READ programs
@@ -72,6 +74,7 @@ class Credits : public QObject {
   /** The app itself, and what it started from. */
   static QList<Credit> app();
   static QList<Credit> icons();
+  static QList<Credit> pictures();
   static QList<Credit> sounds();
   /** Qt, and what the APK carries beside the libraries. */
   static QList<Credit> programs();

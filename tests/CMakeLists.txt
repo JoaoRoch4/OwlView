@@ -598,6 +598,12 @@ add_qt_test(drawtext ${APP_SRC}/presentation/style/draw.h ${APP_SRC}/presentatio
     ${APP_SRC}/android/app/applocale.h ${APP_SRC}/android/app/applocale.cpp)
 # Every tab bar's state, the settings' sections first (2026-11-24).
 add_qt_test(headerrow ${APP_SRC}/presentation/ui/headerrow.h ${APP_SRC}/presentation/ui/headerrow.cpp)
+# The demo's cube and its confetti, with no GPU (2026-12-25).
+add_qt_test(cubeworld ${APP_SRC}/presentation/demo/cubeworld.h ${APP_SRC}/presentation/demo/cubeworld.cpp)
+# The light of a place from its HDRI (2026-12-25).
+add_qt_test(environment ${APP_SRC}/presentation/demo/environment.h ${APP_SRC}/presentation/demo/environment.cpp)
+target_compile_definitions(tst_environment PRIVATE
+    DEMO_TEXTURES="${APP_SRC}/presentation/demo/textures")
 add_qt_test(tabs ${APP_SRC}/presentation/ui/tabs.h ${APP_SRC}/presentation/ui/tabs.cpp)
 # Closing the app (the bridge notification's Close): off Android it quits
 # the event loop, as main()'s app.exec() sees it.
@@ -982,12 +988,18 @@ qt_add_qml_module(AppTypes
         ${APP_SRC}/media/thumbs/gpuastc.h ${APP_SRC}/media/thumbs/gpuastc.cpp
         ${APP_SRC}/media/thumbs/gpuformats.h ${APP_SRC}/media/thumbs/gpuformats.cpp
         ${APP_SRC}/media/thumbs/compressedtexture.h ${APP_SRC}/media/thumbs/compressedtexture.cpp
+        # The OpenGL ES demo (tst_ui_cube).
+        ${APP_SRC}/presentation/demo/cubeworld.h ${APP_SRC}/presentation/demo/cubeworld.cpp
+        ${APP_SRC}/presentation/demo/environment.h ${APP_SRC}/presentation/demo/environment.cpp
+        ${APP_SRC}/presentation/demo/cubeview.h ${APP_SRC}/presentation/demo/cubeview.cpp
         # The button that makes every thumbnail (tst_ui_thumbsettings).
         ${APP_SRC}/media/thumbs/thumbcache.h ${APP_SRC}/media/thumbs/thumbcache.cpp
     DEPENDENCIES QtQuick
 )
 include(${CMAKE_CURRENT_SOURCE_DIR}/../cmake/credits.cmake)
 owl_add_credits(AppTypes)
+include(${CMAKE_CURRENT_SOURCE_DIR}/../cmake/cubedemo.cmake)
+owl_add_cube_demo(AppTypes)
 qt_add_resources(AppTypes "bridge_protocol"
     PREFIX "/ts"
     BASE "${APP_SRC}/ts/dist"
@@ -1117,6 +1129,9 @@ add_ui_test(seekbar)
 add_ui_test(onscreenimage)
 # The live statistics over the video (2026-12-24), and their GLES graph.
 add_ui_test(statspanel)
+# The OpenGL ES demo: held open in the technical info, turned and pinched
+# (2026-12-25).
+add_ui_test(cube)
 # Without the import trace, so what the QML says shows (its lines took up
 # the test's warning budget, and the failure said nothing).
 set_tests_properties(ui_aspectmenu PROPERTIES
@@ -1128,7 +1143,7 @@ set_tests_properties(ui_aspectmenu PROPERTIES
 # llvmpipe) they draw and are checked.
 set(UI_GPU_PLATFORM offscreen CACHE STRING
     "QT_QPA_PLATFORM of the screen tests that need shaders (xcb needs DISPLAY)")
-foreach(name glass homerail controlssurface statspanel)
+foreach(name glass homerail controlssurface statspanel cube)
     set_tests_properties(ui_${name} PROPERTIES
         ENVIRONMENT "QT_QPA_PLATFORM=${UI_GPU_PLATFORM};QML_IMPORT_TRACE=1")
 endforeach()

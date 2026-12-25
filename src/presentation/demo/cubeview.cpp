@@ -2,57 +2,90 @@
 
 #include "cubeview.h"
 
-#include <GLES3/gl3.h>
+#include <GLES3/gl32.h>
+#include <owl/gl/gl.h>
 
 #include <QByteArray>
+#include <QCoreApplication>
 #include <QFile>
 #include <QIODevice>
 #include <QMatrix4x4>
 #include <QMetaObject>
-#include <QOpenGLFramebufferObject>
-#include <QOpenGLFramebufferObjectFormat>
-#include <QOpenGLShader>
-#include <QOpenGLShaderProgram>
-#include <QOpenGLVertexArrayObject>
+#include <QPointer>
 #include <QQuickWindow>
 #include <QRandomGenerator>
+#include <QRect>
+#include <QSGRenderNode>
 #include <QSGRendererInterface>
-#include <QSize>
 #include <QString>
+#include <QTime>
 #include <algorithm>
 #include <array>
-#include <memory>
+#include <cstddef>
+#include <cstdint>
+#include <expected>
+#include <functional>
+#include <optional>
+#include <span>
+#include <string>
+#include <utility>
+#include <vector>
 
 #include "applogcalls.h"
+#include "environment.h"
+#include "gpuformats.h"
+#include "owl/external/qt/async/thread.h"
+#include "owl/image/decoder.h"
+#include "owl/image/image.h"
+#include "owl/texture/texture.h"
 
 namespace owl::presentation::demo {
 
+/** A picture and its smaller levels, down to 1x1. */
+using Pyramid = std::vector<owl::image::Pixels>;
+
+struct Stone {
+  Pyramid color;
+  Pyramid normal;
+  Pyramid arm;
+};
+
 namespace {
 
+using Pipeline = owl::gl::pipeline<owl::gl::kind::graphics>;
 using Vec4 = std::array<float, 4>;
 using Mat4 = std::array<float, 16>;
 
 /** cube_world.glsl's World, by std140. */
-struct Block {
+struct World {
   struct Piece {
     Vec4 at;
     Vec4 turn;
     Vec4 color;
   };
   Mat4 clip_from_world;
+  Mat4 clip_from_view;
   Mat4 world_from_cube;
   Vec4 eye;
-  Vec4 lamp;
+  Vec4 to_sun;
+  Vec4 sunlight;
+  std::array<Vec4, 9> wall;
   std::array<Piece, CubeWorld::kPieces> pieces;
 };
-static_assert(sizeof(Block) == 160 + 48 * CubeWorld::kPieces);
-/** The least an OpenGL ES 3.0 driver holds in a block. */
-static_assert(sizeof(Block) <= 16384);
+static_assert(sizeof(World) == 384 + 48 * CubeWorld::kPieces);
+/** The least an OpenGL ES 3 driver holds in a block. */
+static_assert(sizeof(World) <= 16384);
 
-/** cube_cube.vert.glsl's six faces of 11 by 11 quads. */
-constexpr GLsizei kCubeVertices = 6 * 11 * 11 * 6;
-constexpr GLsizei kPieceVertices = 6;
-constexpr int kSamples = 4;
+/** cube_piece.vert.gles's Draw. */
+struct Draw {
+  std::int32_t first;
+  std::array<std::int32_t, 3> unused;
+};
+static_assert(sizeof(Draw) == 16);
+
+/** cube_cube.vert.gles's six faces of 11 by 11 quads. */
+constexpr std::uint32_t kCubeVertices = 6 * 11 * 11 * 6;
+constexpr std::uint32_t kQuadVertices = 6;
 
 Vec4 vec4(QVector3D xyz, float w) { return {xyz.x(), xyz.y(), xyz.z(), w}; }
 
@@ -62,175 +95,395 @@ Mat4 mat4(const QMatrix4x4& from) {
   return to;
 }
 
-Block blockOf(const CubeWorld& world, QSize pixels) {
+QByteArray bytesOf(const QString& path) {
+  QFile file(path);
+  return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
+}
+
+/** A shader's text, cube_world.glsl in the place of its #include. */
+std::string sourceOf(const QString& name) {
+  const QString folder = QStringLiteral(":/shaders/");
+  return bytesOf(folder + name)
+      .replace("#include \"cube_world.glsl\"",
+               bytesOf(folder + QStringLiteral("cube_world.glsl")))
+      .toStdString();
+}
+
+/** name's picture and pyramid; none if it can't be read. */
+Pyramid pyramidOf(const QString& name) {
+  const QByteArray file = bytesOf(QStringLiteral(":/demo/") + name);
+  const auto decoder = owl::image::open(std::as_bytes(
+      std::span(file.constData(), static_cast<std::size_t>(file.size()))));
+  if (!decoder) return {};
+  const owl::image::Size size = (*decoder)->size();
+  auto pixels = (*decoder)->read(
+      {.x = 0, .y = 0, .width = size.width, .height = size.height}, size);
+  if (!pixels) return {};
+  return owl::texture::pyramid(std::move(*pixels));
+}
+
+/** On a thread of the pool; nullptr if a picture can't be read. */
+std::shared_ptr<const Stone> readStone() {
+  auto stone = std::make_shared<Stone>(
+      Stone{.color = pyramidOf(QStringLiteral("rock_color.jpg")),
+            .normal = pyramidOf(QStringLiteral("rock_normal.jpg")),
+            .arm = pyramidOf(QStringLiteral("rock_arm.jpg"))});
+  if (stone->color.empty() || stone->normal.empty() || stone->arm.empty()) {
+    return nullptr;
+  }
+  return stone;
+}
+
+/** A place by day and one by night (the user's HDRIs, 2026-12-25). */
+struct Place {
+  const char* file;
+  float exposed; /**< How bright a white wall in its sun is. */
+};
+constexpr Place kDay{.file = "simons_town_rocks.hdr", .exposed = 4.4F};
+constexpr Place kNight{.file = "golden_bay.hdr", .exposed = 1.6F};
+
+/** On a thread of the pool; nullptr if it can't be read. */
+std::shared_ptr<const Environment> readPlace(const Place& place) {
+  const QByteArray file =
+      bytesOf(QStringLiteral(":/demo/") + QString::fromLatin1(place.file));
+  const auto picture = readHdr(std::as_bytes(
+      std::span(file.constData(), static_cast<std::size_t>(file.size()))));
+  if (!picture) return nullptr;
+  auto environment = Environment::of(*picture, place.exposed);
+  if (!environment) return nullptr;
+  return std::make_shared<const Environment>(std::move(*environment));
+}
+
+owl::gl::Result<Pipeline> pipelineOf(const std::string& name,
+                                     owl::gl::Cull cull) {
+  const auto file = [&](const char* stage) {
+    return QString::fromStdString("cube_" + name + stage + ".gles");
+  };
+  auto vertex = owl::gl::shader<owl::gl::Stage::vertex>::from_text(
+      sourceOf(file(".vert")), name + ".vert");
+  if (!vertex) return std::unexpected(vertex.error());
+  auto fragment = owl::gl::shader<owl::gl::Stage::fragment>::from_text(
+      sourceOf(file(".frag")), name + ".frag");
+  if (!fragment) return std::unexpected(fragment.error());
+  return Pipeline::create({.vertex = std::move(*vertex),
+                           .fragment = std::move(*fragment),
+                           .state = {.cull = cull, .blend = true},
+                           .name = "cube " + name});
+}
+
+owl::gl::Result<owl::gl::Texture> textureOf(const Pyramid& pyramid) {
+  std::vector<owl::gl::Level> levels;
+  levels.reserve(pyramid.size());
+  for (const owl::image::Pixels& level : pyramid) {
+    const auto width = static_cast<std::uint32_t>(level.size.width);
+    const auto height = static_cast<std::uint32_t>(level.size.height);
+    levels.push_back({.width = width,
+                      .height = height,
+                      .bytes = {level.data.get(),
+                                owl::gl::level_bytes(owl::gl::Format::rgba8,
+                                                     width, height)}});
+  }
+  return owl::gl::Texture::create({.width = levels.front().width,
+                                   .height = levels.front().height,
+                                   .levels = levels});
+}
+
+owl::gl::Result<owl::gl::Texture> textureOf(const Environment& place) {
+  std::vector<owl::gl::Level> levels;
+  levels.reserve(place.levels.size());
+  for (const Environment::Level& level : place.levels) {
+    levels.push_back({.width = static_cast<std::uint32_t>(level.width),
+                      .height = static_cast<std::uint32_t>(level.height),
+                      .bytes = level.bytes});
+  }
+  return owl::gl::Texture::create({.width = levels.front().width,
+                                   .height = levels.front().height,
+                                   .levels = levels});
+}
+
+/** What the item hands over, with the GUI thread waiting. */
+struct Frame {
+  QSizeF size;
+  World world{}; /**< Without what only the render thread knows. */
+  QMatrix4x4 view_from_world;
+  std::uint32_t behind = 0;
+};
+
+Frame frameOf(const CubeWorld& world, const Environment& place, QSizeF size) {
   QMatrix4x4 world_from_cube;
   world_from_cube.rotate(world.turned());
-  Block block{.clip_from_world = mat4(world.clipFromWorld()),
-              .world_from_cube = mat4(world_from_cube),
-              .eye = vec4(world.eye(),
-                          static_cast<float>(pixels.width()) /
-                              static_cast<float>(std::max(1, pixels.height()))),
-              .lamp = vec4(CubeWorld::lamp(), 0),
-              .pieces = {}};
+  Frame frame{
+      .size = size,
+      .world = {.clip_from_world = {},
+                .clip_from_view = {},
+                .world_from_cube = mat4(world_from_cube),
+                .eye = vec4(world.eye(),
+                            static_cast<float>(size.width() / size.height())),
+                .to_sun = vec4(place.to_sun, 1),
+                .sunlight = vec4(place.sunlight, 0),
+                .wall = {},
+                .pieces = {}},
+      .view_from_world = world.clipFromWorld()};
+  std::ranges::transform(place.wall, frame.world.wall.begin(),
+                         [](QVector3D term) { return vec4(term, 0); });
+  const CubeWorld::Order order = world.order();
+  frame.behind = static_cast<std::uint32_t>(order.behind);
   std::ranges::transform(
-      world.pieces(), block.pieces.begin(),
-      [](const CubeWorld::Piece& piece) -> Block::Piece {
+      order.pieces, frame.world.pieces.begin(),
+      [&](std::uint16_t which) -> World::Piece {
+        const CubeWorld::Piece& piece = world.pieces()[which];
         return {.at = vec4(piece.at, piece.size * piece.shown()),
                 .turn = {piece.turn.x(), piece.turn.y(), piece.turn.z(),
                          piece.turn.scalar()},
                 .color = vec4(piece.color, piece.round ? 1.0F : 0.0F)};
       });
-  return block;
+  return frame;
 }
 
-QByteArray sourceOf(const QString& name) {
-  QFile file(QStringLiteral(":/shaders/cube_") + name +
-             QStringLiteral(".glsl"));
-  return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
-}
-
-/** A uniform block's buffer; made and gone with the context current. */
-class BlockBuffer {
+/**
+ * The drawing, on the render thread and in Qt's own context. No depth
+ * buffer: Qt Quick keeps its own there, so the order does its work
+ * (CubeWorld::order).
+ */
+class CubeNode final : public QSGRenderNode {
  public:
-  BlockBuffer() = default;
-  ~BlockBuffer() {
-    if (id_ != 0) glDeleteBuffers(1, &id_);
-  }
-  BlockBuffer(const BlockBuffer&) = delete;
-  BlockBuffer& operator=(const BlockBuffer&) = delete;
+  explicit CubeNode(std::function<void()> refused)
+      : refused_(std::move(refused)) {}
+  ~CubeNode() override { releaseResources(); }
+  CubeNode(const CubeNode&) = delete;
+  CubeNode& operator=(const CubeNode&) = delete;
 
-  /** block, for the draws after this. */
-  void show(const Block& block) {
-    if (id_ == 0) glGenBuffers(1, &id_);
-    glBindBufferBase(GL_UNIFORM_BUFFER, 0, id_);
-    glBufferData(GL_UNIFORM_BUFFER, sizeof(block), &block, GL_STREAM_DRAW);
+  void set(const Frame& frame, std::shared_ptr<const Stone> stone,
+           std::shared_ptr<const Environment> place) {
+    frame_ = frame;
+    stone_ = std::move(stone);
+    if (place != place_) stale_ = true;
+    place_ = std::move(place);
+    markDirty(DirtyMaterial);
   }
-  static void hide() { glBindBufferBase(GL_UNIFORM_BUFFER, 0, 0); }
+
+  void render(const RenderState* state) override {
+    if (failed_ || !stone_ || !place_ || frame_.size.isEmpty()) return;
+    if (const auto drawn = draw(*state); !drawn) fail(drawn.error());
+  }
+
+  /** The context goes, or the node does: GL's objects with it. */
+  void releaseResources() override {
+    place_map_.reset();
+    maps_.reset();
+    made_.reset();
+  }
+
+  StateFlags changedStates() const override {
+    return DepthState | StencilState | ScissorState | ColorState | BlendState |
+           CullState | ViewportState | RenderTargetState;
+  }
+  RenderingFlags flags() const override { return BoundedRectRendering; }
+  QRectF rect() const override { return {QPointF(), frame_.size}; }
 
  private:
-  GLuint id_ = 0;
-};
+  struct Made {
+    Pipeline ground;
+    Pipeline piece;
+    Pipeline cube;
+    Pipeline shadow;
+    owl::gl::Buffer world;
+  };
+  /** The stone on the GPU. */
+  struct Maps {
+    owl::gl::Texture color;
+    owl::gl::Texture normal;
+    owl::gl::Texture arm;
+  };
 
-/** The GL side, on the render thread and in Qt's context. */
-class CubeRenderer final : public QQuickFramebufferObject::Renderer {
- public:
-  QOpenGLFramebufferObject* createFramebufferObject(
-      const QSize& size) override {
-    QOpenGLFramebufferObjectFormat format;
-    format.setAttachment(QOpenGLFramebufferObject::Depth);
-    format.setSamples(kSamples);
-    // Qt owns it from here on.
-    return std::make_unique<QOpenGLFramebufferObject>(size, format).release();
+  static owl::gl::Result<Made> make() {
+    if (!owl::media::thumbs::gpuformats::gl()) {
+      return std::unexpected(owl::gl::Error{.kind = owl::gl::ErrorKind::Missing,
+                                            .message = "no GLES 3.2 here"});
+    }
+    auto ground = pipelineOf("ground", owl::gl::Cull::none);
+    if (!ground) return std::unexpected(ground.error());
+    auto piece = pipelineOf("piece", owl::gl::Cull::none);
+    if (!piece) return std::unexpected(piece.error());
+    auto cube = pipelineOf("cube", owl::gl::Cull::back);
+    if (!cube) return std::unexpected(cube.error());
+    auto shadow = pipelineOf("shadow", owl::gl::Cull::none);
+    if (!shadow) return std::unexpected(shadow.error());
+    auto world = owl::gl::Buffer::create(
+        {.size = sizeof(World), .usage = owl::gl::Usage::uniform});
+    if (!world) return std::unexpected(world.error());
+    return Made{.ground = std::move(*ground),
+                .piece = std::move(*piece),
+                .cube = std::move(*cube),
+                .shadow = std::move(*shadow),
+                .world = std::move(*world)};
   }
 
-  void synchronize(QQuickFramebufferObject* item) override {
-    // Its createRenderer() is the only one to make this.
-    auto* const view = static_cast<CubeView*>(item);
-    const CubeWorld& world = view->now(refused_);
-    block_ = blockOf(world, framebufferObject()->size());
+  static owl::gl::Result<Maps> mapsOf(const Stone& stone) {
+    auto color = textureOf(stone.color);
+    if (!color) return std::unexpected(color.error());
+    auto normal = textureOf(stone.normal);
+    if (!normal) return std::unexpected(normal.error());
+    auto arm = textureOf(stone.arm);
+    if (!arm) return std::unexpected(arm.error());
+    return Maps{.color = std::move(*color),
+                .normal = std::move(*normal),
+                .arm = std::move(*arm)};
   }
 
-  void render() override {
-    if (!made_ && !refused_) make();
-    if (!made_) return;
-    const QSize size = framebufferObject()->size();
-    glViewport(0, 0, size.width(), size.height());
-    glDisable(GL_SCISSOR_TEST);
+  owl::gl::Result<void> draw(const RenderState& state) {
+    if (!made_) {
+      auto made = make();
+      if (!made) return std::unexpected(made.error());
+      made_.emplace(std::move(*made));
+    }
+    if (!maps_) {
+      auto maps = mapsOf(*stone_);
+      if (!maps) return std::unexpected(maps.error());
+      maps_.emplace(std::move(*maps));
+    }
+    if (!place_map_ || stale_) {
+      auto map = textureOf(*place_);
+      if (!map) return std::unexpected(map.error());
+      place_map_.emplace(std::move(*map));
+      stale_ = false;
+    }
+    // The clip of an ancestor comes as a scissor; nothing here uses the rest.
+    const QRect clip = state.scissorRect();
+    glScissor(clip.x(), clip.y(), clip.width(), clip.height());
+    (state.scissorEnabled() ? glEnable : glDisable)(GL_SCISSOR_TEST);
     glDisable(GL_STENCIL_TEST);
-    glDisable(GL_BLEND);
-    glEnable(GL_CULL_FACE);
-    glCullFace(GL_BACK);
-    glFrontFace(GL_CCW);
-    glEnable(GL_DEPTH_TEST);
-    glDepthFunc(GL_LEQUAL);
-    glDepthMask(GL_TRUE);
-    glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
-    glClear(GL_DEPTH_BUFFER_BIT);
+    // Qt's viewport, whatever it draws into.
+    std::array<GLint, 4> viewport{};
+    glGetIntegerv(GL_VIEWPORT, viewport.data());
 
-    const QOpenGLVertexArrayObject::Binder no_attributes(&no_attributes_);
-    block_buffer_.show(block_);
+    const QMatrix4x4 clip_from_view = clipFromView(state);
+    frame_.world.clip_from_view = mat4(clip_from_view);
+    frame_.world.clip_from_world =
+        mat4(clip_from_view * frame_.view_from_world);
+    frame_.world.to_sun[3] = static_cast<float>(inheritedOpacity());
+    made_->world.update(std::as_bytes(std::span(&frame_.world, 1)));
 
-    ground_.bind();
-    glDrawArrays(GL_TRIANGLES, 0, 3);
-    cube_.bind();
-    glDrawArrays(GL_TRIANGLES, 0, kCubeVertices);
-
-    // The shadows darken what the cube left; the texture stays opaque.
-    glEnable(GL_BLEND);
-    glBlendEquation(GL_FUNC_ADD);
-    glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ZERO, GL_ONE);
-    glDepthMask(GL_FALSE);
-    glDisable(GL_CULL_FACE);
-    shadow_.bind();
-    glDrawArraysInstanced(GL_TRIANGLES, 0, kPieceVertices, CubeWorld::kPieces);
-    glDepthMask(GL_TRUE);
-    glDisable(GL_BLEND);
-
-    piece_.bind();
-    glDrawArraysInstanced(GL_TRIANGLES, 0, kPieceVertices, CubeWorld::kPieces);
-    piece_.release();
-    glDisable(GL_DEPTH_TEST);
-    BlockBuffer::hide();
-    update();  // The next frame: it never stands still.
+    const auto with = [&](const Pipeline& pipeline) {
+      auto bound = owl::gl::use(pipeline);
+      bound.bind("world", made_->world)
+          .viewport(static_cast<std::uint32_t>(viewport[2]),
+                    static_cast<std::uint32_t>(viewport[3]));
+      return bound;
+    };
+    const auto pieces = [&](std::uint32_t first, std::uint32_t count) {
+      if (count == 0) return owl::gl::Result<void>();
+      return with(made_->piece)
+          .push(Draw{.first = static_cast<std::int32_t>(first), .unused = {}})
+          .draw(kQuadVertices, count);
+    };
+    constexpr std::uint32_t kAll = CubeWorld::kPieces;
+    return with(made_->ground)
+        .bind("place_map", *place_map_)
+        .draw(kQuadVertices)
+        .and_then([&] { return pieces(0, frame_.behind); })
+        .and_then([&] {
+          return with(made_->cube)
+              .bind("color_map", maps_->color)
+              .bind("normal_map", maps_->normal)
+              .bind("arm_map", maps_->arm)
+              .bind("place_map", *place_map_)
+              .draw(kCubeVertices);
+        })
+        .and_then([&] { return with(made_->shadow).draw(kQuadVertices, kAll); })
+        .and_then([&] { return pieces(frame_.behind, kAll - frame_.behind); });
   }
 
- private:
-  void make() {
-    made_ = no_attributes_.create() &&
-            link(ground_, QStringLiteral("ground")) &&
-            link(cube_, QStringLiteral("cube")) &&
-            link(shadow_, QStringLiteral("shadow")) &&
-            link(piece_, QStringLiteral("piece"));
-    if (made_) return;
+  /**
+   * From the view, -1 to 1 and y up, to the window, through Qt's own
+   * matrices. The depth goes: what is behind the eye is cut by its w.
+   */
+  QMatrix4x4 clipFromView(const RenderState& state) const {
+    const auto x = static_cast<float>(frame_.size.width()) / 2;
+    const auto y = static_cast<float>(frame_.size.height()) / 2;
+    const QMatrix4x4 item_from_view{x, 0,  0, x,  //
+                                    0, -y, 0, y,  //
+                                    0, 0,  0, 0,  //
+                                    0, 0,  0, 1};
+    return *state.projectionMatrix() * *matrix() * item_from_view;
+  }
+
+  void fail(const owl::gl::Error& error) {
     owl::core::applog::warning(owl::core::applog::kUi, "cube: not drawn: {}",
-                               why_);
-    refused_ = true;
-    update();  // So that synchronize() says it.
+                               error.report());
+    failed_ = true;
+    releaseResources();
+    refused_();
   }
 
-  bool link(QOpenGLShaderProgram& program, const QString& name) {
-    const QByteArray world = sourceOf(QStringLiteral("world"));
-    const bool linked =
-        program.addShaderFromSourceCode(
-            QOpenGLShader::Vertex,
-            world + sourceOf(name + QStringLiteral(".vert"))) &&
-        program.addShaderFromSourceCode(
-            QOpenGLShader::Fragment,
-            world + sourceOf(name + QStringLiteral(".frag"))) &&
-        program.link();
-    if (!linked) {
-      why_ = name + QStringLiteral(": ") + program.log();
-      return false;
-    }
-    const GLuint at = glGetUniformBlockIndex(program.programId(), "World");
-    if (at != GL_INVALID_INDEX) {
-      glUniformBlockBinding(program.programId(), at, 0);
-    }
-    return true;
-  }
-
-  Block block_{};
-  QOpenGLShaderProgram ground_;
-  QOpenGLShaderProgram cube_;
-  QOpenGLShaderProgram shadow_;
-  QOpenGLShaderProgram piece_;
-  BlockBuffer block_buffer_;
-  /** GL ES 3 draws from one even with no attribute. */
-  QOpenGLVertexArrayObject no_attributes_;
-  QString why_;
-  bool made_ = false;
-  bool refused_ = false;
+  std::function<void()> refused_;
+  Frame frame_;
+  std::shared_ptr<const Stone> stone_;
+  std::shared_ptr<const Environment> place_;
+  std::optional<Made> made_;
+  std::optional<Maps> maps_;
+  std::optional<owl::gl::Texture> place_map_;
+  /** place_map_ is another place's. */
+  bool stale_ = false;
+  bool failed_ = false;
 };
 
 }  // namespace
 
 CubeView::CubeView(QQuickItem* parent)
-    : QQuickFramebufferObject(parent),
-      world_(QRandomGenerator::global()->generate()) {}
+    : QQuickItem(parent),
+      world_(QRandomGenerator::global()->generate()),
+      night_(darkAt(QTime::currentTime().hour())) {
+  setFlag(ItemHasContents);
+  goThere();
+  owl::external::qt::async::start(pool_, "cube's stone", [this] {
+    const std::shared_ptr<const Stone> stone = readStone();
+    QMetaObject::invokeMethod(
+        this,
+        [this, stone] {
+          if (!stone) return refuse("the stone can't be read");
+          stone_ = stone;
+          update();
+          emit readyChanged();
+        },
+        Qt::QueuedConnection);
+  });
+}
 
-QQuickFramebufferObject::Renderer* CubeView::createRenderer() const {
-  // Qt owns it from here on.
-  return std::make_unique<CubeRenderer>().release();
+void CubeView::goThere() {
+  owl::external::qt::async::start(
+      pool_, "cube's place", [this, night = night_] {
+        const std::shared_ptr<const Environment> place =
+            readPlace(night ? kNight : kDay);
+        QMetaObject::invokeMethod(
+            this,
+            [this, night, place] {
+              if (night != night_) return;  // Changed again meanwhile.
+              if (!place) return refuse("the place can't be read");
+              place_ = place;
+              update();
+              emit readyChanged();
+            },
+            Qt::QueuedConnection);
+      });
+}
+
+void CubeView::refuse(const char* why) {
+  owl::core::applog::warning(owl::core::applog::kUi, "cube: {}", why);
+  refused_ = true;
+  findOut();
+}
+
+void CubeView::setNight(bool night) {
+  if (night == night_) return;
+  night_ = night;
+  goThere();
+  emit nightChanged();
+}
+
+void CubeView::advance(qreal seconds) {
+  world_.step(static_cast<float>(seconds));
+  update();
 }
 
 void CubeView::grab() { world_.grab(); }
@@ -243,31 +496,55 @@ void CubeView::pinchBy(qreal scale, qreal degrees) {
   world_.pinchBy(scale, degrees);
 }
 
-const CubeWorld& CubeView::now(bool refused) {
-  if (refused) giveUp();
-  world_.setView(size());
-  const float seconds =
-      clock_.isValid() ? static_cast<float>(clock_.nsecsElapsed()) * 1e-9F : 0;
-  clock_.start();
-  world_.step(seconds);
-  return world_;
+void CubeView::geometryChange(const QRectF& now, const QRectF& before) {
+  world_.setView(now.size());
+  update();
+  QQuickItem::geometryChange(now, before);
 }
 
-void CubeView::giveUp() {
-  if (broken_) return;
-  broken_ = true;
-  QMetaObject::invokeMethod(this, &CubeView::brokenChanged,
-                            Qt::QueuedConnection);
+void CubeView::itemChange(ItemChange change, const ItemChangeData& value) {
+  if (change == ItemSceneChange) {
+    if (value.window != nullptr) {
+      // Which API draws is only sure once it does.
+      connect(value.window, &QQuickWindow::sceneGraphInitialized, this,
+              &CubeView::findOut, Qt::QueuedConnection);
+    }
+    QMetaObject::invokeMethod(this, &CubeView::findOut, Qt::QueuedConnection);
+  }
+  QQuickItem::itemChange(change, value);
 }
 
-QSGNode* CubeView::updatePaintNode(QSGNode* old, UpdatePaintNodeData* data) {
-  if (window()->rendererInterface()->graphicsApi() !=
-      QSGRendererInterface::OpenGL) {
-    giveUp();
+void CubeView::findOut() {
+  const bool drawn = !refused_ && window() != nullptr &&
+                     window()->rendererInterface()->graphicsApi() ==
+                         QSGRendererInterface::OpenGL;
+  if (drawn == drawn_) return;
+  drawn_ = drawn;
+  update();
+  emit drawnChanged();
+}
+
+QSGNode* CubeView::updatePaintNode(QSGNode* old, UpdatePaintNodeData*) {
+  if (!drawn_ || !ready() || size().isEmpty()) {
     delete old;
     return nullptr;
   }
-  return QQuickFramebufferObject::updatePaintNode(old, data);
+  auto* node = static_cast<CubeNode*>(old);
+  if (node == nullptr) {
+    // From the render thread, long after this: only what outlives both.
+    node = new CubeNode([self = QPointer<CubeView>(this)] {
+      QMetaObject::invokeMethod(
+          QCoreApplication::instance(),
+          [self] {
+            if (!self) return;
+            self->refused_ = true;
+            self->findOut();
+          },
+          Qt::QueuedConnection);
+    });
+  }
+  node->set(frameOf(world_, *place_, size()), stone_, place_);
+  return node;
 }
 
 }  // namespace owl::presentation::demo

@@ -72,6 +72,8 @@ QObject                  (docs/class-diagram.md)
 
 ### As estatísticas sobre o vídeo (`DrawStats`)
 
+A demo do OpenGL ES (2026-12-25, `CubeWindow.qml`) é um `AppDialog` do tamanho da janela, sem o vidro: o fundo é o lugar do HDRI, desfocado. O X e o botão de dia e noite são brancos sobre ela nos dois temas, como os do player.
+
 O painel de estatísticas (2026-12-24) não é um modal: o vídeo continua embaixo, e um toque nele é do vídeo; só o X é dele. Por isso é filho do `DrawControls` (o tom do player, escuro nos dois temas), com o fundo sempre no tom opaco: texto pequeno sobre um vídeo que se mexe, sem desfoque, não se lê num vidro claro. O fundo e o gráfico são um shader GLES só (`FrameGraph`), com a luz da lâmpada no canto direito. Uma barra que passou do tempo fica mais alta e vermelha: nunca só a cor.
 
 ## Textos: `DrawText`, filha de `Draw`

@@ -11,7 +11,8 @@ import io.qt.filenameprovider
 // usando o GLS e o QML"): a cube over the whole window, turned by a finger,
 // nearer or further by two, under falling confetti. Opened by a hold on
 // where the technical info says OpenGL ES. CubeView (C++) moves and draws it;
-// this passes the fingers on.
+// this passes the fingers on. Its light is a real place's, by day or by night
+// (the user's HDRIs, 2026-12-25).
 AppDialog {
     id: root
 
@@ -43,7 +44,16 @@ AppDialog {
 
                 objectName: "cubeView"
                 anchors.fill: parent
-                visible: !cube.broken
+                Accessible.role: Accessible.Graphic
+                Accessible.name: qsTr("A stone cube under falling confetti")
+
+                // Time goes by while the app is on the screen.
+                FrameAnimation {
+                    running: cube.drawn && cube.ready
+                             && Qt.application.state !== Qt.ApplicationHidden
+                             && Qt.application.state !== Qt.ApplicationSuspended
+                    onTriggered: cube.advance(frameTime)
+                }
 
                 // The first finger stops the cube, before it moves.
                 PointHandler {
@@ -75,11 +85,11 @@ AppDialog {
             Label {
                 objectName: "cubeBroken"
                 anchors.centerIn: parent
-                visible: cube.broken
+                visible: root.opened && !cube.drawn
                 width: parent.width - 64
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.Wrap
-                text: qsTr("This needs OpenGL ES 3")
+                text: qsTr("This needs OpenGL ES 3.2")
                 color: HintText.color
                 font: HintText.font
             }
@@ -92,10 +102,13 @@ AppDialog {
                 anchors.horizontalCenter: parent.horizontalCenter
                 anchors.bottom: parent.bottom
                 anchors.bottomMargin: 32 + parent.SafeArea.margins.bottom
-                visible: !cube.broken && opacity > 0
+                visible: cube.drawn && opacity > 0
                 text: qsTr("Drag to turn, pinch to come closer")
-                color: HintText.color
+                // Over a bright place too.
+                color: "white"
                 font: HintText.font
+                style: Text.Raised
+                styleColor: "#80121212"
 
                 Behavior on opacity {
                     NumberAnimation {
@@ -108,6 +121,20 @@ AppDialog {
                 }
             }
 
+            // The other place: by day or by night.
+            CircleButton {
+                objectName: "cubePlace"
+                anchors.top: parent.top
+                anchors.left: parent.left
+                anchors.topMargin: 8 + parent.SafeArea.margins.top
+                anchors.leftMargin: 8 + parent.SafeArea.margins.left
+                visible: cube.drawn
+                source: cube.night ? "../icons/sun.svg" : "../icons/moon.svg"
+                tint: "white"
+                Accessible.name: cube.night ? qsTr("Day") : qsTr("Night")
+                onClicked: cube.night = !cube.night
+            }
+
             CircleButton {
                 objectName: "cubeClose"
                 anchors.top: parent.top
@@ -115,6 +142,7 @@ AppDialog {
                 anchors.topMargin: 8 + parent.SafeArea.margins.top
                 anchors.rightMargin: 8 + parent.SafeArea.margins.right
                 source: "../icons/x.svg"
+                tint: "white"
                 Accessible.name: qsTr("Close")
                 onClicked: root.close()
             }

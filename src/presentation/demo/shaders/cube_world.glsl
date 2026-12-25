@@ -1,15 +1,14 @@
-#version 300 es
 // SPDX-License-Identifier: BSD-3-Clause
 //
-// What every shader of the demo starts with (cubeview.cpp puts it before
-// each): the world, as CubeView's Block fills it. OpenGL ES 3.0, so the page
-// in the browser (web/) draws it too.
+// What every shader of the demo starts with: cubeview.cpp puts this in the
+// place of their #include line. World is filled by it, once a frame.
+#version 310 es
 precision highp float;
 precision highp int;
 
-const int kPieces = 240;     // CubeWorld::kPieces.
-const float kHalf = 1.0;     // CubeWorld::kHalf.
-const float kRound = 0.16;   // CubeWorld::kRound.
+const int kPieces = 240;    // CubeWorld::kPieces.
+const float kHalf = 1.0;    // CubeWorld::kHalf.
+const float kRound = 0.16;  // CubeWorld::kRound.
 const float kPi = 3.14159265;
 
 struct Piece {
@@ -18,31 +17,53 @@ struct Piece {
   vec4 color;  // Linear light; w: 1 for a dot, 0 for a strip.
 };
 
-layout(std140) uniform World {
+layout(std140, binding = 3) uniform World {
   mat4 clip_from_world;
+  mat4 clip_from_view;   // The view: -1 to 1, y up.
   mat4 world_from_cube;
-  vec4 eye;   // w: the view's width over its height.
-  vec4 lamp;  // w: the seconds gone by.
+  vec4 eye;              // w: the view's width over its height.
+  vec4 to_sun;           // w: the item's opacity.
+  vec4 sunlight;         // What a white wall facing the sun sends back.
+  vec4 wall[9];          // What one sends back otherwise (Environment::wall).
   Piece pieces[kPieces];
 } world;
+
+// The place, from its HDRI (environment.h): two turns side by side, rougher
+// level after level.
+const float kBrightest = 16.0;  // Environment::kBrightest.
+const float kRoughest = 5.0;    // The last level.
 
 vec3 turned(vec4 turn, vec3 at) {
   return at + 2.0 * cross(turn.xyz, cross(turn.xyz, at) + turn.w * at);
 }
 
-// Linear light to the screen: bright spots near white, never cut.
-vec3 shown(vec3 light) { return pow(1.0 - exp(-light), vec3(1.0 / 2.2)); }
-
-// Less than one of the screen's steps: a slow gradient shows no bands.
-float grain(vec2 at) {
-  return (fract(52.9829189 * fract(dot(at, vec2(0.06711056, 0.00583715)))) - 0.5) / 255.0;
+// What a matte white wall facing n sends back, the sun aside.
+vec3 wallFacing(vec3 n) {
+  vec3 light = world.wall[0].rgb + world.wall[1].rgb * n.y + world.wall[2].rgb * n.z +
+               world.wall[3].rgb * n.x + world.wall[4].rgb * (n.x * n.y) +
+               world.wall[5].rgb * (n.y * n.z) + world.wall[6].rgb * (3.0 * n.z * n.z - 1.0) +
+               world.wall[7].rgb * (n.x * n.z) + world.wall[8].rgb * (n.x * n.x - n.y * n.y);
+  return max(light, 0.0);
 }
 
-// What the cube mirrors: a dim room, and a window of light over the lamp.
-vec3 room(vec3 to) {
-  vec3 light = mix(vec3(0.035, 0.025, 0.07), vec3(0.16, 0.13, 0.34), smoothstep(-0.4, 0.9, to.y));
-  vec3 side = normalize(world.lamp.xyz);
-  float panel = smoothstep(0.80, 0.90, dot(to, side));
-  float low = smoothstep(0.55, 0.95, dot(to, normalize(vec3(-0.9, 0.05, 0.6))));
-  return light + panel * vec3(2.4, 2.1, 1.9) + low * vec3(0.55, 0.12, 0.42);
+// Where the light from there is in the place's picture.
+vec2 spotOf(vec3 to) {
+  return vec2(0.5 + 0.25 * atan(to.x, -to.z) / kPi, acos(clamp(to.y, -1.0, 1.0)) / kPi);
+}
+
+vec3 lightIn(vec4 texel) {
+  vec3 root = texel.rgb * texel.a;
+  return root * root * kBrightest;
+}
+
+// Linear light to the screen: bright spots near white, never cut. Then
+// premultiplied, as Qt blends.
+vec4 shown(vec3 light, float alpha) {
+  return vec4(pow(1.0 - exp(-light), vec3(1.0 / 2.2)), 1.0) * alpha * world.to_sun.w;
+}
+
+// How far at, in the cube's space, is from its skin (CubeWorld::outside).
+float outside(vec3 at) {
+  vec3 over = abs(at) - (kHalf - kRound);
+  return length(max(over, 0.0)) + min(max(over.x, max(over.y, over.z)), 0.0) - kRound;
 }

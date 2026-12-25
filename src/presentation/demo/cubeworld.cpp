@@ -3,8 +3,12 @@
 #include "cubeworld.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <numbers>
+#include <numeric>
 
 namespace owl::presentation::demo {
 
@@ -57,9 +61,9 @@ constexpr std::array<QVector3D, 7> kColors{{
 /** The turn by a vector: about it, by its length in radians. */
 QQuaternion turnOf(QVector3D by) {
   const float angle = by.length();
-  return angle < 1e-6F ? QQuaternion()
-                       : QQuaternion::fromAxisAndAngle(by / angle,
-                                                       angle * kDegrees);
+  return angle < 1e-6F
+             ? QQuaternion()
+             : QQuaternion::fromAxisAndAngle(by / angle, angle * kDegrees);
 }
 
 }  // namespace
@@ -89,15 +93,14 @@ void CubeWorld::setView(QSizeF size) {
 }
 
 float CubeWorld::between(float least, float most) {
-  return least +
-         (most - least) * static_cast<float>(random_.generateDouble());
+  return least + (most - least) * static_cast<float>(random_.generateDouble());
 }
 
 float CubeWorld::halfHeight() const {
   const auto shorter =
       static_cast<float>(std::min(view_.width(), view_.height()));
-  return distance_ * std::tan(kHalfAngle) *
-         static_cast<float>(view_.height()) / shorter;
+  return distance_ * std::tan(kHalfAngle) * static_cast<float>(view_.height()) /
+         shorter;
 }
 
 void CubeWorld::drop(Piece& piece) {
@@ -133,8 +136,7 @@ void CubeWorld::turnBy(QPointF moved) {
   // the cube's radius, however near the cube is.
   const auto shorter =
       static_cast<float>(std::min(view_.width(), view_.height()));
-  const float units =
-      2 * (distance_ - kHalf) * std::tan(kHalfAngle) / shorter;
+  const float units = 2 * (distance_ - kHalf) * std::tan(kHalfAngle) / shorter;
   const float turn = units / (1.2F * kHalf);
   // About the screen's own axes.
   const QVector3D right{1, 0, 0};
@@ -147,8 +149,8 @@ void CubeWorld::letGo() { held_ = false; }
 
 void CubeWorld::pinchBy(qreal scale, qreal degrees) {
   if (scale > 0) {
-    distance_ = std::clamp(distance_ / static_cast<float>(scale), kNearest,
-                           kFurthest);
+    distance_ =
+        std::clamp(distance_ / static_cast<float>(scale), kNearest, kFurthest);
   }
   asked_ -= eye().normalized() * (static_cast<float>(degrees) / kDegrees);
 }
@@ -227,8 +229,7 @@ void CubeWorld::touch(Piece& piece, float seconds) const {
   piece.lain = speed - held < kStill ? piece.lain + seconds : piece.lain;
   // It comes to lie flat, on the side it landed on.
   const QVector3D facing = piece.turn.rotatedVector({0, 0, 1});
-  const QVector3D side =
-      QVector3D::dotProduct(facing, out) < 0 ? -out : out;
+  const QVector3D side = QVector3D::dotProduct(facing, out) < 0 ? -out : out;
   const QQuaternion flat = QQuaternion::rotationTo(facing, side) * piece.turn;
   piece.turn =
       QQuaternion::slerp(piece.turn, flat, 1 - std::exp(-14.0F * seconds));
@@ -236,6 +237,34 @@ void CubeWorld::touch(Piece& piece, float seconds) const {
 
 QVector3D CubeWorld::eye() const {
   return QVector3D{0, std::sin(kEyeUp), std::cos(kEyeUp)} * distance_;
+}
+
+CubeWorld::Order CubeWorld::order() const {
+  Order order{};
+  std::ranges::iota(order.pieces, std::uint16_t{0});
+  const QVector3D eye = this->eye();
+  const QQuaternion cube_from_world = turned_.inverted();
+  // The cube is convex: between a piece and the skin's nearest point runs a
+  // plane with the whole cube on its other side. From an eye on the piece's
+  // side the cube can't hide it; from one on the cube's, it can't hide the
+  // cube. So before or after the cube is all there is to know.
+  std::array<bool, kPieces> before{};
+  std::array<float, kPieces> away{};
+  for (std::size_t i = 0; i < kPieces; ++i) {
+    const QVector3D at = pieces_[i].at;
+    const QVector3D within = cube_from_world.rotatedVector(at);
+    const QVector3D out = outward(within);
+    const QVector3D skin =
+        turned_.rotatedVector(within - out * outside(within));
+    before[i] =
+        QVector3D::dotProduct(eye - skin, turned_.rotatedVector(out)) > 0;
+    away[i] = (eye - at).lengthSquared();
+  }
+  std::ranges::sort(order.pieces, [&](std::uint16_t a, std::uint16_t b) {
+    return before[a] != before[b] ? before[b] : away[a] > away[b];
+  });
+  order.behind = static_cast<std::size_t>(std::ranges::count(before, false));
+  return order;
 }
 
 QMatrix4x4 CubeWorld::clipFromWorld() const {

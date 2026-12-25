@@ -158,6 +158,7 @@ qt_add_qml_module(Ui
         "icons/download.svg"
         # The aspect submenu's row.
         "icons/aspect-ratio.svg"
+        "icons/moon.svg"
         "icons/more_vert.svg"
         "icons/Shadow@2x.png"
         "icons/Default_CoverArt.svg"
@@ -256,6 +257,7 @@ qt_add_qml_module(Ui
         "icons/play.svg"
         "icons/history.svg"
         "icons/star.svg"
+        "icons/sun.svg"
         "icons/tag.svg"
         "icons/globe.svg"
         "icons/smartphone.svg"
