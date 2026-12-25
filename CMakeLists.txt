@@ -222,6 +222,12 @@ qt_add_executable(MediaPlayerApp
     src/presentation/ui/headerrow.cpp
     src/presentation/ui/tabs.h
     src/presentation/ui/tabs.cpp
+    src/presentation/demo/cubeworld.h
+    src/presentation/demo/cubeworld.cpp
+    src/presentation/demo/environment.h
+    src/presentation/demo/environment.cpp
+    src/presentation/demo/cubeview.h
+    src/presentation/demo/cubeview.cpp
     src/presentation/ui/appinfo.h
     src/presentation/ui/appinfo.cpp
     src/presentation/ui/credits.h
@@ -825,6 +831,9 @@ qt_add_resources(MediaPlayerApp "shaders"
     BASE "src/media/thumbs"
     FILES "src/media/thumbs/astc4x4.comp.gles" "src/media/thumbs/halve.comp.gles"
 )
+# The OpenGL ES demo's shaders and its stone (CubeView): what a test takes too.
+include(cmake/cubedemo.cmake)
+owl_add_cube_demo(MediaPlayerApp)
 # The video's statistics' ground and graph (FrameGraph), the same way.
 qt_add_resources(MediaPlayerApp "graph_shaders"
     PREFIX "/shaders"

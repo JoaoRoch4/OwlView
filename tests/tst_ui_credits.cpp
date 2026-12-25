@@ -92,8 +92,9 @@ class TestUiCredits : public QObject {
     using owl::presentation::ui::Credit;
     using owl::presentation::ui::Credits;
     const QList<Credit> all = Credits::app() + Credits::icons() +
-                              Credits::sounds() + Credits::programs() +
-                              Credits::libraries() + Credits::owners();
+                              Credits::pictures() + Credits::sounds() +
+                              Credits::programs() + Credits::libraries() +
+                              Credits::owners();
     for (const Credit& credit : all) {
       QVERIFY(!credit.text.isEmpty());
       QVERIFY2(credit.licence.isEmpty() ||

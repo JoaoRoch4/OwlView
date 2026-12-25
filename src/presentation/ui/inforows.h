@@ -22,10 +22,13 @@ struct InfoRow {
   QML_STRUCTURED_VALUE
   Q_PROPERTY(QString label MEMBER label FINAL)
   Q_PROPERTY(QString value MEMBER value FINAL)
+  Q_PROPERTY(bool demo MEMBER demo FINAL)
 
  public:
   QString label;
   QString value;
+  /** Holding it opens the OpenGL ES demo (CubeWindow.qml). */
+  bool demo = false;
 
   friend bool operator==(const InfoRow&, const InfoRow&) = default;
 };

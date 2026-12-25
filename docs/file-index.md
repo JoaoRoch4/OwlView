@@ -58,6 +58,7 @@ Workflows (build-apk, tests, tidy, x11, claude), apt package lists, CI helper sc
 - `.github/copilot/settings.json`
 - `.github/emulator/app.sh`
 - `.github/emulator/arttrace.py`
+- `.github/emulator/cube.sh`
 - `.github/emulator/flashes.py`
 - `.github/emulator/kotlin-perf.sh`
 - `.github/emulator/lldb_stacks.py`
@@ -210,6 +211,7 @@ CMake helpers (unity blocks, clangd database, ...).
 - `cmake/appversion_value.h.in`
 - `cmake/clangd_database.py`
 - `cmake/credits.cmake`
+- `cmake/cubedemo.cmake`
 - `cmake/emit_ast.py`
 - `cmake/exports.map`
 - `cmake/format.py`
@@ -564,7 +566,9 @@ QML module `Ui` (was `MediaPlayer`), its files in folders by role; the module's 
 - `qml/ui/icons/chevron-up.svg`
 - `qml/ui/icons/columns-2.svg`
 - `qml/ui/icons/copy.svg`
+- `qml/ui/icons/cube.svg`
 - `qml/ui/icons/cut.svg`
+- `qml/ui/icons/diamond.svg`
 - `qml/ui/icons/download.svg`
 - `qml/ui/icons/drag-handle.svg`
 - `qml/ui/icons/eye-off.svg`
@@ -620,6 +624,7 @@ QML module `Ui` (was `MediaPlayer`), its files in folders by role; the module's 
 - `qml/ui/icons/link.svg`
 - `qml/ui/icons/list.svg`
 - `qml/ui/icons/masonry.svg`
+- `qml/ui/icons/moon.svg`
 - `qml/ui/icons/more_vert.svg`
 - `qml/ui/icons/paste.svg`
 - `qml/ui/icons/pause.svg`
@@ -638,6 +643,7 @@ QML module `Ui` (was `MediaPlayer`), its files in folders by role; the module's 
 - `qml/ui/icons/speaker-slash.svg`
 - `qml/ui/icons/square.svg`
 - `qml/ui/icons/star.svg`
+- `qml/ui/icons/sun.svg`
 - `qml/ui/icons/tag.svg`
 - `qml/ui/icons/trash.svg`
 - `qml/ui/icons/kinds/gif.svg`
@@ -832,12 +838,23 @@ Shared pieces: dialogs, buttons, tabs, fields, text, menus.
 Info, tags and log windows.
 
 - `qml/ui/windows/BridgeLogWindow.qml`
+- `qml/ui/windows/CubeWindow.qml`
 - `qml/ui/windows/InfoWindow.qml`
 - `qml/ui/windows/LogView.qml`
 - `qml/ui/windows/LogWindow.qml`
 - `qml/ui/windows/TabWindow.qml`
 - `qml/ui/windows/TagSuggestionList.qml`
 - `qml/ui/windows/TagWindow.qml`
+
+## scripts/
+The hello3d MCP (`.mcp.json`): its command, the headless Chrome that photographs its page, its test client and the flow (hello3d.md).
+
+- `scripts/hello3d-client.mjs`
+- `scripts/hello3d-mcp.sh`
+- `scripts/hello3d.md`
+- `scripts/package-lock.json`
+- `scripts/package.json`
+- `scripts/view.mjs`
 
 ## src/
 C++ core, one .h/.cpp pair per class, in folders by role (each folder an include directory, cmake/sourcedirs.cmake; header names unique across them).
@@ -1127,6 +1144,14 @@ How things look: Draw and its kinds, DrawText, the windows, light and shade, col
 - `textvalues` {h}
 
 
+### src/presentation/demo/
+The OpenGL ES demo held open in the technical info: the cube and its confetti, a place's light from its HDRI, and their drawing.
+
+- `cubeview` {cpp, h}
+- `cubeworld` {cpp, h}
+- `environment` {cpp, h}
+- `shaders/`: `cube_world.glsl`, `cube_ground`, `cube_piece`, `cube_cube`, `cube_shadow` {vert.gles, frag.gles}, `cube_glass.frag.gles`
+- `textures/`: `README.md`, `make_hdr.py`, `simons_town_rocks.hdr`, `golden_bay.hdr`, `rock_color.jpg`, `rock_normal.jpg`, `rock_arm.jpg`
 ### src/presentation/logwindow/
 The log window's list (LogModel): the ring's lines in batches, filtered by level, text and category, the typed commands' history.
 
@@ -1292,6 +1317,7 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/tst_buffergate.cpp`
 - `tests/tst_byteranges.cpp`
 - `tests/tst_colors.cpp`
+- `tests/tst_cubeworld.cpp`
 - `tests/tst_debugbridge.cpp`
 - `tests/tst_devicelist.cpp`
 - `tests/tst_deviceinfo.cpp`
@@ -1300,6 +1326,7 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/tst_draw.cpp`
 - `tests/tst_drawtext.cpp`
 - `tests/tst_enumor.cpp`
+- `tests/tst_environment.cpp`
 - `tests/tst_filebrowser.cpp`
 - `tests/tst_filefetch.cpp`
 - `tests/tst_fileicons.cpp`
@@ -1356,6 +1383,7 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/tst_thumbcache.cpp`
 - `tests/tst_ui_accesssettings.cpp`
 - `tests/tst_ui_credits.cpp`
+- `tests/tst_ui_cube.cpp`
 - `tests/tst_ui_fileicons.cpp`
 - `tests/tst_ui_foldericons.cpp`
 - `tests/tst_ui_modal.cpp`
@@ -1545,6 +1573,74 @@ vcpkg triplets (arm64-android36).
 - `triplets/arm64-termux-app.cmake`
 - `triplets/arm64-termux.cmake`
 - `triplets/termux-toolchain.cmake`
+
+## vendor/
+The hello3d MCP's third-party sources (README.md: from where, which commits, what changed).
+
+- `vendor/README.md`
+- `vendor/hello3dmcp-frontend/.gitignore`
+- `vendor/hello3dmcp-frontend/README.md`
+- `vendor/hello3dmcp-frontend/docs/3d-app-notes/camera-centric-coordinates.md`
+- `vendor/hello3dmcp-frontend/docs/3d-app-notes/color-models-reference.md`
+- `vendor/hello3dmcp-frontend/docs/setup-guides/netlify-setup.md`
+- `vendor/hello3dmcp-frontend/hello3dmcp-frontend-hello3dllm.code-workspace`
+- `vendor/hello3dmcp-frontend/index.html`
+- `vendor/hello3dmcp-frontend/package-lock.json`
+- `vendor/hello3dmcp-frontend/package.json`
+- `vendor/hello3dmcp-frontend/public/models/gltf/LeePerrySmith/LeePerrySmith.glb`
+- `vendor/hello3dmcp-frontend/public/vite.svg`
+- `vendor/hello3dmcp-frontend/src/Application.js`
+- `vendor/hello3dmcp-frontend/src/AreaLight.js`
+- `vendor/hello3dmcp-frontend/src/CameraController.js`
+- `vendor/hello3dmcp-frontend/src/InteractionModeManager.js`
+- `vendor/hello3dmcp-frontend/src/Model.js`
+- `vendor/hello3dmcp-frontend/src/RayPicker.js`
+- `vendor/hello3dmcp-frontend/src/RotationController.js`
+- `vendor/hello3dmcp-frontend/src/SceneManager.js`
+- `vendor/hello3dmcp-frontend/src/WebSocketClient.js`
+- `vendor/hello3dmcp-frontend/src/constants.js`
+- `vendor/hello3dmcp-frontend/src/main.js`
+- `vendor/hello3dmcp-frontend/src/style.scss`
+- `vendor/hello3dmcp-frontend/src/utils/color/color.js`
+- `vendor/hello3dmcp-frontend/src/utils/coordinates/CoordinateSystem.js`
+- `vendor/hello3dmcp-frontend/vite.config.js`
+- `vendor/hello3dmcp-server/.env`
+- `vendor/hello3dmcp-server/.env.example`
+- `vendor/hello3dmcp-server/.gitignore`
+- `vendor/hello3dmcp-server/README.md`
+- `vendor/hello3dmcp-server/build-mcpb.js`
+- `vendor/hello3dmcp-server/docs/RAG-explanation.md`
+- `vendor/hello3dmcp-server/docs/from-single-user-to-multi-user.md`
+- `vendor/hello3dmcp-server/docs/high-level-command-language-notes.md`
+- `vendor/hello3dmcp-server/docs/llm_api_audit.md`
+- `vendor/hello3dmcp-server/docs/manifest-json-usage.md`
+- `vendor/hello3dmcp-server/docs/mcp-inspector-screenshot.png`
+- `vendor/hello3dmcp-server/docs/mcp-notes/bidirectional-communication-flow.md`
+- `vendor/hello3dmcp-server/docs/mcp-notes/bidirectional-communication-testing.md`
+- `vendor/hello3dmcp-server/docs/mcp-notes/claude-state-memory.md`
+- `vendor/hello3dmcp-server/docs/mcp-notes/context-vs-query-decision.md`
+- `vendor/hello3dmcp-server/docs/mcp-notes/mcp-server-deployment.md`
+- `vendor/hello3dmcp-server/docs/mcp-notes/mcp-server-vs-web-server.md`
+- `vendor/hello3dmcp-server/docs/mcp-notes/tool-routing-explanation.md`
+- `vendor/hello3dmcp-server/docs/mcp-notes/toward-bidirectional-communication.md`
+- `vendor/hello3dmcp-server/docs/mcp-package-implementation-plan.md`
+- `vendor/hello3dmcp-server/docs/regarding-llm-aware-apps.md`
+- `vendor/hello3dmcp-server/docs/setup-guides/chatgpt-setup.md`
+- `vendor/hello3dmcp-server/docs/setup-guides/claude-desktop-setup.md`
+- `vendor/hello3dmcp-server/docs/setup-guides/hosting-issues.md`
+- `vendor/hello3dmcp-server/docs/setup-guides/netlify-setup.md`
+- `vendor/hello3dmcp-server/docs/state-manipulation.md`
+- `vendor/hello3dmcp-server/docs/version-sync-cheat-sheet.md`
+- `vendor/hello3dmcp-server/docs/zod-schemas.md`
+- `vendor/hello3dmcp-server/esbuild.config.js`
+- `vendor/hello3dmcp-server/hello3d-mcp-server-with-hello3dllm.code-workspace`
+- `vendor/hello3dmcp-server/hello3d-mcp-server-with-igvweb-mcp.code-workspace`
+- `vendor/hello3dmcp-server/manifest.json`
+- `vendor/hello3dmcp-server/package-lock.json`
+- `vendor/hello3dmcp-server/package.json`
+- `vendor/hello3dmcp-server/scripts/sync-version.js`
+- `vendor/hello3dmcp-server/server.js`
+- `vendor/hello3dmcp-server/src/utils/color/color.js`
 
 ## web/
 The interface alone, in a browser: the app's QML on Qt for WebAssembly, with invented data.

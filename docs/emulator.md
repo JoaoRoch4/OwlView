@@ -14,6 +14,14 @@ O usuário, 2026-12-22: "Roda num emulador". A sessão do Claude na nuvem não t
 - **O que mede** (`.github/emulator/flashes.py`): o brilho de cada quadro da gravação, a 30 por segundo. Por swipe, conta os quadros dos 2,5 s seguintes mais escuros que o que havia antes e que o que assentou depois: a piscada. Também desenha uma faixa com os quadros de cada swipe.
 - **O resultado:** o artifact `emulator-out`, com os prints, a gravação, as faixas, o `flashes.txt`, o estado e o log da ponte e o logcat.
 
+## A demo do OpenGL ES
+
+O usuário, 2026-12-25: "testa … no emulador do celular também". O `.github/emulator/cube.sh` abre as informações técnicas, segura a linha que diz OpenGL ES, gira o cubo com um dedo, usa a pinça (pelo `monkey`), troca entre dia e noite e fecha com o Voltar; cada passo com um print. Fica vermelha se a demo não abre, não é desenhada ou o Voltar não a fecha. A GPU por software de sempre (`swiftshader_indirect`) só dá o OpenGL ES 3.0, e a demo pede mais: o `-f gpu=` escolhe outra.
+
+```sh
+gh workflow run emulator.yml --ref <branch> -f cube=true -f "gpu=<modo e flags>" -f run_id=<Build APK debug>
+```
+
 ## O perf do Kotlin
 
 O usuário, 2026-12-23: "Faz um perf no Kotlin que a gente só fez em C++". O `perf` do `x11.yml` só vê o C++, e o app de Linux não tem Kotlin. Aqui quem mede é a própria ART (`am profile`), que grava cada método que entra e sai, com o relógio de parede e o da CPU. Parede alta com CPU baixa é espera: outro processo do Android ainda não respondeu.

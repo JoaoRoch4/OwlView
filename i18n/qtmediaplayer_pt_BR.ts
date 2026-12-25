@@ -268,7 +268,7 @@
         <translation>Depuração</translation>
     </message>
     <message>
-        <location line="+43"/>
+        <location line="+47"/>
         <source>Libraries</source>
         <translation>Bibliotecas</translation>
     </message>
@@ -521,6 +521,11 @@
     </message>
     <message>
         <location line="+7"/>
+        <source>Pictures</source>
+        <translation>Imagens</translation>
+    </message>
+    <message>
+        <location line="+7"/>
         <source>Sounds</source>
         <translation>Sons</translation>
     </message>
@@ -548,6 +553,54 @@
         <location line="+13"/>
         <source>This app was developed with the help of AI. However, all of its content was reviewed and supervised by the author. Any error the AI may have caused is the author&apos;s responsibility.</source>
         <translation>Este app foi desenvolvido com a ajuda de IA. Porém, todo o conteúdo foi revisado e supervisionado pelo autor. Qualquer erro que possa ser causado pela IA é responsabilidade do autor.</translation>
+    </message>
+</context>
+<context>
+    <name>CubeWindow</name>
+    <message>
+        <location filename="../qml/ui/windows/CubeWindow.qml" line="+48"/>
+        <source>A glass cube under falling confetti</source>
+        <translation>Um cubo de vidro sob confete caindo</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>A stone cube under falling confetti</source>
+        <translation>Um cubo de pedra sob confete caindo</translation>
+    </message>
+    <message>
+        <location line="+44"/>
+        <source>This needs OpenGL ES 3.2</source>
+        <translation>Isto precisa do OpenGL ES 3.2</translation>
+    </message>
+    <message>
+        <location line="+14"/>
+        <source>Drag to turn, pinch to come closer</source>
+        <translation>Arraste para girar, use a pinça para aproximar</translation>
+    </message>
+    <message>
+        <location line="+28"/>
+        <source>Day</source>
+        <translation>Dia</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Night</source>
+        <translation>Noite</translation>
+    </message>
+    <message>
+        <location line="+14"/>
+        <source>Stone</source>
+        <translation>Pedra</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Glass</source>
+        <translation>Vidro</translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <source>Close</source>
+        <translation>Fechar</translation>
     </message>
 </context>
 <context>
@@ -1963,17 +2016,17 @@
 <context>
     <name>InfoWindow</name>
     <message>
-        <location filename="../qml/ui/windows/InfoWindow.qml" line="+69"/>
+        <location filename="../qml/ui/windows/InfoWindow.qml" line="+82"/>
         <source>Copied: %1</source>
         <translation>Copiado: %1</translation>
     </message>
     <message>
-        <location line="-33"/>
+        <location line="-46"/>
         <source>Info</source>
         <translation>Informações</translation>
     </message>
     <message>
-        <location line="+88"/>
+        <location line="+101"/>
         <source>Copy all</source>
         <translation>Copiar tudo</translation>
     </message>
@@ -2003,7 +2056,7 @@
         <translation>Não encontrado</translation>
     </message>
     <message numerus="yes">
-        <location line="+219"/>
+        <location line="+220"/>
         <source>%n tag(s)</source>
         <translation>
             <numerusform>%n tag</numerusform>
@@ -3183,7 +3236,7 @@
 <context>
     <name>UiMain</name>
     <message>
-        <location filename="../qml/ui/app/UiMain.qml" line="+412"/>
+        <location filename="../qml/ui/app/UiMain.qml" line="+413"/>
         <source>Click &lt;font color=&quot;%1&quot;&gt;here&lt;/font&gt; to open media file.</source>
         <translation>Clique &lt;font color=&quot;%1&quot;&gt;aqui&lt;/font&gt; para abrir um arquivo de mídia.</translation>
     </message>
@@ -3233,7 +3286,7 @@
         <translation>Informações técnicas</translation>
     </message>
     <message>
-        <location line="+15"/>
+        <location line="+21"/>
         <source>A download or a conversion is under way. Quit and stop it?</source>
         <translation>Há um download ou uma conversão em andamento. Sair e interromper?</translation>
     </message>
