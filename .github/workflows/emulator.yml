@@ -121,6 +121,8 @@ jobs:
             || { echo "::error::no AVD named owl in $ANDROID_AVD_HOME"; ls -la "$ANDROID_AVD_HOME"; exit 1; }
           # 6 GB of the runner's 16: with its own choice, 2.5 GB, Android's
           # system_server died while the app was being installed (2026-12-23).
+          # 8 GB of disk: Android 17's image has no room for the debug APK in
+          # its own choice ("not enough space", run 51784245428).
           read -ra gpu <<< "$GPU"
           # -gpu host is the runner's own OpenGL: Mesa's, on the CPU, and it
           # asks for a screen.
@@ -129,7 +131,7 @@ jobs:
             Xvfb :77 -screen 0 1280x2800x24 > /dev/null 2>&1 &
             export DISPLAY=:77 LIBGL_ALWAYS_SOFTWARE=1
           fi
-          "$ANDROID_HOME/emulator/emulator" -avd owl -memory 6144 -no-window -gpu "${gpu[@]}" \
+          "$ANDROID_HOME/emulator/emulator" -avd owl -memory 6144 -partition-size 8192 -no-window -gpu "${gpu[@]}" \
             -noaudio -no-boot-anim -no-snapshot -camera-back none > emulator.log 2>&1 &
           emulator=$!
           # Bounded: a dead emulator held the first run's wait for an hour.
