@@ -23,7 +23,10 @@ Item {
     // seek bar's fade. Their fades still run, hidden, for that corner.
     // Nor under Home (covered), where nobody sees them: they would go on
     // following the player, the window drawn again each time.
-    visible: !root.showingImage && !root.covered
+    // Whoever uses this never writes its visible, which would take this one's
+    // place: the small window's did, and the controls came back over the
+    // pictures (0.1.136 to 0.1.174; tests/tst_qml_visible.py).
+    visible: !root.showingImage && !root.covered && !root.alone
 
     required property MediaPlayer player
     required property PlayerSession playerSession
@@ -36,6 +39,8 @@ Item {
     property bool showingImage: false
     // Something opaque lies over the whole of them (Home).
     property bool covered: false
+    // The small window over the other apps: the video alone.
+    property bool alone: false
     // Portrait: the narrow layout, two rows (wide in landscape).
     property bool compact: false
     // The playlist's drawer open: its button lit.

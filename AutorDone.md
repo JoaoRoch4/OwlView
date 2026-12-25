@@ -242,3 +242,6 @@ O que já foi concluído do `AutorTodo.md`, recortado de lá ao terminar (marcad
 
 - [✓] O lldb dentro do APK de debug ("instala lldb dentro do apk debug", "e reldeb")
   *(0.1.172-beta, 2026-12-25; falta conferir no celular.)* O `.debug` e o `.reldebug` levam o `lldb-server` do NDK, uns 4 MB; o release não leva. Com o app aberto, `tools/lldb.sh` no Termux se prende a ele pelo Shizuku, sem copiar nada: breakpoint, variáveis, a pilha de cada thread. Ao sair, o app continua. O lldb em si é o do Termux (`pkg install lldb`). Como usar: `docs/lldb.md`.
+
+- [✓] O player aparecendo nas fotos de novo ("Conserta o bug do play aparecendo nas fotos que voltou")
+  *(0.1.175-beta, 2026-12-25; falta conferir no celular.)* Voltou na 0.1.136, junto com a janelinha flutuante. Os controles do player se escondem sozinhos sobre uma foto, mas a tela principal passou a escrever `visible: !root.pip` neles, e em QML isso toma o lugar da regra de dentro, em vez de somar. Agora só o componente decide (foto, Home por cima, janelinha). De quebra, a barra do player deixou de ser redesenhada escondida atrás da Home. Para não voltar: o `tst_ui_playercontrols` abre os controles em cada caso, e o `tst_qml_visible.py` recusa essa troca em qualquer componente do app.
