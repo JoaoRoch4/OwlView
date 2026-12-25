@@ -7,9 +7,13 @@ This file and `docs/file-index.pt-BR.md` must be regenerated together.
 Read `docs/AGENTS-QUICKSTART.md` first.
 
 ## .claude/
-Claude Code settings and project skills (android-kotlin-jni, brainstorming, build-engineering, build-optimization, cloud-builds, cloud-tests, gradle, pc-build, typescript).
+Claude Code settings and project skills (android-37, android-kotlin-jni, brainstorming, build-engineering, build-optimization, cloud-builds, cloud-tests, gradle, pc-build, typescript).
 
 - `.claude/settings.json`
+- `.claude/skills/android-37/SKILL.md`
+- `.claude/skills/android-37/references/android-17.md`
+- `.claude/skills/android-37/references/permissions.md`
+- `.claude/skills/android-37/scripts/android37.py`
 - `.claude/skills/android-kotlin-jni/SKILL.md`
 - `.claude/skills/brainstorming/SKILL.md`
 - `.claude/skills/brainstorming/builder-check-prompt.md`
@@ -1598,6 +1602,8 @@ The interface alone, in a browser: the app's QML on Qt for WebAssembly, with inv
 - `web/ts/rcc.test.mts`
 - `web/ts/serve.mts`
 - `web/ts/site.mts`
+- `web/ts/tab.mts`
+- `web/ts/tab.test.mts`
 - `web/ts/tsconfig.json`
 - `web/ts/tsconfig.page.json`
 
