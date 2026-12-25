@@ -14,8 +14,8 @@
     <!-- %%INSERT_FEATURES -->
     <!-- Android 11+ hides other apps unless named: Termux's documents
          provider, for the file browser's "Termux" place
-         (src/storage/filebrowser.cpp), and Firefox, which the Image Board
-         Helper server's notification opens (BridgeService.kt). -->
+         (src/storage/filebrowser.cpp), and Firefox, which Connect the
+         script opens on the server's page (BridgeService.kt). -->
     <queries>
         <provider android:authorities="${OWL_TERMUX_AUTHORITY}" />
         <package android:name="${OWL_FIREFOX_PACKAGE}" />

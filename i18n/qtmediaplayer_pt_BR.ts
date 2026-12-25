@@ -3368,17 +3368,17 @@
 <context>
     <name>owl::connection::bridge::BridgeServer</name>
     <message>
-        <location filename="../src/connection/bridge/bridgeserver.cpp" line="+382"/>
+        <location filename="../src/connection/bridge/bridgeserver.cpp" line="+389"/>
         <source>Debug bridge</source>
         <translation>Ponte de debug</translation>
     </message>
     <message>
-        <location line="-285"/>
+        <location line="-290"/>
         <source>Waiting for the script</source>
         <translation>Esperando o script</translation>
     </message>
     <message>
-        <location line="+187"/>
+        <location line="+192"/>
         <source>The server&apos;s protocol didn&apos;t load (%1).</source>
         <translation>O protocolo do servidor não carregou (%1).</translation>
     </message>
@@ -3438,7 +3438,12 @@
         <translation>Endereço %1</translation>
     </message>
     <message>
-        <location line="+29"/>
+        <location line="+26"/>
+        <source>Copy address</source>
+        <translation>Copiar endereço</translation>
+    </message>
+    <message>
+        <location line="+3"/>
         <source>Turn the server off</source>
         <translation>Desligar o servidor</translation>
     </message>
@@ -3473,12 +3478,7 @@
         <translation>Servidor do Image Board Helper</translation>
     </message>
     <message>
-        <location line="+4"/>
-        <source>Open the script</source>
-        <translation>Abrir o script</translation>
-    </message>
-    <message>
-        <location line="+1"/>
+        <location line="+5"/>
         <source>Close the app</source>
         <translation>Fechar o app</translation>
     </message>
@@ -4115,12 +4115,12 @@
 <context>
     <name>owl::media::thumbs::ThumbCache</name>
     <message>
-        <location filename="../src/media/thumbs/thumbcache.cpp" line="+159"/>
+        <location filename="../src/media/thumbs/thumbcache.cpp" line="+174"/>
         <source>Creating the thumbnail cache</source>
         <translation>Criando o cache de thumbnails</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="-102"/>
         <source>%1 of %2</source>
         <translation>%1 de %2</translation>
     </message>

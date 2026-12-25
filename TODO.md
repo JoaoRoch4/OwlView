@@ -67,6 +67,10 @@ Desde 2026-12-05 o build é o maestro (`native maestro B -<letras>`, com as mesm
 
 O código está pronto; falta conferir no celular. Ao conferir, o item vai para o `done.md`.
 
+- [ ] **Copiar endereço na notificação, e o arquivo na bolha das thumbnails** (0.1.166-beta e 0.1.167-beta, 2026-12-25, o usuário: "coloque um botão que seja copiar o endereço de IP", "naquela bolha de fazer thumbnail, eu queria que ela mostrasse qual é o arquivo que está sendo processado"):
+  - **O servidor do IBH:** a notificação tem Copiar endereço, Desligar o servidor e Fechar o app. O endereço copiado cola certo no painel do script, e o Android mostra bolinhas no lugar dele ao copiar. Um toque na notificação abre o app. Com a ponte de debug ligada, desligar o servidor pela notificação, com o app fora da tela, deixa nela só "Ponte de debug" e o Fechar o app.
+  - **A bolha:** com "Criar cache de thumbnails" rodando fora do app, tocar nela mostra "12 de 300 · nome do arquivo", e o nome muda com o trabalho; no fim, com um vídeo pesado por último, é o nome dele que fica. No canto da tela continua só a porcentagem: ali cabem umas 7 letras.
+
 - [ ] **As estatísticas do vídeo** (0.1.165-beta, 2026-12-24, o usuário: "igual as estatísticas para nerd do YouTube, só que também com informações do celular"): pausar um vídeo, segurar, "Estatísticas" no menu: o painel aparece no alto e fica até o X, mesmo trocando de vídeo. Só o celular prova:
   - **Processador:** os nomes dos núcleos (pela libcpuid) e a velocidade de cada grupo. Vazio, o log diz `cpuid:` e o motivo.
   - **GPU:** "Adreno (TM) 610" e os ms por quadro. Sem os ms, o log diz `statistics: no timer on this GPU`.

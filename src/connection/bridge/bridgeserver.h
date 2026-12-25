@@ -38,7 +38,8 @@ namespace owl::connection::bridge {
  * service (BridgeService.kt) with an ongoing notification keeps the app alive
  * in the background, so the port answers while the user is in Firefox; the
  * notification says what the last request did and when, and the address until
- * a request comes with it, and its actions open Firefox and close the app.
+ * a request comes with it, and its actions copy that address, switch the
+ * server off and close the app.
  *
  * The debug app's debug bridge (/debug/…, DebugBridge) is a second listener
  * of the same server, at an address, on a port and with a token drawn as it
@@ -120,6 +121,11 @@ class BridgeServer : public QObject {
    * it doesn't listen.
    */
   Q_INVOKABLE void connectScript();
+  /**
+   * The address the script needs, which the notification's action copies;
+   * empty while its server doesn't listen.
+   */
+  QString address() const;
   QString status() const { return status_; }
   /**
    * The notification's text: the status, and the address while no request
@@ -179,9 +185,10 @@ class BridgeServer : public QObject {
     QString title;
     QString text; /**< notificationText(). */
     qint64 contact_ms = 0;
-    QString open;  /**< The action that opens Firefox. */
-    QString close; /**< The action that ends the app (AppExit.kt). */
-    QString off;   /**< The one that switches the server off; empty: none. */
+    QString copy;    /**< The action that copies address. */
+    QString address; /**< address(); empty: no such action. */
+    QString close;   /**< The action that ends the app (AppExit.kt). */
+    QString off;     /**< The one that switches the server off; empty: none. */
   };
   std::unique_ptr<const NotificationTexts> notificationTexts() const;
   /** BridgeService.kt's method with texts; waits for Android. */

@@ -10,6 +10,7 @@
 
 #include "addresses.h"
 #include "applogcalls.h"
+#include "mediaentry.h"
 #include "notifications.h"
 #include "owl/async/registry.h"
 
@@ -42,6 +43,7 @@ ThumbCache::ThumbCache(Source source, int threads, QObject* parent)
     : QObject(parent),
       source_(source),
       threads_(std::max(threads, 1)),
+      on_(static_cast<std::size_t>(threads_)),
       service_(OWL_JNI_CLASS("ThumbCacheService"), "cache notification") {
   tick_.setInterval(kTickMs);
   connect(&tick_, &QTimer::timeout, this, &ThumbCache::show);
@@ -63,6 +65,18 @@ double ThumbCache::leftMs() const {
   // The first of each thread start together: a pace only after some rounds.
   if (stage_ != Making || done < 2 * threads_) return -1;
   return static_cast<double>(took_.elapsed()) / done * (total() - done);
+}
+
+QString ThumbCache::notificationText() const {
+  if (stage_ != Making || files_.isEmpty()) return {};
+  const QString count = tr("%1 of %2").arg(done_.load()).arg(total());
+  // Not the last one taken of all: that may be done with a long video, taken
+  // before it, still on.
+  int on = 0;
+  for (const std::atomic<int>& thread : on_) on = std::max(on, thread.load());
+  if (on == 0) return count;
+  return count + QStringLiteral(" · ") +
+         owl::library::database::sources::nameOf(files_.at(on - 1));
 }
 
 void ThumbCache::start() {
@@ -103,19 +117,20 @@ void ThumbCache::begin(const QList<QUrl>& files) {
     return;
   }
   working_ = threads_;
-  for (int i = 1; i <= threads_; ++i) {
+  for (int i = 1; std::atomic<int>& on : on_) {
     auto worker = owl::async::thread<QThread>::create(
-        std::format("cache-{}", i), [this] { work(); });
+        std::format("cache-{}", i++), [this, &on] { work(on); });
     worker->start();
     crew_.push_back(std::move(worker));
   }
   tick_.start();
 }
 
-void ThumbCache::work() {
+void ThumbCache::work(std::atomic<int>& on) {
   while (!stop_ && !full_) {
     const int at = next_.fetch_add(1);
     if (at >= files_.size()) break;
+    on = at + 1;
     const owl::async::Busy busy("make a page for the cache", kSlowFile);
     const auto made = source_.make(files_.at(at));
     if (made == ThumbService::PageMade::kFull ||
@@ -127,6 +142,7 @@ void ThumbCache::work() {
     if (made == ThumbService::PageMade::kNoPicture) ++without_;
     ++done_;
   }
+  on = 0;
   if (working_.fetch_sub(1) == 1) {
     QMetaObject::invokeMethod(this, &ThumbCache::finish, Qt::QueuedConnection);
   }
@@ -154,11 +170,9 @@ void ThumbCache::stop() {
 
 void ThumbCache::show() {
   emit progressChanged();
-  const int done = done_;
   const bool known = stage_ == Making && total() > 0;
-  service_.show(tr("Creating the thumbnail cache"),
-                known ? tr("%1 of %2").arg(done).arg(total()) : QString(),
-                known ? 100 * done / total() : -1);
+  service_.show(tr("Creating the thumbnail cache"), notificationText(),
+                known ? 100 * done_ / total() : -1);
 }
 
 }  // namespace owl::media::thumbs
