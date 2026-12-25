@@ -69,6 +69,48 @@ install_app() {
   settle
 }
 
+# check_starts <n>: opens the app so many times, from nothing, while one of the
+# system's overlays changes. Android replaces an activity that doesn't say it
+# takes that change (configChanges in the manifest), and before the first
+# layout Qt then never calls main(): a blank screen (2026-12-25). starts.txt
+# says how long each window took and whether the activity was replaced.
+check_starts() {
+  local n after look pid shown began blank=
+  # Android starts with the gestures: the first change is to the three buttons.
+  local bars=(gestural threebutton)
+  for n in $(seq 1 "$1"); do
+    adb shell am force-stop "$pkg"
+    adb logcat -c
+    # The moment that matters is short, and not the same on each start.
+    after=0.$((n % 9 + 1))
+    adb shell "am start -n $pkg/$activity; sleep $after;
+      cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.${bars[n % 2]}" > /dev/null ||
+      echo "::warning::start $n: the overlay didn't change"
+    began=$(date +%s%N)
+    shown=
+    for look in $(seq 1 80); do
+      # Each time: Qt starts its process again for an activity it gets later.
+      pid=$(adb shell pidof "$pkg" | tr -d '\r') || true
+      # The app asks for the whole screen once its window shows.
+      if [ -n "$pid" ] && adb logcat -d --pid "$pid" | grep -q 'Setting requestedVisibleTypes'; then
+        shown=1
+        break
+      fi
+      sleep 0.5
+    done
+    if [ -z "$shown" ]; then
+      blank=1
+      shot "start$n-blank"
+      adb logcat -d > "$out/start$n-logcat.txt"
+    fi
+    echo "start $n, overlay after $after s: $([ -n "$shown" ] && echo shown || echo "NO WINDOW"), looked $look times," \
+      "$((($(date +%s%N) - began) / 1000000)) ms, activity replaced" \
+      "$(adb logcat -d -b system,main | grep -c "finishDrawing of relaunch.*$pkg") times" | tee -a "$out/starts.txt"
+  done
+  adb shell am force-stop "$pkg"
+  [ -z "$blank" ] || { echo "::error::the app started without a window"; return 1; }
+}
+
 # Pictures and videos taking turns, by name: the folder's order.
 # n is how many.
 push_pack() {
