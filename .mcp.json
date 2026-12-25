@@ -59,6 +59,11 @@
         "--script",
         "../maestro-build/maestromcp/server.py"
       ]
+    },
+    "hello3d": {
+      "type": "stdio",
+      "command": "bash",
+      "args": ["scripts/hello3d-mcp.sh"]
     }
   }
 }
