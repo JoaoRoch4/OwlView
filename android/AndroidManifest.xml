@@ -32,9 +32,16 @@
         android:icon="-- %%INSERT_APP_ICON%% --"
         android:localeConfig="@xml/locales_config"
         android:enableOnBackInvokedCallback="true">
+        <!-- configChanges: Qt's, and every other one Android knows. Android
+             makes the activity again for a change that isn't here. Before the
+             first layout, Qt 6.12.1 then never calls main() (it does so only
+             in the activity that loaded the libraries, which is gone), and
+             the app stays blank; later on, Qt starts the whole process again,
+             in the middle of a video. An overlay of the system's changes the
+             assetsPaths (seen in owl3d's first starts, 2026-12-25). -->
         <activity
             android:name="${OWL_JAVA_PACKAGE}.PlayerActivity"
-            android:configChanges="orientation|uiMode|screenLayout|screenSize|smallestScreenSize|layoutDirection|locale|fontScale|keyboard|keyboardHidden|navigation|mcc|mnc|density"
+            android:configChanges="orientation|uiMode|screenLayout|screenSize|smallestScreenSize|layoutDirection|locale|fontScale|keyboard|keyboardHidden|navigation|mcc|mnc|density|touchscreen|colorMode|grammaticalGender|fontWeightAdjustment|assetsPaths"
             android:label="${appLabel}"
             android:launchMode="singleTask"
             android:screenOrientation="unspecified"

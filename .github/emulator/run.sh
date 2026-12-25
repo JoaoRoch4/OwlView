@@ -5,8 +5,9 @@
 # num emulador"): installs the debug APK, puts the real pack
 # (.github/x11/media/real) in one folder, pictures and videos taking turns,
 # opens its first picture through the debug bridge, then swipes through it
-# with real touches (input swipe) while the screen is recorded. Writes into
-# <out>: screenshots, the recording, the bridge's state and log, logcat.
+# with real touches (input swipe) while the screen is recorded. Before that,
+# it starts the app 4 times (check_starts). Writes into <out>: screenshots,
+# the recording, the bridge's state and log, logcat, starts.txt.
 #
 #   .github/emulator/run.sh <apk> <out>
 set -euo pipefail
@@ -22,6 +23,7 @@ adb shell getprop ro.product.cpu.abilist | tee "$out/abilist.txt"
 adb shell getprop ro.build.version.release | tee "$out/android.txt"
 use_app "$apk"
 install_app "$apk"
+check_starts 4
 push_pack
 first=$(adb shell ls "$dir" | head -n 1 | tr -d '\r')
 
