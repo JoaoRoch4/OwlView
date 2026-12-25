@@ -34,6 +34,17 @@ adb shell am start -S -n "$pkg/$activity" --es devArgs --debug-bridge
 wait_for_bridge
 sleep 5
 shot 01-start
+# The APK's own lldb-server (tools/lldb.sh) is installed, with leave to run,
+# and the app's name reaches it. It isn't run: the emulator's translator of ARM
+# code falls on it (a pointer with its top byte set, which ARM ignores and x86
+# doesn't; run 51760023536), and lldb can't hold a translated app anyway.
+if unzip -l "$apk" | grep 'liblldb-server\.so' > /dev/null; then
+  server=$(adb shell pm path "$pkg" | tr -d '\r' |
+    sed -n 's,^package:\(.*\)/base\.apk$,\1,p')/lib/arm64/liblldb-server.so
+  adb shell "run-as $pkg sh -c 'test -x $server && ls -l $server'" | tee "$out/lldb-server.txt"
+  grep -q 'liblldb-server\.so' "$out/lldb-server.txt" ||
+    { echo "::error::the app can't run its lldb-server: $server"; exit 1; }
+fi
 
 command "{\"name\":\"play\",\"args\":{\"url\":\"file://$dir/$first\"}}"
 sleep 6

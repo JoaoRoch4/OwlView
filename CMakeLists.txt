@@ -1259,6 +1259,33 @@ if(ANDROID)
         COMMENT "yt-dlp's ffmpeg and ffprobe, on the player's libraries"
         VERBATIM)
     add_custom_target(ffmpeg_tools DEPENDS ${ffmpeg_tools})
+    # The debuggable APKs carry the NDK's lldb-server (the user, 2026-12-25:
+    # "instala lldb dentro do apk debug", "e reldeb"): tools/lldb.sh starts it
+    # there, as the app, and nothing is copied to the phone. A program under a
+    # library's name, the only kind Android installs with leave to run; in a
+    # folder only the debug source set reads (build.gradle.kts), so the
+    # release can't have it.
+    set(lldb_server)
+    if(CMAKE_BUILD_TYPE MATCHES "^(Debug|RelWithDebInfo)$")
+        file(GLOB ndk_lldb_server
+            "${ANDROID_NDK}/toolchains/llvm/prebuilt/*/lib/clang/*/lib/linux/aarch64/lldb-server")
+        if(ndk_lldb_server)
+            list(GET ndk_lldb_server 0 ndk_lldb_server)
+            set(lldb_server
+                "${CMAKE_BINARY_DIR}/android-build/lldb-libs/${ANDROID_ABI}/liblldb-server.so")
+            get_filename_component(lldb_server_dir "${lldb_server}" DIRECTORY)
+            add_custom_command(OUTPUT "${lldb_server}"
+                COMMAND "${CMAKE_COMMAND}" -E make_directory "${lldb_server_dir}"
+                COMMAND "${CMAKE_COMMAND}" -E copy "${ndk_lldb_server}" "${lldb_server}"
+                DEPENDS "${ndk_lldb_server}"
+                COMMENT "The NDK's lldb-server for the debuggable APK"
+                VERBATIM)
+            add_custom_target(lldb_server DEPENDS "${lldb_server}")
+        else()
+            message(WARNING "${ANDROID_NDK} has no lldb-server for aarch64: "
+                "this debuggable APK goes without it (tools/lldb.sh needs it)")
+        endif()
+    endif()
     # Before the APK's step, not before the app's sources: as dependencies of
     # MediaPlayerApp, its PCH and every block waited for both fetches (the
     # user, 2026-12-22: "PCH ele só é compilado lá na frente"). The APK's
@@ -1272,9 +1299,13 @@ if(ANDROID)
         if(TARGET MediaPlayerApp_prepare_apk_dir)
             add_dependencies(MediaPlayerApp_prepare_apk_dir
                 ffmpeg_tools gallerydl_zip ytdlp_zipapp)
+            if(TARGET lldb_server)
+                add_dependencies(MediaPlayerApp_prepare_apk_dir lldb_server)
+            endif()
             add_custom_command(
                 OUTPUT "${CMAKE_BINARY_DIR}/android-build/MediaPlayerApp.apk"
-                APPEND DEPENDS "${gallerydl_zip}" "${ytdlp_zip}" ${ffmpeg_tools})
+                APPEND DEPENDS "${gallerydl_zip}" "${ytdlp_zip}" ${ffmpeg_tools}
+                    ${lldb_server})
         elseif(tries GREATER 0)
             math(EXPR tries "${tries} - 1")
             cmake_language(EVAL CODE

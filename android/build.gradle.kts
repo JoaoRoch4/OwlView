@@ -157,6 +157,9 @@ configure<com.android.build.api.dsl.ApplicationExtension> {
         // androiddeployqt copies the Java into.
         getByName("debug") {
             res.only(flavour.getProperty("debugRes", "res-debug"))
+            // The NDK's lldb-server (the root's CMakeLists.txt): in these two
+            // and never in the release.
+            jniLibs.only("lldb-libs")
         }
     }
 

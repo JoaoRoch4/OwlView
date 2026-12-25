@@ -400,6 +400,7 @@ Especificações de design, planos, handoffs, notas.
 - `docs/handoff/2026-12-24-continuar-em-outra-conta.md`
 - `docs/image-board-helper.en.md`
 - `docs/image-board-helper.md`
+- `docs/lldb.md`
 - `docs/otimizacoes-2026-10-25.md`
 - `docs/superpowers/plans/2026-10-20-pc-workflow-fase-a.md`
 - `docs/superpowers/plans/2026-10-23-handoff-todo.md`
@@ -1558,6 +1559,7 @@ Arquivos de mídia pequenos que os testes do fileinfo leem (o make.sh os cria; o
 Montar um Termux novo do zero (2026-12-12): o `bootstrap.sh` (o primeiro comando, por `curl … | bash`) clona o OwlView e roda o `setup-termux.py`, cujos passos repõem os pacotes, o contêiner Fedora (pelo `setup-fedora.py`), o `native` (o `native/` do maestro), o LLVM, o vcpkg, o SDK e o NDK do Android (com patch do `termux-patch-ndk.sh`), o Qt para Android, o `androiddeployqt` (compilado a partir do qtbase pelo `androiddeployqt/CMakeLists.txt`), e compilam o maestro e o app.
 
 - `tools/debug-bridge.sh`
+- `tools/lldb.sh`
 - `tools/termux/androiddeployqt/CMakeLists.txt`
 - `tools/termux/bootstrap.sh`
 - `tools/termux/setup-termux.py`
