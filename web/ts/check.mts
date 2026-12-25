@@ -27,6 +27,8 @@ interface Screen {
   /** Tapped once it has said so. */
   readonly after?: readonly Point[];
   readonly sideways?: boolean;
+  /** Then the phone is turned, with the page open. */
+  readonly turned?: boolean;
   /** Before the first tap, in ms: the files come a little after the rest. */
   readonly wait?: number;
 }
@@ -37,6 +39,12 @@ interface Screen {
  * tap fell on the picture under it.
  */
 const rail = (name: string, at: number): Screen => ({ name, taps: [[18, 28 + 40 * at]], wait: 700 });
+/**
+ * The first card, then the video, for its controls. On the card's middle: a
+ * little to the right its three dots open a menu, and for a day this showed
+ * that menu, and passed.
+ */
+const PLAYER = { taps: [[120, 125], [180, 400]], says: 'shell: a file is open' } as const;
 /** The demo's cube, by Dawn: a hold on the line of the info that says WebGPU. */
 const cube = (name: string, after: readonly Point[]): Screen => ({
   ...rail(name, 12),
@@ -56,22 +64,34 @@ const SCREENS: readonly Screen[] = [
   rail('09-downloads', 8),
   rail('10-settings', 11),
   rail('11-info', 12),
-  { name: '12-player', taps: [[180, 110], [180, 400]] },
-  { name: '13-player-sideways', taps: [[180, 170], [400, 120]], sideways: true },
+  { name: '12-player', ...PLAYER },
+  { name: '13-player-sideways', ...PLAYER, taps: [[180, 170], [400, 120]], sideways: true },
   cube('14-cube-glass', []),
   cube('15-cube-stone', [[84, 28]]),
+  { name: '16-home-turned', taps: [], turned: true },
+  { name: '17-player-turned', ...PLAYER, turned: true },
 ];
 const TROUBLE = /the cube isn't drawn|qrc:.*(Error|not a type|Unable to assign|Cannot (read|assign|call|find)|unavailable|non-existent)|shell: .*Error|has no property|didn't load/;
 /** Nothing here holds a picture: a tap went astray (ScenePreview, app/player.mts). */
 const HELD = 'shell: a picture is held';
 const ON_SCREEN = 'shell: on the screen';
 
+/** How much of the page the interface covers, or nothing when it is all of it. */
+const UNCOVERED = `(() => {
+  const inside = (node) => [...node.querySelectorAll('*')].flatMap((one) =>
+    one.shadowRoot ? inside(one.shadowRoot) : one.localName === 'canvas' ? [one] : []);
+  const boxes = inside(document).map((one) => one.getBoundingClientRect());
+  const whole = boxes.some((box) => box.width === innerWidth && box.height === innerHeight);
+  return whole ? '' : boxes.map((box) => box.width + 'x' + box.height) + ' of ' + innerWidth + 'x' + innerHeight;
+})()`;
+
 async function look(port: number, url: string, screen: Screen, shots: string): Promise<string[]> {
   const tab = await Tab.open(port);
   await tab.send('Runtime.enable');
   await tab.send('Page.enable');
-  const [width, height] = screen.sideways === true ? [802, 360] : [360, 802];
-  await tab.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: true });
+  const size = (width: number, height: number): Promise<object> =>
+    tab.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: true });
+  await (screen.sideways === true ? size(802, 360) : size(360, 802));
   await tab.send('Emulation.setTouchEmulationEnabled', { enabled: true });
   await tab.send('Page.navigate', { url });
   for (let tries = 0; tries < 300 && !tab.gone && !tab.said.includes(ON_SCREEN); ++tries) await sleep(200);
@@ -92,10 +112,14 @@ async function look(port: number, url: string, screen: Screen, shots: string): P
     await tab.tap(at);
     await sleep(1200);
   }
+  if (screen.turned === true) await size(802, 360);
   // Whatever was still coming, or folding.
   await sleep(1500);
   const { data } = await tab.send('Page.captureScreenshot');
   writeFileSync(join(shots, `${screen.name}.png`), Buffer.from(String(data), 'base64'));
+  const { result } = await tab.send('Runtime.evaluate', { expression: UNCOVERED });
+  const uncovered = (result as { value?: unknown }).value;
+  if (uncovered !== '') trouble.push(`the interface doesn't cover the page: ${uncovered}`);
   trouble.push(...tab.said.filter((line) => TROUBLE.test(line) || line === HELD));
   await tab.close();
   return trouble;

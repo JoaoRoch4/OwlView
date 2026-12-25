@@ -51,6 +51,7 @@ function open(self: Double, source: string): void {
     media.set('playing', true);
   }
   self.set('shown', true);
+  console.info('shell: a file is open');
   neighbours(self);
 }
 

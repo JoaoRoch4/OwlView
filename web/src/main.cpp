@@ -26,6 +26,27 @@
 #include "settingswriter.h"
 #include "texts.h"
 
+namespace {
+
+/**
+ * Keeps window over the whole page, however it turns or grows. The app asks
+ * for a normal window (UiMain.qml), which on a phone is the whole screen; in
+ * a page it is one with a size of its own, that Qt leaves as it is.
+ */
+void fillThePage(QWindow* window) {
+  const auto fill = [window] {
+    const QRect page = window->screen()->geometry();
+    if (window->geometry() != page) window->setGeometry(page);
+  };
+  QObject::connect(window->screen(), &QScreen::geometryChanged, window, fill);
+  // Out of full screen Qt goes back to the size from before, once it has said
+  // so: that page may have been turned since.
+  QObject::connect(window, &QWindow::windowStateChanged, window, fill,
+                   Qt::QueuedConnection);
+}
+
+}  // namespace
+
 int main(int argc, char* argv[]) {
   // The interface's, as the page packed them (web/ts/rcc.mts). Kept to the
   // end: Qt reads them where they are.
@@ -70,6 +91,9 @@ int main(int argc, char* argv[]) {
         QVariant::fromValue(QWindow::Maximized)}});
   engine.loadFromModule("Ui", "Main");
   if (engine.rootObjects().isEmpty()) qCritical("the interface didn't load");
+  for (QObject* root : engine.rootObjects()) {
+    if (auto* window = qobject_cast<QWindow*>(root)) fillThePage(window);
+  }
   emscripten::val::global("owlDoubles").call<void>("shown");
   return QGuiApplication::exec();
 }
