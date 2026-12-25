@@ -64,8 +64,18 @@ until_shown rail_info
 touch_item tap rail_info
 until_shown infoCopyAll
 shot 01-info
-line=$(tree | jq -r '[.items[] | select((.text // "") | contains("OpenGL ES")) | .objectName
-  | select(startswith("infoValue-"))][0] // ""')
+# The tree holds only what is in view, and the graphics are further down.
+gl_line() {
+  tree | jq -r '[.items[] | select((.text // "") | contains("OpenGL ES")) | .objectName
+    | select(startswith("infoValue-"))][0] // ""'
+}
+line=
+for _ in 1 2 3 4 5 6; do
+  line=$(gl_line)
+  if [ -n "$line" ]; then break; fi
+  adb shell input swipe $((width / 2)) $((height * 70 / 100)) $((width / 2)) $((height * 35 / 100)) 600
+  sleep 1
+done
 [ -n "$line" ] || { tree > "$out/tree.json"; echo "::error::no line says OpenGL ES"; exit 1; }
 tree | jq -r '.items[] | select((.objectName // "") | startswith("infoValue-102")) | .text' | tee "$out/graphics.txt"
 touch_item hold "${line/infoValue/infoRow}"
