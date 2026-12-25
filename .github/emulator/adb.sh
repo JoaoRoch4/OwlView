@@ -145,9 +145,10 @@ reports() {
 adb shell am start -n "$pkg/$activity" > /dev/null
 sleep 2
 shot 10-row-on
+# Of the exits, the title: here the app never ended by itself.
 reports paired << EOF
 memory MEMINFO.*$pkg
-exits $pkg
+exits PROCESS EXIT INFO
 frames $pkg
 process $pkg
 threads THREAD
