@@ -36,6 +36,7 @@ echo "native $*" >> "$CALLS"
 RISH = """#!/bin/sh
 echo "rish $*" >> "$CALLS"
 [ "$SHIZUKU" = on ] || { echo "Server is not running" >&2; exit 0; }
+[ -z "$BY_STDERR" ] || exec >&2
 case $2 in "echo owl") echo owl ;; *) echo "$AGENT" ;; esac
 """
 CURL = """#!/bin/sh
@@ -94,6 +95,12 @@ class PhoneShell(unittest.TestCase):
         # On the phone itself: its own address, nothing forwarded.
         self.assertIn("curl http://127.0.0.1:45678/debug/state", self.called())
         self.assertNotIn("forward", self.called())
+
+    def test_shizuku_that_answers_by_stderr(self) -> None:
+        # The real one does, on some calls.
+        self.have("rish", RISH)
+        said = self.run_script("debug-bridge.sh", "where", SHIZUKU="on", BY_STDERR="yes")
+        self.assertEqual(said.stdout, "127.0.0.1:45678 abc123\n", said.stderr)
 
     @unittest.skipIf(os.path.exists("/system/bin/app_process"), "this is a phone")
     def test_from_a_computer_adb_forwards(self) -> None:

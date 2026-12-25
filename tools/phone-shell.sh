@@ -24,7 +24,7 @@ elif [ "$(adb get-state 2> /dev/null)" = device ]; then
 elif command -v native > /dev/null 2>&1 && phone_serial=$(native --adb 2> /dev/null) && [ -n "$phone_serial" ]; then
   ADB="adb -s $phone_serial"
   phone_way=adb
-elif [ "$(rish -c 'echo owl' 2> /dev/null | tr -d '\r')" = owl ]; then
+elif rish -c 'echo owl' 2>&1 | tr -d '\r' | grep -qx owl; then
   phone_way=rish
 fi
 
@@ -32,6 +32,8 @@ phone_adb() {
   # shellcheck disable=SC2086  # ADB may carry -s <serial>.
   ${ADB:-adb} "$@"
 }
+# rish sends what the command said to stdout on some calls and to stderr on
+# others (4 of 7, 2026-12-25): both are taken.
 phone() {
-  if [ "$phone_way" = rish ]; then rish -c "$1"; else phone_adb shell "$1"; fi
+  if [ "$phone_way" = rish ]; then rish -c "$1" 2>&1; else phone_adb shell "$1"; fi
 }
