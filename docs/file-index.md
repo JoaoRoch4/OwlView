@@ -400,6 +400,7 @@ Design specs, plans, handoffs, notes.
 - `docs/handoff/2026-12-24-continuar-em-outra-conta.md`
 - `docs/image-board-helper.en.md`
 - `docs/image-board-helper.md`
+- `docs/lldb.md`
 - `docs/otimizacoes-2026-10-25.md`
 - `docs/superpowers/plans/2026-10-20-pc-workflow-fase-a.md`
 - `docs/superpowers/plans/2026-10-23-handoff-todo.md`
@@ -1562,6 +1563,7 @@ Small media files the fileinfo tests read (make.sh makes them; fate.cmake fetche
 Setting up a new Termux from nothing (2026-12-12): `bootstrap.sh` (the first command, by `curl … | bash`) clones the OwlView and runs `setup-termux.py`, whose steps put back the packages, the Fedora container (through `setup-fedora.py`), `native` (the maestro's `native/`), the LLVM, vcpkg, the Android SDK and NDK (patched by `termux-patch-ndk.sh`), Qt for Android, `androiddeployqt` (built from qtbase by `androiddeployqt/CMakeLists.txt`), and build the maestro and the app.
 
 - `tools/debug-bridge.sh`
+- `tools/lldb.sh`
 - `tools/termux/androiddeployqt/CMakeLists.txt`
 - `tools/termux/bootstrap.sh`
 - `tools/termux/setup-termux.py`

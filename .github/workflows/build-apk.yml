@@ -391,6 +391,17 @@ jobs:
             "$(ls build/build-ci/android-build/build/outputs/apk/*/*.apk | head -n 1)" \
             "$(ls "$ANDROID_HOME"/build-tools/*/dexdump | tail -n 1)"
 
+      # tools/lldb.sh needs it in the debuggable APKs; the release has no
+      # business with a debugger's server.
+      - name: lldb-server in the debuggable APKs alone
+        if: ${{ !inputs.lint_only }}
+        run: |
+          apk=$(ls build/build-ci/android-build/build/outputs/apk/*/*.apk | head -n 1)
+          case $VARIANT in release | maxxxl) want=0 ;; *) want=1 ;; esac
+          has=$(unzip -l "$apk" | grep -c 'lib/arm64-v8a/liblldb-server\.so' || true)
+          echo "$VARIANT: $has lldb-server"
+          [ "$has" = "$want" ] || { echo "::error::expected $want lldb-server in $apk"; exit 1; }
+
       # maxxxl is Gradle's release type too: unsigned, under its own name.
       - name: The unsigned APK, for ./buildApk.py --cloud
         if: ${{ !inputs.lint_only && (env.VARIANT == 'release' || env.VARIANT == 'maxxxl') }}

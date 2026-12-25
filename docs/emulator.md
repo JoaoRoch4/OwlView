@@ -8,7 +8,7 @@ O usuário, 2026-12-22: "Roda num emulador". A sessão do Claude na nuvem não t
   1. Instala o APK de debug (`com.rocha.owlview.debug`) com `-g` e libera o acesso a todos os arquivos.
   2. Abre o app 4 vezes, trocando um overlay do sistema durante a partida (`check_starts`, `starts.txt`): se o Android recriar a activity antes do primeiro layout, o Qt não chama o `main()` e a tela fica vazia. Uma janela que não aparece em 40 s deixa a execução vermelha.
   3. Põe o pack real (`.github/x11/media/real`) numa pasta, com fotos e vídeos alternados.
-  4. Escreve o token da ponte de debug pelo `run-as` e abre o app com `--debug-bridge`.
+  4. Escreve o token da ponte de debug pelo `run-as` e abre o app com `--debug-bridge`. Confere também que o `lldb-server` do APK abre (`docs/lldb.md`).
   5. Toca a primeira foto pelo comando `play` e faz swipes de verdade (`input swipe`) para o próximo e de volta, gravando a tela (`screenrecord`).
   6. Toca um vídeo, vai para a tela inicial e confere que ele foi para a janelinha (picture-in-picture, `04-small-window.png`), depois volta ao app (`05-back.png`): se não entrar ou não voltar, a execução fica vermelha.
   7. Apaga as miniaturas, manda criar o cache (`06-thumb-cache.png`), sai do app e confere que todas voltam (`cache.txt`, `services-cache.txt`): se faltar alguma em 60 s, vermelha.

@@ -236,3 +236,6 @@ O que já foi concluído do `AutorTodo.md`, recortado de lá ao terminar (marcad
 
 - [✓] O app abrir com a tela vazia de vez em quando ("Sim, leva a correção pro OwlView na 0.1.171")
   *(0.1.171-beta, 2026-12-25; falta conferir no celular.)* O problema apareceu no Owl 3D, no emulador, e o OwlView tinha a mesma fraqueza. O Android recria a tela do app quando muda algo que o manifesto não declara, como um overlay do tema do sistema. Se isso acontece logo na partida, o Qt 6.12.1 nunca chama o `main()`, e a tela fica vazia. Com o app já aberto, o Qt fecha e abre o app de novo, até no meio de um vídeo. Agora o manifesto declara todas as mudanças que o Android conhece, e a tela não é mais trocada. O teste do emulador abre o app 4 vezes provocando essa mudança.
+
+- [✓] O lldb dentro do APK de debug ("instala lldb dentro do apk debug", "e reldeb")
+  *(0.1.172-beta, 2026-12-25; falta conferir no celular.)* O `.debug` e o `.reldebug` levam o `lldb-server` do NDK, uns 4 MB; o release não leva. Com o app aberto, `tools/lldb.sh` no Termux se prende a ele pelo Shizuku, sem copiar nada: breakpoint, variáveis, a pilha de cada thread. Ao sair, o app continua. O lldb em si é o do Termux (`pkg install lldb`). Como usar: `docs/lldb.md`.

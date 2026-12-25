@@ -34,6 +34,11 @@ adb shell am start -S -n "$pkg/$activity" --es devArgs --debug-bridge
 wait_for_bridge
 sleep 5
 shot 01-start
+# The APK's own lldb-server opens as the app. No more than that here: the app
+# is ARM code translated, which lldb can't hold.
+if unzip -l "$apk" | grep 'liblldb-server\.so' > /dev/null; then
+  "$(dirname "$0")/../../tools/lldb.sh" -p "$pkg" check | tee "$out/lldb-server.txt"
+fi
 
 command "{\"name\":\"play\",\"args\":{\"url\":\"file://$dir/$first\"}}"
 sleep 6
