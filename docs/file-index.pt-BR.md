@@ -7,9 +7,13 @@ Este arquivo e o `docs/file-index.md` precisam ser regenerados juntos.
 Leia primeiro o `docs/AGENTS-QUICKSTART.md`.
 
 ## .claude/
-Configurações do Claude Code e skills do projeto (android-kotlin-jni, brainstorming, build-engineering, build-optimization, cloud-builds, cloud-tests, gradle, pc-build, typescript).
+Configurações do Claude Code e skills do projeto (android-37, android-kotlin-jni, brainstorming, build-engineering, build-optimization, cloud-builds, cloud-tests, gradle, pc-build, typescript).
 
 - `.claude/settings.json`
+- `.claude/skills/android-37/SKILL.md`
+- `.claude/skills/android-37/references/android-17.md`
+- `.claude/skills/android-37/references/permissions.md`
+- `.claude/skills/android-37/scripts/android37.py`
 - `.claude/skills/android-kotlin-jni/SKILL.md`
 - `.claude/skills/brainstorming/SKILL.md`
 - `.claude/skills/brainstorming/builder-check-prompt.md`
