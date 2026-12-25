@@ -140,3 +140,7 @@ Rotas `/debug/*` num servidor próprio, nos três apps, à parte do servidor do 
 - Confira uma API do Qt na busca da documentação do Qt 6.12 (`qt-development-skills`) antes de confiar na memória; o `qmlls-lsp@local` fica no escopo do usuário (só no celular).
 - GitHub Actions com o Claude GitHub App: `claude.yml` (`@claude` numa issue ou PR) e `claude-code-review.yml` (uma revisão automática de todo PR; gasta uso da assinatura e minutos do Actions). A action só confia em arquivos de workflow idênticos aos da `main`.
 - O GitHub Copilot CLI (`copilot`) pode servir de conselheiro: modo Plan, "Act only as an advisor. Do not edit files.", nunca aprove os comandos de modificação dele. O `.github/copilot-instructions.md` é mais antigo que este arquivo.
+
+## O MCP hello3d
+
+Uma cena 3D que o Claude controla numa sessão na nuvem e mostra por screenshots (`.mcp.json`, código de terceiros em `vendor/`). O fluxo, e o que fazer quando as ferramentas não aparecem: `scripts/hello3d.md`.

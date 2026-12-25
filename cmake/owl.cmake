@@ -13,8 +13,8 @@
 # To move the app to another commit of owl-stl, change these two lines. To try
 # a change of it before it is pushed:
 #   -DFETCHCONTENT_SOURCE_DIR_OWLSTL=$HOME/projects/owl-stl
-set(OWL_STL_COMMIT 4b7ebc8a3df34a11b5d5363902bfd7e50482523b)
-set(OWL_STL_VERSION 0.33.0)
+set(OWL_STL_COMMIT fe0c1a8799b87f1458866705b536ace6db980c00)
+set(OWL_STL_VERSION 0.34.0)
 
 # In the OwlView FFmpeg, TagLib and Exiv2 are all a must (the user,
 # 2026-12-08: "no app owlview todas devem estar ligadas", "uma verificação e

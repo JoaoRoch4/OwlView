@@ -64,20 +64,32 @@ until_shown rail_info
 touch_item tap rail_info
 until_shown infoCopyAll
 shot 01-info
-# The tree holds only what is in view, and the graphics are further down.
+# The graphics are further down. The tree also holds what is on the screen but
+# hidden by the list's edge, and a press there is under the window, which
+# closes it (2026-12-25): the line counts only inside the list.
 gl_line() {
-  tree | jq -r '[.items[] | select((.text // "") | contains("OpenGL ES")) | .objectName
-    | select(startswith("infoValue-"))][0] // ""'
+  tree | jq -r '([.items[] | select(.objectName == "infoScroll")][0]) as $list
+    | [.items[] | select((.objectName // "") | startswith("infoValue-"))
+        | select((.text // "") | contains("OpenGL ES"))
+        | select($list != null and .y > $list.y + 20 and .y + .h < $list.y + $list.h - 20)
+        | "\(.objectName) \(.y)"][0] // ""'
 }
+# Twice in the same place: a list still gliding takes a hold only as a stop.
 line=
-for _ in 1 2 3 4 5 6; do
-  line=$(gl_line)
-  if [ -n "$line" ]; then break; fi
-  adb shell input swipe $((width / 2)) $((height * 70 / 100)) $((width / 2)) $((height * 35 / 100)) 600
+found=
+for _ in $(seq 1 15); do
+  now=$(gl_line)
+  if [ -n "$now" ] && [ "$now" = "$line" ]; then found=1; break; fi
+  line=$now
+  if [ -z "$line" ]; then
+    adb shell input swipe $((width / 2)) $((height * 65 / 100)) $((width / 2)) $((height * 35 / 100)) 1000
+  fi
   sleep 1
 done
-[ -n "$line" ] || { tree > "$out/tree.json"; echo "::error::no line says OpenGL ES"; exit 1; }
+[ -n "$found" ] || { tree > "$out/tree.json"; echo "::error::no line says OpenGL ES"; exit 1; }
+line=${line% *}
 tree | jq -r '.items[] | select((.objectName // "") | startswith("infoValue-102")) | .text' | tee "$out/graphics.txt"
+shot 01-line
 touch_item hold "${line/infoValue/infoRow}"
 until_shown cubeClose
 sleep 12  # The debug build reads the place in some seconds.
