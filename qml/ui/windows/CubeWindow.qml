@@ -50,8 +50,8 @@ AppDialog {
                 // Time goes by while the app is on the screen.
                 FrameAnimation {
                     running: cube.drawn && cube.ready
-                             && Qt.application.state !== Qt.ApplicationHidden
-                             && Qt.application.state !== Qt.ApplicationSuspended
+                             && Application.state !== Qt.ApplicationHidden
+                             && Application.state !== Qt.ApplicationSuspended
                     onTriggered: cube.advance(frameTime)
                 }
 
@@ -71,14 +71,14 @@ AppDialog {
                     target: null
                     maximumPointCount: 1
                     dragThreshold: 2
-                    onTranslationChanged: (delta) => cube.turnBy(delta.x, delta.y)
+                    onTranslationChanged: function(delta: vector2d) { cube.turnBy(delta.x, delta.y) }
                 }
 
                 PinchHandler {
                     target: null
-                    onScaleChanged: (delta) => cube.pinchBy(delta, 0)
-                    onRotationChanged: (delta) => cube.pinchBy(1, delta)
-                    onTranslationChanged: (delta) => cube.turnBy(delta.x, delta.y)
+                    onScaleChanged: function(delta: real) { cube.pinchBy(delta, 0) }
+                    onRotationChanged: function(delta: real) { cube.pinchBy(1, delta) }
+                    onTranslationChanged: function(delta: vector2d) { cube.turnBy(delta.x, delta.y) }
                 }
             }
 
