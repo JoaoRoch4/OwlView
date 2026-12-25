@@ -6,7 +6,7 @@
 # places' HDRIs in :/demo.
 function(owl_add_cube_demo target)
     set(demo ${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../src/presentation/demo)
-    set(shaders ${demo}/shaders/cube_world.glsl)
+    set(shaders ${demo}/shaders/cube_world.glsl ${demo}/shaders/cube_glass.frag.gles)
     foreach(name IN ITEMS ground piece cube shadow)
         list(APPEND shaders ${demo}/shaders/cube_${name}.vert.gles
             ${demo}/shaders/cube_${name}.frag.gles)

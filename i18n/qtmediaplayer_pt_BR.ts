@@ -559,6 +559,11 @@
     <name>CubeWindow</name>
     <message>
         <location filename="../qml/ui/windows/CubeWindow.qml" line="+48"/>
+        <source>A glass cube under falling confetti</source>
+        <translation>Um cubo de vidro sob confete caindo</translation>
+    </message>
+    <message>
+        <location line="+1"/>
         <source>A stone cube under falling confetti</source>
         <translation>Um cubo de pedra sob confete caindo</translation>
     </message>
@@ -581,6 +586,16 @@
         <location line="+0"/>
         <source>Night</source>
         <translation>Noite</translation>
+    </message>
+    <message>
+        <location line="+14"/>
+        <source>Stone</source>
+        <translation>Pedra</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Glass</source>
+        <translation>Vidro</translation>
     </message>
     <message>
         <location line="+12"/>

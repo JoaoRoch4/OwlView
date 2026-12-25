@@ -13,8 +13,11 @@
 #include <QString>
 #include <QTest>
 #include <QVariant>
+#include <algorithm>
 #include <cmath>
+#include <iterator>
 #include <memory>
+#include <vector>
 
 #include "appinfo.h"
 #include "cubeview.h"
@@ -197,25 +200,33 @@ class TestUiCube : public QObject {
     }
     QTRY_VERIFY_WITH_TIMEOUT(scene.cube()->ready(), 20000);
     QVERIFY(scene.cube()->drawn());
-    // How far apart two pictures are there, 0 to 1, over a square of 40 dp.
+    // How far apart two pictures are there, 0 to 1, over a square of 40 dp:
+    // the median, so that a piece of confetti passing by counts for nothing.
     const auto apart = [&](const QImage& a, const QImage& b, QPointF at) {
       const int side = qRound(20 * a.devicePixelRatio());
       const QPoint middle(qRound(at.x() * a.width()),
                           qRound(at.y() * a.height()));
-      qreal sum = 0;
+      std::vector<double> each;
       for (int dy = -side; dy < side; ++dy) {
         for (int dx = -side; dx < side; ++dx) {
           const QColor one = a.pixelColor(middle + QPoint(dx, dy));
           const QColor other = b.pixelColor(middle + QPoint(dx, dy));
-          sum += std::abs(one.redF() - other.redF()) +
-                 std::abs(one.greenF() - other.greenF()) +
-                 std::abs(one.blueF() - other.blueF());
+          each.push_back((std::abs(one.redF() - other.redF()) +
+                          std::abs(one.greenF() - other.greenF()) +
+                          std::abs(one.blueF() - other.blueF())) /
+                         3);
         }
       }
-      return sum / (12.0 * side * side);
+      const auto half = each.begin() + std::ssize(each) / 2;
+      std::ranges::nth_element(each, half);
+      return *half;
     };
     constexpr QPointF kMiddle(0.5, 0.5);
     constexpr QPointF kCorner(0.15, 0.9);
+    // First the stone; it opens in glass.
+    QVERIFY(scene.cube()->glass());
+    scene.ui.tap(scene.ui.find(QStringLiteral("cubeMaterial")));
+    QVERIFY(!scene.cube()->glass());
     // By day and by night.
     if (scene.cube()->night()) {
       scene.ui.tap(scene.ui.find(QStringLiteral("cubePlace")));
@@ -235,8 +246,14 @@ class TestUiCube : public QObject {
     QTest::qWait(200);
     const QImage close = scene.ui.view().grabWindow();
     scene.ui.shot(QStringLiteral("close"));
-    QCOMPARE_GT(apart(far, close, {0.5, 0.66}), 0.03);
-    QCOMPARE_LT(apart(far, close, kCorner), 0.02);
+    QCOMPARE_GT(apart(far, close, {0.5, 0.66}), 0.01);
+    QCOMPARE_LT(apart(far, close, kCorner), 0.003);
+    // Glass shows the place through it, and is no window either.
+    scene.ui.tap(scene.ui.find(QStringLiteral("cubeMaterial")));
+    QVERIFY(scene.cube()->glass());
+    QTest::qWait(200);
+    scene.ui.shot(QStringLiteral("glass"));
+    QCOMPARE_GT(apart(close, scene.ui.view().grabWindow(), kMiddle), 0.01);
     // The cube turns by itself, under the confetti.
     QTRY_VERIFY(apart(close, scene.ui.view().grabWindow(), kMiddle) > 0.01);
   }

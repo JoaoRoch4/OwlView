@@ -21,9 +21,10 @@ layout(std140, binding = 3) uniform World {
   mat4 clip_from_world;
   mat4 clip_from_view;   // The view: -1 to 1, y up.
   mat4 world_from_cube;
+  mat4 view_from_world;
   vec4 eye;              // w: the view's width over its height.
   vec4 to_sun;           // w: the item's opacity.
-  vec4 sunlight;         // What a white wall facing the sun sends back.
+  vec4 sunlight;         // What a white wall facing the sun sends back; w: 1 for a glass cube.
   vec4 wall[9];          // What one sends back otherwise (Environment::wall).
   Piece pieces[kPieces];
 } world;

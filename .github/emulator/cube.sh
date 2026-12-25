@@ -17,6 +17,7 @@ mkdir -p "$out"
 . "$(dirname "$0")/app.sh"
 
 adb wait-for-device
+settle
 use_app "$apk"
 install_app "$apk"
 adb logcat -c
@@ -48,8 +49,17 @@ until_shown() {
   return 1
 }
 
+read -r width height < <(adb shell wm size | sed -n 's/.*: \([0-9]*\)x\([0-9]*\).*/\1 \2/p' | tail -n 1)
+middle=$((height / 2))
 command '{"name":"home","args":{"tab":"foryou"}}'
-sleep 2
+sleep 1
+# The rail hides by itself after some seconds: a swipe from the left brings it.
+for _ in 1 2 3; do
+  if shown rail_info; then break; fi
+  adb shell input swipe $((width * 15 / 100)) "$middle" $((width * 80 / 100)) "$middle" 200
+  sleep 1
+done
+shot 00-home
 until_shown rail_info
 touch_item tap rail_info
 until_shown infoCopyAll
@@ -63,8 +73,6 @@ until_shown cubeClose
 sleep 12  # The debug build reads the place in some seconds.
 shot 02-open
 
-read -r width height < <(adb shell wm size | sed -n 's/.*: \([0-9]*\)x\([0-9]*\).*/\1 \2/p' | tail -n 1)
-middle=$((height / 2))
 adb shell input swipe $((width * 3 / 10)) "$middle" $((width * 7 / 10)) $((middle + 80)) 250
 sleep 1
 shot 03-turned
@@ -83,12 +91,15 @@ shot 04-pinched
 touch_item tap cubePlace
 sleep 12
 shot 05-other-place
+touch_item tap cubeMaterial
+sleep 2
+shot 06-stone
 
 # What it costs: the app's frames while it plays.
 adb shell dumpsys gfxinfo "$pkg" > "$out/gfxinfo.txt" || true
 adb shell input keyevent KEYCODE_BACK
 sleep 2
-shot 06-back
+shot 07-back
 failed=
 if shown cubeClose; then
   echo "::error::Back didn't close the demo"

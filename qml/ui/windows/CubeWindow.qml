@@ -45,7 +45,8 @@ AppDialog {
                 objectName: "cubeView"
                 anchors.fill: parent
                 Accessible.role: Accessible.Graphic
-                Accessible.name: qsTr("A stone cube under falling confetti")
+                Accessible.name: cube.glass ? qsTr("A glass cube under falling confetti")
+                                            : qsTr("A stone cube under falling confetti")
 
                 // Time goes by while the app is on the screen.
                 FrameAnimation {
@@ -133,6 +134,20 @@ AppDialog {
                 tint: "white"
                 Accessible.name: cube.night ? qsTr("Day") : qsTr("Night")
                 onClicked: cube.night = !cube.night
+            }
+
+            // The other material: glass or stone.
+            CircleButton {
+                objectName: "cubeMaterial"
+                anchors.top: parent.top
+                anchors.left: parent.left
+                anchors.topMargin: 8 + parent.SafeArea.margins.top
+                anchors.leftMargin: 56 + parent.SafeArea.margins.left
+                visible: cube.drawn
+                source: cube.glass ? "../icons/cube.svg" : "../icons/diamond.svg"
+                tint: "white"
+                Accessible.name: cube.glass ? qsTr("Stone") : qsTr("Glass")
+                onClicked: cube.glass = !cube.glass
             }
 
             CircleButton {

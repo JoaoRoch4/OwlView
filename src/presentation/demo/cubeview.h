@@ -38,6 +38,8 @@ class CubeView : public QQuickItem {
   Q_PROPERTY(bool ready READ ready NOTIFY readyChanged FINAL)
   /** Which place: at first, the one the hour asks for. */
   Q_PROPERTY(bool night READ night WRITE setNight NOTIFY nightChanged FINAL)
+  /** The cube is of glass (the user, 2026-12-25), else of stone. */
+  Q_PROPERTY(bool glass READ glass WRITE setGlass NOTIFY glassChanged FINAL)
 
  public:
   explicit CubeView(QQuickItem* parent = nullptr);
@@ -46,6 +48,8 @@ class CubeView : public QQuickItem {
   bool ready() const { return stone_ != nullptr && place_ != nullptr; }
   bool night() const { return night_; }
   void setNight(bool night);
+  bool glass() const { return glass_; }
+  void setGlass(bool glass);
   /** Whether it is dark at that hour of the day. */
   static bool darkAt(int hour) { return hour < 6 || hour >= 18; }
   const CubeWorld& world() const { return world_; }
@@ -64,6 +68,7 @@ class CubeView : public QQuickItem {
   void drawnChanged();
   void readyChanged();
   void nightChanged();
+  void glassChanged();
 
  protected:
   QSGNode* updatePaintNode(QSGNode* old, UpdatePaintNodeData* data) override;
@@ -81,6 +86,7 @@ class CubeView : public QQuickItem {
   std::shared_ptr<const Stone> stone_;
   std::shared_ptr<const Environment> place_;
   bool night_;
+  bool glass_ = true;
   bool drawn_ = false;
   bool refused_ = false;
   /** Last: it waits for the decoding before the rest goes. */

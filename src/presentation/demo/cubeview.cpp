@@ -66,20 +66,22 @@ struct World {
   Mat4 clip_from_world;
   Mat4 clip_from_view;
   Mat4 world_from_cube;
+  Mat4 view_from_world;
   Vec4 eye;
   Vec4 to_sun;
   Vec4 sunlight;
   std::array<Vec4, 9> wall;
   std::array<Piece, CubeWorld::kPieces> pieces;
 };
-static_assert(sizeof(World) == 384 + 48 * CubeWorld::kPieces);
+static_assert(sizeof(World) == 448 + 48 * CubeWorld::kPieces);
 /** The least an OpenGL ES 3 driver holds in a block. */
 static_assert(sizeof(World) <= 16384);
 
 /** cube_piece.vert.gles's Draw. */
 struct Draw {
   std::int32_t first;
-  std::array<std::int32_t, 3> unused;
+  std::int32_t alone;
+  std::array<std::int32_t, 2> unused;
 };
 static_assert(sizeof(Draw) == 16);
 
@@ -154,16 +156,18 @@ std::shared_ptr<const Environment> readPlace(const Place& place) {
   return std::make_shared<const Environment>(std::move(*environment));
 }
 
+/** The shaders of name; shape's vertices, where they aren't its own. */
 owl::gl::Result<Pipeline> pipelineOf(const std::string& name,
-                                     owl::gl::Cull cull) {
-  const auto file = [&](const char* stage) {
-    return QString::fromStdString("cube_" + name + stage + ".gles");
+                                     owl::gl::Cull cull,
+                                     const std::string& shape = {}) {
+  const auto file = [](const std::string& of, const char* stage) {
+    return QString::fromStdString("cube_" + of + stage + ".gles");
   };
   auto vertex = owl::gl::shader<owl::gl::Stage::vertex>::from_text(
-      sourceOf(file(".vert")), name + ".vert");
+      sourceOf(file(shape.empty() ? name : shape, ".vert")), name + ".vert");
   if (!vertex) return std::unexpected(vertex.error());
   auto fragment = owl::gl::shader<owl::gl::Stage::fragment>::from_text(
-      sourceOf(file(".frag")), name + ".frag");
+      sourceOf(file(name, ".frag")), name + ".frag");
   if (!fragment) return std::unexpected(fragment.error());
   return Pipeline::create({.vertex = std::move(*vertex),
                            .fragment = std::move(*fragment),
@@ -207,9 +211,11 @@ struct Frame {
   World world{}; /**< Without what only the render thread knows. */
   QMatrix4x4 view_from_world;
   std::uint32_t behind = 0;
+  bool glass = false;
 };
 
-Frame frameOf(const CubeWorld& world, const Environment& place, QSizeF size) {
+Frame frameOf(const CubeWorld& world, const Environment& place, QSizeF size,
+              bool glass) {
   QMatrix4x4 world_from_cube;
   world_from_cube.rotate(world.turned());
   Frame frame{
@@ -217,13 +223,15 @@ Frame frameOf(const CubeWorld& world, const Environment& place, QSizeF size) {
       .world = {.clip_from_world = {},
                 .clip_from_view = {},
                 .world_from_cube = mat4(world_from_cube),
+                .view_from_world = mat4(world.clipFromWorld()),
                 .eye = vec4(world.eye(),
                             static_cast<float>(size.width() / size.height())),
                 .to_sun = vec4(place.to_sun, 1),
-                .sunlight = vec4(place.sunlight, 0),
+                .sunlight = vec4(place.sunlight, glass ? 1.0F : 0.0F),
                 .wall = {},
                 .pieces = {}},
-      .view_from_world = world.clipFromWorld()};
+      .view_from_world = world.clipFromWorld(),
+      .glass = glass};
   std::ranges::transform(place.wall, frame.world.wall.begin(),
                          [](QVector3D term) { return vec4(term, 0); });
   const CubeWorld::Order order = world.order();
@@ -269,6 +277,7 @@ class CubeNode final : public QSGRenderNode {
 
   /** The context goes, or the node does: GL's objects with it. */
   void releaseResources() override {
+    behind_.reset();
     place_map_.reset();
     maps_.reset();
     made_.reset();
@@ -286,6 +295,7 @@ class CubeNode final : public QSGRenderNode {
     Pipeline ground;
     Pipeline piece;
     Pipeline cube;
+    Pipeline glass;
     Pipeline shadow;
     owl::gl::Buffer world;
   };
@@ -294,6 +304,11 @@ class CubeNode final : public QSGRenderNode {
     owl::gl::Texture color;
     owl::gl::Texture normal;
     owl::gl::Texture arm;
+  };
+  /** The confetti behind the cube, for the glass to bend. */
+  struct Behind {
+    owl::gl::Texture picture;
+    owl::gl::Target target;
   };
 
   static owl::gl::Result<Made> make() {
@@ -307,6 +322,8 @@ class CubeNode final : public QSGRenderNode {
     if (!piece) return std::unexpected(piece.error());
     auto cube = pipelineOf("cube", owl::gl::Cull::back);
     if (!cube) return std::unexpected(cube.error());
+    auto glass = pipelineOf("glass", owl::gl::Cull::back, "cube");
+    if (!glass) return std::unexpected(glass.error());
     auto shadow = pipelineOf("shadow", owl::gl::Cull::none);
     if (!shadow) return std::unexpected(shadow.error());
     auto world = owl::gl::Buffer::create(
@@ -315,6 +332,7 @@ class CubeNode final : public QSGRenderNode {
     return Made{.ground = std::move(*ground),
                 .piece = std::move(*piece),
                 .cube = std::move(*cube),
+                .glass = std::move(*glass),
                 .shadow = std::move(*shadow),
                 .world = std::move(*world)};
   }
@@ -329,6 +347,43 @@ class CubeNode final : public QSGRenderNode {
     return Maps{.color = std::move(*color),
                 .normal = std::move(*normal),
                 .arm = std::move(*arm)};
+  }
+
+  /** Half the view's pixels are enough: the glass bends it anyway. */
+  static owl::gl::Result<Behind> behindOf(std::uint32_t width,
+                                          std::uint32_t height) {
+    auto picture = owl::gl::Texture::create({.width = width, .height = height});
+    if (!picture) return std::unexpected(picture.error());
+    auto target = owl::gl::Target::create(*picture);
+    if (!target) return std::unexpected(target.error());
+    return Behind{.picture = std::move(*picture), .target = std::move(*target)};
+  }
+
+  /** Draws them there, and goes back to Qt's framebuffer. */
+  owl::gl::Result<void> drawBehind(std::uint32_t width, std::uint32_t height) {
+    if (!behind_ || behind_->picture.width() != width ||
+        behind_->picture.height() != height) {
+      auto behind = behindOf(width, height);
+      if (!behind) return std::unexpected(behind.error());
+      behind_.emplace(std::move(*behind));
+    }
+    GLint qts = 0;
+    glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &qts);
+    glBindFramebuffer(GL_FRAMEBUFFER, behind_->target.id());
+    glDisable(GL_SCISSOR_TEST);
+    glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+    glClearColor(0, 0, 0, 0);
+    glClear(GL_COLOR_BUFFER_BIT);
+    owl::gl::Result<void> drawn;
+    if (frame_.behind > 0) {
+      drawn = owl::gl::use(made_->piece)
+                  .bind("world", made_->world)
+                  .into(behind_->target)
+                  .push(Draw{.first = 0, .alone = 1, .unused = {}})
+                  .draw(kQuadVertices, frame_.behind);
+    }
+    glBindFramebuffer(GL_FRAMEBUFFER, static_cast<GLuint>(qts));
+    return drawn;
   }
 
   owl::gl::Result<void> draw(const RenderState& state) {
@@ -348,10 +403,6 @@ class CubeNode final : public QSGRenderNode {
       place_map_.emplace(std::move(*map));
       stale_ = false;
     }
-    // The clip of an ancestor comes as a scissor; nothing here uses the rest.
-    const QRect clip = state.scissorRect();
-    glScissor(clip.x(), clip.y(), clip.width(), clip.height());
-    (state.scissorEnabled() ? glEnable : glDisable)(GL_SCISSOR_TEST);
     glDisable(GL_STENCIL_TEST);
     // Qt's viewport, whatever it draws into.
     std::array<GLint, 4> viewport{};
@@ -363,6 +414,19 @@ class CubeNode final : public QSGRenderNode {
         mat4(clip_from_view * frame_.view_from_world);
     frame_.world.to_sun[3] = static_cast<float>(inheritedOpacity());
     made_->world.update(std::as_bytes(std::span(&frame_.world, 1)));
+    if (frame_.glass) {
+      const auto half = [](qreal dp) {
+        return static_cast<std::uint32_t>(std::max(1, qRound(dp)));
+      };
+      // Its dp: on a phone, half its pixels.
+      const auto drawn =
+          drawBehind(half(frame_.size.width()), half(frame_.size.height()));
+      if (!drawn) return std::unexpected(drawn.error());
+    }
+    // The clip of an ancestor comes as a scissor; nothing here uses the rest.
+    const QRect clip = state.scissorRect();
+    glScissor(clip.x(), clip.y(), clip.width(), clip.height());
+    (state.scissorEnabled() ? glEnable : glDisable)(GL_SCISSOR_TEST);
 
     const auto with = [&](const Pipeline& pipeline) {
       auto bound = owl::gl::use(pipeline);
@@ -374,7 +438,9 @@ class CubeNode final : public QSGRenderNode {
     const auto pieces = [&](std::uint32_t first, std::uint32_t count) {
       if (count == 0) return owl::gl::Result<void>();
       return with(made_->piece)
-          .push(Draw{.first = static_cast<std::int32_t>(first), .unused = {}})
+          .push(Draw{.first = static_cast<std::int32_t>(first),
+                     .alone = 0,
+                     .unused = {}})
           .draw(kQuadVertices, count);
     };
     constexpr std::uint32_t kAll = CubeWorld::kPieces;
@@ -383,6 +449,12 @@ class CubeNode final : public QSGRenderNode {
         .draw(kQuadVertices)
         .and_then([&] { return pieces(0, frame_.behind); })
         .and_then([&] {
+          if (frame_.glass) {
+            return with(made_->glass)
+                .bind("place_map", *place_map_)
+                .bind("behind_map", behind_->picture)
+                .draw(kCubeVertices);
+          }
           return with(made_->cube)
               .bind("color_map", maps_->color)
               .bind("normal_map", maps_->normal)
@@ -423,6 +495,7 @@ class CubeNode final : public QSGRenderNode {
   std::optional<Made> made_;
   std::optional<Maps> maps_;
   std::optional<owl::gl::Texture> place_map_;
+  std::optional<Behind> behind_;
   /** place_map_ is another place's. */
   bool stale_ = false;
   bool failed_ = false;
@@ -479,6 +552,13 @@ void CubeView::setNight(bool night) {
   night_ = night;
   goThere();
   emit nightChanged();
+}
+
+void CubeView::setGlass(bool glass) {
+  if (glass == glass_) return;
+  glass_ = glass;
+  update();
+  emit glassChanged();
 }
 
 void CubeView::advance(qreal seconds) {
@@ -543,7 +623,7 @@ QSGNode* CubeView::updatePaintNode(QSGNode* old, UpdatePaintNodeData*) {
           Qt::QueuedConnection);
     });
   }
-  node->set(frameOf(world_, *place_, size()), stone_, place_);
+  node->set(frameOf(world_, *place_, size(), glass_), stone_, place_);
   return node;
 }
 

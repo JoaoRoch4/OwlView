@@ -562,7 +562,9 @@ QML module `Ui` (was `MediaPlayer`), its files in folders by role; the module's 
 - `qml/ui/icons/chevron-up.svg`
 - `qml/ui/icons/columns-2.svg`
 - `qml/ui/icons/copy.svg`
+- `qml/ui/icons/cube.svg`
 - `qml/ui/icons/cut.svg`
+- `qml/ui/icons/diamond.svg`
 - `qml/ui/icons/download.svg`
 - `qml/ui/icons/drag-handle.svg`
 - `qml/ui/icons/eye-off.svg`
@@ -1134,7 +1136,7 @@ The OpenGL ES demo held open in the technical info: the cube and its confetti, a
 - `cubeview` {cpp, h}
 - `cubeworld` {cpp, h}
 - `environment` {cpp, h}
-- `shaders/`: `cube_world.glsl`, `cube_ground`, `cube_piece`, `cube_cube`, `cube_shadow` {vert.gles, frag.gles}
+- `shaders/`: `cube_world.glsl`, `cube_ground`, `cube_piece`, `cube_cube`, `cube_shadow` {vert.gles, frag.gles}, `cube_glass.frag.gles`
 - `textures/`: `README.md`, `make_hdr.py`, `simons_town_rocks.hdr`, `golden_bay.hdr`, `rock_color.jpg`, `rock_normal.jpg`, `rock_arm.jpg`
 ### src/presentation/logwindow/
 The log window's list (LogModel): the ring's lines in batches, filtered by level, text and category, the typed commands' history.
