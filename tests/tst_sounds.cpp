@@ -168,7 +168,11 @@ class TestSounds : public QObject {
       return std::ranges::count(owl::async::threads(), "sounds",
                                 &owl::async::ThreadInfo::name);
     };
-    const auto before = running();  // sounds_'s own, once it has played.
+    // sounds_'s own, once it has played: a thread is counted from when it
+    // runs, not from when it was asked for.
+    QVERIFY(sounds_.play(owl::presentation::sounds::Sound::kClick));
+    QTRY_COMPARE(running(), 1);
+    const auto before = running();
     {
       owl::presentation::sounds::Sounds sounds(
           [](owl::presentation::sounds::Sound, std::string_view error) {
