@@ -89,7 +89,8 @@ SmoothMenu {
     // names as emoji (Settings → Appearance has the same switch).
     MenuItem {
         objectName: "view_blur"
-        text: qsTr("Blur pictures and names")
+        // Short: the menu is as narrow as its views' names.
+        text: qsTr("Blur")
         checkable: true
         checked: Preferences.blurThumbs
         onTriggered: Preferences.blurThumbs = !Preferences.blurThumbs

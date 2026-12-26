@@ -3362,9 +3362,9 @@
         <translation>Auto</translation>
     </message>
     <message>
-        <location line="+23"/>
-        <source>Blur pictures and names</source>
-        <translation>Borrar imagens e nomes</translation>
+        <location line="+24"/>
+        <source>Blur</source>
+        <translation>Borrar</translation>
     </message>
 </context>
 <context>
