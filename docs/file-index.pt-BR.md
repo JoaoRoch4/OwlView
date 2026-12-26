@@ -1563,6 +1563,7 @@ Arquivos de mídia pequenos que os testes do fileinfo leem (o make.sh os cria; o
 - `tests/stubs/filebrowser_stub.cpp`
 - `tests/stubs/playersession_stub.h`
 - `tests/stubs/scenepreview_stub.h`
+- `tests/stubs/seekpreview_stub.h`
 - `tests/stubs/thumbservice_stub.cpp`
 - `tests/stubs/thumbservice_stub.h`
 
