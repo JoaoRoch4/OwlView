@@ -137,20 +137,22 @@ class TestPreferences : public QObject {
   void theBlurGoesOffBehindTheLock() {
     static int asked;
     asked = 0;
-    owl::core::Preferences prefs(nullptr, [] { ++asked; });
-    QSignalSpy changed(&prefs, &owl::core::Preferences::blurThumbsChanged);
-    prefs.setBlurThumbs(true);
-    QVERIFY(prefs.blurThumbs());
-    QCOMPARE(asked, 0);
-    QCOMPARE(changed.count(), 1);
-    // Asked, and until there is an answer it stays, also in a restart.
-    prefs.setBlurThumbs(false);
-    QCOMPARE(asked, 1);
-    QVERIFY(prefs.blurThumbs());
     {
-      const owl::core::Preferences reopened(nullptr, [] { ++asked; });
-      QVERIFY(reopened.blurThumbs());
+      owl::core::Preferences prefs(nullptr, [] { ++asked; });
+      QSignalSpy changed(&prefs, &owl::core::Preferences::blurThumbsChanged);
+      prefs.setBlurThumbs(true);
+      QVERIFY(prefs.blurThumbs());
+      QCOMPARE(asked, 0);
+      QCOMPARE(changed.count(), 1);
+      // Asked, and until there is an answer it stays.
+      prefs.setBlurThumbs(false);
+      QCOMPARE(asked, 1);
+      QVERIFY(prefs.blurThumbs());
     }
+    // Also in a restart (the first one gone, what it writes is written).
+    const owl::core::Preferences reopened(nullptr, [] { ++asked; });
+    QVERIFY(reopened.blurThumbs());
+    QCOMPARE(asked, 1);
   }
 
   // Given up, it stays, and says so: a switch that moved goes back.

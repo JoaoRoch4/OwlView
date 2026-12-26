@@ -83,11 +83,12 @@ class TestAndroidEntries(unittest.TestCase):
         self.assertEqual(used, strings("values-pt-rBR"))
 
     def test_the_notices_are_in_both_languages(self) -> None:
-        # What the notifications say, and what the Kotlin asks for.
+        # What the notifications and the phone's lock (ScreenLock.kt) say, and
+        # what the Kotlin asks for.
         used = {
             name
             for source in (ANDROID / "src").rglob("*.kt")
-            for name in re.findall(r"R\.string\.(adb_\w+)", source.read_text())
+            for name in re.findall(r"R\.string\.((?:adb|unlock)_\w+)", source.read_text())
         }
         self.assertTrue(used)
         self.assertEqual(used, strings("values", "notices.xml"))

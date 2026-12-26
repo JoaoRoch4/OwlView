@@ -183,9 +183,8 @@ class TestUiSeekBar : public QObject {
   // The frame over the finger that drags blurs with `blur on` (the user,
   // 2026-12-26: "só borra o vídeo e a preview também"); its time doesn't.
   void thePreviewBlurs() {
-    owl::core::Preferences prefs(nullptr);
-    prefs.setBlurThumbs(false);
     Scene scene;
+    scene.prefs.setBlurThumbs(false);
     QVERIFY(scene.open());
     QQuickItem* bar = scene.ui.find(QStringLiteral("seekBar"));
     QQuickItem* blur = UiHarness::inside(bar, QStringLiteral("thumbBlur"));
@@ -196,9 +195,9 @@ class TestUiSeekBar : public QObject {
       return QQmlProperty::read(blur, QStringLiteral("layer.enabled")).toBool();
     };
     QVERIFY(!blurred());
-    prefs.setBlurThumbs(true);
+    scene.prefs.setBlurThumbs(true);
     QVERIFY(blurred());
-    prefs.setBlurThumbs(false);
+    scene.prefs.setBlurThumbs(false);
     QVERIFY(!blurred());
   }
 
