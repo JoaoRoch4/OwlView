@@ -454,6 +454,8 @@ qt_add_executable(MediaPlayerApp
     src/core/threadpriority.h
     src/presentation/ui/timetext.h
     src/presentation/ui/timetext.cpp
+    src/presentation/ui/emojinames.h
+    src/presentation/ui/emojinames.cpp
     src/presentation/ui/tilelayout.h
     src/presentation/ui/tilelayout.cpp
     src/presentation/ui/tileviewmodes.h

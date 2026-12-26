@@ -46,7 +46,7 @@ AppDialog {
         Label {
             Layout.fillWidth: true
             Layout.bottomMargin: 4
-            text: root.title.length > 0 ? root.title : root.link.toString()
+            text: FileNames.shown(root.title.length > 0 ? root.title : root.link.toString())
             color: SecondaryText.color
             font: SecondaryText.font
             elide: Text.ElideMiddle

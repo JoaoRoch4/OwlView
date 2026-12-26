@@ -18,6 +18,7 @@
 #include <algorithm>
 #include <cstdlib>
 
+#include "emojinames.h"
 #include "homeitems.h"
 #include "mediakind.h"
 #include "preferences.h"
@@ -161,7 +162,7 @@ class TestUiThumbBlur : public QObject {
     QTRY_VERIFY(scene.sharpest() > kSharp);
     scene.prefs.setBlurThumbs(true);
     QTRY_VERIFY(scene.sharpest() >= 0 && scene.sharpest() < kSoft);
-    scene.ui.shot(QStringLiteral("blurred"));
+    scene.ui.shot(QStringLiteral("blurred"));  // Its name in emoji too.
     scene.prefs.setBlurThumbs(false);
     QTRY_VERIFY(scene.sharpest() > kSharp);
   }
@@ -215,6 +216,63 @@ class TestUiThumbBlur : public QObject {
     QVERIFY(!moving->property("source").toUrl().isEmpty());
     scene.prefs.setBlurThumbs(true);
     QVERIFY(moving->property("source").toUrl().isEmpty());
+  }
+
+  // The names are emoji meanwhile (the user, 2026-12-26: "borra os nomes dos
+  // arquivos também subistitui por emojis"), the same ones each time, and
+  // themselves again after.
+  void theNamesAreEmoji_data() {
+    QTest::addColumn<QByteArray>("type");
+    QTest::addColumn<QString>("label");
+    QTest::newRow("masonry")
+        << QByteArray("HomeMasonryTile") << QStringLiteral("tileName");
+    QTest::newRow("grid") << QByteArray("HomeTile")
+                          << QStringLiteral("homeTileName");
+    QTest::newRow("line") << QByteArray("HomeLine")
+                          << QStringLiteral("homeLineName");
+  }
+  void theNamesAreEmoji() {
+    QFETCH(const QByteArray, type);
+    QFETCH(const QString, label);
+    Scene scene;
+    owl::library::home::HomeItem item = medium(ItemKind::Video);
+    item.name = QStringLiteral("holiday.mp4");
+    QVERIFY(scene.open(type, item));
+    QQuickItem* name = UiHarness::inside(scene.tile, label);
+    QVERIFY(name);
+    QCOMPARE(name->property("text").toString(), item.name);
+    scene.prefs.setBlurThumbs(true);
+    QCOMPARE(name->property("text").toString(),
+             owl::presentation::ui::emojiName(item.name));
+    scene.prefs.setBlurThumbs(false);
+    QCOMPARE(name->property("text").toString(), item.name);
+  }
+
+  // The drawers' tiles and lines too.
+  void theDrawersNamesAreEmoji_data() {
+    QTest::addColumn<QString>("type");
+    QTest::addColumn<QString>("label");
+    QTest::newRow("tile") << QStringLiteral("MediaTile")
+                          << QStringLiteral("tileLabel");
+    QTest::newRow("line") << QStringLiteral("MediaLine")
+                          << QStringLiteral("lineLabel");
+  }
+  void theDrawersNamesAreEmoji() {
+    QFETCH(const QString, type);
+    QFETCH(const QString, label);
+    owl::core::Preferences prefs(nullptr);
+    prefs.setBlurThumbs(true);
+    UiHarness ui;
+    const QString name = QStringLiteral("holiday.mp4");
+    QQuickItem* entry =
+        ui.load(QStringLiteral("Ui"), type, {{QStringLiteral("label"), name}});
+    QVERIFY(entry);
+    QQuickItem* shown = UiHarness::inside(entry, label);
+    QVERIFY(shown);
+    QCOMPARE(shown->property("text").toString(),
+             owl::presentation::ui::emojiName(name));
+    prefs.setBlurThumbs(false);
+    QCOMPARE(shown->property("text").toString(), name);
   }
 
   // Held, the video plays in the thumbnail's place, and leaves its last

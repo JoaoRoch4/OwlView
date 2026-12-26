@@ -160,7 +160,7 @@ Item {
             Label {
                 objectName: "lineLabel"
                 Layout.fillWidth: true
-                text: root.label
+                text: FileNames.shown(root.label)
                 color: root.current ? SmallText.color : SmallText.dimColor
                 font: SmallText.font
                 elide: Text.ElideRight

@@ -408,6 +408,16 @@
     </message>
     <message>
         <location line="+10"/>
+        <source>Blur thumbnails and names</source>
+        <translation>Borrar miniaturas e nomes</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The thumbnails show blurred and the file names as emoji, to record or show the screen. The player stays as it is.</source>
+        <translation>As miniaturas ficam borradas e os nomes dos arquivos viram emojis, para gravar ou mostrar a tela. O player continua igual.</translation>
+    </message>
+    <message>
+        <location line="+10"/>
         <source>Sounds</source>
         <translation>Sons</translation>
     </message>
@@ -714,12 +724,12 @@
         <translation>Retomar tudo</translation>
     </message>
     <message>
-        <location line="+354"/>
+        <location line="+359"/>
         <source>Nothing downloaded yet</source>
         <translation>Nada baixado ainda</translation>
     </message>
     <message>
-        <location line="-525"/>
+        <location line="-530"/>
         <source>Open post page</source>
         <translation>Abrir página do post</translation>
     </message>
@@ -959,7 +969,7 @@
 <context>
     <name>HomePlaylists</name>
     <message>
-        <location filename="../qml/ui/home/HomePlaylists.qml" line="+304"/>
+        <location filename="../qml/ui/home/HomePlaylists.qml" line="+308"/>
         <source>More</source>
         <translation>Mais</translation>
     </message>
@@ -2066,7 +2076,7 @@
         <translation>Não encontrado</translation>
     </message>
     <message numerus="yes">
-        <location line="+220"/>
+        <location line="+221"/>
         <source>%n tag(s)</source>
         <translation>
             <numerusform>%n tag</numerusform>
@@ -2543,7 +2553,7 @@
 <context>
     <name>SceneThumbnail</name>
     <message>
-        <location filename="../qml/ui/drawers/SceneThumbnail.qml" line="+381"/>
+        <location filename="../qml/ui/drawers/SceneThumbnail.qml" line="+388"/>
         <source>Mute the previews</source>
         <translation>Tirar o som das prévias</translation>
     </message>
@@ -3350,6 +3360,11 @@
         <location line="+17"/>
         <source>Auto</source>
         <translation>Auto</translation>
+    </message>
+    <message>
+        <location line="+23"/>
+        <source>Blur thumbnails and names</source>
+        <translation>Borrar miniaturas e nomes</translation>
     </message>
 </context>
 <context>

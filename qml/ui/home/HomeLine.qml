@@ -92,8 +92,9 @@ Item {
         spacing: 2
 
         Label {
+            objectName: "homeLineName"
             width: parent.width
-            text: root.item.name
+            text: FileNames.shown(root.item.name)
             color: SmallText.color
             font: SmallText.font
             elide: Text.ElideRight

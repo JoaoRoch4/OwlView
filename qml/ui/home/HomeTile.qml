@@ -223,7 +223,7 @@ Item {
             width: parent.width
             height: Math.ceil(root.nameSize * 1.172)
             verticalAlignment: Text.AlignVCenter
-            text: root.item.name
+            text: FileNames.shown(root.item.name)
             color: Config.secondaryColor
             font.pixelSize: root.nameSize
             elide: Text.ElideRight

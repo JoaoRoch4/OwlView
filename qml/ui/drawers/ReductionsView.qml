@@ -95,7 +95,7 @@ Item {
 
                     Label {
                         Layout.fillWidth: true
-                        text: line.title
+                        text: FileNames.shown(line.title)
                         color: SmallText.color
                         font: SmallText.font
                         elide: Text.ElideMiddle

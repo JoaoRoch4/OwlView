@@ -296,7 +296,7 @@ ColumnLayout {
 
                 Label {
                     Layout.fillWidth: true
-                    text: qsTr("Download what's playing: %1").arg(root.playingLinkName)
+                    text: qsTr("Download what's playing: %1").arg(FileNames.shown(root.playingLinkName))
                     color: SmallText.color
                     font: SmallText.font
                     elide: Text.ElideRight
@@ -496,7 +496,7 @@ ColumnLayout {
                     Label {
                         objectName: "dlTitle"
                         Layout.fillWidth: true
-                        text: tile.title
+                        text: FileNames.shown(tile.title)
                         color: PictureText.color
                         font: tile.feed ? PictureText.font : SmallPictureText.font
                         elide: Text.ElideRight

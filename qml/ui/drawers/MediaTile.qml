@@ -192,7 +192,7 @@ Item {
             anchors.leftMargin: root.feed ? 32 : root.current ? 8 + bars.width + 6 : 8
             anchors.rightMargin: root.actionIcon !== "" ? root.actionWidth : root.feed ? 32 : 8
             anchors.verticalCenter: parent.verticalCenter
-            text: root.label
+            text: FileNames.shown(root.label)
             color: root.current ? PictureText.color : PictureText.dimColor
             font: root.feed ? PictureText.font : SmallPictureText.font
             horizontalAlignment: root.feed ? Text.AlignHCenter : Text.AlignLeft

@@ -177,7 +177,7 @@ Item {
             leftPadding: root.draw.sidePadding
             rightPadding: root.draw.sidePadding
             verticalAlignment: Text.AlignVCenter
-            text: root.name
+            text: FileNames.shown(root.name)
             color: Config.secondaryTextColor
             font.pixelSize: root.draw.textSize
             font.bold: true

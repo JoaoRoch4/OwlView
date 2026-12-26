@@ -38,7 +38,7 @@ list(REMOVE_DUPLICATES app_folders)
 # type not here gets a double.
 set(real
     animations colors draw drawtext drawwindows icons lamp render
-    backstack clipboard credits headerrow hittest info inforows keyboard
+    backstack clipboard credits emojinames headerrow hittest info inforows keyboard
     masonrylayout tabs tilelayout timetext viewmodes
     fileicons foldericons homeitems mediakind preferences previewrub selection
     videoaspect)

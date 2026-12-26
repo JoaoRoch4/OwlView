@@ -453,6 +453,8 @@ target_sources(tst_inforeader PRIVATE ${APP_SRC}/media/info/inforeader.h
     ${APP_SRC}/library/post/posttags.h ${APP_SRC}/library/post/posttags.cpp)
 target_link_libraries(tst_inforeader PRIVATE owl::fileinfo)
 add_qt_test(timetext ${APP_SRC}/presentation/ui/timetext.h ${APP_SRC}/presentation/ui/timetext.cpp)
+# A file's name as emoji, while names are hidden (2026-12-26).
+add_qt_test(emojinames ${APP_SRC}/presentation/ui/emojinames.h ${APP_SRC}/presentation/ui/emojinames.cpp)
 add_qt_test(ytdlpattempts ${APP_SRC}/connection/web/ytdlpattempts.h ${APP_SRC}/connection/web/ytdlpattempts.cpp
     ${APP_SRC}/connection/link/linkname.h ${APP_SRC}/connection/link/linkname.cpp
     ${APP_SRC}/media/formats/mediakind.h ${APP_SRC}/media/formats/mediakind.cpp)
@@ -893,6 +895,7 @@ qt_add_qml_module(AppTypes
         ${APP_SRC}/core/settingswriter.h ${APP_SRC}/core/settingswriter.cpp
         ${APP_SRC}/presentation/ui/justify.h ${APP_SRC}/presentation/ui/justify.cpp
         ${APP_SRC}/presentation/ui/timetext.h ${APP_SRC}/presentation/ui/timetext.cpp
+        ${APP_SRC}/presentation/ui/emojinames.h ${APP_SRC}/presentation/ui/emojinames.cpp
         ${APP_SRC}/core/preferences.h ${APP_SRC}/core/preferences.cpp ${APP_SRC}/core/localaddress.h ${APP_SRC}/core/localaddress.cpp
         ${APP_SRC}/android/app/applocale.h ${APP_SRC}/android/app/applocale.cpp
         ${APP_SRC}/core/enumor.h

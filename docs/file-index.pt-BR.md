@@ -85,6 +85,8 @@ Workflows (build-apk, tests, tidy, x11, claude), listas de pacotes do apt, scrip
 - `.github/x11/media.sh`
 - `.github/x11/run.sh`
 - `.github/x11/tours/basic.sh`
+- `.github/x11/tours/blur.setup.sh`
+- `.github/x11/tours/blur.sh`
 - `.github/x11/tours/photo.sh`
 - `.github/x11/tours/readme.setup.sh`
 - `.github/x11/tours/readme.sh`
@@ -707,6 +709,7 @@ A janela (Main.qml), o centro (UiMain.qml), o Voltar, avisos e popups.
 - `qml/ui/app/EdgeDrag.qml`
 - `qml/ui/app/EdgePulls.qml`
 - `qml/ui/app/ErrorPopup.qml`
+- `qml/ui/app/FileNames.qml`
 - `qml/ui/app/Images.qml`
 - `qml/ui/app/LinkChoice.qml`
 - `qml/ui/app/Main.qml`
@@ -1178,6 +1181,7 @@ O estado da tela: as abas, o Voltar, os layouts, os hit tests, a info dos painé
 - `backstack` {cpp, h}
 - `clipboard` {cpp, h}
 - `credits` {cpp, h}
+- `emojinames` {cpp, h}
 - `headerrow` {cpp, h}
 - `hittest` {cpp, h}
 - `info` {cpp, h}
@@ -1339,6 +1343,7 @@ Projeto CMake separado: um Qt Test por tst_<name>.cpp; os tst_ui_* testam a tela
 - `tests/tst_downloadmanager.cpp`
 - `tests/tst_draw.cpp`
 - `tests/tst_drawtext.cpp`
+- `tests/tst_emojinames.cpp`
 - `tests/tst_enumor.cpp`
 - `tests/tst_environment.cpp`
 - `tests/tst_filebrowser.cpp`

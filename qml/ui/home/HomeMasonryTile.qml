@@ -199,7 +199,7 @@ Item {
                 anchors.rightMargin: 8 + (chipBox.visible ? chipBox.width + 4 : 0)
                                      + (resolution.visible ? resolution.width + 6 : 0)
                 anchors.bottomMargin: 9
-                text: root.item.name
+                text: FileNames.shown(root.item.name)
                 color: SmallPictureText.color
                 font: SmallPictureText.font
                 elide: Text.ElideRight

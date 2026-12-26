@@ -94,6 +94,25 @@ class TestUiAppearance : public QObject {
     QTRY_VERIFY(prefs.uiSounds());
   }
 
+  // `blur on` as a switch (the user, 2026-12-26: "Faz um togle logo no
+  // menu"), off by default.
+  void theBlurSwitchHidesThumbnailsAndNames() {
+    owl::core::Preferences prefs(nullptr);
+    prefs.setBlurThumbs(false);
+    UiHarness ui;
+    QVERIFY(ui.load(QStringLiteral("Ui"), QStringLiteral("AppearanceSettings"),
+                    {}));
+    QQuickItem* blur = ui.find(QStringLiteral("blurThumbsToggle"));
+    QVERIFY(blur);
+    QVERIFY(!blur->property("on").toBool());
+    ui.tap(blur);
+    QTRY_VERIFY(prefs.blurThumbs());
+    QTRY_VERIFY(blur->property("on").toBool());
+    ui.shot(QStringLiteral("blur-on"));
+    ui.tap(blur);
+    QTRY_VERIFY(!prefs.blurThumbs());
+  }
+
   // Full screen for the whole app (the user's request, 2026-11-25): on by
   // default, a switch here, not on the player.
   void theFullScreenSwitchIsTheWholeApps() {

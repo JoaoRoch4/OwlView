@@ -95,10 +95,12 @@ class Preferences : public QObject {
   Q_PROPERTY(bool previewSound READ previewSound WRITE setPreviewSound NOTIFY
                  previewSoundChanged FINAL)
   /**
-   * Every thumbnail blurred past recognition (ThumbBlur.qml), names and
-   * lengths still sharp: the command `blur on` (the user, 2026-12-26:
-   * "Adiciona um comando blur on/off para borrar as thumbs"), to record or
-   * show the screen. Kept across a restart, so a reopened app shows nothing.
+   * Every thumbnail blurred past recognition (ThumbBlur.qml) and every
+   * file's name shown as emoji (FileNames.qml), to record or show the screen:
+   * the command `blur on` (the user, 2026-12-26: "Adiciona um comando blur
+   * on/off para borrar as thumbs", "borra os nomes dos arquivos também
+   * subistitui por emojis"), Settings → Appearance and the lists' view menu.
+   * Kept across a restart, so a reopened app shows nothing.
    */
   Q_PROPERTY(bool blurThumbs READ blurThumbs WRITE setBlurThumbs NOTIFY
                  blurThumbsChanged FINAL)
