@@ -209,14 +209,18 @@ ListView {
                     anchors.fill: parent
                     color: Config.frameColor
 
-                    Image {
+                    ThumbBlur {
                         anchors.fill: parent
-                        source: row.cover
-                        sourceSize.width: 256
-                        sourceSize.height: 256
-                        fillMode: Image.PreserveAspectCrop
-                        asynchronous: true
-                        visible: status === Image.Ready
+
+                        Image {
+                            anchors.fill: parent
+                            source: row.cover
+                            sourceSize.width: 256
+                            sourceSize.height: 256
+                            fillMode: Image.PreserveAspectCrop
+                            asynchronous: true
+                            visible: status === Image.Ready
+                        }
                     }
 
                     Rectangle {

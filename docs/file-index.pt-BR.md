@@ -847,6 +847,7 @@ Peças comuns: diálogos, botões, abas, campos, texto, menus.
 - `qml/ui/widgets/SlidingPanel.qml`
 - `qml/ui/widgets/SmoothMenu.qml`
 - `qml/ui/widgets/TextTabs.qml`
+- `qml/ui/widgets/ThumbBlur.qml`
 - `qml/ui/widgets/TopRest.qml`
 
 ## qml/ui/windows/
@@ -1511,6 +1512,7 @@ Projeto CMake separado: um Qt Test por tst_<name>.cpp; os tst_ui_* testam a tela
 - `tests/tst_ui_tabwindow.cpp`
 - `tests/tst_ui_tagscansettings.cpp`
 - `tests/tst_ui_soundboost.cpp`
+- `tests/tst_ui_thumbblur.cpp`
 - `tests/tst_ui_thumbsettings.cpp`
 - `tests/tst_ui_toast.cpp`
 - `tests/tst_ui_topcorner.cpp`

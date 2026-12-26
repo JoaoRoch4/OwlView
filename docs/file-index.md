@@ -847,6 +847,7 @@ Shared pieces: dialogs, buttons, tabs, fields, text, menus.
 - `qml/ui/widgets/SlidingPanel.qml`
 - `qml/ui/widgets/SmoothMenu.qml`
 - `qml/ui/widgets/TextTabs.qml`
+- `qml/ui/widgets/ThumbBlur.qml`
 - `qml/ui/widgets/TopRest.qml`
 
 ## qml/ui/windows/
@@ -1514,6 +1515,7 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/tst_ui_tabwindow.cpp`
 - `tests/tst_ui_tagscansettings.cpp`
 - `tests/tst_ui_soundboost.cpp`
+- `tests/tst_ui_thumbblur.cpp`
 - `tests/tst_ui_thumbsettings.cpp`
 - `tests/tst_ui_tileview.cpp`
 - `tests/tst_ui_toast.cpp`

@@ -141,6 +141,21 @@ constexpr auto kCommands = std::to_array<Command>({
        thumbs->redoAll();
        return Reply{};
      }},
+    {QLatin1StringView("blur"),
+     QUtf8StringView("blurs every thumbnail, to show the screen: on|off; "
+                     "none says which"),
+     [](const Call& c) {
+       owl::core::Preferences* prefs = owl::core::Preferences::instance();
+       if (!prefs) return failed(QStringLiteral("no preferences"));
+       const QString state = c.string("state");
+       const bool on = state == QStringLiteral("on");
+       if (!on && !state.isEmpty() && state != QStringLiteral("off")) {
+         return failed(QStringLiteral("blur on or blur off"));
+       }
+       if (!state.isEmpty()) prefs->setBlurThumbs(on);
+       return Reply{.text = prefs->blurThumbs() ? QStringLiteral("blur on")
+                                                : QStringLiteral("blur off")};
+     }},
     {QLatin1StringView("setPreference"),
      QUtf8StringView("a setting: name=… value=…"),
      [](const Call& c) {

@@ -146,6 +146,28 @@ class TestAppCommands : public QObject {
                 .startsWith(QStringLiteral("error")));
   }
 
+  // `blur on` blurs every thumbnail and `blur off` shows them (the user,
+  // 2026-12-26: "Adiciona um comando blur on/off para borrar as thumbs"), from
+  // a line or from the server's JSON; alone, it says which.
+  void blurOnAndOff() {
+    owl::core::Preferences prefs(nullptr);
+    prefs.setBlurThumbs(false);
+    commands::AppCommands app;
+    QCOMPARE(app.run(QStringLiteral("blur on")), QStringLiteral("blur on"));
+    QVERIFY(prefs.blurThumbs());
+    QCOMPARE(app.run(QStringLiteral("blur")), QStringLiteral("blur on"));
+    QVERIFY(prefs.blurThumbs());
+    QVERIFY(app.run(QStringLiteral("blur maybe"))
+                .startsWith(QStringLiteral("error")));
+    QVERIFY(prefs.blurThumbs());
+    const QJsonObject done = parsedJson(app.run(
+        QStringLiteral("blur"),
+        QJsonObject({{QStringLiteral("state"), QStringLiteral("off")}})));
+    QCOMPARE(done.value(QStringLiteral("text")).toString(),
+             QStringLiteral("blur off"));
+    QVERIFY(!prefs.blurThumbs());
+  }
+
   // `clear` and `filter x` are for the window: signals.
   void clearAndFilterAreSignals() {
     commands::AppCommands app;
@@ -189,7 +211,7 @@ class TestAppCommands : public QObject {
     commands::AppCommands app;
     const QString help = app.run(QStringLiteral("help"));
     const QStringList names = app.names();
-    QCOMPARE(names.size(), 16);
+    QCOMPARE(names.size(), 17);
     for (const QString& name : names) {
       QVERIFY2(help.contains(name), qPrintable(name));
     }

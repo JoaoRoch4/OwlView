@@ -1137,6 +1137,8 @@ add_ui_test(seekbar)
 # The player's controls: a video's alone, never over a picture (2026-12-25).
 add_ui_test(playercontrols)
 add_ui_test(onscreenimage)
+# `blur on`: no thumbnail shows what is in it (2026-12-26).
+add_ui_test(thumbblur)
 # The live statistics over the video (2026-12-24), and their GLES graph.
 add_ui_test(statspanel)
 # The OpenGL ES demo: held open in the technical info, turned and pinched
@@ -1153,7 +1155,7 @@ set_tests_properties(ui_aspectmenu PROPERTIES
 # llvmpipe) they draw and are checked.
 set(UI_GPU_PLATFORM offscreen CACHE STRING
     "QT_QPA_PLATFORM of the screen tests that need shaders (xcb needs DISPLAY)")
-foreach(name glass homerail controlssurface statspanel cube)
+foreach(name glass homerail controlssurface statspanel cube thumbblur)
     set_tests_properties(ui_${name} PROPERTIES
         ENVIRONMENT "QT_QPA_PLATFORM=${UI_GPU_PLATFORM};QML_IMPORT_TRACE=1")
 endforeach()

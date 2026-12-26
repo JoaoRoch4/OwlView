@@ -95,6 +95,14 @@ class Preferences : public QObject {
   Q_PROPERTY(bool previewSound READ previewSound WRITE setPreviewSound NOTIFY
                  previewSoundChanged FINAL)
   /**
+   * Every thumbnail blurred past recognition (ThumbBlur.qml), names and
+   * lengths still sharp: the command `blur on` (the user, 2026-12-26:
+   * "Adiciona um comando blur on/off para borrar as thumbs"), to record or
+   * show the screen. Kept across a restart, so a reopened app shows nothing.
+   */
+  Q_PROPERTY(bool blurThumbs READ blurThumbs WRITE setBlurThumbs NOTIFY
+                 blurThumbsChanged FINAL)
+  /**
    * The Vulkanic Ashes glass on the rail, Home's top line and the drawers
    * (the user's request of 2026-11-20), and the blur of what is behind it,
    * which costs the GPU a pass a frame: both in Settings → Appearance.
@@ -302,6 +310,8 @@ class Preferences : public QObject {
   void setImmersive(bool edges);
   bool previewSound() const { return preview_sound_; }
   void setPreviewSound(bool sound);
+  bool blurThumbs() const { return blur_thumbs_; }
+  void setBlurThumbs(bool blur);
   bool glass() const { return glass_; }
   void setGlass(bool glass);
   bool glassBlur() const { return glass_blur_; }
@@ -379,6 +389,7 @@ class Preferences : public QObject {
   void fullScreenFillChanged();
   void immersiveChanged();
   void previewSoundChanged();
+  void blurThumbsChanged();
   void glassChanged();
   void glassBlurChanged();
   void glassLightChanged();
@@ -440,6 +451,7 @@ class Preferences : public QObject {
   FullScreenFill full_screen_fill_ = NearShape;
   bool immersive_ = true;
   bool preview_sound_ = false;
+  bool blur_thumbs_ = false;
   bool glass_ = true;
   bool glass_blur_ = true;
   bool glass_light_ = true;

@@ -5,6 +5,7 @@
 #include <QDesktopServices>
 #include <QDir>
 #include <QGuiApplication>
+#include <QQmlProperty>
 #include <QQuickItem>
 #include <QStandardPaths>
 #include <QTemporaryDir>
@@ -123,6 +124,25 @@ class TestUiDownloads : public QObject {
         .removeRecursively();
     QDir().mkpath(
         QStandardPaths::writableLocation(QStandardPaths::AppDataLocation));
+  }
+
+  // `blur on` blurs the downloads' pictures too (the user, 2026-12-26).
+  void thePicturesBlur() {
+    Scene scene;
+    QVERIFY(scene.open());
+    QTRY_VERIFY(scene.entry());
+    QQuickItem* picture =
+        UiHarness::inside(scene.entry(), QStringLiteral("thumbBlur"));
+    QVERIFY(picture);
+    const auto blurred = [picture] {
+      return QQmlProperty::read(picture, QStringLiteral("layer.enabled"))
+          .toBool();
+    };
+    QVERIFY(!blurred());
+    scene.prefs.setBlurThumbs(true);
+    QVERIFY(blurred());
+    scene.prefs.setBlurThumbs(false);
+    QVERIFY(!blurred());
   }
 
   // The field's button pastes; with something written it is an ✕, which

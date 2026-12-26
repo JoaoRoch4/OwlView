@@ -88,6 +88,7 @@ Preferences::Preferences(QObject* parent) : QObject(parent) {
       enumOr(settings_.value("fullScreenFill", NearShape).toInt(), NearShape);
   immersive_ = settings_.value("immersive", true).toBool();
   preview_sound_ = settings_.value("previewSound", false).toBool();
+  blur_thumbs_ = settings_.value("blurThumbs", false).toBool();
   glass_ = settings_.value("glass", true).toBool();
   glass_blur_ = settings_.value("glassBlur", true).toBool();
   glass_light_ = settings_.value("glassLight", true).toBool();
@@ -248,6 +249,10 @@ void Preferences::setHoldPreview(HoldPreview preview) {
 
 void Preferences::setPreviewSound(bool sound) {
   if (store(preview_sound_, sound, "previewSound")) emit previewSoundChanged();
+}
+
+void Preferences::setBlurThumbs(bool blur) {
+  if (store(blur_thumbs_, blur, "blurThumbs")) emit blurThumbsChanged();
 }
 
 void Preferences::setGlass(bool glass) {

@@ -104,14 +104,16 @@ Item {
             }
 
             // A GIF moves over its thumbnail, at the thumbnail's place (as
-            // the masonry's tile, 2026-12-16).
+            // the masonry's tile, 2026-12-16); not while thumbnails are
+            // blurred (ThumbBlur), which leaves only the thumbnail.
             AnimatedPicture {
                 id: moving
 
                 objectName: "animatedPicture"
                 anchors.fill: picture
                 crop: true
-                source: root.item.kind === ItemKind.Image ? root.item.source : ""
+                source: root.item.kind === ItemKind.Image && !Preferences.blurThumbs
+                        ? root.item.source : ""
             }
 
             // Ticks it (Selection); the ring says so from afar.

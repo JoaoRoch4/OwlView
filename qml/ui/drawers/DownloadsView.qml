@@ -425,25 +425,30 @@ ColumnLayout {
                                                                    : Config.frameColor
             }
 
-            // Asked for only while the tile is on screen.
-            OnScreenImage {
-                id: picture
-
+            ThumbBlur {
                 readonly property real shape: tile.aspect > 0 ? tile.aspect : 16 / 9
-                // ThumbService's level for the frame (not this picture,
-                // whose width follows it).
-                readonly property int level: ThumbLevel.forPixels(
-                    Math.max(tile.width, tile.height) * Screen.devicePixelRatio)
 
                 width: tile.feed ? Math.min(tile.width, Math.round(tile.height * shape))
                                  : tile.width
                 height: tile.height
                 anchors.horizontalCenter: parent.horizontalCenter
-                picture: tile.thumbnail
-                sourceSize.width: level
-                sourceSize.height: level
-                fillMode: Image.PreserveAspectCrop
-                visible: status === Image.Ready
+
+                // Asked for only while the tile is on screen.
+                OnScreenImage {
+                    id: picture
+
+                    // ThumbService's level for the frame (not this picture,
+                    // whose width follows it).
+                    readonly property int level: ThumbLevel.forPixels(
+                        Math.max(tile.width, tile.height) * Screen.devicePixelRatio)
+
+                    anchors.fill: parent
+                    picture: tile.thumbnail
+                    sourceSize.width: level
+                    sourceSize.height: level
+                    fillMode: Image.PreserveAspectCrop
+                    visible: status === Image.Ready
+                }
             }
 
             FileIcon {

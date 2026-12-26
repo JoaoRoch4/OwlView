@@ -35,6 +35,7 @@ qt_add_qml_module(Ui
         "widgets/ListScrollBar.qml"
         "widgets/KindBadge.qml"
         "widgets/OnScreenImage.qml"
+        "widgets/ThumbBlur.qml"
         "widgets/SearchBox.qml"
         "player/ReturnButton.qml"
         "drawers/DownloadsView.qml"
