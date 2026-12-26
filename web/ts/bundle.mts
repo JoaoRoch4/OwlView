@@ -15,7 +15,7 @@ interface Module {
   readonly uri: string;
   readonly folder: string;
 }
-const MODULES: readonly Module[] = [
+export const MODULES: readonly Module[] = [
   { uri: 'Ui', folder: 'qml/ui' },
   { uri: 'MediaControls', folder: 'qml/controls' },
   { uri: 'Config', folder: 'qml/config' },
@@ -24,17 +24,18 @@ const MODULES: readonly Module[] = [
 /** Where qt_add_qml_module() puts a module in the app's resources. */
 const MODULES_AT = 'qt/qml';
 
-function filesOf(module: Module): { qml: string[]; other: string[]; singletons: Set<string> } {
+export function filesOf(module: Module): { qml: string[]; other: string[]; singletons: Set<string> } {
   const text = readFileSync(join(ROOT, module.folder, 'CMakeLists.txt'), 'utf8').replace(
     /#.*$/gm,
     '',
   );
   const named = [...text.matchAll(/"([^"\s]+\.\w+)"/g)].map((found) => found[1] ?? '');
   const singletons = new Set<string>();
+  // One call may name several files.
   for (const found of text.matchAll(
-    /set_source_files_properties\(\s*(\S+)\s+PROPERTIES\s+QT_QML_SINGLETON_TYPE\s+true/gi,
+    /set_source_files_properties\(([^()]+?)\sPROPERTIES\s+QT_QML_SINGLETON_TYPE\s+true/gi,
   )) {
-    singletons.add(found[1] ?? '');
+    for (const file of (found[1] ?? '').trim().split(/\s+/)) singletons.add(file);
   }
   // The shaders are compiled into the engine (web/CMakeLists.txt).
   return {
