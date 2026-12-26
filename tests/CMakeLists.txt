@@ -981,6 +981,8 @@ qt_add_qml_module(AppTypes
         stubs/scenepreview_stub.h
         ${APP_SRC}/media/thumbs/liftedframes.h ${APP_SRC}/media/thumbs/liftedframes.cpp
         stubs/playersession_stub.h
+        # The player's controls (tst_ui_playercontrols).
+        stubs/seekpreview_stub.h
         # Image Board Helper's section (tst_ui_scriptbridge): the real server,
         # with the protocol below.
         ${APP_SRC}/connection/bridge/bridgeserver.h ${APP_SRC}/connection/bridge/bridgeserver.cpp

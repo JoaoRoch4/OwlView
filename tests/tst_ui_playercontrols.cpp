@@ -31,7 +31,7 @@ const QByteArray kScene =
     "    property bool smallWindow\n"
     "    function show() { controls.show() }\n"
     "    MediaPlayer { id: mediaPlayer }\n"
-    "    PlayerSession { id: session; player: mediaPlayer }\n"
+    "    PlayerSession { id: session }\n"
     "    SeekPreview { id: seekPreview }\n"
     "    VideoStage {\n"
     "        id: stage\n"

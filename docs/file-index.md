@@ -1579,6 +1579,7 @@ Small media files the fileinfo tests read (make.sh makes them; fate.cmake fetche
 - `tests/stubs/filebrowser_stub.cpp`
 - `tests/stubs/playersession_stub.h`
 - `tests/stubs/scenepreview_stub.h`
+- `tests/stubs/seekpreview_stub.h`
 - `tests/stubs/thumbservice_stub.cpp`
 - `tests/stubs/thumbservice_stub.h`
 
