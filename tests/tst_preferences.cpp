@@ -42,6 +42,8 @@ class TestPreferences : public QObject {
     QCOMPARE(prefs.fullScreenFill(), owl::core::Preferences::NearShape);
     QVERIFY(prefs.immersive());
     QVERIFY(!prefs.previewSound());
+    // The thumbnails as they are, until `blur on` (the user, 2026-12-26).
+    QVERIFY(!prefs.blurThumbs());
     // Louder than the file, by some (the user, 2026-12-23: "acho o som no
     // app muito baixo").
     QCOMPARE(prefs.soundBoost(), 6.0);
@@ -130,6 +132,49 @@ class TestPreferences : public QObject {
     QCOMPARE(changed.count(), 1);
   }
 
+  // What `blur on` hides comes back only once the phone's lock opens (the
+  // user, 2026-12-26: a finger or the PIN, to switch it off). On at once.
+  void theBlurGoesOffBehindTheLock() {
+    static int asked;
+    asked = 0;
+    owl::core::Preferences prefs(nullptr, [] { ++asked; });
+    QSignalSpy changed(&prefs, &owl::core::Preferences::blurThumbsChanged);
+    prefs.setBlurThumbs(true);
+    QVERIFY(prefs.blurThumbs());
+    QCOMPARE(asked, 0);
+    QCOMPARE(changed.count(), 1);
+    // Asked, and until there is an answer it stays, also in a restart.
+    prefs.setBlurThumbs(false);
+    QCOMPARE(asked, 1);
+    QVERIFY(prefs.blurThumbs());
+    {
+      const owl::core::Preferences reopened(nullptr, [] { ++asked; });
+      QVERIFY(reopened.blurThumbs());
+    }
+  }
+
+  // Given up, it stays, and says so: a switch that moved goes back.
+  void aLockThatStaysShutKeepsTheBlur() {
+    using owl::android::app::ScreenLock;
+    owl::core::Preferences prefs(nullptr, [] { ScreenLock::answer(false); });
+    prefs.setBlurThumbs(true);
+    QSignalSpy changed(&prefs, &owl::core::Preferences::blurThumbsChanged);
+    prefs.setBlurThumbs(false);
+    QVERIFY(prefs.blurThumbs());
+    QCOMPARE(changed.count(), 1);
+  }
+
+  void aLockThatOpensEndsTheBlur() {
+    using owl::android::app::ScreenLock;
+    owl::core::Preferences prefs(nullptr, [] { ScreenLock::answer(true); });
+    prefs.setBlurThumbs(true);
+    prefs.setBlurThumbs(false);
+    QVERIFY(!prefs.blurThumbs());
+    // An answer nobody asked for switches nothing on.
+    ScreenLock::answer(true);
+    QVERIFY(!prefs.blurThumbs());
+  }
+
   void valuesSurviveARestart() {
     {
       owl::core::Preferences prefs(nullptr);
@@ -143,6 +188,7 @@ class TestPreferences : public QObject {
       prefs.setLanguage(QStringLiteral("pt_BR"));
       prefs.setHoldPreview(owl::core::Preferences::Slides);
       prefs.setPreviewSound(true);
+      prefs.setBlurThumbs(true);
       prefs.setControlsStyle(owl::core::Preferences::Floating);
       prefs.setCompressThumbs(false);
       prefs.setGlass(false);
@@ -168,6 +214,7 @@ class TestPreferences : public QObject {
     QCOMPARE(prefs.language(), QStringLiteral("pt_BR"));
     QCOMPARE(prefs.holdPreview(), owl::core::Preferences::Slides);
     QVERIFY(prefs.previewSound());
+    QVERIFY(prefs.blurThumbs());
     QCOMPARE(prefs.controlsStyle(), owl::core::Preferences::Floating);
     QVERIFY(!prefs.compressThumbs());
     QVERIFY(!prefs.glass());

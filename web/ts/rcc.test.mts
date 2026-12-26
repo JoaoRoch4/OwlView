@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { test } from 'node:test';
-import { bundle } from './bundle.mts';
+import { bundle, filesOf, MODULES, ROOT } from './bundle.mts';
 import { pack } from './rcc.mts';
 
 test('two files in a folder: the header, the tree and the data', () => {
@@ -23,4 +25,17 @@ test('two files in a folder: the header, the tree and the data', () => {
 
 test("the app's interface packs", () => {
   assert.ok(bundle().length > 500_000);
+});
+
+// One left out is a type like any other to the engine: every call on it fails
+// ("Property 'shown' of object FileNames is not a function", 2026-12-26: two
+// files in one set_source_files_properties, and neither was found).
+test('a file that says pragma Singleton is one in its module', () => {
+  for (const module of MODULES) {
+    const held = filesOf(module);
+    const said = held.qml.filter((file) =>
+      /^pragma Singleton$/m.test(readFileSync(join(ROOT, module.folder, file), 'utf8')),
+    );
+    assert.deepEqual([...held.singletons].sort(), said.sort(), module.uri);
+  }
 });

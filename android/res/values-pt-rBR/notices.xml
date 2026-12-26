@@ -13,4 +13,6 @@
     <string name="adb_pair_wrong">Não era esse o código. Abra um novo e digite aqui.</string>
     <string name="adb_pair_closed">Nenhum código aberto. Deixe a tela do código de pareamento aberta e digite aqui.</string>
     <string name="adb_pair_failed">Não pareou: %1$s</string>
+    <!-- Antes de o que está borrado aparecer de novo (ScreenLock.kt). -->
+    <string name="unlock_title">Mostrar as imagens e os nomes?</string>
 </resources>

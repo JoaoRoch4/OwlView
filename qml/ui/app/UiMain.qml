@@ -1188,8 +1188,8 @@ BackScope {
         const queued = link.length > 0
             && downloadManager.downloadPost(link, reduce, postUrl, postSite, postId)
         if (queued) {
-            OpenWith.returnToSender(reduce ? qsTr("Downloading %1 to convert it to 1080p").arg(link)
-                                           : qsTr("Downloading %1").arg(link))
+            OpenWith.returnToSender(reduce ? qsTr("Downloading %1 to convert it to 1080p").arg(FileNames.shown(link))
+                                           : qsTr("Downloading %1").arg(FileNames.shown(link)))
         } else {
             errorPopup.errorMsg = qsTr("What was shared holds no link to download.")
             errorPopup.open()

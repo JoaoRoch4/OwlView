@@ -2,6 +2,7 @@
 
 import QtQuick
 import QtQuick.Controls.Material
+import MediaControls
 import Config
 import io.qt.filenameprovider
 
@@ -41,22 +42,26 @@ Item {
         clip: true
         opacity: tap.pressed ? 0.7 : 1
 
-        // Asked for only while the line is on screen.
-        OnScreenImage {
-            id: thumb
-
-            // A square asked for: both sides from one value (height bound to
-            // width made a binding loop on sourceSize, in the log of
-            // 2026-12-16).
-            readonly property int side: ThumbLevel.forPixels(frame.width * Screen.devicePixelRatio)
-
+        ThumbBlur {
             anchors.horizontalCenter: parent.horizontalCenter
             width: Math.min(frame.width, frame.height * root.aspect)
             height: frame.height
-            picture: root.item.thumbnail
-            sourceSize: Qt.size(thumb.side, thumb.side)
-            fillMode: Image.PreserveAspectCrop
-            visible: status === Image.Ready
+
+            // Asked for only while the line is on screen.
+            OnScreenImage {
+                id: thumb
+
+                // A square asked for: both sides from one value (height bound to
+                // width made a binding loop on sourceSize, in the log of
+                // 2026-12-16).
+                readonly property int side: ThumbLevel.forPixels(frame.width * Screen.devicePixelRatio)
+
+                anchors.fill: parent
+                picture: root.item.thumbnail
+                sourceSize: Qt.size(thumb.side, thumb.side)
+                fillMode: Image.PreserveAspectCrop
+                visible: status === Image.Ready
+            }
         }
 
         Rectangle {
@@ -88,11 +93,12 @@ Item {
         spacing: 2
 
         Label {
+            objectName: "homeLineName"
             width: parent.width
-            text: root.item.name
+            text: FileNames.shown(root.item.name)
             color: SmallText.color
             font: SmallText.font
-            elide: Text.ElideRight
+            elide: FileNames.elide
         }
 
         Label {

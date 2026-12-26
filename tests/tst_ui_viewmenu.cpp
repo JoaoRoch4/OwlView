@@ -88,6 +88,56 @@ class TestUiViewMenu : public QObject {
     QTRY_VERIFY(!menu->property("opened").toBool());
   }
 
+  // The blur's switch, under the views (the user, 2026-12-26: "Faz um togle
+  // logo no menu"): checked while on, whoever switched it.
+  void theBlurIsInTheMenu() {
+    Scene scene;
+    scene.prefs.setBlurThumbs(false);
+    QVERIFY(scene.open());
+    QQuickItem* button = scene.ui.find(QStringLiteral("viewButton"));
+    QObject* menu = scene.root->findChild<QObject*>(QStringLiteral("viewMenu"));
+    QVERIFY(menu);
+    for (const bool on : {true, false}) {
+      scene.ui.hold(button);
+      QTRY_VERIFY(menu->property("opened").toBool());
+      QQuickItem* blur = scene.ui.find(QStringLiteral("view_blur"));
+      QVERIFY(blur);
+      QVERIFY(blur->isVisible());
+      QCOMPARE(blur->property("checked").toBool(), !on);
+      scene.ui.shot(QStringLiteral("view-menu-blur"));
+      scene.ui.tap(blur);
+      QTRY_COMPARE(scene.prefs.blurThumbs(), on);
+      QTRY_VERIFY(!menu->property("visible").toBool());
+    }
+    // From the command: the menu follows.
+    scene.prefs.setBlurThumbs(true);
+    scene.ui.hold(button);
+    QTRY_VERIFY(menu->property("opened").toBool());
+    QVERIFY(scene.ui.find(QStringLiteral("view_blur"))
+                ->property("checked")
+                .toBool());
+    scene.prefs.setBlurThumbs(false);
+  }
+
+  // The phone's lock left shut: the menu's mark is there again the next time.
+  void theBlurStaysWhileTheLockIsShut() {
+    owl::core::Preferences prefs(
+        nullptr, [] { owl::android::app::ScreenLock::answer(false); });
+    prefs.setBlurThumbs(true);
+    UiHarness ui;
+    QQuickItem* root = ui.loadInline(kScene, {});
+    QVERIFY(root);
+    QQuickItem* button = ui.find(QStringLiteral("viewButton"));
+    QObject* menu = root->findChild<QObject*>(QStringLiteral("viewMenu"));
+    QVERIFY(menu);
+    ui.hold(button);
+    QTRY_VERIFY(menu->property("opened").toBool());
+    ui.tap(ui.find(QStringLiteral("view_blur")));
+    QTRY_VERIFY(!menu->property("visible").toBool());
+    QVERIFY(prefs.blurThumbs());
+    QVERIFY(ui.find(QStringLiteral("view_blur"))->property("checked").toBool());
+  }
+
   // A drawer's masonry has its column count too (the universal masonry,
   // 2026-12-16): the combo shows on a drawer as on the Home.
   void columnsOnADrawer() {

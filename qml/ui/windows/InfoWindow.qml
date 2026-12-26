@@ -186,10 +186,10 @@ AppDialog {
                     Label {
                         objectName: "infoTitle"
                         Layout.fillWidth: true
-                        text: reader.page.title
+                        text: FileNames.shown(reader.page.title)
                         color: StrongNameText.color
                         font: StrongNameText.font
-                        elide: Text.ElideRight
+                        elide: FileNames.elide
                     }
 
                     Label {
@@ -408,7 +408,8 @@ AppDialog {
                                                             + "-" + line.index
                                                 Layout.fillWidth: true
                                                 Layout.alignment: Qt.AlignBaseline
-                                                text: line.modelData.value
+                                                text: FileNames.inInfo(line.modelData.value,
+                                                                       reader.page.title, root.source)
                                                 renderType: Text.NativeRendering
                                                 color: BodyText.color
                                                 font: BodyText.font

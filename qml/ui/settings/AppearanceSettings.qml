@@ -133,6 +133,17 @@ ColumnLayout {
         onFlipped: Preferences.scrollBar = !Preferences.scrollBar
     }
 
+    // What `blur on` does (Preferences::blurThumbs; the user, 2026-12-26:
+    // "Faz um togle logo no menu"); the lists' view menu has it too.
+    SettingsToggle {
+        objectName: "blurThumbsToggle"
+        Layout.fillWidth: true
+        label: qsTr("Blur pictures and names")
+        subtitle: qsTr("The thumbnails, the player and its previews show blurred, and the file names as emoji, to record or show the screen. Switching it off asks for your fingerprint or PIN.")
+        on: Preferences.blurThumbs
+        onFlipped: Preferences.blurThumbs = !Preferences.blurThumbs
+    }
+
     // The buttons' click and the navigation's sounds (UiSounds; the user,
     // 2026-12-23).
     SettingsToggle {

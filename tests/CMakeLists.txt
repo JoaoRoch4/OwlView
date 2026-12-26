@@ -297,7 +297,8 @@ add_qt_test(lamp ${APP_SRC}/presentation/style/draw.h ${APP_SRC}/presentation/st
     ${APP_SRC}/presentation/style/render.h ${APP_SRC}/presentation/style/render.cpp ${APP_SRC}/presentation/style/staticvalues.h
     ${APP_SRC}/presentation/style/colors.h ${APP_SRC}/presentation/style/colors.cpp
     ${APP_SRC}/core/preferences.h ${APP_SRC}/core/preferences.cpp ${APP_SRC}/core/localaddress.h ${APP_SRC}/core/localaddress.cpp
-    ${APP_SRC}/android/app/applocale.h ${APP_SRC}/android/app/applocale.cpp)
+    ${APP_SRC}/android/app/applocale.h ${APP_SRC}/android/app/applocale.cpp
+    ${APP_SRC}/android/app/screenlock.h ${APP_SRC}/android/app/screenlock.cpp)
 # The technical info's sections and the libraries' table (2026-12-23).
 add_qt_test(appinfo ${APP_SRC}/presentation/ui/appinfo.h ${APP_SRC}/presentation/ui/appinfo.cpp
     ${APP_SRC}/presentation/ui/credits.h ${APP_SRC}/presentation/ui/credits.cpp
@@ -309,13 +310,15 @@ add_qt_test(appinfo ${APP_SRC}/presentation/ui/appinfo.h ${APP_SRC}/presentation
 add_qt_test(screenbrightness ${APP_SRC}/android/screen/screenbrightness.h ${APP_SRC}/android/screen/screenbrightness.cpp)
 add_qt_test(pictureinpicture ${APP_SRC}/android/screen/pictureinpicture.h ${APP_SRC}/android/screen/pictureinpicture.cpp
     ${APP_SRC}/core/preferences.h ${APP_SRC}/core/preferences.cpp ${APP_SRC}/core/localaddress.h ${APP_SRC}/core/localaddress.cpp
-    ${APP_SRC}/android/app/applocale.h ${APP_SRC}/android/app/applocale.cpp)
+    ${APP_SRC}/android/app/applocale.h ${APP_SRC}/android/app/applocale.cpp
+    ${APP_SRC}/android/app/screenlock.h ${APP_SRC}/android/app/screenlock.cpp)
 add_qt_test(boostlimiter ${APP_SRC}/media/playback/boostlimiter.h ${APP_SRC}/media/playback/boostlimiter.cpp)
 add_qt_test(playerrest ${APP_SRC}/media/playback/playerrest.h ${APP_SRC}/media/playback/playerrest.cpp)
 add_qt_test(videoaspect ${APP_SRC}/media/playback/videoaspect.h ${APP_SRC}/media/playback/videoaspect.cpp
     ${APP_SRC}/media/playback/framepacing.h ${APP_SRC}/media/playback/framepacing.cpp
     ${APP_SRC}/core/preferences.h ${APP_SRC}/core/preferences.cpp ${APP_SRC}/core/localaddress.h ${APP_SRC}/core/localaddress.cpp
-    ${APP_SRC}/android/app/applocale.h ${APP_SRC}/android/app/applocale.cpp)
+    ${APP_SRC}/android/app/applocale.h ${APP_SRC}/android/app/applocale.cpp
+    ${APP_SRC}/android/app/screenlock.h ${APP_SRC}/android/app/screenlock.cpp)
 # Where a held thumbnail plays on from (2026-12-24).
 add_qt_test(holdplaces ${APP_SRC}/media/thumbs/holdplaces.h)
 add_qt_test(liftedframes ${APP_SRC}/media/thumbs/liftedframes.h ${APP_SRC}/media/thumbs/liftedframes.cpp)
@@ -453,6 +456,9 @@ target_sources(tst_inforeader PRIVATE ${APP_SRC}/media/info/inforeader.h
     ${APP_SRC}/library/post/posttags.h ${APP_SRC}/library/post/posttags.cpp)
 target_link_libraries(tst_inforeader PRIVATE owl::fileinfo)
 add_qt_test(timetext ${APP_SRC}/presentation/ui/timetext.h ${APP_SRC}/presentation/ui/timetext.cpp)
+# A file's name as emoji, while names are hidden (2026-12-26).
+add_qt_test(emojinames ${APP_SRC}/presentation/ui/emojinames.h ${APP_SRC}/presentation/ui/emojinames.cpp
+    ${APP_SRC}/media/formats/mediakind.h ${APP_SRC}/media/formats/mediakind.cpp)
 add_qt_test(ytdlpattempts ${APP_SRC}/connection/web/ytdlpattempts.h ${APP_SRC}/connection/web/ytdlpattempts.cpp
     ${APP_SRC}/connection/link/linkname.h ${APP_SRC}/connection/link/linkname.cpp
     ${APP_SRC}/media/formats/mediakind.h ${APP_SRC}/media/formats/mediakind.cpp)
@@ -577,16 +583,19 @@ add_qt_test(foldericons
     ${APP_SRC}/media/formats/foldericons.h ${APP_SRC}/media/formats/foldericons.cpp)
 add_qt_test(mediakind ${APP_SRC}/media/formats/mediakind.h ${APP_SRC}/media/formats/mediakind.cpp)
 add_qt_test(preferences ${APP_SRC}/core/preferences.h ${APP_SRC}/core/preferences.cpp ${APP_SRC}/core/localaddress.h ${APP_SRC}/core/localaddress.cpp
-    ${APP_SRC}/android/app/applocale.h ${APP_SRC}/android/app/applocale.cpp)
+    ${APP_SRC}/android/app/applocale.h ${APP_SRC}/android/app/applocale.cpp
+    ${APP_SRC}/android/app/screenlock.h ${APP_SRC}/android/app/screenlock.cpp)
 # The palette, dark and light (2026-11-23).
 add_qt_test(colors ${APP_SRC}/presentation/style/colors.h ${APP_SRC}/presentation/style/colors.cpp
     ${APP_SRC}/core/preferences.h ${APP_SRC}/core/preferences.cpp ${APP_SRC}/core/localaddress.h ${APP_SRC}/core/localaddress.cpp
-    ${APP_SRC}/android/app/applocale.h ${APP_SRC}/android/app/applocale.cpp)
+    ${APP_SRC}/android/app/applocale.h ${APP_SRC}/android/app/applocale.cpp
+    ${APP_SRC}/android/app/screenlock.h ${APP_SRC}/android/app/screenlock.cpp)
 # The icons' SVGs in a theme's colours (2026-12-23).
 add_qt_test(icons ${APP_SRC}/presentation/style/icons.h ${APP_SRC}/presentation/style/icons.cpp
     ${APP_SRC}/presentation/style/colors.h ${APP_SRC}/presentation/style/colors.cpp
     ${APP_SRC}/core/preferences.h ${APP_SRC}/core/preferences.cpp ${APP_SRC}/core/localaddress.h ${APP_SRC}/core/localaddress.cpp
-    ${APP_SRC}/android/app/applocale.h ${APP_SRC}/android/app/applocale.cpp)
+    ${APP_SRC}/android/app/applocale.h ${APP_SRC}/android/app/applocale.cpp
+    ${APP_SRC}/android/app/screenlock.h ${APP_SRC}/android/app/screenlock.cpp)
 # What the app draws, as one tree of classes down to Draw (2026-11-23).
 add_qt_test(draw ${APP_SRC}/presentation/style/draw.h ${APP_SRC}/presentation/style/draw.cpp
     ${APP_SRC}/presentation/style/drawwindows.h ${APP_SRC}/presentation/style/drawwindows.cpp
@@ -594,7 +603,8 @@ add_qt_test(draw ${APP_SRC}/presentation/style/draw.h ${APP_SRC}/presentation/st
         ${APP_SRC}/presentation/style/render.h ${APP_SRC}/presentation/style/render.cpp ${APP_SRC}/presentation/style/staticvalues.h
     ${APP_SRC}/presentation/style/colors.h ${APP_SRC}/presentation/style/colors.cpp
     ${APP_SRC}/core/preferences.h ${APP_SRC}/core/preferences.cpp ${APP_SRC}/core/localaddress.h ${APP_SRC}/core/localaddress.cpp
-    ${APP_SRC}/android/app/applocale.h ${APP_SRC}/android/app/applocale.cpp)
+    ${APP_SRC}/android/app/applocale.h ${APP_SRC}/android/app/applocale.cpp
+    ${APP_SRC}/android/app/screenlock.h ${APP_SRC}/android/app/screenlock.cpp)
 # Every text's look, as kinds of Draw read from TextValues' constexpr
 # tables, the dark one and its light version (2026-11-29).
 add_qt_test(drawtext ${APP_SRC}/presentation/style/draw.h ${APP_SRC}/presentation/style/draw.cpp
@@ -603,7 +613,8 @@ add_qt_test(drawtext ${APP_SRC}/presentation/style/draw.h ${APP_SRC}/presentatio
     ${APP_SRC}/presentation/style/render.h ${APP_SRC}/presentation/style/render.cpp ${APP_SRC}/presentation/style/staticvalues.h
     ${APP_SRC}/presentation/style/colors.h ${APP_SRC}/presentation/style/colors.cpp
     ${APP_SRC}/core/preferences.h ${APP_SRC}/core/preferences.cpp ${APP_SRC}/core/localaddress.h ${APP_SRC}/core/localaddress.cpp
-    ${APP_SRC}/android/app/applocale.h ${APP_SRC}/android/app/applocale.cpp)
+    ${APP_SRC}/android/app/applocale.h ${APP_SRC}/android/app/applocale.cpp
+    ${APP_SRC}/android/app/screenlock.h ${APP_SRC}/android/app/screenlock.cpp)
 # Every tab bar's state, the settings' sections first (2026-11-24).
 add_qt_test(headerrow ${APP_SRC}/presentation/ui/headerrow.h ${APP_SRC}/presentation/ui/headerrow.cpp)
 # The demo's cube and its confetti, with no GPU (2026-12-25).
@@ -893,8 +904,10 @@ qt_add_qml_module(AppTypes
         ${APP_SRC}/core/settingswriter.h ${APP_SRC}/core/settingswriter.cpp
         ${APP_SRC}/presentation/ui/justify.h ${APP_SRC}/presentation/ui/justify.cpp
         ${APP_SRC}/presentation/ui/timetext.h ${APP_SRC}/presentation/ui/timetext.cpp
+        ${APP_SRC}/presentation/ui/emojinames.h ${APP_SRC}/presentation/ui/emojinames.cpp
         ${APP_SRC}/core/preferences.h ${APP_SRC}/core/preferences.cpp ${APP_SRC}/core/localaddress.h ${APP_SRC}/core/localaddress.cpp
         ${APP_SRC}/android/app/applocale.h ${APP_SRC}/android/app/applocale.cpp
+    ${APP_SRC}/android/app/screenlock.h ${APP_SRC}/android/app/screenlock.cpp
         ${APP_SRC}/core/enumor.h
         # The drawer's (tst_ui_drawer): the light ones as they are, stubs
         # where Android or the hardware would come in.
@@ -1137,6 +1150,8 @@ add_ui_test(seekbar)
 # The player's controls: a video's alone, never over a picture (2026-12-25).
 add_ui_test(playercontrols)
 add_ui_test(onscreenimage)
+# `blur on`: no thumbnail shows what is in it (2026-12-26).
+add_ui_test(thumbblur)
 # The live statistics over the video (2026-12-24), and their GLES graph.
 add_ui_test(statspanel)
 # The OpenGL ES demo: held open in the technical info, turned and pinched
@@ -1153,7 +1168,7 @@ set_tests_properties(ui_aspectmenu PROPERTIES
 # llvmpipe) they draw and are checked.
 set(UI_GPU_PLATFORM offscreen CACHE STRING
     "QT_QPA_PLATFORM of the screen tests that need shaders (xcb needs DISPLAY)")
-foreach(name glass homerail controlssurface statspanel cube)
+foreach(name glass homerail controlssurface statspanel cube thumbblur)
     set_tests_properties(ui_${name} PROPERTIES
         ENVIRONMENT "QT_QPA_PLATFORM=${UI_GPU_PLATFORM};QML_IMPORT_TRACE=1")
 endforeach()

@@ -70,7 +70,16 @@ Preferences* g_instance = nullptr;
 
 }  // namespace
 
-Preferences::Preferences(QObject* parent) : QObject(parent) {
+Preferences::Preferences(QObject* parent,
+                         owl::android::app::ScreenLock::Asker asker)
+    : QObject(parent), lock_(asker, nullptr) {
+  connect(&lock_, &owl::android::app::ScreenLock::answered, this,
+          [this](bool opened) {
+            if (opened)
+              static_cast<void>(store(blur_thumbs_, false, "blurThumbs"));
+            // Said when it stays on too: a switch that moved goes back.
+            emit blurThumbsChanged();
+          });
   settings_.beginGroup(QStringLiteral("prefs"));
   resume_ = settings_.value("resume", true).toBool();
   swipe_pages_ = settings_.value("swipePages", true).toBool();
@@ -88,6 +97,7 @@ Preferences::Preferences(QObject* parent) : QObject(parent) {
       enumOr(settings_.value("fullScreenFill", NearShape).toInt(), NearShape);
   immersive_ = settings_.value("immersive", true).toBool();
   preview_sound_ = settings_.value("previewSound", false).toBool();
+  blur_thumbs_ = settings_.value("blurThumbs", false).toBool();
   glass_ = settings_.value("glass", true).toBool();
   glass_blur_ = settings_.value("glassBlur", true).toBool();
   glass_light_ = settings_.value("glassLight", true).toBool();
@@ -248,6 +258,16 @@ void Preferences::setHoldPreview(HoldPreview preview) {
 
 void Preferences::setPreviewSound(bool sound) {
   if (store(preview_sound_, sound, "previewSound")) emit previewSoundChanged();
+}
+
+void Preferences::setBlurThumbs(bool blur) {
+  if (blur == blur_thumbs_) return;
+  if (!blur) {
+    lock_.ask();
+    return;
+  }
+  static_cast<void>(store(blur_thumbs_, true, "blurThumbs"));
+  emit blurThumbsChanged();
 }
 
 void Preferences::setGlass(bool glass) {

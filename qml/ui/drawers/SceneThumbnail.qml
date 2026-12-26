@@ -5,6 +5,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls.Material
 import QtMultimedia
+import MediaControls
 import Config
 import io.qt.filenameprovider
 
@@ -122,27 +123,6 @@ Rectangle {
     color: Config.frameColor
     clip: true
 
-    Image {
-        id: picture
-
-        anchors.fill: parent
-        source: root.onScreen || root.kept ? root.thumbnail : ""
-        sourceSize.width: root.level
-        sourceSize.height: root.level
-        fillMode: root.fillMode
-        asynchronous: true
-        // The page's levels (KTX2): read at the frame's size, never flickering
-        mipmap: true
-        visible: status === Image.Ready
-        // Made, or gone: nothing left to raise (a new request is a new one).
-        onStatusChanged: {
-            if (status !== Image.Loading)
-                root.raised = false
-            if (status === Image.Ready)
-                root.kept = true
-        }
-    }
-
     // Until the picture comes: a scroll moves no frame by itself, so the
     // frame looks where it is every ThumbCheckPaceAnim's wait (to ask for
     // its picture once on screen, or to give the request up once off it).
@@ -164,22 +144,6 @@ Rectangle {
         size: root.iconSize
         source: root.icon
         extension: root.extension
-    }
-
-    // What the video showed when the finger lifted, for the minute its place
-    // is kept, as the Image Board Helper's cover (the user: "Eu quero um
-    // comportamento mais parecido com o que o IBH faz"); held again, it
-    // stands there until the video plays on. No sourceSize: the picture is
-    // the frame's size already, and only so does Qt find it.
-    Image {
-        id: lifted
-
-        objectName: "liftedFrame"
-        anchors.fill: parent
-        source: root.preview !== null && root.preview.places >= 0
-                ? root.preview.liftedFrame(root.source) : ""
-        fillMode: root.fillMode
-        visible: status === Image.Ready
     }
 
     readonly property bool playingPreview: root.previewing && root.preview.playing
@@ -204,6 +168,7 @@ Rectangle {
     component PlayingPreview: Item {
         id: playing
 
+        objectName: "playingPreview"
         property alias source: media.source
         // Where it starts: where the last rub on this video left it
         // (ScenePreview.placeOf), 0 for the start.
@@ -268,21 +233,64 @@ Rectangle {
         }
     }
 
-    // Only while held: the player and its decoder go with the finger.
-    Loader {
-        id: player
-
+    // Every picture the frame shows, one over the other, blurred together by
+    // `blur on`; the preview's line, time and controls stay sharp over them.
+    ThumbBlur {
         anchors.fill: parent
-        active: root.playingPreview
-        sourceComponent: playingPreview
-    }
 
-    Image {
-        anchors.fill: parent
-        // Small JPEGs from the disk: loaded at once, so no blank between scenes.
-        source: root.previewing && !root.preview.playing ? root.preview.frame : ""
-        fillMode: Image.PreserveAspectCrop
-        visible: root.previewing && status === Image.Ready
+        Image {
+            id: picture
+
+            anchors.fill: parent
+            source: root.onScreen || root.kept ? root.thumbnail : ""
+            sourceSize.width: root.level
+            sourceSize.height: root.level
+            fillMode: root.fillMode
+            asynchronous: true
+            // The page's levels (KTX2): read at the frame's size, never flickering
+            mipmap: true
+            visible: status === Image.Ready
+            // Made, or gone: nothing left to raise (a new request is a new one).
+            onStatusChanged: {
+                if (status !== Image.Loading)
+                    root.raised = false
+                if (status === Image.Ready)
+                    root.kept = true
+            }
+        }
+
+        // What the video showed when the finger lifted, for the minute its place
+        // is kept, as the Image Board Helper's cover (the user: "Eu quero um
+        // comportamento mais parecido com o que o IBH faz"); held again, it
+        // stands there until the video plays on. No sourceSize: the picture is
+        // the frame's size already, and only so does Qt find it.
+        Image {
+            id: lifted
+
+            objectName: "liftedFrame"
+            anchors.fill: parent
+            source: root.preview !== null && root.preview.places >= 0
+                    ? root.preview.liftedFrame(root.source) : ""
+            fillMode: root.fillMode
+            visible: status === Image.Ready
+        }
+
+        // Only while held: the player and its decoder go with the finger.
+        Loader {
+            id: player
+
+            anchors.fill: parent
+            active: root.playingPreview
+            sourceComponent: playingPreview
+        }
+
+        Image {
+            anchors.fill: parent
+            // Small JPEGs from the disk: loaded at once, so no blank between scenes.
+            source: root.previewing && !root.preview.playing ? root.preview.frame : ""
+            fillMode: Image.PreserveAspectCrop
+            visible: root.previewing && status === Image.Ready
+        }
     }
 
     Rectangle {

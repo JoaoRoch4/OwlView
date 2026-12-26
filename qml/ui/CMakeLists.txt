@@ -1,6 +1,6 @@
 qt_add_library(Ui STATIC)
 
-set_source_files_properties(app/Images.qml
+set_source_files_properties(app/Images.qml app/FileNames.qml
     PROPERTIES
         QT_QML_SINGLETON_TYPE true
 )
@@ -19,6 +19,7 @@ qt_add_qml_module(Ui
     QML_FILES
         "app/Main.qml"
         "app/Images.qml"
+        "app/FileNames.qml"
         "windows/InfoWindow.qml"
         "windows/TagWindow.qml"
         "player/PlayerMenuBar.qml"
@@ -42,6 +43,7 @@ qt_add_qml_module(Ui
         "drawers/ItemActions.qml"
         "player/AspectMenu.qml"
         "player/MovingPicture.qml"
+        "player/BlurVeil.qml"
         "player/StripPages.qml"
         "player/RateMenu.qml"
         "widgets/SmoothMenu.qml"

@@ -63,6 +63,7 @@ Workflows (build-apk, tests, tidy, x11, claude), apt package lists, CI helper sc
 - `.github/emulator/flashes.py`
 - `.github/emulator/kotlin-perf.sh`
 - `.github/emulator/lldb_stacks.py`
+- `.github/emulator/lock.sh`
 - `.github/emulator/run.sh`
 - `.github/emulator/ui.py`
 - `.github/llvm-apt.sh`
@@ -85,6 +86,8 @@ Workflows (build-apk, tests, tidy, x11, claude), apt package lists, CI helper sc
 - `.github/x11/media.sh`
 - `.github/x11/run.sh`
 - `.github/x11/tours/basic.sh`
+- `.github/x11/tours/blur.setup.sh`
+- `.github/x11/tours/blur.sh`
 - `.github/x11/tours/photo.sh`
 - `.github/x11/tours/readme.setup.sh`
 - `.github/x11/tours/readme.sh`
@@ -184,6 +187,7 @@ Gradle project (Kotlin DSL, `build.gradle.kts`), Kotlin sources (activity, foreg
 - `android/src/com/rocha/owlview/ReduceService.kt`
 - `android/src/com/rocha/owlview/RefreshRate.kt`
 - `android/src/com/rocha/owlview/ScreenLight.kt`
+- `android/src/com/rocha/owlview/ScreenLock.kt`
 - `android/src/com/rocha/owlview/ShellReports.kt`
 - `android/src/com/rocha/owlview/ShellService.kt`
 - `android/src/com/rocha/owlview/ShizukuReports.kt`
@@ -541,6 +545,7 @@ QML module `MediaControls`: playback bar (seek, rate, transport buttons).
 - `qml/controls/PlaybackControl.qml`
 - `qml/controls/PlaybackRateControl.qml`
 - `qml/controls/PlaybackSeekControl.qml`
+- `qml/controls/ThumbBlur.qml`
 - `qml/controls/icons/Add_file.svg`
 - `qml/controls/icons/Add_folder.svg`
 - `qml/controls/icons/Error.svg`
@@ -707,6 +712,7 @@ The window (Main.qml), the hub (UiMain.qml), Back, notices and popups.
 - `qml/ui/app/EdgeDrag.qml`
 - `qml/ui/app/EdgePulls.qml`
 - `qml/ui/app/ErrorPopup.qml`
+- `qml/ui/app/FileNames.qml`
 - `qml/ui/app/Images.qml`
 - `qml/ui/app/LinkChoice.qml`
 - `qml/ui/app/Main.qml`
@@ -781,6 +787,7 @@ How things look: glass, shades, shadows, light.
 The video stage, the playback controls and the gestures over it.
 
 - `qml/ui/player/AspectMenu.qml`
+- `qml/ui/player/BlurVeil.qml`
 - `qml/ui/player/ComicView.qml`
 - `qml/ui/player/ControlsSurface.qml`
 - `qml/ui/player/FullScreenFillChoice.qml`
@@ -1179,6 +1186,8 @@ The screen's state: tabs, Back, layouts, hit tests, panels' info, the keyboard a
 - `backstack` {cpp, h}
 - `clipboard` {cpp, h}
 - `credits` {cpp, h}
+- `emojinames` {cpp, h}
+- `emoji/`: `make_emoji.py`, `owl-emoji.ttf`
 - `headerrow` {cpp, h}
 - `hittest` {cpp, h}
 - `info` {cpp, h}
@@ -1227,6 +1236,7 @@ The app on Android: its accesses, its language, Open with, closing it.
 - `logcat` {cpp, h}
 - `mainthread` {cpp, h}
 - `openwith` {cpp, h}
+- `screenlock` {cpp, h}
 
 ### src/android/ffmpeg/
 The program yt-dlp runs as its ffmpeg and ffprobe: it starts FFmpeg's own on the player's libraries.
@@ -1340,6 +1350,7 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/tst_downloadmanager.cpp`
 - `tests/tst_draw.cpp`
 - `tests/tst_drawtext.cpp`
+- `tests/tst_emojinames.cpp`
 - `tests/tst_enumor.cpp`
 - `tests/tst_environment.cpp`
 - `tests/tst_filebrowser.cpp`
@@ -1514,6 +1525,7 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/tst_ui_tabwindow.cpp`
 - `tests/tst_ui_tagscansettings.cpp`
 - `tests/tst_ui_soundboost.cpp`
+- `tests/tst_ui_thumbblur.cpp`
 - `tests/tst_ui_thumbsettings.cpp`
 - `tests/tst_ui_tileview.cpp`
 - `tests/tst_ui_toast.cpp`

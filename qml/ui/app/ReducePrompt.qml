@@ -117,11 +117,11 @@ AppDialog {
                          + "stutter. Make a 1080p copy, up to 60 fps? It takes "
                          + "longer than the video lasts; the Conversions tab "
                          + "shows how long.")
-                    .arg(root.name).arg(root.summary)
+                    .arg(FileNames.shown(root.name)).arg(root.summary)
                   : qsTr("A 1080p copy of “%1”, up to 60 fps. It takes longer "
                          + "than the video lasts; the Conversions tab shows how "
                          + "long.")
-                    .arg(root.name)
+                    .arg(FileNames.shown(root.name))
             color: SecondaryText.color
             font: SecondaryText.font
             lineHeight: 1.45

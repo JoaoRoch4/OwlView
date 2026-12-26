@@ -279,6 +279,8 @@ qt_add_executable(MediaPlayerApp
     src/core/memorydump.cpp
     src/android/app/applocale.h
     src/android/app/applocale.cpp
+    src/android/app/screenlock.h
+    src/android/app/screenlock.cpp
     src/presentation/ui/apptranslator.h
     src/presentation/ui/apptranslator.cpp
     src/media/playback/imageinfo.h
@@ -454,6 +456,8 @@ qt_add_executable(MediaPlayerApp
     src/core/threadpriority.h
     src/presentation/ui/timetext.h
     src/presentation/ui/timetext.cpp
+    src/presentation/ui/emojinames.h
+    src/presentation/ui/emojinames.cpp
     src/presentation/ui/tilelayout.h
     src/presentation/ui/tilelayout.cpp
     src/presentation/ui/tileviewmodes.h
@@ -842,6 +846,13 @@ qt_add_resources(MediaPlayerApp "graph_shaders"
         "src/media/stats/framegraph.frag.gles"
 )
 
+# The emoji that stand for a file's name, as curves (drawEmojiAsCurves).
+qt_add_resources(MediaPlayerApp "emoji_font"
+    PREFIX "/fonts"
+    BASE "src/presentation/ui/emoji"
+    FILES "src/presentation/ui/emoji/owl-emoji.ttf"
+)
+
 # The translations (AppTranslator): each i18n/qtmediaplayer_<lang>.ts made into
 # a .qm by lrelease at build time, built in as :/i18n/qtmediaplayer_<lang>.qm.
 # The .ts is updated by hand with lupdate (the command in CLAUDE.md).
@@ -899,6 +910,10 @@ if(ANDROID)
         qt_add_android_permission(MediaPlayerApp
             NAME android.permission.${permission})
     endforeach()
+    # The phone's lock before `blur on` goes off (ScreenLock.kt). Android
+    # gives it with the installation, unasked.
+    qt_add_android_permission(MediaPlayerApp
+        NAME android.permission.USE_BIOMETRIC)
     # Live updates: the progress notifications above asking Android 16 to
     # keep them on top (Notices.kt; the user, 2026-12-23: "E mostrar
     # atualizações ao vivo em alertas"). Declared is enough; the user's

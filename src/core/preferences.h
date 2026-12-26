@@ -15,6 +15,8 @@
 #include <optional>
 #include <type_traits>
 
+#include "screenlock.h"
+
 class QJSEngine;
 class QQmlEngine;
 
@@ -94,6 +96,19 @@ class Preferences : public QObject {
    */
   Q_PROPERTY(bool previewSound READ previewSound WRITE setPreviewSound NOTIFY
                  previewSoundChanged FINAL)
+  /**
+   * Every thumbnail (ThumbBlur.qml) and the player (BlurVeil.qml) blurred
+   * past recognition, and every file's name shown as emoji (FileNames.qml),
+   * to record or show the screen:
+   * the command `blur on` (the user, 2026-12-26: "Adiciona um comando blur
+   * on/off para borrar as thumbs", "borra os nomes dos arquivos também
+   * subistitui por emojis"), Settings → Appearance and the lists' view menu.
+   * Kept across a restart, so a reopened app shows nothing. On at once; off
+   * only once the phone's lock opens (ScreenLock), whoever asks: until then,
+   * and if it doesn't, it stays on.
+   */
+  Q_PROPERTY(bool blurThumbs READ blurThumbs WRITE setBlurThumbs NOTIFY
+                 blurThumbsChanged FINAL)
   /**
    * The Vulkanic Ashes glass on the rail, Home's top line and the drawers
    * (the user's request of 2026-11-20), and the blur of what is behind it,
@@ -267,7 +282,8 @@ class Preferences : public QObject {
    * itself and never calls create() (checked 2026-11-18, Qt 6.11: the
    * settings panel then changed an instance of its own, and C++ never heard).
    */
-  explicit Preferences(QObject* parent);
+  explicit Preferences(QObject* parent,
+                       owl::android::app::ScreenLock::Asker asker = nullptr);
   ~Preferences() override;
   Preferences(const Preferences&) = delete;
   Preferences& operator=(const Preferences&) = delete;
@@ -302,6 +318,8 @@ class Preferences : public QObject {
   void setImmersive(bool edges);
   bool previewSound() const { return preview_sound_; }
   void setPreviewSound(bool sound);
+  bool blurThumbs() const { return blur_thumbs_; }
+  void setBlurThumbs(bool blur);
   bool glass() const { return glass_; }
   void setGlass(bool glass);
   bool glassBlur() const { return glass_blur_; }
@@ -379,6 +397,7 @@ class Preferences : public QObject {
   void fullScreenFillChanged();
   void immersiveChanged();
   void previewSoundChanged();
+  void blurThumbsChanged();
   void glassChanged();
   void glassBlurChanged();
   void glassLightChanged();
@@ -440,6 +459,7 @@ class Preferences : public QObject {
   FullScreenFill full_screen_fill_ = NearShape;
   bool immersive_ = true;
   bool preview_sound_ = false;
+  bool blur_thumbs_ = false;
   bool glass_ = true;
   bool glass_blur_ = true;
   bool glass_light_ = true;
@@ -467,6 +487,8 @@ class Preferences : public QObject {
    * another process's to answer.
    */
   owl::async::Errand locale_errand_{"app-language"};
+  /** What blurThumbs asks before it goes off. */
+  owl::android::app::ScreenLock lock_;
 };
 
 // QML's singleton must be main()'s, through create() (the constructor above).

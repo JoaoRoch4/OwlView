@@ -140,6 +140,9 @@ class DrawText : public owl::presentation::style::Draw {
    * (QQuickWindow::CurveTextRendering; the user's choice of 2026-11-29,
    * "texto vetorial sem perda ... sem pixels"), the ones no kind draws yet
    * too: before the QML loads (main.cpp), since an item reads it when made.
+   * The emoji that stand for a file's name (EmojiNames) as well ("o texto do
+   * app tem que ser true type, ta? Vetorizado", 2026-12-26): from outlines, by
+   * a font of the app's (ui/emoji/make_emoji.py). Android's are bitmaps.
    */
   static void drawEveryTextAsCurves();
 

@@ -38,14 +38,14 @@ list(REMOVE_DUPLICATES app_folders)
 # type not here gets a double.
 set(real
     animations colors draw drawtext drawwindows icons lamp render
-    backstack clipboard credits headerrow hittest info inforows keyboard
+    backstack clipboard credits emojinames headerrow hittest info inforows keyboard
     masonrylayout tabs tilelayout timetext viewmodes
     fileicons foldericons homeitems mediakind preferences previewrub selection
     videoaspect)
 # What those lean on.
 set(helpers
     applocale applog appversion cubeworld environment framepacing justify
-    localaddress logfile settingswriter tileviewmodes)
+    localaddress logfile screenlock settingswriter tileviewmodes)
 # The app's header, with a body of the page's (src/webgpu/): the phone's GPU is
 # asked in OpenGL ES 3.2, the browser's in WebGPU.
 set(drawn_by_dawn cubeview)

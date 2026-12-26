@@ -31,6 +31,14 @@ O usuário, 2026-12-25: "Faz o app se conectar no ADB". O `.github/emulator/adb.
 gh workflow run emulator.yml --ref <branch> -f adb=true [-f run_id=<Build APK debug>]
 ```
 
+## A trava do borrado
+
+O usuário, 2026-12-26: "tem como para ligar esse modo chamar o PIN ou a digital do Android?". O `.github/emulator/lock.sh` liga o `blur`, põe um PIN no emulador e desliga: o Android tem de perguntar, e o borrado tem de ficar enquanto o PIN certo não é digitado (desistir e errar não mostram nada). Sem PIN no celular, ele desliga direto.
+
+```sh
+gh workflow run emulator.yml --ref <branch> -f lock=true [-f run_id=<Build APK debug>]
+```
+
 ## O perf do Kotlin
 
 O usuário, 2026-12-23: "Faz um perf no Kotlin que a gente só fez em C++". O `perf` do `x11.yml` só vê o C++, e o app de Linux não tem Kotlin. Aqui quem mede é a própria ART (`am profile`), que grava cada método que entra e sai, com o relógio de parede e o da CPU. Parede alta com CPU baixa é espera: outro processo do Android ainda não respondeu.

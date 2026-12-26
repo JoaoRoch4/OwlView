@@ -408,6 +408,16 @@
     </message>
     <message>
         <location line="+10"/>
+        <source>Blur pictures and names</source>
+        <translation>Borrar imagens e nomes</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The thumbnails, the player and its previews show blurred, and the file names as emoji, to record or show the screen. Switching it off asks for your fingerprint or PIN.</source>
+        <translation>As miniaturas, o player e as prévias ficam borrados, e os nomes dos arquivos viram emojis, para gravar ou mostrar a tela. Para desligar, o app pede sua digital ou o PIN.</translation>
+    </message>
+    <message>
+        <location line="+10"/>
         <source>Sounds</source>
         <translation>Sons</translation>
     </message>
@@ -634,7 +644,7 @@
 <context>
     <name>DownloadsView</name>
     <message>
-        <location filename="../qml/ui/drawers/DownloadsView.qml" line="+99"/>
+        <location filename="../qml/ui/drawers/DownloadsView.qml" line="+100"/>
         <source>Videos in %1, pictures in %2 · up to %3 at a time.</source>
         <translation>Vídeos em %1, fotos em %2 · até %3 de cada vez.</translation>
     </message>
@@ -714,12 +724,12 @@
         <translation>Retomar tudo</translation>
     </message>
     <message>
-        <location line="+354"/>
+        <location line="+359"/>
         <source>Nothing downloaded yet</source>
         <translation>Nada baixado ainda</translation>
     </message>
     <message>
-        <location line="-525"/>
+        <location line="-530"/>
         <source>Open post page</source>
         <translation>Abrir página do post</translation>
     </message>
@@ -959,7 +969,7 @@
 <context>
     <name>HomePlaylists</name>
     <message>
-        <location filename="../qml/ui/home/HomePlaylists.qml" line="+304"/>
+        <location filename="../qml/ui/home/HomePlaylists.qml" line="+308"/>
         <source>More</source>
         <translation>Mais</translation>
     </message>
@@ -2066,7 +2076,7 @@
         <translation>Não encontrado</translation>
     </message>
     <message numerus="yes">
-        <location line="+220"/>
+        <location line="+221"/>
         <source>%n tag(s)</source>
         <translation>
             <numerusform>%n tag</numerusform>
@@ -2543,7 +2553,7 @@
 <context>
     <name>SceneThumbnail</name>
     <message>
-        <location filename="../qml/ui/drawers/SceneThumbnail.qml" line="+381"/>
+        <location filename="../qml/ui/drawers/SceneThumbnail.qml" line="+389"/>
         <source>Mute the previews</source>
         <translation>Tirar o som das prévias</translation>
     </message>
@@ -3350,6 +3360,11 @@
         <location line="+17"/>
         <source>Auto</source>
         <translation>Auto</translation>
+    </message>
+    <message>
+        <location line="+24"/>
+        <source>Blur</source>
+        <translation>Borrar</translation>
     </message>
 </context>
 <context>

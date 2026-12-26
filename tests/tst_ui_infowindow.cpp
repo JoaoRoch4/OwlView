@@ -22,6 +22,7 @@
 #include <QUrl>
 #include <QVariant>
 
+#include "emojinames.h"
 #include "mediadb.h"
 #include "posttags.h"
 #include "preferences.h"
@@ -101,6 +102,40 @@ class TestUiInfoWindow : public QObject {
     QVERIFY(shows(ui, named("infoSection", owl::fileinfo::Section::kVideo)));
     QVERIFY(shows(ui, named("infoSection", owl::fileinfo::Section::kFile)));
     QVERIFY(!shows(ui, QStringLiteral("infoEmpty")));
+  }
+
+  // `blur on` (the user, 2026-12-26): the title is emoji, and so is the
+  // file's name inside its path; the values copied stay the real ones.
+  void theNamesAreEmojiWhileBlurred() {
+    UiHarness ui;
+    QVERIFY(openVideo(ui));
+    // Straight to the File section, which a tap would first scroll to.
+    QVERIFY(QMetaObject::invokeMethod(
+        ui.find(named("infoSection", owl::fileinfo::Section::kFile)),
+        "clicked"));
+    const auto text = [&ui](const QString& name) {
+      const QQuickItem* item = ui.find(name);
+      return item ? item->property("text").toString() : QString();
+    };
+    const auto values = [&text] {
+      QStringList all;
+      for (int row = 0; row < 40; ++row) {
+        all.append(
+            text(named("infoValue", owl::fileinfo::Section::kFile, row)));
+      }
+      return all.join(QLatin1Char('\n'));
+    };
+    const QString file = QStringLiteral("h264_sdr.mp4");
+    QTRY_VERIFY(values().contains(file));
+    const QString title = text(QStringLiteral("infoTitle"));
+    prefs_.setBlurThumbs(true);
+    const QString hidden = values();
+    const QString hidden_title = text(QStringLiteral("infoTitle"));
+    prefs_.setBlurThumbs(false);
+    QVERIFY2(!hidden.contains(file), qPrintable(hidden));
+    QVERIFY(hidden.contains(owl::presentation::ui::emojiName(file)));
+    QCOMPARE(hidden_title, owl::presentation::ui::emojiName(title));
+    QCOMPARE(text(QStringLiteral("infoTitle")), title);
   }
 
   // Opened on a picture keeping a post's tags: the Tags section shows,

@@ -5,6 +5,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls.Material
 import QtQuick.Layouts
+import MediaControls
 import Config
 import io.qt.filenameprovider
 
@@ -296,7 +297,7 @@ ColumnLayout {
 
                 Label {
                     Layout.fillWidth: true
-                    text: qsTr("Download what's playing: %1").arg(root.playingLinkName)
+                    text: qsTr("Download what's playing: %1").arg(FileNames.shown(root.playingLinkName))
                     color: SmallText.color
                     font: SmallText.font
                     elide: Text.ElideRight
@@ -425,25 +426,30 @@ ColumnLayout {
                                                                    : Config.frameColor
             }
 
-            // Asked for only while the tile is on screen.
-            OnScreenImage {
-                id: picture
-
+            ThumbBlur {
                 readonly property real shape: tile.aspect > 0 ? tile.aspect : 16 / 9
-                // ThumbService's level for the frame (not this picture,
-                // whose width follows it).
-                readonly property int level: ThumbLevel.forPixels(
-                    Math.max(tile.width, tile.height) * Screen.devicePixelRatio)
 
                 width: tile.feed ? Math.min(tile.width, Math.round(tile.height * shape))
                                  : tile.width
                 height: tile.height
                 anchors.horizontalCenter: parent.horizontalCenter
-                picture: tile.thumbnail
-                sourceSize.width: level
-                sourceSize.height: level
-                fillMode: Image.PreserveAspectCrop
-                visible: status === Image.Ready
+
+                // Asked for only while the tile is on screen.
+                OnScreenImage {
+                    id: picture
+
+                    // ThumbService's level for the frame (not this picture,
+                    // whose width follows it).
+                    readonly property int level: ThumbLevel.forPixels(
+                        Math.max(tile.width, tile.height) * Screen.devicePixelRatio)
+
+                    anchors.fill: parent
+                    picture: tile.thumbnail
+                    sourceSize.width: level
+                    sourceSize.height: level
+                    fillMode: Image.PreserveAspectCrop
+                    visible: status === Image.Ready
+                }
             }
 
             FileIcon {
@@ -491,10 +497,10 @@ ColumnLayout {
                     Label {
                         objectName: "dlTitle"
                         Layout.fillWidth: true
-                        text: tile.title
+                        text: FileNames.shown(tile.title)
                         color: PictureText.color
                         font: tile.feed ? PictureText.font : SmallPictureText.font
-                        elide: Text.ElideRight
+                        elide: FileNames.elide
                     }
 
                     Label {

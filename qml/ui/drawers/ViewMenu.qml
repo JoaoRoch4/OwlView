@@ -82,4 +82,17 @@ SmoothMenu {
             }
         }
     }
+
+    MenuSeparator {}
+
+    // Not a view, but how all of them look: the pictures blurred and the
+    // names as emoji (Settings → Appearance has the same switch).
+    MenuItem {
+        objectName: "view_blur"
+        // Short: the menu is as narrow as its views' names.
+        text: qsTr("Blur")
+        checkable: true
+        checked: Preferences.blurThumbs
+        onTriggered: Preferences.blurThumbs = !Preferences.blurThumbs
+    }
 }

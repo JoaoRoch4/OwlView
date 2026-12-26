@@ -231,6 +231,14 @@ Item {
         }
     }
 
+    // `blur on`: over all of the above, under the gestures and their badges.
+    BlurVeil {
+        objectName: "stageVeil"
+        anchors.fill: parent
+        backdrop: content
+        idle: root.covered
+    }
+
     // Over the gestures: one finger passes through to them, a second one
     // makes a pinch.
     PinchZoom {
@@ -243,6 +251,8 @@ Item {
     // A long picture (a webtoon's strip) at the screen's width, to scroll
     // down; over the gestures, which it does itself (a tap, swipes).
     Loader {
+        id: comic
+
         z: 1
         anchors.fill: parent
         // Within the strip it is one more of it (LongPicture).
@@ -255,5 +265,14 @@ Item {
             onSwipedNext: root.comicNext()
             onSwipedPrevious: root.comicPrevious()
         }
+    }
+
+    // Its own, over it; a finger goes through.
+    BlurVeil {
+        objectName: "comicVeil"
+        z: 1
+        anchors.fill: parent
+        backdrop: comic
+        idle: root.covered || !comic.active
     }
 }

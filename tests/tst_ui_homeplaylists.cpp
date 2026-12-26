@@ -3,6 +3,7 @@
 #include <QByteArray>
 #include <QDir>
 #include <QPointF>
+#include <QQmlProperty>
 #include <QQuickItem>
 #include <QSignalSpy>
 #include <QStandardPaths>
@@ -98,6 +99,26 @@ class TestUiHomePlaylists : public QObject {
     QTRY_VERIFY(scene.ui.find(QStringLiteral("playlistRow0")));
     QVERIFY(top(device) < top(scene.ui.find(QStringLiteral("playlistRow0"))));
     scene.ui.shot(QStringLiteral("fixed"));
+  }
+
+  // `blur on` blurs the playlists' covers too (the user, 2026-12-26).
+  void theCoversBlur() {
+    Scene scene;
+    QVERIFY(scene.open());
+    QTRY_VERIFY(scene.ui.find(QStringLiteral("playlistRow0")));
+    QQuickItem* cover =
+        UiHarness::inside(scene.ui.find(QStringLiteral("playlistRow0")),
+                          QStringLiteral("thumbBlur"));
+    QVERIFY(cover);
+    const auto blurred = [cover] {
+      return QQmlProperty::read(cover, QStringLiteral("layer.enabled"))
+          .toBool();
+    };
+    QVERIFY(!blurred());
+    scene.prefs.setBlurThumbs(true);
+    QVERIFY(blurred());
+    scene.prefs.setBlurThumbs(false);
+    QVERIFY(!blurred());
   }
 
   // A tap opens that list in the playlist drawer (Main.qml shows its tab).
