@@ -152,13 +152,11 @@ const QByteArray kVeil =
 // The player's stage, with nothing in it.
 const QByteArray kStage =
     "import QtQuick\n"
-    "import QtMultimedia\n"
     "import Ui\n"
     "import io.qt.filenameprovider\n"
     "Item {\n"
     "    property alias covered: stage.covered\n"
-    "    MediaPlayer { id: mediaPlayer }\n"
-    "    PlayerSession { id: session; player: mediaPlayer }\n"
+    "    PlayerSession { id: session }\n"
     "    VideoStage {\n"
     "        id: stage\n"
     "        objectName: \"stage\"\n"
@@ -358,8 +356,9 @@ class TestUiThumbBlur : public QObject {
     scene.prefs.setBlurThumbs(true);
     QVERIFY(veil->isVisible());
     // No long picture shows: nothing to veil there.
-    QVERIFY(
-        !UiHarness::inside(stage, QStringLiteral("comicVeil"))->isVisible());
+    QQuickItem* comic = UiHarness::inside(stage, QStringLiteral("comicVeil"));
+    QVERIFY(comic);
+    QVERIFY(!comic->isVisible());
     root->setProperty("covered", true);
     QVERIFY(!veil->isVisible());
   }

@@ -135,7 +135,12 @@ class TestUiViewMenu : public QObject {
     ui.tap(ui.find(QStringLiteral("view_blur")));
     QTRY_VERIFY(!menu->property("visible").toBool());
     QVERIFY(prefs.blurThumbs());
-    QVERIFY(ui.find(QStringLiteral("view_blur"))->property("checked").toBool());
+    // Its items are only in the window while it is open.
+    ui.hold(button);
+    QTRY_VERIFY(menu->property("opened").toBool());
+    QQuickItem* blur = ui.find(QStringLiteral("view_blur"));
+    QVERIFY(blur);
+    QVERIFY(blur->property("checked").toBool());
   }
 
   // A drawer's masonry has its column count too (the universal masonry,
