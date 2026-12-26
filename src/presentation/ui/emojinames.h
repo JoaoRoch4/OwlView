@@ -12,11 +12,13 @@
 namespace owl::presentation::ui {
 
 /**
- * Four emoji in place of a name, to show the screen without saying what the
- * files are (`blur on`; the user, 2026-12-26: "borra os nomes dos arquivos
- * também subistitui por emojis"). The same name always gets the same four, so
- * a file can still be followed from one screen to another; the name can't be
- * read back from them. An empty name stays empty.
+ * Emoji in place of a name, to show the screen without saying what the files
+ * are (`blur on`; the user, 2026-12-26: "borra os nomes dos arquivos também
+ * subistitui por emojis"). As much of a line as the name takes, and a media
+ * file's extension after them, as it is ("faz a string de emojis ter o mesmo
+ * tamanho do título e a extensão aparecer"). The same name always gets the
+ * same ones, so a file can still be followed from one screen to another; the
+ * name can't be read back from them. An empty name stays empty.
  */
 QString emojiName(const QString& name);
 

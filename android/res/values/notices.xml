@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The texts of the app's notifications that Android draws while the app
-     isn't there. In Portuguese in values-pt-rBR/. -->
+<!-- The texts Android draws for the app: its notifications while it isn't
+     there, and the lock's window. In Portuguese in values-pt-rBR/. -->
 <resources>
     <!-- Pairing with the phone's own ADB (AdbPairReceiver.kt). -->
     <string name="adb_pair_title">Pair with ADB</string>
@@ -14,4 +14,6 @@
     <string name="adb_pair_wrong">That wasn\'t the code. Open a new one and type it here.</string>
     <string name="adb_pair_closed">No code is open. Leave “Pair device with pairing code” on the screen and type it here.</string>
     <string name="adb_pair_failed">It didn\'t pair: %1$s</string>
+    <!-- Before what is blurred shows again (ScreenLock.kt). -->
+    <string name="unlock_title">Show the pictures and the names?</string>
 </resources>

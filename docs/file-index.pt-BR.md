@@ -63,6 +63,7 @@ Workflows (build-apk, tests, tidy, x11, claude), listas de pacotes do apt, scrip
 - `.github/emulator/flashes.py`
 - `.github/emulator/kotlin-perf.sh`
 - `.github/emulator/lldb_stacks.py`
+- `.github/emulator/lock.sh`
 - `.github/emulator/run.sh`
 - `.github/emulator/ui.py`
 - `.github/llvm-apt.sh`
@@ -186,6 +187,7 @@ Projeto Gradle (Kotlin DSL, `build.gradle.kts`), fontes Kotlin (activity, servi√
 - `android/src/com/rocha/owlview/ReduceService.kt`
 - `android/src/com/rocha/owlview/RefreshRate.kt`
 - `android/src/com/rocha/owlview/ScreenLight.kt`
+- `android/src/com/rocha/owlview/ScreenLock.kt`
 - `android/src/com/rocha/owlview/ShellReports.kt`
 - `android/src/com/rocha/owlview/ShellService.kt`
 - `android/src/com/rocha/owlview/ShizukuReports.kt`
@@ -1183,6 +1185,7 @@ O estado da tela: as abas, o Voltar, os layouts, os hit tests, a info dos pain√©
 - `clipboard` {cpp, h}
 - `credits` {cpp, h}
 - `emojinames` {cpp, h}
+- `emoji/`: `make_emoji.py`, `owl-emoji.ttf`
 - `headerrow` {cpp, h}
 - `hittest` {cpp, h}
 - `info` {cpp, h}
@@ -1231,6 +1234,7 @@ O app no Android: os acessos dele, o idioma dele, o Abrir com, o fechamento.
 - `logcat` {cpp, h}
 - `mainthread` {cpp, h}
 - `openwith` {cpp, h}
+- `screenlock` {cpp, h}
 
 ### src/android/ffmpeg/
 O programa que o yt-dlp chama como ffmpeg e ffprobe: ele inicia os do FFmpeg com as bibliotecas do player.

@@ -202,7 +202,7 @@ Item {
                 text: FileNames.shown(root.item.name)
                 color: SmallPictureText.color
                 font: SmallPictureText.font
-                elide: Text.ElideRight
+                elide: FileNames.elide
             }
         }
 

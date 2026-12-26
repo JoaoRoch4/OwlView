@@ -196,7 +196,7 @@ Item {
             color: root.current ? PictureText.color : PictureText.dimColor
             font: root.feed ? PictureText.font : SmallPictureText.font
             horizontalAlignment: root.feed ? Text.AlignHCenter : Text.AlignLeft
-            elide: Text.ElideRight
+            elide: FileNames.elide
         }
 
         Item {

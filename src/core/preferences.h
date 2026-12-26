@@ -15,6 +15,8 @@
 #include <optional>
 #include <type_traits>
 
+#include "screenlock.h"
+
 class QJSEngine;
 class QQmlEngine;
 
@@ -101,7 +103,9 @@ class Preferences : public QObject {
    * the command `blur on` (the user, 2026-12-26: "Adiciona um comando blur
    * on/off para borrar as thumbs", "borra os nomes dos arquivos também
    * subistitui por emojis"), Settings → Appearance and the lists' view menu.
-   * Kept across a restart, so a reopened app shows nothing.
+   * Kept across a restart, so a reopened app shows nothing. On at once; off
+   * only once the phone's lock opens (ScreenLock), whoever asks: until then,
+   * and if it doesn't, it stays on.
    */
   Q_PROPERTY(bool blurThumbs READ blurThumbs WRITE setBlurThumbs NOTIFY
                  blurThumbsChanged FINAL)
@@ -278,7 +282,8 @@ class Preferences : public QObject {
    * itself and never calls create() (checked 2026-11-18, Qt 6.11: the
    * settings panel then changed an instance of its own, and C++ never heard).
    */
-  explicit Preferences(QObject* parent);
+  explicit Preferences(QObject* parent,
+                       owl::android::app::ScreenLock::Asker asker = nullptr);
   ~Preferences() override;
   Preferences(const Preferences&) = delete;
   Preferences& operator=(const Preferences&) = delete;
@@ -482,6 +487,8 @@ class Preferences : public QObject {
    * another process's to answer.
    */
   owl::async::Errand locale_errand_{"app-language"};
+  /** What blurThumbs asks before it goes off. */
+  owl::android::app::ScreenLock lock_;
 };
 
 // QML's singleton must be main()'s, through create() (the constructor above).

@@ -413,8 +413,8 @@
     </message>
     <message>
         <location line="+1"/>
-        <source>The thumbnails, the player and its previews show blurred, and the file names as emoji, to record or show the screen.</source>
-        <translation>As miniaturas, o player e as prévias ficam borrados, e os nomes dos arquivos viram emojis, para gravar ou mostrar a tela.</translation>
+        <source>The thumbnails, the player and its previews show blurred, and the file names as emoji, to record or show the screen. Switching it off asks for your fingerprint or PIN.</source>
+        <translation>As miniaturas, o player e as prévias ficam borrados, e os nomes dos arquivos viram emojis, para gravar ou mostrar a tela. Para desligar, o app pede sua digital ou o PIN.</translation>
     </message>
     <message>
         <location line="+10"/>

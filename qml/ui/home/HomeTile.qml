@@ -226,7 +226,7 @@ Item {
             text: FileNames.shown(root.item.name)
             color: Config.secondaryColor
             font.pixelSize: root.nameSize
-            elide: Text.ElideRight
+            elide: FileNames.elide
         }
 
         Label {

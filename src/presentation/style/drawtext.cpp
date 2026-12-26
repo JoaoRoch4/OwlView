@@ -2,12 +2,15 @@
 
 #include "drawtext.h"
 
+#include <QFontDatabase>
 #include <QGuiApplication>
 #include <QQuickWindow>
 #include <QStringList>
 #include <QStyleHints>
 
+#include "applogcalls.h"
 #include "preferences.h"
+#include "resourceaddresses.h"
 
 namespace owl::presentation::style {
 
@@ -46,6 +49,18 @@ DrawText::~DrawText() = default;
 
 void DrawText::drawEveryTextAsCurves() {
   QQuickWindow::setTextRenderType(QQuickWindow::CurveTextRendering);
+  const int emoji =
+      QFontDatabase::addApplicationFont(QStringLiteral(OWL_EMOJI_FONT));
+  const QStringList ours = QFontDatabase::applicationFontFamilies(emoji);
+  if (ours.isEmpty()) {
+    owl::core::applog::warning(owl::core::applog::kUi,
+                               "text: no {}, the system's emoji stand in",
+                               QStringLiteral(OWL_EMOJI_FONT));
+    return;
+  }
+  // The system's after ours, for the emoji it hasn't (in a video's title).
+  QFontDatabase::setApplicationEmojiFontFamilies(
+      ours + QStringList{QStringLiteral("Noto Color Emoji")});
 }
 
 const TextValues::Style& DrawText::style() const {

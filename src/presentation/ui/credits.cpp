@@ -39,6 +39,9 @@ constexpr auto kIcons = std::to_array<Line>({
     {.text = "Phosphor Duotone — Phosphor Icons (MIT)",
      .url = OWL_PHOSPHOR_URL,
      .licence = "phosphor"},
+    {.text = "Noto Color Emoji — Google (OFL-1.1)",
+     .url = OWL_NOTO_EMOJI_URL,
+     .licence = "noto-emoji"},
 });
 
 // The OpenGL ES demo's (src/presentation/demo/textures/).

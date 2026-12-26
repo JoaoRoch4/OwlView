@@ -70,7 +70,16 @@ Preferences* g_instance = nullptr;
 
 }  // namespace
 
-Preferences::Preferences(QObject* parent) : QObject(parent) {
+Preferences::Preferences(QObject* parent,
+                         owl::android::app::ScreenLock::Asker asker)
+    : QObject(parent), lock_(asker, nullptr) {
+  connect(&lock_, &owl::android::app::ScreenLock::answered, this,
+          [this](bool opened) {
+            if (opened)
+              static_cast<void>(store(blur_thumbs_, false, "blurThumbs"));
+            // Said when it stays on too: a switch that moved goes back.
+            emit blurThumbsChanged();
+          });
   settings_.beginGroup(QStringLiteral("prefs"));
   resume_ = settings_.value("resume", true).toBool();
   swipe_pages_ = settings_.value("swipePages", true).toBool();
@@ -252,7 +261,13 @@ void Preferences::setPreviewSound(bool sound) {
 }
 
 void Preferences::setBlurThumbs(bool blur) {
-  if (store(blur_thumbs_, blur, "blurThumbs")) emit blurThumbsChanged();
+  if (blur == blur_thumbs_) return;
+  if (!blur) {
+    lock_.ask();
+    return;
+  }
+  static_cast<void>(store(blur_thumbs_, true, "blurThumbs"));
+  emit blurThumbsChanged();
 }
 
 void Preferences::setGlass(bool glass) {

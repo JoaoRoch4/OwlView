@@ -168,6 +168,17 @@ class TestAppCommands : public QObject {
     QVERIFY(!prefs.blurThumbs());
   }
 
+  // `blur off` while the phone's lock asks: it says so, and hides nothing less.
+  void blurOffWaitsForTheLock() {
+    owl::core::Preferences prefs(nullptr, [] {});
+    prefs.setBlurThumbs(true);
+    commands::AppCommands app;
+    const QString reply = app.run(QStringLiteral("blur off"));
+    QVERIFY2(reply.startsWith(QStringLiteral("blur on until")),
+             qPrintable(reply));
+    QVERIFY(prefs.blurThumbs());
+  }
+
   // `clear` and `filter x` are for the window: signals.
   void clearAndFilterAreSignals() {
     commands::AppCommands app;

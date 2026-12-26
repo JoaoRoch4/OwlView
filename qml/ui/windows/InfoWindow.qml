@@ -189,7 +189,7 @@ AppDialog {
                         text: FileNames.shown(reader.page.title)
                         color: StrongNameText.color
                         font: StrongNameText.font
-                        elide: Text.ElideRight
+                        elide: FileNames.elide
                     }
 
                     Label {

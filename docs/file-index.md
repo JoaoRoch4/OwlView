@@ -63,6 +63,7 @@ Workflows (build-apk, tests, tidy, x11, claude), apt package lists, CI helper sc
 - `.github/emulator/flashes.py`
 - `.github/emulator/kotlin-perf.sh`
 - `.github/emulator/lldb_stacks.py`
+- `.github/emulator/lock.sh`
 - `.github/emulator/run.sh`
 - `.github/emulator/ui.py`
 - `.github/llvm-apt.sh`
@@ -186,6 +187,7 @@ Gradle project (Kotlin DSL, `build.gradle.kts`), Kotlin sources (activity, foreg
 - `android/src/com/rocha/owlview/ReduceService.kt`
 - `android/src/com/rocha/owlview/RefreshRate.kt`
 - `android/src/com/rocha/owlview/ScreenLight.kt`
+- `android/src/com/rocha/owlview/ScreenLock.kt`
 - `android/src/com/rocha/owlview/ShellReports.kt`
 - `android/src/com/rocha/owlview/ShellService.kt`
 - `android/src/com/rocha/owlview/ShizukuReports.kt`
@@ -1185,6 +1187,7 @@ The screen's state: tabs, Back, layouts, hit tests, panels' info, the keyboard a
 - `clipboard` {cpp, h}
 - `credits` {cpp, h}
 - `emojinames` {cpp, h}
+- `emoji/`: `make_emoji.py`, `owl-emoji.ttf`
 - `headerrow` {cpp, h}
 - `hittest` {cpp, h}
 - `info` {cpp, h}
@@ -1233,6 +1236,7 @@ The app on Android: its accesses, its language, Open with, closing it.
 - `logcat` {cpp, h}
 - `mainthread` {cpp, h}
 - `openwith` {cpp, h}
+- `screenlock` {cpp, h}
 
 ### src/android/ffmpeg/
 The program yt-dlp runs as its ffmpeg and ffprobe: it starts FFmpeg's own on the player's libraries.

@@ -98,7 +98,7 @@ Item {
             text: FileNames.shown(root.item.name)
             color: SmallText.color
             font: SmallText.font
-            elide: Text.ElideRight
+            elide: FileNames.elide
         }
 
         Label {

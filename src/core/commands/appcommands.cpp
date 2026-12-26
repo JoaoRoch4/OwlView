@@ -153,6 +153,10 @@ constexpr auto kCommands = std::to_array<Command>({
          return failed(QStringLiteral("blur on or blur off"));
        }
        if (!state.isEmpty()) prefs->setBlurThumbs(on);
+       if (!on && !state.isEmpty() && prefs->blurThumbs()) {
+         return Reply{.text = QStringLiteral("blur on until the phone's lock "
+                                             "opens: it is asking")};
+       }
        return Reply{.text = prefs->blurThumbs() ? QStringLiteral("blur on")
                                                 : QStringLiteral("blur off")};
      }},

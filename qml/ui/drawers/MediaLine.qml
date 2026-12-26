@@ -163,7 +163,7 @@ Item {
                 text: FileNames.shown(root.label)
                 color: root.current ? SmallText.color : SmallText.dimColor
                 font: SmallText.font
-                elide: Text.ElideRight
+                elide: FileNames.elide
             }
 
             Label {

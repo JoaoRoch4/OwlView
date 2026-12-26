@@ -45,7 +45,7 @@ set(real
 # What those lean on.
 set(helpers
     applocale applog appversion cubeworld environment framepacing justify
-    localaddress logfile settingswriter tileviewmodes)
+    localaddress logfile screenlock settingswriter tileviewmodes)
 # The app's header, with a body of the page's (src/webgpu/): the phone's GPU is
 # asked in OpenGL ES 3.2, the browser's in WebGPU.
 set(drawn_by_dawn cubeview)

@@ -19,6 +19,8 @@
  * `i18n/qtmediaplayer_<language>.ts`; %1 is the language.
  */
 #define OWL_TRANSLATION_CATALOG ":/i18n/qtmediaplayer_%1.qm"
+/** The emoji that stand for a name (src/presentation/ui/emoji/). */
+#define OWL_EMOJI_FONT ":/fonts/owl-emoji.ttf"
 /** The app's sounds, a folder each, inside libsounds.a. */
 #define OWL_SOUNDS ":/sounds/"
 /** ThumbService's image provider, as main.cpp adds it to the engine. */

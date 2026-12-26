@@ -500,7 +500,7 @@ ColumnLayout {
                         text: FileNames.shown(tile.title)
                         color: PictureText.color
                         font: tile.feed ? PictureText.font : SmallPictureText.font
-                        elide: Text.ElideRight
+                        elide: FileNames.elide
                     }
 
                     Label {

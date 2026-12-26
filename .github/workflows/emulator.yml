@@ -11,7 +11,8 @@
 #
 # With -f perf=true, a perf of the Kotlin instead of the swipes
 # (kotlin-perf.sh), and run_id may name several runs, to compare them. With
-# -f adb=true, the app paired with the phone's own ADB (adb.sh).
+# -f adb=true, the app paired with the phone's own ADB (adb.sh). With
+# -f lock=true, `blur off` behind the phone's PIN (lock.sh).
 name: Emulator
 
 on:
@@ -32,6 +33,10 @@ on:
         description: "The app paired with the phone's own ADB (.github/emulator/adb.sh) in place of the swipes"
         type: boolean
         default: false
+      lock:
+        description: "`blur off` behind the phone's lock (.github/emulator/lock.sh) in place of the swipes"
+        type: boolean
+        default: false
       gpu:
         description: "The emulator's -gpu, and any flag after it"
         default: 'swiftshader_indirect'
@@ -49,7 +54,7 @@ permissions:
   actions: read
 
 concurrency:
-  group: emulator-${{ github.ref }}-${{ inputs.perf && 'perf' || inputs.cube && inputs.gpu || inputs.adb && format('adb-{0}', inputs.api_level) || 'swipes' }}
+  group: emulator-${{ github.ref }}-${{ inputs.perf && 'perf' || inputs.cube && inputs.gpu || inputs.lock && 'lock' || inputs.adb && format('adb-{0}', inputs.api_level) || 'swipes' }}
   cancel-in-progress: true
 
 jobs:
@@ -149,7 +154,7 @@ jobs:
       # Google APIs x86_64 images run arm64 apps (the APK's only ABI)
       # through their translation layer.
       - name: Install and swipe
-        if: ${{ !inputs.perf && !inputs.cube && !inputs.adb }}
+        if: ${{ !inputs.perf && !inputs.cube && !inputs.adb && !inputs.lock }}
         run: bash .github/emulator/run.sh "$(head -n 1 apks.txt)" emulator-out
 
       - name: The OpenGL ES demo
@@ -160,6 +165,10 @@ jobs:
         if: ${{ inputs.adb }}
         run: bash .github/emulator/adb.sh "$(head -n 1 apks.txt)" emulator-out
 
+      - name: The phone's lock
+        if: ${{ inputs.lock }}
+        run: bash .github/emulator/lock.sh "$(head -n 1 apks.txt)" emulator-out
+
       - name: Perf of the Kotlin
         if: ${{ inputs.perf }}
         run: |
@@ -167,7 +176,7 @@ jobs:
           bash .github/emulator/kotlin-perf.sh emulator-out "${apks[@]}"
 
       - name: Flash frames per swipe
-        if: ${{ always() && !inputs.perf && !inputs.cube && !inputs.adb }}
+        if: ${{ always() && !inputs.perf && !inputs.cube && !inputs.adb && !inputs.lock }}
         run: python3 .github/emulator/flashes.py emulator-out || true
 
       - name: The emulator's own log
