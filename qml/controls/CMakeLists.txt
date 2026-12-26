@@ -23,6 +23,7 @@ qt_add_qml_module(MediaControls
         "PlaybackControl.qml"
         "CustomSlider.qml"
         "BarButton.qml"
+        "ThumbBlur.qml"
     RESOURCES
         # Phosphor Duotone (MIT, from SVG Repo; Settings, Credits): full-screen
         # and the ones outside bar/, but Error (the Qt demo's). The rest of

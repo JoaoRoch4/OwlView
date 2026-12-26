@@ -8,6 +8,7 @@
 #include <QList>
 #include <QObject>
 #include <QPointF>
+#include <QQmlProperty>
 #include <QQuickItem>
 #include <QQuickView>
 #include <QStandardPaths>
@@ -177,6 +178,28 @@ class TestUiSeekBar : public QObject {
     scene.root->setProperty("covered", false);
     QVERIFY(scene.shown() >= held + 1000);
     QTRY_VERIFY(scene.shown() > held + 2000);
+  }
+
+  // The frame over the finger that drags blurs with `blur on` (the user,
+  // 2026-12-26: "só borra o vídeo e a preview também"); its time doesn't.
+  void thePreviewBlurs() {
+    owl::core::Preferences prefs(nullptr);
+    prefs.setBlurThumbs(false);
+    Scene scene;
+    QVERIFY(scene.open());
+    QQuickItem* bar = scene.ui.find(QStringLiteral("seekBar"));
+    QQuickItem* blur = UiHarness::inside(bar, QStringLiteral("thumbBlur"));
+    QQuickItem* frame = UiHarness::inside(bar, QStringLiteral("seekFrame"));
+    QVERIFY(blur && frame);
+    QVERIFY(blur->isAncestorOf(frame));
+    const auto blurred = [blur] {
+      return QQmlProperty::read(blur, QStringLiteral("layer.enabled")).toBool();
+    };
+    QVERIFY(!blurred());
+    prefs.setBlurThumbs(true);
+    QVERIFY(blurred());
+    prefs.setBlurThumbs(false);
+    QVERIFY(!blurred());
   }
 
   // How far a video from the web came, a paler part of the bar; none for a

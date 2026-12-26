@@ -138,8 +138,8 @@ ColumnLayout {
     SettingsToggle {
         objectName: "blurThumbsToggle"
         Layout.fillWidth: true
-        label: qsTr("Blur thumbnails and names")
-        subtitle: qsTr("The thumbnails show blurred and the file names as emoji, to record or show the screen. The player stays as it is.")
+        label: qsTr("Blur pictures and names")
+        subtitle: qsTr("The thumbnails, the player and its previews show blurred, and the file names as emoji, to record or show the screen.")
         on: Preferences.blurThumbs
         onFlipped: Preferences.blurThumbs = !Preferences.blurThumbs
     }

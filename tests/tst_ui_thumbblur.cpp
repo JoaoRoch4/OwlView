@@ -81,6 +81,26 @@ owl::library::home::HomeItem medium(ItemKind::Kind kind) {
   return item;
 }
 
+// The sharpest edge frame shows: the largest step in brightness, 0 to 255,
+// from one pixel to the next. Looked for in a stretch of its middle row right
+// of its centre, where nothing is written over it and one band ends. -1 with
+// no frame.
+int sharpestIn(UiHarness& ui, const QQuickItem* frame) {
+  if (frame == nullptr) return -1;
+  const QImage shot = ui.view().grabWindow();
+  const qreal ratio = shot.devicePixelRatio();
+  const QRectF at = frame->mapRectToScene(QRectF(
+      frame->width() * 0.6, frame->height() / 2, frame->width() * 0.3, 1));
+  const int y = static_cast<int>(at.top() * ratio);
+  int most = 0;
+  for (int x = static_cast<int>(at.left() * ratio) + 1;
+       x < static_cast<int>(at.right() * ratio); ++x) {
+    most = std::max(
+        most, std::abs(qGray(shot.pixel(x, y)) - qGray(shot.pixel(x - 1, y))));
+  }
+  return most;
+}
+
 struct Scene {
   owl::core::Preferences prefs{nullptr};  // The app's singleton.
   UiHarness ui{QSize(360, 400)};
@@ -104,27 +124,49 @@ struct Scene {
     return tile != nullptr;
   }
 
-  // The sharpest edge the picture shows: the largest step in brightness, 0
-  // to 255, from one pixel to the next. Looked for in a stretch of its
-  // middle row right of its centre, where nothing is written over it and one
-  // band ends. -1 with no picture's frame.
   int sharpest() {
-    QQuickItem* frame = UiHarness::inside(tile, QStringLiteral("thumbBlur"));
-    if (frame == nullptr) return -1;
-    const QImage shot = ui.view().grabWindow();
-    const qreal ratio = shot.devicePixelRatio();
-    const QRectF at = frame->mapRectToScene(QRectF(
-        frame->width() * 0.6, frame->height() / 2, frame->width() * 0.3, 1));
-    const int y = static_cast<int>(at.top() * ratio);
-    int most = 0;
-    for (int x = static_cast<int>(at.left() * ratio) + 1;
-         x < static_cast<int>(at.right() * ratio); ++x) {
-      most = std::max(most, std::abs(qGray(shot.pixel(x, y)) -
-                                     qGray(shot.pixel(x - 1, y))));
-    }
-    return most;
+    return sharpestIn(ui, UiHarness::inside(tile, QStringLiteral("thumbBlur")));
   }
 };
+
+// The player's veil over a picture, as over its video.
+const QByteArray kVeil =
+    "import QtQuick\n"
+    "import Ui\n"
+    "Item {\n"
+    "    property alias idle: veil.idle\n"
+    "    Image {\n"
+    "        id: picture\n"
+    "        width: 240\n"
+    "        height: 240\n"
+    "        source: \"image://bands/1\"\n"
+    "    }\n"
+    "    BlurVeil {\n"
+    "        id: veil\n"
+    "        objectName: \"veil\"\n"
+    "        anchors.fill: picture\n"
+    "        backdrop: picture\n"
+    "    }\n"
+    "}\n";
+
+// The player's stage, with nothing in it.
+const QByteArray kStage =
+    "import QtQuick\n"
+    "import QtMultimedia\n"
+    "import Ui\n"
+    "import io.qt.filenameprovider\n"
+    "Item {\n"
+    "    property alias covered: stage.covered\n"
+    "    MediaPlayer { id: mediaPlayer }\n"
+    "    PlayerSession { id: session; player: mediaPlayer }\n"
+    "    VideoStage {\n"
+    "        id: stage\n"
+    "        objectName: \"stage\"\n"
+    "        width: 360\n"
+    "        height: 400\n"
+    "        player: session\n"
+    "    }\n"
+    "}\n";
 
 // An edge of the bands as they are, and the most a step of the blurred ones
 // may be (a band's 255 spread over an eighth of the smallest frame).
@@ -273,6 +315,53 @@ class TestUiThumbBlur : public QObject {
              owl::presentation::ui::emojiName(name));
     prefs.setBlurThumbs(false);
     QCOMPARE(shown->property("text").toString(), name);
+  }
+
+  // The player's: what plays is drawn as ever, and a veil in front of it
+  // hides it (the user, 2026-12-26: "deixa a mesma renderização do vídeo, só
+  // coloca um efeito de borrado na frente"). Under Home it copies nothing.
+  void theVeilHidesWhatIsUnderIt() {
+    Scene scene;
+    QQuickItem* root = scene.ui.loadInline(kVeil, {});
+    QVERIFY(root);
+    QQuickItem* veil = scene.ui.find(QStringLiteral("veil"));
+    QVERIFY(veil);
+    QVERIFY(!veil->isVisible());
+    QTRY_VERIFY(sharpestIn(scene.ui, veil) > kSharp);
+    scene.prefs.setBlurThumbs(true);
+    QVERIFY(veil->isVisible());
+    QTRY_VERIFY(sharpestIn(scene.ui, veil) < kSoft);
+    scene.ui.shot(QStringLiteral("veil"));
+    root->setProperty("idle", true);
+    QVERIFY(!veil->isVisible());
+    root->setProperty("idle", false);
+    QVERIFY(veil->isVisible());
+    scene.prefs.setBlurThumbs(false);
+    QTRY_VERIFY(sharpestIn(scene.ui, veil) > kSharp);
+  }
+
+  // The stage has it, over the video and under what the player adds.
+  void theStageIsVeiled() {
+    Scene scene;
+    QQuickItem* root = scene.ui.loadInline(kStage, {});
+    QVERIFY(root);
+    QQuickItem* stage = scene.ui.find(QStringLiteral("stage"));
+    QVERIFY(stage);
+    QQuickItem* veil = UiHarness::inside(stage, QStringLiteral("stageVeil"));
+    QQuickItem* content =
+        UiHarness::inside(stage, QStringLiteral("stageContent"));
+    QVERIFY(veil && content);
+    const QList<QQuickItem*> order = stage->childItems();
+    QVERIFY(order.indexOf(veil) > order.indexOf(content));
+    QCOMPARE(veil->size(), stage->size());
+    QVERIFY(!veil->isVisible());
+    scene.prefs.setBlurThumbs(true);
+    QVERIFY(veil->isVisible());
+    // No long picture shows: nothing to veil there.
+    QVERIFY(
+        !UiHarness::inside(stage, QStringLiteral("comicVeil"))->isVisible());
+    root->setProperty("covered", true);
+    QVERIFY(!veil->isVisible());
   }
 
   // Held, the video plays in the thumbnail's place, and leaves its last

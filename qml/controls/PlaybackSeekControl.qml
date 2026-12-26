@@ -206,18 +206,23 @@ Item {
         radius: 8
         color: Qt.rgba(0, 0, 0, 0.8)
 
-        Image {
-            id: frameImage
-
+        ThumbBlur {
             anchors.top: parent.top
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.topMargin: 4
             width: bubble.frameWidth
             height: Math.round(bubble.frameWidth * 9 / 16)
-            source: root.previewFrame
-            cache: false
-            fillMode: Image.PreserveAspectFit
-            visible: root.previewFrame.toString() !== "" && status === Image.Ready
+
+            Image {
+                id: frameImage
+
+                objectName: "seekFrame"
+                anchors.fill: parent
+                source: root.previewFrame
+                cache: false
+                fillMode: Image.PreserveAspectFit
+                visible: root.previewFrame.toString() !== "" && status === Image.Ready
+            }
         }
 
         Label {

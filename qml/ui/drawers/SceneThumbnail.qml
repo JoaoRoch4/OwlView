@@ -5,6 +5,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls.Material
 import QtMultimedia
+import MediaControls
 import Config
 import io.qt.filenameprovider
 

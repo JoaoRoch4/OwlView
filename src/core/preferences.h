@@ -95,8 +95,9 @@ class Preferences : public QObject {
   Q_PROPERTY(bool previewSound READ previewSound WRITE setPreviewSound NOTIFY
                  previewSoundChanged FINAL)
   /**
-   * Every thumbnail blurred past recognition (ThumbBlur.qml) and every
-   * file's name shown as emoji (FileNames.qml), to record or show the screen:
+   * Every thumbnail (ThumbBlur.qml) and the player (BlurVeil.qml) blurred
+   * past recognition, and every file's name shown as emoji (FileNames.qml),
+   * to record or show the screen:
    * the command `blur on` (the user, 2026-12-26: "Adiciona um comando blur
    * on/off para borrar as thumbs", "borra os nomes dos arquivos também
    * subistitui por emojis"), Settings → Appearance and the lists' view menu.

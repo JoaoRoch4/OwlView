@@ -2,6 +2,7 @@
 
 import QtQuick
 import QtQuick.Controls.Material
+import MediaControls
 import Config
 import io.qt.filenameprovider
 

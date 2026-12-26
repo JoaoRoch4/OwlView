@@ -543,6 +543,7 @@ Módulo QML `MediaControls`: barra de reprodução (posição, velocidade, botõ
 - `qml/controls/PlaybackControl.qml`
 - `qml/controls/PlaybackRateControl.qml`
 - `qml/controls/PlaybackSeekControl.qml`
+- `qml/controls/ThumbBlur.qml`
 - `qml/controls/icons/Add_file.svg`
 - `qml/controls/icons/Add_folder.svg`
 - `qml/controls/icons/Error.svg`
@@ -784,6 +785,7 @@ Como as coisas parecem: vidro, sombras, luz.
 O palco do vídeo, os controles e os gestos sobre ele.
 
 - `qml/ui/player/AspectMenu.qml`
+- `qml/ui/player/BlurVeil.qml`
 - `qml/ui/player/ComicView.qml`
 - `qml/ui/player/ControlsSurface.qml`
 - `qml/ui/player/FullScreenFillChoice.qml`
@@ -850,7 +852,6 @@ Peças comuns: diálogos, botões, abas, campos, texto, menus.
 - `qml/ui/widgets/SlidingPanel.qml`
 - `qml/ui/widgets/SmoothMenu.qml`
 - `qml/ui/widgets/TextTabs.qml`
-- `qml/ui/widgets/ThumbBlur.qml`
 - `qml/ui/widgets/TopRest.qml`
 
 ## qml/ui/windows/

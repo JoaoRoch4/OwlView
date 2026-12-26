@@ -408,13 +408,13 @@
     </message>
     <message>
         <location line="+10"/>
-        <source>Blur thumbnails and names</source>
-        <translation>Borrar miniaturas e nomes</translation>
+        <source>Blur pictures and names</source>
+        <translation>Borrar imagens e nomes</translation>
     </message>
     <message>
         <location line="+1"/>
-        <source>The thumbnails show blurred and the file names as emoji, to record or show the screen. The player stays as it is.</source>
-        <translation>As miniaturas ficam borradas e os nomes dos arquivos viram emojis, para gravar ou mostrar a tela. O player continua igual.</translation>
+        <source>The thumbnails, the player and its previews show blurred, and the file names as emoji, to record or show the screen.</source>
+        <translation>As miniaturas, o player e as prévias ficam borrados, e os nomes dos arquivos viram emojis, para gravar ou mostrar a tela.</translation>
     </message>
     <message>
         <location line="+10"/>
@@ -644,7 +644,7 @@
 <context>
     <name>DownloadsView</name>
     <message>
-        <location filename="../qml/ui/drawers/DownloadsView.qml" line="+99"/>
+        <location filename="../qml/ui/drawers/DownloadsView.qml" line="+100"/>
         <source>Videos in %1, pictures in %2 · up to %3 at a time.</source>
         <translation>Vídeos em %1, fotos em %2 · até %3 de cada vez.</translation>
     </message>
@@ -2553,7 +2553,7 @@
 <context>
     <name>SceneThumbnail</name>
     <message>
-        <location filename="../qml/ui/drawers/SceneThumbnail.qml" line="+388"/>
+        <location filename="../qml/ui/drawers/SceneThumbnail.qml" line="+389"/>
         <source>Mute the previews</source>
         <translation>Tirar o som das prévias</translation>
     </message>
@@ -3363,8 +3363,8 @@
     </message>
     <message>
         <location line="+23"/>
-        <source>Blur thumbnails and names</source>
-        <translation>Borrar miniaturas e nomes</translation>
+        <source>Blur pictures and names</source>
+        <translation>Borrar imagens e nomes</translation>
     </message>
 </context>
 <context>
