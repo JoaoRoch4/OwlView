@@ -12,6 +12,9 @@ Tudo de 2026-12-27, nas palavras do usuário (ditadas por voz; "trezes" e "treas
 - "adiciona um botao priorizar downloads e um message box "o app vai ficar inutilizavel até o termino" ok/cancelar"
 - "põe o teto de 6 e escreve o desenho"
 - "pode, escreve o plano coloca um combo de quantas threads pra download"; onde: "do lado do download e na página de configurações também e já tem um combo pronto na stl"
+- "e queria na stl a biblioteca de criar processos"; para quais: "todos o mesmo pra jsengine e server", e depois "a e b em owl::async::process" (a: o servidor do Image Board Helper e o JS dele; b: o QuickJS do yt-dlp)
+- "e nao esquece de compilar o binario das libs com o make", corrigido logo depois: "eu quis dizer as bibliotecas [em Python] porque elas têm um [makefile]"
+- "faz o action do github com compilar primeira a libs e depois o app"
 
 Antes disso, em 2026-12-22, o mesmo usuário baixou o limite normal de 4 para 2 downloads mais 2 leituras de post: "divide 2 threads para download, 2 threads para identificar o arquivo ... são 4 threads para download que trava o celular" (`DownloadManager::kMaxRunning`).
 
@@ -90,6 +93,49 @@ O modo normal deixa de ter 2 downloads fixos (`kMaxRunning`): o usuário escolhe
 
 Ao subir o número, os downloads que esperavam começam na hora. Ao descer, nenhum é interrompido: os que estão rodando terminam, e o próximo só começa quando o número baixar do novo limite. Durante o Priorizar downloads, o combo some da aba (a tela do modo cobre o app), e o valor escolhido volta a valer no Parar ou no fim.
 
+## A biblioteca de processos: `owl::async::process`
+
+Hoje os dois Pythons abrem pelo lado Java: o gallery-dl pelo `GalleryDl.kt` (`ProcessBuilder`), e o yt-dlp pelo `YoutubeDL.execute` do youtubedl-android. O C++ não sabe o número de nenhum desses processos. A biblioteca de processos muda isso: ela entra na owl-stl e abre os dois Pythons a partir do C++.
+
+**Na owl-stl** (`include/owl/async/process.h` e `src/async/process.cpp`, na biblioteca `owl::owl`, sem Qt, versão 0.43.0):
+
+- **Abre** um programa com argumentos e ambiente, por `posix_spawn` (`posix_spawnp` quando o programa não tem caminho), nunca por `fork`: o processo do app tem dezenas de threads. O `posix_spawn` existe no Android desde a API 28, que é o mínimo do app.
+- **Cada processo num grupo próprio** (`POSIX_SPAWN_SETPGROUP`). Os filhos que ele abrir, como o QuickJS do yt-dlp, ficam no mesmo grupo.
+- **Lê o stdout e o stderr separados, linha a linha:** uma linha termina em `\r` ou `\n`, como no `StreamProcessExtractor` do youtubedl-android, porque o yt-dlp escreve o progresso com `\r`. As linhas chegam a um callback na thread que espera, e o texto inteiro de cada um fica no resultado.
+- **Espera o fim** com `waitpid` só no pid dele. Nada de `waitpid(-1)` nem de handler de `SIGCHLD`: o reaper do `Process` do Java tiraria os filhos de quem ainda os espera.
+- **Cancela com `SIGKILL` no grupo inteiro** (`kill(-pgid, SIGKILL)`), de qualquer thread, inclusive antes de o processo existir: o cancelamento fica guardado, como no `GalleryDl.kt`. O `SIGKILL` é o que o gallery-dl já recebe hoje (`destroyForcibly`). O youtubedl-android mandava `SIGTERM` ao yt-dlp e matava os filhos pelo `pstree`; o grupo resolve as duas coisas.
+- **Pipes com `O_CLOEXEC`** (`pipe2`), e o stdin é `/dev/null`. Os filhos herdam só os descritores do app abertos sem `O_CLOEXEC`: o bionic não tem um `closefrom` para o `posix_spawn`, e o Qt e o próprio bionic já abrem tudo com `O_CLOEXEC`.
+- **A memória** de um processo é a soma de `RssAnon + VmSwap` (do `/proc/<pid>/status`) sobre o grupo dele: o Python mais o QuickJS.
+- **Um registro, como o das threads:** cada processo vivo tem um nome (`gallery-dl`, `yt-dlp`) e uma hora de início. Uma função devolve a lista, com a memória de cada um. É dela que o Priorizar lê os pesos, e a ponte de debug pode mostrá-la.
+- **Os testes** ficam no OwlView, ao lado dos outros da `owl::async` (`tests/tst_owlasync.cpp`, `tst_owlthread.cpp`): `tests/tst_owlprocess.cpp`, na nuvem.
+- **Compilação:** o `build.py` da owl-stl compila o `libowl.a` com ela, no celular e para o Android. O workflow `Build` da owl-stl compila na nuvem. No OwlView, os `.a` recompilam sozinhos no configure (`cmake/ownlibs`), porque o `OWL_STL_COMMIT` muda.
+
+**No OwlView, quem abre o quê:**
+
+- **gallery-dl:** o C++ abre `<nativeLibraryDir>/libpython.so -m gallery_dl <args>`, com o ambiente que o `GalleryDl.kt` monta hoje (`LD_LIBRARY_PATH`, `SSL_CERT_FILE`, `PYTHONHOME`, `HOME`, `TMPDIR` e `PYTHONPATH`, que aponta para o zip). O `GalleryDl.kt` fica só com a cópia do zip e com os caminhos.
+- **yt-dlp:** o C++ abre o que o youtubedl-android 0.18.1 abria (conferido no código-fonte dele, o `-sources.jar` do Maven Central):
+  - o comando: `<nativeLibraryDir>/libpython.so <noBackupFilesDir>/youtubedl-android/yt-dlp/yt-dlp <opções> --no-cache-dir --js-runtimes quickjs:<nativeLibraryDir>/libqjs.so --ffmpeg-location <nativeLibraryDir>/libffmpeg.so <link>`;
+  - o ambiente:
+    - `LD_LIBRARY_PATH`: `<pacotes>/python/usr/lib:<pacotes>/ffmpeg/usr/lib:<pacotes>/aria2c/usr/lib`, em que os pacotes são `<noBackupFilesDir>/youtubedl-android/packages`;
+    - `SSL_CERT_FILE`: `<pacotes>/python/usr/etc/tls/cert.pem`;
+    - `PATH`: o do app mais `:<nativeLibraryDir>`;
+    - `PYTHONHOME` e `HOME`: `<pacotes>/python/usr`;
+    - `TMPDIR`: o `cacheDir`.
+  - O youtubedl-android continua desempacotando o Python e copiando o yt-dlp (`ytdlp::prepare()`). O `execute` e o `destroyProcessById` saem de uso, e o `YtDlpLines.kt` sai do app.
+- **Fora do Android,** a mesma biblioteca abre o yt-dlp do `PATH` no lugar do `QProcess`. Assim o `FakeYtDlp` dos testes passa pelo caminho real.
+- **O QuickJS** (a parte "b" do pedido) roda no grupo do yt-dlp. Ele conta no peso e morre junto no Cancelar.
+
+**Os binários em Python continuam vindo dos Makefiles deles,** como desde 2026-12-20 ("Faz o maestro compilar o gallerydl e ytpdl com o make"):
+
+- o yt-dlp, pelo `make lazy-extractors yt-dlp-extra` do Makefile do próprio yt-dlp (`cmake/ytdlp_zipapp.py`). O resultado vai para o `res/raw/ytdlp`, que o youtubedl-android copia para `<noBackupFilesDir>/youtubedl-android/yt-dlp/yt-dlp`;
+- o gallery-dl, pelo `android/gallerydl/Makefile` (`cmake/gallerydl_zipapp.py`). O resultado vai para o asset `gallerydl.zip`, que o `GalleryDl.kt` copia.
+
+A biblioteca abre exatamente esses arquivos.
+
+**No GitHub, primeiro as bibliotecas e depois o app.** No workflow `Build APK`, os `.a` da owl-stl e da vkl já compilam no passo do configure (`cmake/ownlibs`). Hoje o yt-dlp e o gallery-dl saem dos Makefiles no meio do build do APK. Eles ganham um passo próprio, "The libraries (yt-dlp and gallery-dl, by make)", entre o configure e o "Build the APK": `cmake --build --preset "$PRESET" --target ytdlp_zipapp gallerydl_zip`. O build do APK vem depois, e uma falha de uma biblioteca aparece no passo dela.
+
+**Fica para depois, num desenho próprio:** o servidor do Image Board Helper e o `QJSEngine` dele num processo à parte (a parte "a" do pedido). Hoje eles são duas threads do app (`BridgeHost`). Num processo, precisam de um executável próprio, empacotado como `lib*.so` no `nativeLibraryDir`, porque o Android só executa binários de lá.
+
 ## Entrar no modo
 
 No OK, nesta ordem:
@@ -120,9 +166,9 @@ livre = availMem − threshold − folga
 - `availMem` e `threshold` vêm do `ActivityManager.MemoryInfo` do Android, que o `DeviceInfo.kt` já lê. O `threshold` é a linha a partir da qual o Android começa a matar processos.
 - A **folga** é de 256 MB, para o próprio app e para o resto do celular.
 
-**O peso de um Python:** o maior valor visto de `RssAnon + VmSwap` (de `/proc/<pid>/status`) nos Pythons daquele tipo que estão rodando no modo. O gallery-dl e o yt-dlp têm pesos separados. A leitura é feita a cada segundo enquanto eles rodam. Enquanto não há medida de um tipo, o primeiro Python dele abre **sozinho**, e o próximo do mesmo tipo só abre depois que esse foi medido. O Python conta como medido quando termina ou depois de 3 s rodando, o que vier primeiro: a memória dele cresce no começo, e a leitura de um post leva poucos segundos.
+**O peso de um Python:** o maior valor visto da memória do processo (`RssAnon + VmSwap` sobre o grupo dele, pelo registro do `owl::async::process`) nos Pythons daquele tipo que estão rodando no modo. O gallery-dl e o yt-dlp têm pesos separados. A leitura é feita a cada segundo enquanto eles rodam. Enquanto não há medida de um tipo, o primeiro Python dele abre **sozinho**, e o próximo do mesmo tipo só abre depois que esse foi medido. O Python conta como medido quando termina ou depois de 3 s rodando, o que vier primeiro: a memória dele cresce no começo, e a leitura de um post leva poucos segundos.
 
-**Antes de abrir mais um,** o modo confere duas coisas: menos de 6 rodando, e `livre ≥ peso` daquele tipo. Se uma delas falhar, espera e confere de novo quando um terminar, ou a cada 2 s. Como o `availMem` já desconta os Pythons abertos, a conta vale um a um.
+**Antes de abrir mais um,** o modo confere duas coisas: menos de 6 rodando, e `livre ≥ peso` daquele tipo. Se uma delas falhar, espera e confere de novo quando um terminar, ou a cada 2 s. O `availMem` já desconta os Pythons medidos. Os que ainda não foram medidos (com menos de 3 s) saem da conta pelo peso do tipo deles, para a conta valer um a um.
 
 **A memória acaba no meio,** por exemplo porque outro app pediu: nenhum Python em andamento é morto. O modo só para de abrir novos até sobrar espaço.
 
@@ -172,16 +218,36 @@ O Android 15 e os seguintes limitam um serviço `dataSync` a 6 horas por dia; o 
 
 A conta contra o limite de memória do Android 17, desenhada antes de medir o celular, caiu porque o limite está desligado aqui.
 
+## As threads
+
+O `DownloadManager` cria as threads uma vez só, no construtor: 6 de leitura de post e 6 de download. Cada uma, antes de pegar um trabalho, confere sob o `mutex_` o limite que vale na hora: no modo normal, 2 leituras e o número do combo de downloads; no Priorizar, a regra da memória para os Pythons e até 6 para o resto. Uma thread sem vaga espera no `wake_`, e as que sobram não custam nada além da pilha.
+
 ## O que fica para quem implementar
 
-- **Como ler o `/proc` dos Pythons.** O `GalleryDl.kt` guarda o `Process` de cada gallery-dl, mas o yt-dlp é aberto dentro do youtubedl-android, que não o entrega. O caminho que serve aos dois é procurar no `/proc` os filhos do app (o `ppid` é o do app e o executável é o `libpython.so`). Confirmar no celular que o app lê o `/proc/<pid>/status` dos próprios filhos.
+- **Confirmar no celular** que o app lê o `/proc/<pid>/status` dos próprios filhos.
 - **Como o player solta o decodificador:** parar o `MediaPlayer` pode não bastar. Confirmar pelo log (o `c2.qti…` some) ou pelo `system/memory` da ponte.
 - **Quais memórias do `ThumbService` e de outros lugares podem sair,** e como elas voltam sob demanda.
 - **Como a recusa por excesso aparece** no erro do gallery-dl, do yt-dlp e da libcurl (veja o `ytdlp::worthRetrying`).
-- **Como as threads do modo se juntam às do `DownloadManager`:** criar threads a mais no modo ou trocar o número de vagas das que já existem. Um teste prova que, no Parar, o número volta ao do combo mais 2 leituras.
 - **O que entra no log:** cada Python aberto e fechado, com o tipo, o peso e a memória livre naquela hora.
 
+## Ordem e planos
+
+Dois planos, um por repositório, cada um com software testável no fim:
+
+1. **owl-stl:** o `owl::async::process`, na versão 0.43.0, com push, PR e merge pela regra da owl-stl. O teste dele mora no OwlView e só roda na nuvem depois que o commit estiver no GitHub.
+2. **OwlView:** o passo das bibliotecas no `Build APK`; subir o `OWL_STL_COMMIT` e o `OWL_STL_VERSION` (de 0.34.0 para 0.43.0, o que traz também o que entrou da 0.35 à 0.42); abrir os dois Pythons pela biblioteca; o combo; o Priorizar downloads.
+
+O servidor do Image Board Helper em processo fica para depois, com desenho próprio.
+
 ## Testes
+
+- **A biblioteca** (`tests/tst_owlprocess.cpp`, com `sh` e `sleep` de verdade, fora do Android):
+  - as linhas do stdout e do stderr chegam separadas, terminadas em `\n` e em `\r`;
+  - o código de saída volta;
+  - o cancelamento mata também um neto (um `sh` que abre um `sleep`), e um cancelamento antes do início vale;
+  - a memória do grupo é maior que zero enquanto ele roda;
+  - o registro lista o processo pelo nome enquanto ele vive, e não depois.
+- **O yt-dlp e o gallery-dl pela biblioteca:** os testes que já existem (`tst_downloadmanager`, `tst_gallerydl` e o `FakeYtDlp`) continuam passando, agora pelo caminho novo.
 
 Pela regra do repositório, toda adição é testada no Qt Test, inclusive pela tela, e roda na nuvem. **Teste primeiro:**
 
