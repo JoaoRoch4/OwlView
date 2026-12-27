@@ -1082,6 +1082,8 @@ add_ui_test(animatedpicture)
 # A double tap zooms a picture in full screen (2026-12-16).
 add_ui_test(videogestures)
 add_ui_test(stagestrip)
+# The empty player's prompt takes no tap through Home (2026-12-27).
+add_ui_test(openprompt)
 add_ui_test(homerail)
 add_ui_test(homeback)
 # The lamp's depth on the Home lies under the list, never over a tile's

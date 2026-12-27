@@ -797,6 +797,7 @@ O palco do vídeo, os controles e os gestos sobre ele.
 - `qml/ui/player/FullScreenFillChoice.qml`
 - `qml/ui/player/IdleHide.qml`
 - `qml/ui/player/MovingPicture.qml`
+- `qml/ui/player/OpenPrompt.qml`
 - `qml/ui/player/PinchZoom.qml`
 - `qml/ui/player/PlayerControls.qml`
 - `qml/ui/player/PlayerMenuBar.qml`
@@ -1545,6 +1546,7 @@ Projeto CMake separado: um Qt Test por tst_<name>.cpp; os tst_ui_* testam a tela
 - `tests/tst_liftedframes.cpp`
 - `tests/tst_stillness.cpp`
 - `tests/tst_stillpicture.cpp`
+- `tests/tst_ui_openprompt.cpp`
 - `tests/tst_unity_blocks.py`
 - `tests/tst_usage.cpp`
 - `tests/tst_ytdlp_zipapp.py`

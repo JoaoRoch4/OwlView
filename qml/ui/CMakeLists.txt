@@ -46,6 +46,7 @@ qt_add_qml_module(Ui
         "player/BlurVeil.qml"
         "player/StripPages.qml"
         "player/PointerWake.qml"
+        "player/OpenPrompt.qml"
         "player/RateMenu.qml"
         "widgets/SmoothMenu.qml"
         "app/EdgeDrag.qml"
