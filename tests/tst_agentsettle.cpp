@@ -109,7 +109,8 @@ class TestAgentSettle : public QObject {
     QTRY_VERIFY_WITH_TIMEOUT(!result.isEmpty(), 12000);
     QVERIFY(result.contains("settledInMs"));
     QVERIFY(!moving_then);
-    QCOMPARE(result.value("contentY").toDouble(), content_then);
+    QCOMPARE(result.value("after").toObject().value("contentY").toDouble(),
+             content_then);
   }
 
   void aLoopingAnimationElsewhereDoesNotHoldIt() {

@@ -373,6 +373,7 @@ add_qt_test(agentfinger)
 add_qt_test(agentsettle)
 add_qt_test(agentalarm)
 add_qt_test(agentfilm)
+add_qt_test(agentserver)
 # owl::serial: the app's files in MessagePack, atomic writes, <file>.bad.
 add_qt_test(owlserial)
 # The virtual memory's dump (/proc/self/smaps as MessagePack), and
