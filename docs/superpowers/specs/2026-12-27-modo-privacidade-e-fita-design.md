@@ -24,7 +24,7 @@ A preferência continua `Preferences::blurThumbs` e o comando continua `blur on|
 O que já passava pelo `FileNames.shown()` continua. O que escapava (achado em 2026-12-27):
 
 - **A notificação de reprodução e a tela de bloqueio** (`PlayerSession::updateNotification`): o título era o do arquivo (o metadado, o nome na fila ou o do caminho), e a arte era a miniatura sem blur. Com o modo ligado: o título vira os emojis do nome (`emojiName`), o artista sai e a arte sai. Ligar ou desligar o modo atualiza a notificação na hora (o `notified_` compara o texto mostrado, que agora muda com o modo).
-- **Os nomes de acessibilidade dos cartões** (`HomeTile`, `HomeMasonryTile`, `HomeLine`): eram o nome real. Agora passam pelo `FileNames.shown()`, como o texto. É o que o TalkBack, o `uiautomator` e a árvore da ponte leem.
+- **Os nomes de acessibilidade dos cartões** (`HomeTile`, `HomeMasonryTile`, `HomeLine`) continuam com o nome real, de propósito (`src/CLAUDE.md`): ficam fora da tela, e só o TalkBack (desligado sem `--a11y`) e as ferramentas de agente os leem. Corrigido em 2026-12-27: este item dizia que passavam pelo `FileNames.shown()`, o que o código nunca fez.
 - **Os avisos e perguntas do `FileActions`** (mover, copiar, apagar, esconder, a lixeira): diziam o nome real. Agora o nome passa pelo `emojiName` com o modo ligado.
 
 ### Sem som
@@ -36,6 +36,8 @@ Com o modo ligado, nada toca som; desligado, tudo volta como estava (nada de mud
 - os sons da interface (`UiSounds::sounds()`): não tocam.
 
 ## A fita (o print e a gravação da janela)
+
+**Mudou de lugar (2026-12-27):** o print, a fita, o mouse do Android e o lldb vão para a biblioteca de agente da stl, o `owl::qt-agent` (owl-stl, `docs/superpowers/specs/2026-12-27-owl-agent-design.md`; o usuário: "vai ter que fazer uma api de interacao de agente na stl"). As rotas em TypeScript do commit `10706a9d` foram desfeitas. O que segue é o desenho de antes, guardado como histórico.
 
 ### O que muda numa regra
 

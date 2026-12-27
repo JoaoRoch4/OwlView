@@ -6,6 +6,7 @@ Desde 2026-12-05 o build é o maestro (`native maestro B -<letras>`, com as mesm
 
 ## Agora
 
+- [ ] **O `play` da ponte toca atrás da Home** (achado em 2026-12-27, no teste da tira pela ponte): o comando `play` da `AppCommands` só chama o `PlayerSession::playOutside`, e a Home fica na frente; o toque numa miniatura a esconde (`root.hideHome()`). Falta o comando esconder a Home como a tela faz, com o teste.
 - [ ] **O YouTube Music inteiro e as páginas de post dos boards no "Abrir por padrão"** (o usuário, 2026-12-15: "coloca o abrir por padrão no manifesto do app, que lá só diz YouTube … E para abrir no YouTube Music também"; ele escolheu os boards, as redes sociais, os outros sites de vídeo e o YouTube Music completo). A 0.1.35-beta declara os vídeos do X, Instagram, TikTok, Reddit, Vimeo, Dailymotion, Twitch e Bilibili (pelo yt-dlp, como um link do YouTube); o YouTube Music já tinha o `/watch` (uma música). Falta:
   - **As páginas de post dos boards** (rule34.xxx, gelbooru.com, safebooru.org, xbooru.com, `/index.php`): entram com a Tarefa 11 do visualizador de imagens (`docs/superpowers/plans/2026-12-15-visualizador-de-imagens.md`), quando um link de post abre a imagem; hoje o app só toca pelo yt-dlp, que não lê esses sites.
   - **Conferir no celular:** em Configurações → Apps → OwlView → Abrir por padrão → Adicionar link, os hosts novos aparecem, e um link de cada site, ligado, abre e toca.
