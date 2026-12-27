@@ -14,7 +14,7 @@ Tudo de 2026-12-27, nas palavras do usuário (ditadas por voz; "trezes" e "treas
 - "pode, escreve o plano coloca um combo de quantas threads pra download"; onde: "do lado do download e na página de configurações também e já tem um combo pronto na stl"
 - "e queria na stl a biblioteca de criar processos"; para quais: "todos o mesmo pra jsengine e server", e depois "a e b em owl::async::process" (a: o servidor do Image Board Helper e o JS dele; b: o QuickJS do yt-dlp)
 - "e nao esquece de compilar o binario das libs com o make", corrigido logo depois: "eu quis dizer as bibliotecas [em Python] porque elas têm um [makefile]"
-- "faz o action do github com compilar primeira a libs e depois o app"; e "o vkl tambem"
+- "faz o action do github com compilar primeira a libs e depois o app"; e "o vkl tambem"; e "configuro ccache para ele não recomprar [recompilar] todas as vezes"
 
 Antes disso, em 2026-12-22, o mesmo usuário baixou o limite normal de 4 para 2 downloads mais 2 leituras de post: "divide 2 threads para download, 2 threads para identificar o arquivo ... são 4 threads para download que trava o celular" (`DownloadManager::kMaxRunning`).
 
@@ -139,6 +139,12 @@ A biblioteca abre exatamente esses arquivos.
 3. **o "Build the APK",** depois de tudo isso.
 
 Assim, uma falha de uma biblioteca aparece no passo dela.
+
+**Sem recompilar a cada execução.** O ccache já cobre os `.a`, porque o preset passa o `ccache` ao `cmake/ownlibs`. O que recompila hoje em toda execução é outra coisa:
+- a pasta `build/ownlibs/build-ci` inteira, que começa vazia;
+- os dois Makefiles, porque as pastas de trabalho do `ytdlp_zipapp.py` e do `gallerydl_zipapp.py` (`build/build-ci/ytdlp` e `build/build-ci/gallerydl`) se perdem.
+
+As três pastas passam a ficar em cache, no mesmo molde do ccache. Assim, a owl-stl e a vkl só recompilam quando a chave do `key.txt` muda, e os Makefiles só rodam quando o commit do yt-dlp ou do gallery-dl muda.
 
 **Fica para depois, num desenho próprio:** o servidor do Image Board Helper e o `QJSEngine` dele num processo à parte (a parte "a" do pedido). Hoje eles são duas threads do app (`BridgeHost`). Num processo, precisam de um executável próprio, empacotado como `lib*.so` no `nativeLibraryDir`, porque o Android só executa binários de lá.
 

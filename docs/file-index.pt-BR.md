@@ -434,6 +434,7 @@ Especificações de design, planos, handoffs, notas.
 - `docs/superpowers/plans/2026-12-12-jpeg-png-proprios.md`
 - `docs/superpowers/plans/2026-12-12-owl-port-e-serial.md`
 - `docs/superpowers/plans/2026-12-14-janela-de-log.md`
+- `docs/superpowers/plans/2026-12-27-priorizar-downloads.md`
 - `docs/superpowers/specs/2026-10-19-pc-workflow-design.md`
 - `docs/superpowers/specs/2026-10-19-pc-workflow-questionario.md`
 - `docs/superpowers/specs/2026-11-15-historico-online-playlists-design.md`
