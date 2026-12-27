@@ -142,6 +142,9 @@ add_qt_test(tagfile ${APP_SRC}/library/post/tagfile.h ${APP_SRC}/library/post/ta
     ${APP_SRC}/library/post/posttags.h ${APP_SRC}/library/post/posttags.cpp)
 # gallery-dl in a process of its own (a stand-in script plays it).
 add_qt_test(gallerydl ${APP_SRC}/connection/gallery/gallerydl.h ${APP_SRC}/connection/gallery/gallerydl.cpp)
+# The commands of the two Pythons, for owl::async::process: yt-dlp as
+# youtubedl-android opened it, gallery-dl as GalleryDl.kt did.
+add_qt_test(pythonlaunch ${APP_SRC}/connection/python/pythonlaunch.h ${APP_SRC}/connection/python/pythonlaunch.cpp)
 # The APK's gallery-dl zip from its repository (cmake/gallerydl_zipapp.py):
 # a local repository and a folder of wheels stand for GitHub and PyPI.
 find_package(Python3 COMPONENTS Interpreter)
@@ -325,6 +328,11 @@ add_qt_test(liftedframes ${APP_SRC}/media/thumbs/liftedframes.h ${APP_SRC}/media
 add_qt_test(previewrub ${APP_SRC}/media/thumbs/previewrub.h ${APP_SRC}/media/thumbs/previewrub.cpp)
 # The downloads' list, cancel and retry: yt-dlp is the host's own (QProcess)
 # here, and the storage a temporary folder (stubs/filebrowser_stub.cpp).
+# Prioritize downloads: the memory rule, the limit per site, and the memory
+# free (the user, 2026-12-27: "calcula quanto de memória o app pode gastar").
+add_qt_test(priorityrule ${APP_SRC}/jobs/priorityrule.h ${APP_SRC}/jobs/priorityrule.cpp)
+add_qt_test(sitelimits ${APP_SRC}/jobs/sitelimits.h ${APP_SRC}/jobs/sitelimits.cpp)
+add_qt_test(freememory ${APP_SRC}/core/freememory.h ${APP_SRC}/core/freememory.cpp)
 add_qt_test(downloadmanager
     ${APP_SRC}/jobs/downloadmanager.h ${APP_SRC}/jobs/downloadmanager.cpp
     ${APP_SRC}/android/notify/latestcall.h ${APP_SRC}/android/notify/latestcall.cpp

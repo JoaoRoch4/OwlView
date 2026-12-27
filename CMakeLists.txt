@@ -152,6 +152,10 @@ qt_add_executable(MediaPlayerApp
     src/android/app/powerstate.cpp
     src/jobs/downloadmanager.h
     src/jobs/downloadmanager.cpp
+    src/jobs/priorityrule.h
+    src/jobs/priorityrule.cpp
+    src/jobs/sitelimits.h
+    src/jobs/sitelimits.cpp
     src/jobs/tagscan.h
     src/jobs/tagscan.cpp
     src/jobs/tagwalk.h
@@ -263,6 +267,8 @@ qt_add_executable(MediaPlayerApp
     src/library/post/gifxmp.cpp
     src/connection/gallery/gallerydl.h
     src/connection/gallery/gallerydl.cpp
+    src/connection/python/pythonlaunch.h
+    src/connection/python/pythonlaunch.cpp
     src/connection/gallery/boardlogins.h
     src/connection/gallery/boardlogins.cpp
     src/connection/gallery/tagapi.h
@@ -275,6 +281,8 @@ qt_add_executable(MediaPlayerApp
     src/core/preferences.cpp
     src/core/settingswriter.h
     src/core/settingswriter.cpp
+    src/core/freememory.h
+    src/core/freememory.cpp
     src/core/memorydump.h
     src/core/memorydump.cpp
     src/android/app/applocale.h
