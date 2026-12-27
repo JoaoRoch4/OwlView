@@ -88,9 +88,9 @@ class TestAgentFilm : public QObject {
     QCOMPARE(film.width(), 400);
     QVERIFY(film.height() > 100);
     const int row = film.height() / 2;
-    QCOMPARE(film.pixelColor(50, 25), colorOf(0));
-    QCOMPARE(film.pixelColor(350, 25), colorOf(3));
-    QCOMPARE(film.pixelColor(150, row + 25), colorOf(5));
+    QCOMPARE(film.pixel(50, 25), colorOf(0).rgb());
+    QCOMPARE(film.pixel(350, 25), colorOf(3).rgb());
+    QCOMPARE(film.pixel(150, row + 25), colorOf(5).rgb());
   }
 
   void pngRoundTrips() {

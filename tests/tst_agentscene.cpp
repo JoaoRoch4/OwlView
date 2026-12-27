@@ -100,8 +100,8 @@ class TestAgentScene : public QObject {
   void atAFraction() {
     AgentWindow window(kScene);
     Selector corner = keyed(QStringLiteral("a"));
-    corner.at = QPointF(0, 0);
-    QCOMPARE(lookup(window.view(), corner).point, QPointF(0, 0));
+    corner.at = QPointF(0.25, 0.5);
+    QCOMPARE(lookup(window.view(), corner).point, QPointF(25, 25));
   }
 
   void aPoint() {

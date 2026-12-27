@@ -61,6 +61,7 @@ class TestAgentAlarm : public QObject {
     Finger finger(window.view());
     Alarm alarm(window.view(), finger.device());
     const qint64 mark = alarm.mark();
+    QVERIFY(!alarm.touchedSince(mark));
     tapFrom(window.view(), other_);
     QVERIFY(alarm.touchedSince(mark));
     QVERIFY(alarm.lastRealMsAgo() >= 0);
@@ -72,6 +73,7 @@ class TestAgentAlarm : public QObject {
     Finger finger(window.view());
     Alarm alarm(window.view(), finger.device());
     const qint64 mark = alarm.mark();
+    QVERIFY(!alarm.touchedSince(mark));
     QTest::mouseClick(window.view(), Qt::LeftButton, {}, kInside);
     QVERIFY(alarm.touchedSince(mark));
   }
