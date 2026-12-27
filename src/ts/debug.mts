@@ -15,6 +15,18 @@ export const HOLD_MS = 800
 /** The app's commands (AppCommands, src/core/commands); any other name is refused here. */
 export const COMMANDS = ['home', 'drawer', 'showTab', 'scrollTo', 'play', 'redoThumbs', 'thumbCache', 'blur', 'setPreference', 'help', 'clear', 'level', 'log', 'threads', 'info', 'filter']
 
+/**
+ * A film's frames and the ms between them (GET /debug/film): its query, and
+ * what it is without one. The user, 2026-12-27: "como se fosse um filme
+ * fotográfico mesmo", the frames of a while in one picture.
+ */
+export const FILM_FRAMES_MIN = 2
+export const FILM_FRAMES_MAX = 16
+export const FILM_FRAMES = 9
+export const FILM_EVERY_MIN_MS = 200
+export const FILM_EVERY_MAX_MS = 2000
+export const FILM_EVERY_MS = 400
+
 /** What Android's shell tells of the app (ShellService.kt has their commands); any other name is refused here. */
 export const REPORTS = ['logcat', 'crashes', 'exits', 'memory', 'frames', 'threads', 'process', 'heat']
 
@@ -31,12 +43,22 @@ export interface DebugAnswer {
   stream?: number
   /** Not a reply but this report of the shell's, once it has it. */
   report?: string
+  /** Not a reply but the window's picture: frames of it, everyMs apart (0 for one), as a PNG. */
+  capture?: Capture
+}
+
+/** What GET /debug/shot and /debug/film ask the transport to take. */
+export interface Capture {
+  frames: number
+  everyMs: number
 }
 
 const HIDDEN = "the window isn't on screen"
 const SYSTEM = 'system/'
 const SINCE = /^since=([0-9]{1,15})$/
 const SINCE_HELP = 'since is a count: since=<seq>'
+const FILM_PART = /^(frames|every)=([0-9]{1,5})$/
+const FILM_HELP = `frames=${FILM_FRAMES_MIN}..${FILM_FRAMES_MAX}&every=${FILM_EVERY_MIN_MS}..${FILM_EVERY_MAX_MS} (ms)`
 
 /**
  * route: the path after "/debug/"; query: what follows the "?"; body: the
@@ -49,6 +71,16 @@ export function routeDebug(method: string, route: string, query: string, body: s
     const after = sinceOf(query)
     if (after < 0) return refuse(400, SINCE_HELP, '')
     return { status: 200, value: {}, error: '', allow: '', stream: after }
+  }
+  // The window as it is, or a while of it (the user, 2026-12-27: "faz uma
+  // ferramenta que tira print no app e já entrega para você direto"): the
+  // app's own window only, never the phone's screen.
+  if (route === 'shot' || route === 'film') {
+    if (!get) return refuse(0, '', 'GET')
+    const capture = route === 'shot' ? (query === '' ? { frames: 1, everyMs: 0 } : null) : filmOf(query)
+    if (capture === null) return refuse(400, route === 'shot' ? 'a shot takes no query' : FILM_HELP, '')
+    if (!onScreen(debug)) return refuse(409, HIDDEN, '')
+    return { status: 200, value: {}, error: '', allow: '', capture }
   }
   if (route === 'state' || route === 'log' || route === 'tree') {
     if (!get) return refuse(0, '', 'GET')
@@ -88,6 +120,38 @@ function log(query: string, debug: DebugApp): DebugAnswer {
   const after = sinceOf(query)
   if (after < 0) return refuse(400, SINCE_HELP, '')
   return answer(200, debug.log(after))
+}
+
+// A film's query, frames=N&every=MS in any order, each at most once and
+// within its bounds; what is left out is FILM_FRAMES and FILM_EVERY_MS.
+// Null for anything else.
+function filmOf(query: string): Capture | null {
+  const capture: Capture = { frames: FILM_FRAMES, everyMs: FILM_EVERY_MS }
+  if (query === '') return capture
+  const seen: string[] = []
+  for (const part of query.split('&')) {
+    const pair = FILM_PART.exec(part)
+    if (pair === null || pair[1] === undefined || pair[2] === undefined || seen.indexOf(pair[1]) >= 0) return null
+    seen.push(pair[1])
+    const value = parseInt(pair[2], 10)
+    if (pair[1] === 'frames') {
+      if (value < FILM_FRAMES_MIN || value > FILM_FRAMES_MAX) return null
+      capture.frames = value
+    } else {
+      if (value < FILM_EVERY_MIN_MS || value > FILM_EVERY_MAX_MS) return null
+      capture.everyMs = value
+    }
+  }
+  return capture
+}
+
+// Whether the window is on screen, as the state says (a picture of a hidden
+// window would be the last one Android kept, or nothing).
+function onScreen(debug: DebugApp): boolean {
+  const state = parsed(debug.state())
+  if (state === null) return false
+  const screen = state.screen
+  return screen !== null && typeof screen === 'object' && (screen as Record<string, unknown>).onScreen === true
 }
 
 // The query's since: 0 without a query, -1 for one that is no count.
