@@ -368,6 +368,7 @@ add_qt_test(hdelegate)
 # app (the user, 2026-12-27: "vai ter que fazer uma api de interacao de
 # agente na stl"): tested here, as owl-stl has no tests of its own.
 add_qt_test(agenthttp)
+add_qt_test(agentscene)
 # owl::serial: the app's files in MessagePack, atomic writes, <file>.bad.
 add_qt_test(owlserial)
 # The virtual memory's dump (/proc/self/smaps as MessagePack), and
