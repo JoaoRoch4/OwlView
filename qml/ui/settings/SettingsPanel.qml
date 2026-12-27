@@ -241,7 +241,6 @@ TabWindow {
         SettingsChoice {
             Layout.fillWidth: true
             label: qsTr("Quality")
-            subtitle: qsTr("Up to %1 at a time.").arg(root.downloads.maxRunning)
             options: [qsTr("1080p"), qsTr("720p"), qsTr("480p"), qsTr("Audio")]
             current: root.downloads.quality
             open: root.openChoice === "quality"
@@ -250,6 +249,11 @@ TabWindow {
                 root.downloads.quality = index
                 root.openChoice = ""
             }
+        }
+
+        DownloadsAtATime {
+            Layout.fillWidth: true
+            downloads: root.downloads
         }
 
         // Where videos (GIFs too) and pictures are saved.

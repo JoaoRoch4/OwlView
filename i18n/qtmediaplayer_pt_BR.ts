@@ -642,6 +642,14 @@
     </message>
 </context>
 <context>
+    <name>DownloadsAtATime</name>
+    <message>
+        <location filename="../qml/ui/settings/DownloadsAtATime.qml" line="+16"/>
+        <source>Downloads at a time</source>
+        <translation>Downloads por vez</translation>
+    </message>
+</context>
+<context>
     <name>DownloadsView</name>
     <message>
         <location filename="../qml/ui/drawers/DownloadsView.qml" line="+100"/>
@@ -714,7 +722,12 @@
         <translation>Baixar o que está tocando: %1</translation>
     </message>
     <message>
-        <location line="+32"/>
+        <location line="+34"/>
+        <source>%1 at a time</source>
+        <translation>%1 por vez</translation>
+    </message>
+    <message>
+        <location line="+26"/>
         <source>Pause all</source>
         <translation>Pausar tudo</translation>
     </message>
@@ -724,12 +737,12 @@
         <translation>Retomar tudo</translation>
     </message>
     <message>
-        <location line="+359"/>
+        <location line="+360"/>
         <source>Nothing downloaded yet</source>
         <translation>Nada baixado ainda</translation>
     </message>
     <message>
-        <location line="-530"/>
+        <location line="-559"/>
         <source>Open post page</source>
         <translation>Abrir página do post</translation>
     </message>
@@ -2865,11 +2878,6 @@
     </message>
     <message>
         <location line="+1"/>
-        <source>Up to %1 at a time.</source>
-        <translation>Até %1 de cada vez.</translation>
-    </message>
-    <message>
-        <location line="+1"/>
         <source>1080p</source>
         <translation>1080p</translation>
     </message>
@@ -2889,7 +2897,7 @@
         <translation>Áudio</translation>
     </message>
     <message>
-        <location line="+26"/>
+        <location line="+31"/>
         <source>Offer a 1080p copy</source>
         <translation>Oferecer uma cópia em 1080p</translation>
     </message>
@@ -3573,7 +3581,7 @@
 <context>
     <name>owl::jobs::DownloadManager</name>
     <message>
-        <location filename="../src/jobs/downloadmanager.cpp" line="+236"/>
+        <location filename="../src/jobs/downloadmanager.cpp" line="+238"/>
         <source>%1% of %2</source>
         <translation>%1% de %2</translation>
     </message>
@@ -3583,7 +3591,7 @@
         <translation>faltam %1</translation>
     </message>
     <message>
-        <location line="+241"/>
+        <location line="+245"/>
         <source>Paused</source>
         <translation>Pausado</translation>
     </message>
@@ -3591,24 +3599,24 @@
         <location line="+15"/>
         <location line="+240"/>
         <location line="+140"/>
-        <location line="+109"/>
-        <location line="+839"/>
+        <location line="+111"/>
+        <location line="+860"/>
         <location line="+51"/>
         <source>Waiting</source>
         <translation>Na fila</translation>
     </message>
     <message>
-        <location line="-1030"/>
+        <location line="-1053"/>
         <source>Cancelled</source>
         <translation>Cancelado</translation>
     </message>
     <message>
-        <location line="+165"/>
+        <location line="+167"/>
         <source>The download failed inside the app: %1</source>
         <translation>O download falhou dentro do app: %1</translation>
     </message>
     <message>
-        <location line="+265"/>
+        <location line="+286"/>
         <source>Reading the post…</source>
         <translation>Lendo o post…</translation>
     </message>
@@ -3684,12 +3692,12 @@
         <translation>%1 em andamento · %2 na fila</translation>
     </message>
     <message>
-        <location line="-1162"/>
+        <location line="-1185"/>
         <source>Filling in tags…</source>
         <translation>Preenchendo as tags…</translation>
     </message>
     <message>
-        <location line="+372"/>
+        <location line="+395"/>
         <location line="+76"/>
         <source>Tags in the app only</source>
         <translation>Tags só no app</translation>

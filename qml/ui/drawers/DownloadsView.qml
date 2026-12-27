@@ -319,43 +319,72 @@ ColumnLayout {
         }
     }
 
-    // Every one under way paused, or every paused one taken up.
-    AbstractButton {
-        id: pauseAll
+    // How many download at once (the user, 2026-12-27: "coloca um combo de
+    // quantas threads pra download", "do lado do download"), and every one
+    // under way paused, or every paused one taken up.
+    RowLayout {
+        Layout.fillWidth: true
+        spacing: 8
 
-        objectName: "dlPauseAll"
-        Layout.alignment: Qt.AlignRight
-        Layout.preferredHeight: 30
-        visible: root.downloads.active > 0 || root.downloads.paused > 0
-        leftPadding: 10
-        rightPadding: 10
-        text: root.downloads.active > 0 ? qsTr("Pause all") : qsTr("Resume all")
-        onClicked: {
-            if (root.downloads.active > 0)
-                root.downloads.pauseAll()
-            else
-                root.downloads.resumeAll()
-        }
+        SmoothCombo {
+            id: atATime
 
-        contentItem: Row {
-            spacing: 6
-
-            Icon {
-                anchors.verticalCenter: parent.verticalCenter
-                source: root.downloads.active > 0 ? "../icons/pause.svg" : "../icons/play.svg"
-                size: 14
+            objectName: "dlMaxRunning"
+            Layout.preferredHeight: 30
+            model: [1, 2, 3, 4, 5, 6].map(n => qsTr("%1 at a time").arg(n))
+            currentIndex: root.downloads.maxRunning - 1
+            // The manager decides: the combo shows what it says, not the tap.
+            onActivated: (index) => {
+                root.downloads.maxRunning = index + 1
+                atATime.follow()
             }
+            onModelChanged: atATime.follow()
 
-            Label {
-                anchors.verticalCenter: parent.verticalCenter
-                text: pauseAll.text
-                color: SmallText.color
-                font: SmallText.font
+            function follow(): void {
+                atATime.currentIndex = Qt.binding(() => root.downloads.maxRunning - 1)
             }
         }
-        background: Rectangle {
-            radius: 4
-            color: pauseAll.down ? Config.activeColor : Config.fieldColor
+
+        Item {
+            Layout.fillWidth: true
+        }
+
+        AbstractButton {
+            id: pauseAll
+
+            objectName: "dlPauseAll"
+            Layout.preferredHeight: 30
+            visible: root.downloads.active > 0 || root.downloads.paused > 0
+            leftPadding: 10
+            rightPadding: 10
+            text: root.downloads.active > 0 ? qsTr("Pause all") : qsTr("Resume all")
+            onClicked: {
+                if (root.downloads.active > 0)
+                    root.downloads.pauseAll()
+                else
+                    root.downloads.resumeAll()
+            }
+
+            contentItem: Row {
+                spacing: 6
+
+                Icon {
+                    anchors.verticalCenter: parent.verticalCenter
+                    source: root.downloads.active > 0 ? "../icons/pause.svg" : "../icons/play.svg"
+                    size: 14
+                }
+
+                Label {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: pauseAll.text
+                    color: SmallText.color
+                    font: SmallText.font
+                }
+            }
+            background: Rectangle {
+                radius: 4
+                color: pauseAll.down ? Config.activeColor : Config.fieldColor
+            }
         }
     }
 
