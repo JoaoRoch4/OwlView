@@ -170,11 +170,12 @@ class TestUiStageStrip : public QObject {
     }
   }
 
-  // Thrown, it goes on the way it was thrown, each time.
+  // Thrown, it goes on the way it was thrown, each time. From the middle and
+  // not far: at an end it can only come back.
   void eachThrowGoesItsWay() {
     Scene scene;
-    QVERIFY(scene.open(0));
-    for (const int by : {-120, -90, 100}) {
+    QVERIFY(scene.open());
+    for (const int by : {-60, 70, -60, 70}) {
       scene.ui.press(scene.gestures());
       scene.ui.slide(QPointF(0, by), 6);
       const int row = scene.queue.currentIndex();
