@@ -104,6 +104,10 @@ class TestUiAppearance : public QObject {
                     {}));
     QQuickItem* blur = ui.find(QStringLiteral("blurThumbsToggle"));
     QVERIFY(blur);
+    // Its name since 2026-12-27 (the user: "renomeia o slider para modo
+    // privacidade").
+    QCOMPARE(blur->property("label").toString(),
+             QStringLiteral("Privacy mode"));
     QVERIFY(!blur->property("on").toBool());
     ui.tap(blur);
     QTRY_VERIFY(prefs.blurThumbs());

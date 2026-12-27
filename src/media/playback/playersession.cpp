@@ -23,6 +23,7 @@
 #include <utility>
 
 #include "applogcalls.h"
+#include "emojinames.h"
 #include "filebrowser.h"
 #include "foldermedia.h"
 #include "framepacing.h"
@@ -66,6 +67,26 @@ void disconnectAll(QList<QMetaObject::Connection>& connections) {
     QObject::disconnect(connection);
   }
   connections.clear();
+}
+
+/** What the notification and the lock screen may show of what plays. */
+struct Shown {
+  QString title;
+  QString artist;
+  QByteArray art;
+};
+
+/**
+ * In privacy mode (Preferences::blurThumbs; the user, 2026-12-27: "conserta
+ * a censura do título"), the emoji the app shows for the name in place of
+ * it, and neither the artist nor the picture, which Android would show
+ * sharp; otherwise all of it.
+ */
+Shown shownOf(const QString& title, const QString& artist,
+              const QByteArray& art) {
+  const owl::core::Preferences* prefs = owl::core::Preferences::instance();
+  if (prefs == nullptr || !prefs->blurThumbs()) return {title, artist, art};
+  return {owl::presentation::ui::emojiName(title), QString(), QByteArray()};
 }
 
 }  // namespace
@@ -127,6 +148,18 @@ PlayerSession::PlayerSession(QObject* parent) : QObject(parent) {
           owl::core::Preferences::instance()) {
     connect(prefs, &owl::core::Preferences::keepScreenOnChanged, this,
             &PlayerSession::updateKeepScreenOn);
+    // Privacy mode on or off: the notification says it again, at rest too
+    // (what it keeps is the real one; shownOf() hides it).
+    connect(prefs, &owl::core::Preferences::blurThumbsChanged, this, [this] {
+      if (!rest_.rested()) {
+        updateNotification();
+      } else if (notification_.shown()) {
+        const Shown seen = shownOf(notice_.title, notice_.artist, notice_.art);
+        notification_.show(seen.title, seen.artist, seen.art, false,
+                           notified_position_, notice_.duration_ms,
+                           notice_.speed);
+      }
+    });
   }
   // The video's thumbnail in the notification: one made after it started
   // playing shows once made.
@@ -1225,8 +1258,9 @@ void PlayerSession::seekAtRest(qint64 position_ms) {
   positions_.note(keyOf(queue_->source(queue_->currentIndex())), position_ms,
                   notice_.duration_ms);
   notified_position_ = position_ms;
-  notification_.show(notice_.title, notice_.artist, notice_.art, false,
-                     position_ms, notice_.duration_ms, notice_.speed);
+  const Shown seen = shownOf(notice_.title, notice_.artist, notice_.art);
+  notification_.show(seen.title, seen.artist, seen.art, false, position_ms,
+                     notice_.duration_ms, notice_.speed);
 }
 
 void PlayerSession::updateNotification() {
@@ -1260,19 +1294,23 @@ void PlayerSession::updateNotification() {
   const QByteArray art =
       thumbs ? thumbs->pictureBytes(link_.isEmpty() ? player_->source() : link_)
              : QByteArray();
-  // The picture by its hash: the bytes only go to Java when it changed
-  const QString shown = QStringLiteral("%1\n%2\n%3\n%4\n%5\n%6")
-                            .arg(title, artist, QString::number(qHash(art)))
-                            .arg(playing ? 1 : 0)
-                            .arg(player_->duration())
-                            .arg(player_->playbackRate());
+  // What it may show (privacy mode hides it), and the picture by its hash:
+  // the bytes only go to Java when it changed. Switching the mode changes
+  // it too.
+  const Shown seen = shownOf(title, artist, art);
+  const QString shown =
+      QStringLiteral("%1\n%2\n%3\n%4\n%5\n%6")
+          .arg(seen.title, seen.artist, QString::number(qHash(seen.art)))
+          .arg(playing ? 1 : 0)
+          .arg(player_->duration())
+          .arg(player_->playbackRate());
   if (shown == notified_ && notification_.shown()) return;
   notified_ = shown;
   notified_position_ = player_->position();
   notified_clock_.start();
   notice_ = {title, artist, art, player_->duration(), player_->playbackRate()};
-  notification_.show(title, artist, art, playing, notified_position_,
-                     notice_.duration_ms, notice_.speed);
+  notification_.show(seen.title, seen.artist, seen.art, playing,
+                     notified_position_, notice_.duration_ms, notice_.speed);
 }
 
 void PlayerSession::updateKeepScreenOn() {

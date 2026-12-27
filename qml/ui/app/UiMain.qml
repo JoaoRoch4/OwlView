@@ -572,9 +572,12 @@ BackScope {
         // 2x while a finger holds the video.
         playbackRate: gestures.held ? 2 : controls.bar.playbackRate
         videoOutput: videoOutput.surface
-        // At full scale: how loud it is, Android's media volume says.
+        // At full scale: how loud it is, Android's media volume says. Mute
+        // in privacy mode (the user, 2026-12-27: "não pode ter áudio nesse
+        // modo"), a binding: switching it off brings the sound back.
         audioOutput: AudioOutput {
             id: audio
+            muted: Preferences.blurThumbs
         }
     }
 

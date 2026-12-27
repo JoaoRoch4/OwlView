@@ -85,12 +85,14 @@ SmoothMenu {
 
     MenuSeparator {}
 
-    // Not a view, but how all of them look: the pictures blurred and the
-    // names as emoji (Settings → Appearance has the same switch).
+    // Not a view, but how all of them look: privacy mode, the pictures
+    // blurred, the names as emoji and no sound (Settings → Appearance has
+    // the same switch, "Privacy mode").
     MenuItem {
         objectName: "view_blur"
-        // Short: the menu is as narrow as its views' names.
-        text: qsTr("Blur")
+        // Short: the menu is as narrow as its views' names (the user,
+        // 2026-12-27, chose "Privacidade").
+        text: qsTr("Privacy")
         checkable: true
         checked: Preferences.blurThumbs
         onTriggered: Preferences.blurThumbs = !Preferences.blurThumbs

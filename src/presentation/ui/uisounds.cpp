@@ -85,7 +85,9 @@ void UiSounds::listen(QQuickItem* item, QPointF scene_at) {
 
 bool UiSounds::sounds(Situation situation) const {
   const auto* prefs = owl::core::Preferences::instance();
-  return (prefs == nullptr || prefs->uiSounds()) &&
+  // None in privacy mode (the user, 2026-12-27: "não pode ter áudio nesse
+  // modo"); they come back with it off, the uiSounds setting as it was.
+  return (prefs == nullptr || (prefs->uiSounds() && !prefs->blurThumbs())) &&
          sounds_.has(static_cast<Sound>(situation));
 }
 

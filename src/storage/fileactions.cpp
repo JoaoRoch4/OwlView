@@ -16,15 +16,18 @@
 #include <QMimeType>
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <utility>
 
 #include "addresses.h"
 #include "applogcalls.h"
 #include "documents.h"
+#include "emojinames.h"
 #include "filebrowser.h"
 #include "mediaentry.h"
 #include "mediakind.h"
 #include "playqueue.h"
+#include "preferences.h"
 #include "reducemanager.h"
 #include "timetext.h"
 
@@ -41,6 +44,23 @@
 namespace owl::storage {
 
 namespace {
+
+/**
+ * Privacy mode (Preferences::blurThumbs), as the GUI thread last saw it: the
+ * messages are made on the worker threads too, which don't read Preferences.
+ */
+std::atomic<bool> names_hidden{false};
+
+/**
+ * A file's name as a message shows it: in privacy mode the emoji the app
+ * shows for it (the user, 2026-12-27: "conserta a censura do título", in
+ * the app too). Renaming, moving and the rest keep the real one.
+ */
+QString shownName(const QString& name) {
+  return names_hidden.load(std::memory_order_relaxed)
+             ? owl::presentation::ui::emojiName(name)
+             : name;
+}
 
 FileAction action(const QString& key, const QString& text,
                   const QString& ask = QString(),
@@ -183,6 +203,12 @@ QJniObject mediaUri(const QString& path) {
 
 FileActions::FileActions(QObject* parent) : QObject(parent) {
   pool_.setMaxThreadCount(1);  // The default is one per core: 8 here.
+  if (const owl::core::Preferences* prefs =
+          owl::core::Preferences::instance()) {
+    names_hidden = prefs->blurThumbs();
+    connect(prefs, &owl::core::Preferences::blurThumbsChanged, this,
+            [prefs] { names_hidden = prefs->blurThumbs(); });
+  }
   // Back from Android's trash dialog.
   connect(qGuiApp, &QGuiApplication::applicationStateChanged, this,
           [this](Qt::ApplicationState state) {
@@ -207,7 +233,7 @@ QString FileActions::clipboardText() const {
     return cut_ ? tr("%n file(s) to move here", nullptr, many)
                 : tr("%n file(s) to copy here", nullptr, many);
   }
-  const QString name = fileName(clipboard_.first());
+  const QString name = shownName(fileName(clipboard_.first()));
   return cut_ ? tr("“%1” to move here").arg(name)
               : tr("“%1” to copy here").arg(name);
 }
@@ -238,7 +264,8 @@ void FileActions::paste(const QUrl& folder) {
     // Not a folder into itself, or into one of its own.
     if (source.isLocalFile() &&
         owl::library::database::sources::isAt(folder, source.toLocalFile())) {
-      emit failed(tr("“%1” can't go inside itself.").arg(fileName(source)));
+      emit failed(
+          tr("“%1” can't go inside itself.").arg(shownName(fileName(source))));
       return;
     }
     all_local = all_local && source.isLocalFile();
@@ -256,7 +283,7 @@ void FileActions::paste(const QUrl& folder) {
       if (QFileInfo(from).absolutePath() == target) continue;  // Already here.
       const QString to = freeTarget(target, QFileInfo(from).fileName());
       if (!QDir().rename(from, to)) {
-        emit failed(tr("Couldn't move “%1”.").arg(fileName(source)));
+        emit failed(tr("Couldn't move “%1”.").arg(shownName(fileName(source))));
         continue;
       }
       if (session_) session_->fileMoved(source, QUrl::fromLocalFile(to));
@@ -423,6 +450,7 @@ QList<FileAction> FileActions::actionsFor(const QUrl& url, int playlist_row,
     actions.append(withIcon(action("reduce", tr("Reduce to 1080p")), "shrink"));
   }
   const QString name = file.fileName();
+  const QString shown = shownName(name);
   actions.append(action("rename", tr("Rename"), "name"));
   actions.append(action("files", tr("Open in Files")));
   actions.append(name.startsWith(QLatin1Char('.'))
@@ -438,8 +466,8 @@ QList<FileAction> FileActions::actionsFor(const QUrl& url, int playlist_row,
       "delete", tr("Delete for good"), "confirm",
       folder ? tr("Delete the folder “%1” and everything in it for good? "
                   "It can't be undone.")
-                   .arg(name)
-             : tr("Delete “%1” for good? It can't be undone.").arg(name),
+                   .arg(shown)
+             : tr("Delete “%1” for good? It can't be undone.").arg(shown),
       true));
   return actions;
 }
@@ -678,7 +706,8 @@ void FileActions::rename(const QUrl& url, const QString& name) {
     renamed = dir.rename(path, target);
   }
   if (!renamed) {
-    emit failed(tr("Couldn't rename “%1”.").arg(QFileInfo(path).fileName()));
+    emit failed(
+        tr("Couldn't rename “%1”.").arg(shownName(QFileInfo(path).fileName())));
     return;
   }
   const QUrl to = QUrl::fromLocalFile(target);
@@ -734,7 +763,7 @@ bool FileActions::trashQuietly(const QString& path) {
 }
 
 QString FileActions::named(const QStringList& names) {
-  if (names.size() == 1) return tr("“%1”").arg(names.front());
+  if (names.size() == 1) return tr("“%1”").arg(shownName(names.front()));
   return tr("%n file(s)", nullptr, static_cast<int>(names.size()));
 }
 

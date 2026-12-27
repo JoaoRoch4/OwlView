@@ -213,6 +213,25 @@ class TestUiSounds : public QObject {
     QCOMPARE(heard.count(UiSounds::Click), 0);
     QCOMPARE(heard.count(UiSounds::Advance), 0);
   }
+
+  // Privacy mode (the user, 2026-12-27: "não pode ter áudio nesse modo"):
+  // no sound with the sounds' own switch on; off, they come back.
+  void privacyModeSilencesThem() {
+    Scene scene;
+    QVERIFY(scene.open());
+    const Heard heard(scene.sounds);
+    QVERIFY(scene.prefs.uiSounds());
+    scene.prefs.setBlurThumbs(true);
+    scene.tap(QStringLiteral("plain"));
+    scene.tap(QStringLiteral("opens"));
+    QTest::qWait(UiSounds::kWaitMs * 3);
+    QCOMPARE(heard.count(UiSounds::Click), 0);
+    QCOMPARE(heard.count(UiSounds::Advance), 0);
+    scene.prefs.setBlurThumbs(false);
+    QVERIFY(!scene.prefs.blurThumbs());
+    scene.tap(QStringLiteral("plain"));
+    QTRY_COMPARE(heard.count(UiSounds::Click), 1);
+  }
 };
 
 QTEST_MAIN(TestUiSounds)

@@ -413,6 +413,55 @@ class TestUiSceneThumbnail : public QObject {
     QCOMPARE(preview.starts, 1);
   }
 
+  // Privacy mode (the user, 2026-12-27: "não pode ter áudio nesse modo"):
+  // a held video plays without sound even with Settings' sound on, and gets
+  // it back once the mode is off; the sound's switch shows muted, and can't
+  // be flipped while it is on.
+  void privacyModeMutesThePreviews() {
+    owl::core::Preferences prefs(nullptr);
+    prefs.setPreviewSound(true);
+    prefs.setBlurThumbs(true);
+    owl::media::thumbs::ScenePreview preview;
+    preview.plays_on_start = true;
+    UiHarness ui;
+    QVERIFY(ui.loadInline(
+        kRow, {{QStringLiteral("preview"), QVariant::fromValue(&preview)}}));
+    QTRY_VERIFY(ui.find(QStringLiteral("thumb0")));
+    QQuickItem* thumb = ui.find(QStringLiteral("thumb0"));
+    ui.press(thumb);
+    ui.keep(400);  // Past the 200 ms hold.
+    QTRY_COMPARE(preview.starts, 1);
+    QObject* played = thumb->property("played").value<QObject*>();
+    QVERIFY(played);
+    // QML's MediaPlayer, without the test linking Qt Multimedia for it.
+    QObject* media = nullptr;
+    for (QObject* child : played->findChildren<QObject*>()) {
+      if (child->inherits("QMediaPlayer")) media = child;
+    }
+    QVERIFY(media);
+    QVERIFY(!media->property("audioOutput").value<QObject*>());
+    prefs.setBlurThumbs(false);
+    QVERIFY(!prefs.blurThumbs());
+    QTRY_VERIFY(media->property("audioOutput").value<QObject*>());
+    prefs.setBlurThumbs(true);
+    QTRY_VERIFY(!media->property("audioOutput").value<QObject*>());
+    ui.lift();
+    QTRY_COMPARE(preview.stops, 1);
+    // A place kept shows the switch.
+    preview.liftedAt(QUrl(QStringLiteral("file:///m/v0.mp4")), 42'000);
+    QQuickItem* sound = UiHarness::inside(thumb, QStringLiteral("holdSound"));
+    QVERIFY(sound);
+    QTRY_VERIFY(sound->isVisible());
+    QVERIFY(!sound->isEnabled());
+    QVERIFY(sound->property("picture").toString().endsWith(
+        QLatin1String("speaker-slash.svg")));
+    prefs.setBlurThumbs(false);
+    QTRY_VERIFY(sound->isEnabled());
+    QVERIFY(sound->property("picture").toString().endsWith(
+        QLatin1String("speaker-high.svg")));
+    QVERIFY(prefs.previewSound());
+  }
+
   // The finger lifted off a playing video: the thumbnail shows its last
   // picture for as long as its place is kept, a list line's too, and the
   // cover once it is dropped (the Image Board Helper's cover).

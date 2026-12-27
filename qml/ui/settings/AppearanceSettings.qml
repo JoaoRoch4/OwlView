@@ -134,12 +134,15 @@ ColumnLayout {
     }
 
     // What `blur on` does (Preferences::blurThumbs; the user, 2026-12-26:
-    // "Faz um togle logo no menu"); the lists' view menu has it too.
+    // "Faz um togle logo no menu"); the lists' view menu has it too. Its
+    // name since 2026-12-27 (the user: "renomeia o slider para modo
+    // privacidade"), when it also took the app's sound away ("não pode ter
+    // áudio nesse modo").
     SettingsToggle {
         objectName: "blurThumbsToggle"
         Layout.fillWidth: true
-        label: qsTr("Blur pictures and names")
-        subtitle: qsTr("The thumbnails, the player and its previews show blurred, and the file names as emoji, to record or show the screen. Switching it off asks for your fingerprint or PIN.")
+        label: qsTr("Privacy mode")
+        subtitle: qsTr("The thumbnails, the player and its previews show blurred, the file names as emoji, and the app makes no sound, to record or show the screen. Switching it off asks for your fingerprint or PIN.")
         on: Preferences.blurThumbs
         onFlipped: Preferences.blurThumbs = !Preferences.blurThumbs
     }
