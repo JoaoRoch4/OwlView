@@ -39,6 +39,16 @@ using fake::FakeRecord;
 const QUrl kPost(
     QStringLiteral("https://rule34.xxx/index.php?page=post&s=view&id=1"));
 
+// Whether pid runs: a zombie (killed, its parent gone, not yet reaped by
+// init) doesn't.
+bool runs(qint64 pid) {
+  QFile stat(QStringLiteral("/proc/%1/stat").arg(pid));
+  if (!stat.open(QIODevice::ReadOnly)) return false;
+  const QByteArray text = stat.readAll();
+  const qsizetype end = text.lastIndexOf(')');
+  return end >= 0 && text.size() > end + 2 && text.at(end + 2) != 'Z';
+}
+
 owl::connection::gallery::BoardLogin login() {
   owl::connection::gallery::BoardLogin login;
   login.apiKey = QStringLiteral("0123456789abcdef0123456789abcdef");
@@ -160,6 +170,34 @@ class TestGalleryDl : public QObject {
     QVERIFY2(clock.elapsed() < 5000,
              qPrintable(QString::number(clock.elapsed())));
     QVERIFY(!run.error.isEmpty());
+  }
+
+  // A cancel also stops what gallery-dl started (its whole process group):
+  // Python's children outlived a Cancel (the user, 2026-12-27: "a e b em
+  // owl::async::process").
+  void cancelEndsRun() {
+    qputenv("FAKE_MODE", "child");
+    const QString child = scratch_.filePath(QStringLiteral("child.pid"));
+    qputenv("FAKE_CHILD", QFile::encodeName(child));
+    QTemporaryDir dir;
+    QElapsedTimer clock;
+    clock.start();
+    auto running = std::async(std::launch::async, [&dir] {
+      return owl::connection::gallery::gallerydl::run(kPost, dir.path(), false,
+                                                      QStringLiteral("t4c"));
+    });
+    QTRY_VERIFY_WITH_TIMEOUT(QFile::exists(child), 5000);
+    QFile file(child);
+    QVERIFY(file.open(QIODevice::ReadOnly));
+    const qint64 pid = file.readAll().trimmed().toLongLong();
+    QVERIFY(pid > 0);
+    owl::connection::gallery::gallerydl::cancel(QStringLiteral("t4c"));
+    const owl::connection::gallery::gallerydl::Run run = running.get();
+    QVERIFY2(clock.elapsed() < 10000,
+             qPrintable(QString::number(clock.elapsed())));
+    QVERIFY(!run.error.isEmpty());
+    QTRY_VERIFY2_WITH_TIMEOUT(!runs(pid), qPrintable(QString::number(pid)),
+                              5000);
   }
 
   // Stopped before it began (the app closing as a download starts): it never

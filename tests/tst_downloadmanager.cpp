@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
+#include <owl/async/process.h>
 #include <signal.h>
 
 #include <QBuffer>
@@ -22,7 +23,9 @@
 #include <QTest>
 #include <QUrl>
 #include <QVariant>
+#include <algorithm>
 #include <memory>
+#include <string>
 #include <utility>
 
 #include "applog.h"
@@ -428,6 +431,25 @@ class TestDownloadManager : public QObject {
     QCOMPARE(ytdlp.starts().at(0).section(u' ', 1, 1), downloads.workPath(0));
     QVERIFY(!ytdlp.overlapped());
     downloads.cancel(0);
+  }
+
+  // yt-dlp runs through owl::async::process: listed while it runs, gone once
+  // cancelled (the user, 2026-12-27: "a e b em owl::async::process").
+  void runShowsInProcesses() {
+    FakeYtDlp ytdlp;
+    QTemporaryDir dir;
+    owl::jobs::DownloadManager downloads;
+    downloads.setFolder(owl::jobs::DownloadManager::Videos, dir.path());
+    QVERIFY(downloads.download(QStringLiteral("https://x.test/v")));
+    QTRY_COMPARE_WITH_TIMEOUT(ytdlp.starts().size(), 1, kTimeoutMs);
+    const auto ytdlps = [] {
+      return static_cast<int>(
+          std::ranges::count(owl::async::processes(), std::string("yt-dlp"),
+                             &owl::async::process_info::name));
+    };
+    QTRY_COMPARE_WITH_TIMEOUT(ytdlps(), 1, kTimeoutMs);
+    downloads.cancel(0);
+    QTRY_COMPARE_WITH_TIMEOUT(ytdlps(), 0, kTimeoutMs);
   }
 
   // A progress line of the stopped run, late, doesn't take it out of pause.
