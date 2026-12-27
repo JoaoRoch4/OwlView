@@ -358,8 +358,6 @@ function routeTo(request, get, app) {
             return { status: 200, body: '', headers: [], event: 'status', stream: answer.stream };
         if (answer.report !== undefined)
             return { status: 200, body: '', headers: [], event: 'status', report: answer.report };
-        if (answer.capture !== undefined)
-            return { status: 200, body: '', headers: [], event: 'status', capture: answer.capture };
         return jsonReply(answer.status, Object.assign({}, answer.value, { ok: true }), 'status');
     }
     return failure(404, 'no such route');
@@ -744,18 +742,12 @@ function jsonReply(status, value, event) {
  * text/html for the page),
  * Content-Length, Cache-Control: no-store, X-Content-Type-Options: nosniff,
  * Connection: close, its own headers, then the body. A stream's or a report's
- * is text and has no length: the transport writes what follows the head; a
- * capture's too, a PNG.
+ * is text and has no length: the transport writes what follows the head.
  */
 export function toHttp(reply) {
     const reason = REASONS[reply.status] === undefined ? 'Error' : REASONS[reply.status];
-    // No length for a stream, a report or a capture: it ends when the
-    // connection closes.
-    const kind = reply.capture !== undefined
-        ? 'image/png'
-        : reply.stream === undefined && reply.report === undefined
-            ? `${reply.html === true ? 'text/html; charset=utf-8' : 'application/json'}\r\nContent-Length: ${reply.body.length}`
-            : 'text/plain; charset=utf-8';
+    // No length for a stream or a report: it ends when the connection closes.
+    const kind = reply.stream === undefined && reply.report === undefined ? `${reply.html === true ? 'text/html; charset=utf-8' : 'application/json'}\r\nContent-Length: ${reply.body.length}` : 'text/plain; charset=utf-8';
     let http = `HTTP/1.1 ${reply.status} ${reason}\r\n` +
         `Content-Type: ${kind}\r\n` +
         'Cache-Control: no-store\r\n' +
@@ -783,8 +775,6 @@ export function respond(parser, token, app, surface) {
                 answer.stream = reply.stream;
             if (reply.report !== undefined)
                 answer.report = reply.report;
-            if (reply.capture !== undefined)
-                answer.capture = reply.capture;
             return answer;
         }
         const line = `${parser.request.method} ${parser.request.path.slice(0, 64)}`.replace(PRINTABLE, (c) => (c === ' ' ? c : '?'));

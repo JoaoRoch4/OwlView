@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs'
 import { describe, test } from 'node:test'
 
 import { type Answer, type BridgeRequest, feed, newParser, type Reply, respond, route } from './bridge.mts'
-import { COMMANDS, FILM_EVERY_MS, FILM_FRAMES } from './debug.mts'
+import { COMMANDS } from './debug.mts'
 
 const TOKEN = 's3cr3t-token_ABC'
 const AUTH = `Bearer ${TOKEN}`
@@ -131,67 +131,6 @@ describe('debug routes', () => {
     assert.equal(answer.report, 'memory')
     assert.match(answer.http, /Content-Type: text\/plain/)
     assert.doesNotMatch(answer.http, /Content-Length/)
-  })
-
-  // The window's picture (the user, 2026-12-27: "faz uma ferramenta que
-  // tira print no app e já entrega para você direto"), and a while of it in
-  // one picture ("como se fosse um filme fotográfico mesmo").
-  const SHOWN = '{"screen":{"home":true,"onScreen":true}}'
-
-  function capture(path: string, debug: FakeDebug): Answer {
-    const parser = newParser()
-    feed(parser, `GET ${path} HTTP/1.1\r\nAuthorization: ${AUTH}\r\n\r\n`)
-    return respond(parser, TOKEN, appWith(debug), 'debug')
-  }
-
-  test('a shot is a PNG head with no length, of one frame', () => {
-    const debug = new FakeDebug()
-    debug.stateJson = SHOWN
-    const answer = capture('/debug/shot', debug)
-    assert.equal(answer.status, 200)
-    assert.deepEqual(answer.capture, { frames: 1, everyMs: 0 })
-    assert.equal(answer.log, '')
-    assert.match(answer.http, /^HTTP\/1\.1 200 OK\r\nContent-Type: image\/png\r\n/)
-    assert.doesNotMatch(answer.http, /Content-Length/)
-    assert.ok(answer.http.endsWith('\r\n\r\n'))
-  })
-
-  test('a film takes its frames and their pace, or its own', () => {
-    const debug = new FakeDebug()
-    debug.stateJson = SHOWN
-    assert.deepEqual(capture('/debug/film', debug).capture, { frames: FILM_FRAMES, everyMs: FILM_EVERY_MS })
-    assert.deepEqual(capture('/debug/film?frames=4&every=250', debug).capture, { frames: 4, everyMs: 250 })
-    assert.deepEqual(capture('/debug/film?every=2000&frames=16', debug).capture, { frames: 16, everyMs: 2000 })
-    assert.deepEqual(capture('/debug/film?every=1000', debug).capture, { frames: FILM_FRAMES, everyMs: 1000 })
-    assert.match(capture('/debug/film?frames=2', debug).http, /Content-Type: image\/png/)
-  })
-
-  test('a film within its bounds, a shot without a query, both by GET', () => {
-    const debug = new FakeDebug()
-    debug.stateJson = SHOWN
-    const app = appWith(debug)
-    for (const query of ['frames=1', 'frames=17', 'every=199', 'every=2001', 'frames=4&frames=5', 'frames=x', 'frames=4&', 'size=2', 'frames=-3']) {
-      const reply = route(request('GET', '/debug/film', '', query), TOKEN, app)
-      assert.equal(reply.status, 400, query)
-      assert.equal(reply.capture, undefined)
-    }
-    assert.equal(route(request('GET', '/debug/shot', '', 'frames=2'), TOKEN, app).status, 400)
-    assert.equal(route(request('POST', '/debug/shot'), TOKEN, app).status, 405)
-    assert.equal(route(request('POST', '/debug/film'), TOKEN, app).status, 405)
-  })
-
-  test('no picture of a window off screen', () => {
-    const debug = new FakeDebug()
-    const app = appWith(debug)
-    for (const state of ['{"screen":{"home":true,"onScreen":false}}', '{"screen":{"home":true}}', '{}', 'nonsense']) {
-      debug.stateJson = state
-      for (const path of ['/debug/shot', '/debug/film']) {
-        const reply = route(request('GET', path), TOKEN, app)
-        assert.equal(reply.status, 409, `${path} ${state}`)
-        assert.equal(reply.capture, undefined)
-        assert.equal(json(reply).error, "the window isn't on screen")
-      }
-    }
   })
 
   test('only the reports there are, only by GET, only with the shell', () => {
