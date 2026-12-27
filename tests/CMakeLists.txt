@@ -43,6 +43,9 @@ include(${CMAKE_CURRENT_SOURCE_DIR}/../cmake/sourcedirs.cmake)
 owl_source_dirs(OWL_SOURCE_DIRS ${APP_SRC})
 # The app's version, as the app reads it (appversion_value.h, here).
 include(${CMAKE_CURRENT_SOURCE_DIR}/../cmake/appversion.cmake)
+# The debuggable apps' own profiler, always in the tests (profiler_build.h).
+set(MEDIAPLAYER_PROFILER ON CACHE BOOL "The app can profile itself")
+include(${CMAKE_CURRENT_SOURCE_DIR}/../cmake/profiler.cmake)
 # Clang's thread-safety analysis as errors, as in the app, on every target
 # here: the app's sources compile again in the tests.
 include(${CMAKE_CURRENT_SOURCE_DIR}/../cmake/threadsafety.cmake)
@@ -254,6 +257,14 @@ add_qt_test(logcat ${APP_SRC}/android/app/logcat.h ${APP_SRC}/android/app/logcat
 # A modal's own thread, and the watch over every thread (2026-12-22).
 add_qt_test(modalthread ${APP_SRC}/core/modalthread.h ${APP_SRC}/core/modalthread.cpp)
 add_qt_test(threadwatch ${APP_SRC}/core/threadwatch.h ${APP_SRC}/core/threadwatch.cpp)
+# The debuggable apps' own profiler (2026-12-27): the threads sampled, their
+# functions' names, the graph.
+add_qt_test(profiler
+    ${APP_SRC}/core/profiler/sampler.h ${APP_SRC}/core/profiler/sampler.cpp
+    ${APP_SRC}/core/profiler/symbols.h ${APP_SRC}/core/profiler/symbols.cpp
+    ${APP_SRC}/core/profiler/calltree.h ${APP_SRC}/core/profiler/calltree.cpp
+    ${APP_SRC}/core/profiler/stacktext.h ${APP_SRC}/core/profiler/stacktext.cpp
+    ${APP_SRC}/core/profiler/profiler.h ${APP_SRC}/core/profiler/profiler.cpp)
 # A loop that isn't ours, Android's main thread's, asked now and then
 # (2026-12-23).
 add_qt_test(loopbeat ${APP_SRC}/core/loopbeat.h ${APP_SRC}/core/loopbeat.cpp)
@@ -976,6 +987,12 @@ qt_add_qml_module(AppTypes
         ${APP_SRC}/core/logexport.h ${APP_SRC}/core/logexport.cpp
         ${APP_SRC}/core/modalthread.h ${APP_SRC}/core/modalthread.cpp
         ${APP_SRC}/core/threadwatch.h ${APP_SRC}/core/threadwatch.cpp
+        # The profiler (tst_ui_profiler), which the commands and the watch use.
+        ${APP_SRC}/core/profiler/sampler.h ${APP_SRC}/core/profiler/sampler.cpp
+        ${APP_SRC}/core/profiler/symbols.h ${APP_SRC}/core/profiler/symbols.cpp
+        ${APP_SRC}/core/profiler/calltree.h ${APP_SRC}/core/profiler/calltree.cpp
+        ${APP_SRC}/core/profiler/stacktext.h ${APP_SRC}/core/profiler/stacktext.cpp
+        ${APP_SRC}/core/profiler/profiler.h ${APP_SRC}/core/profiler/profiler.cpp
         ${APP_SRC}/android/app/logcat.h ${APP_SRC}/android/app/logcat.cpp
         stubs/filebrowser_stub.cpp
         stubs/scenepreview_stub.h
@@ -1076,6 +1093,8 @@ add_ui_test(downloadfolders)
 add_ui_test(scriptbridge)
 add_ui_test(hometitles)
 add_ui_test(viewmenu)
+# The debuggable apps' own profiler: recorded, the graph, the call stacks.
+add_ui_test(profiler)
 add_ui_test(feednav)
 # A GIF playing in a tile, at most four at once (2026-12-16).
 add_ui_test(animatedpicture)

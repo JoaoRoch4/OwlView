@@ -59,6 +59,18 @@ ColumnLayout {
         onClicked: logWindow.open()
     }
 
+    // Only the debuggable apps can profile themselves (the user, 2026-12-27:
+    // "Coloca também um profiler dentro dos apps de debug"). Its window is
+    // UiMain's: it stays while the app is used.
+    DialogButton {
+        objectName: "openProfiler"
+        Layout.leftMargin: 4
+        Layout.topMargin: 8
+        visible: Profiler.available
+        text: qsTr("Open the profiler")
+        onClicked: Profiler.openWindow()
+    }
+
     LogWindow {
         id: logWindow
 

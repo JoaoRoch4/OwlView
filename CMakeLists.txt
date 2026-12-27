@@ -5,6 +5,7 @@ project(MediaPlayer LANGUAGES CXX)
 # The app's version, from VERSION (cmake/appversion.cmake): not project()'s
 # VERSION, which qt_add_qml_module would take for its modules' versions.
 include(cmake/appversion.cmake)
+include(cmake/profiler.cmake)
 
 # The source folders of src/, each an include directory by its whole path
 # (cmake/sourcedirs.cmake; the configure stops if two headers share a name).
@@ -516,6 +517,16 @@ qt_add_executable(MediaPlayerApp
     src/core/applog/categories.h
     src/core/commands/appcommands.h
     src/core/commands/appcommands.cpp
+    src/core/profiler/sampler.h
+    src/core/profiler/sampler.cpp
+    src/core/profiler/symbols.h
+    src/core/profiler/symbols.cpp
+    src/core/profiler/calltree.h
+    src/core/profiler/calltree.cpp
+    src/core/profiler/stacktext.h
+    src/core/profiler/stacktext.cpp
+    src/core/profiler/profiler.h
+    src/core/profiler/profiler.cpp
     src/core/applog/ringfeed.h
     src/presentation/logwindow/logmodel.h
     src/presentation/logwindow/logmodel.cpp

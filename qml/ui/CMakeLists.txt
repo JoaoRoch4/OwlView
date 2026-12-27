@@ -90,6 +90,8 @@ qt_add_qml_module(Ui
         "windows/LogView.qml"
         "windows/CubeWindow.qml"
         "windows/LogWindow.qml"
+        "windows/FlameGraph.qml"
+        "windows/ProfilerWindow.qml"
         "windows/BridgeLogWindow.qml"
         "player/FullScreenFillChoice.qml"
         "look/EasedShade.qml"

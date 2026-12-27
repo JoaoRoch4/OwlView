@@ -14,6 +14,8 @@
 #include "applogcalls.h"
 #include "deviceinfo.h"
 #include "preferences.h"
+#include "profiler.h"
+#include "stacktext.h"
 #include "threadwatch.h"
 #include "thumbservice.h"
 
@@ -64,6 +66,10 @@ struct Command {
 };
 
 Reply helpReply(const Call& call);
+Reply profileReply(const Call& call);
+
+constexpr QLatin1StringView kNoProfiler(
+    "only the debug apps can profile themselves");
 
 // The table, not a ladder of ifs (the user, 2026-12-07: "procure por pilhas
 // de if e substitua por variant com ponteiro de função ou lambda e array
@@ -217,6 +223,18 @@ constexpr auto kCommands = std::to_array<Command>({
     {QLatin1StringView("threads"),
      QUtf8StringView("the app's threads: what each is at, since when"),
      [](const Call&) { return Reply{.text = owl::core::ThreadWatch::list()}; }},
+    {QLatin1StringView("stacks"),
+     QUtf8StringView("every thread's call stack, now (the debug apps)"),
+     [](const Call&) {
+       const QStringList lines = owl::core::profiler::stackText();
+       return lines.isEmpty() ? failed(kNoProfiler)
+                              : Reply{.text = lines.join(QLatin1Char('\n'))};
+     }},
+    {QLatin1StringView("profile"),
+     QUtf8StringView("where the processor goes (the debug apps): seconds=… "
+                     "records; none tells what the last one found, folded=1 "
+                     "every stack of it"),
+     profileReply},
     {QLatin1StringView("info"),
      QUtf8StringView("the phone's hardware and its APIs, as the log starts"),
      [](const Call&) {
@@ -236,6 +254,38 @@ constexpr auto kCommands = std::to_array<Command>({
        return Reply{};
      }},
 });
+
+Reply profileReply(const Call& call) {
+  using owl::core::profiler::Profiler;
+  Profiler* profiler = Profiler::instance();
+  if (!profiler || !Profiler::available()) return failed(kNoProfiler);
+  if (profiler->state() != Profiler::Idle) {
+    return failed(
+        QStringLiteral("at it already, %1 s left").arg(profiler->left()));
+  }
+  if (call.given.contains(QLatin1StringView("folded"))) {
+    return Reply{.text = profiler->folded()};
+  }
+  const QString asked = call.string("seconds");
+  if (!asked.isEmpty()) {
+    bool number = false;
+    const int seconds = asked.toInt(&number);
+    if (!number || seconds < 1 || seconds > Profiler::kLongest) {
+      return failed(
+          QStringLiteral("seconds is 1 to %1").arg(Profiler::kLongest));
+    }
+    profiler->record(seconds);
+    return Reply{.text = QStringLiteral("recording for %1 s; `profile` then "
+                                        "tells what it found")
+                             .arg(seconds)};
+  }
+  constexpr int kLines = 40;
+  const QString found = profiler->hottest(kLines);
+  return found.isEmpty()
+             ? failed(
+                   QStringLiteral("nothing recorded yet: profile seconds=10"))
+             : Reply{.text = profiler->summary() + QLatin1Char('\n') + found};
+}
 
 Reply helpReply(const Call& /*call*/) {
   QStringList lines;

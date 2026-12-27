@@ -12,6 +12,7 @@
 
 #include "applogcalls.h"
 #include "categories.h"
+#include "stacktext.h"
 
 namespace owl::core {
 
@@ -55,6 +56,13 @@ void ThreadWatch::hear(const owl::async::Report& report) {
     if (const QString at = where_ ? where_(thread.name) : QString();
         !at.isEmpty()) {
       applog::warning(applog::kCore, "threads: {} is in\n{}", thread.name, at);
+    }
+    // The debuggable apps tell the functions it is stuck in (the user,
+    // 2026-12-27: "para o próprio app gerar uma call stack").
+    if (const QStringList stack = profiler::stackText(thread.id);
+        !stack.isEmpty()) {
+      applog::warning(applog::kCore, "threads: the call stack of {}",
+                      stack.join(QLatin1Char('\n')));
     }
   } else {
     applog::warning(applog::kCore,

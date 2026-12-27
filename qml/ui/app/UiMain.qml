@@ -1354,6 +1354,10 @@ BackScope {
         id: appInfo
     }
 
+    // The debuggable apps' own profiler, opened from Settings → Log. It
+    // closes while the app is recorded and opens again with the graph.
+    ProfilerWindow {}
+
     ConfirmDialog {
         id: quitDialog
 

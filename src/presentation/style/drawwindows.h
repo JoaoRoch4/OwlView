@@ -229,6 +229,18 @@ class DrawLogWindow : public owl::presentation::style::DrawDialog {
 };
 
 /**
+ * The profiler's window (ProfilerWindow.qml): as the log's, wide for the
+ * graph's narrow blocks and the call stacks' long lines.
+ */
+class DrawProfilerWindow : public owl::presentation::style::DrawDialog {
+  Q_OBJECT
+  QML_ELEMENT
+
+ public:
+  using DrawDialog::DrawDialog;
+};
+
+/**
  * A menu (README §11: the item's menu, the sort and view menus): ash-400,
  * corners of 4, a shadow close under it.
  */

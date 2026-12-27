@@ -57,6 +57,9 @@ class TestThreadWatch : public QObject {
     QTimer::singleShot(0, this, [] { std::this_thread::sleep_for(1500ms); });
     QTest::qWait(1700);
     QVERIFY(logged(QStringLiteral("gui is in\na slow call")));
+    // And, in a build with the profiler, its call stack, function by function.
+    QTRY_VERIFY(logged(QStringLiteral("the call stack of gui (")));
+    QVERIFY(logged(QStringLiteral("TestThreadWatch::aStallSaysWhere")));
   }
 
   void theListNamesThemAll() {

@@ -1,0 +1,12 @@
+// Written by cmake/profiler.cmake at each configure: edit that, not this file.
+#ifndef PROFILER_BUILD_H
+#define PROFILER_BUILD_H
+
+namespace owl::core::profiler {
+
+/** Whether this build can profile itself: the debuggable ones. */
+inline constexpr bool kBuiltIn = @MEDIAPLAYER_PROFILER_VALUE@;
+
+}  // namespace owl::core::profiler
+
+#endif  // PROFILER_BUILD_H
