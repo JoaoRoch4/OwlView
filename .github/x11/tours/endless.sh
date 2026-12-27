@@ -70,12 +70,14 @@ expect_still first
 # A finger sideways turns nothing.
 swipe 600 800 200 800
 shot sideways-finger
-expect_same "$first" "$shot_file" 720x1604+0+0 "a finger turned it"
+# (Under the top corner: here a mouse's pointer came, and brings the controls.)
+expect_same "$first" "$shot_file" 720x1400+0+204 "a finger turned it"
 
-# The arrows beside the infinity do.
-tap 360 800 1
+# The arrows beside the infinity do, once the pointer brought them.
+point_move 300 90
+sleep 1
 shot controls
-tap 276 60 2
+tap 288 62 2
 shot turned
 expect_picture turned
 turned=$shot_file
