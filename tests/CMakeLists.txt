@@ -386,6 +386,9 @@ target_link_libraries(tst_owlfront PRIVATE Qt6::GuiPrivate)
 # owl::thread: sptr (a shared pointer any thread reads or swaps) and signal
 # (an HTalk whose slots run on a chosen worker's thread).
 add_qt_test(owlthread)
+# owl::async::process: a program in a process group of its own, its lines,
+# its cancel (the whole group) and its memory; gallery-dl and yt-dlp go by it.
+add_qt_test(owlprocess)
 # The small settings (TileLayout, HomeFeed) written on owl::async's worker.
 add_qt_test(settingswriter ${APP_SRC}/core/settingswriter.h ${APP_SRC}/core/settingswriter.cpp)
 # The app's lists through owl::serial: <name>.bin, the old .json read once.
