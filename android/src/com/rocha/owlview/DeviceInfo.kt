@@ -111,6 +111,26 @@ object DeviceInfo {
         return "OpenGL ES $gles, Vulkan $vulkan"
     }
 
+    // [availMem, threshold] now, in bytes: Prioritize downloads' rule
+    // (freememory.cpp; the user, 2026-12-27: "calcula quanto de memória o app
+    // pode gastar").
+    @JvmStatic
+    fun memoryNow(context: Context): LongArray {
+        val manager = context.getSystemService(ActivityManager::class.java)
+        val now = ActivityManager.MemoryInfo().also(manager::getMemoryInfo)
+        return longArrayOf(now.availMem, now.threshold)
+    }
+
+    // The app's last exit, [reason, description]; empty without one. On
+    // Android 17 the memory limiter's exits show there (freememory.cpp).
+    @JvmStatic
+    fun lastExit(context: Context): Array<String> {
+        val manager = context.getSystemService(ActivityManager::class.java)
+        val exit = manager.getHistoricalProcessExitReasons(context.packageName, 0, 1)
+            .firstOrNull() ?: return emptyArray()
+        return arrayOf(exit.reason.toString(), exit.description ?: "")
+    }
+
     // Whether this phone has a hardware decoder for a format ("video/av01"):
     // framegrabber.cpp.
     @JvmStatic
