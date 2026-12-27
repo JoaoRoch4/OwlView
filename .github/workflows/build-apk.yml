@@ -173,6 +173,37 @@ jobs:
           key: builddir-${{ env.PRESET }}-ndk${{ env.NDK_VERSION }}-clang${{ env.LLVM_MAJOR }}-${{ github.run_id }}
           restore-keys: builddir-${{ env.PRESET }}-ndk${{ env.NDK_VERSION }}-clang${{ env.LLVM_MAJOR }}-
 
+      # The libraries before the app (the user, 2026-12-27: "faz o action do
+      # github com compilar primeira a libs e depois o app", "o vkl tambem",
+      # "configuro ccache para ele não recompilar todas as vezes"). The
+      # configure compiles owl-stl's and the vkl's .a files
+      # (owl_import_ownlibs) into build/ownlibs/build-ci, again only when its
+      # key.txt changes: the folder is kept between runs. ccache covers what
+      # does compile.
+      - name: The owl-stl and vkl libraries' cache
+        id: ownlibs
+        uses: actions/cache/restore@v6
+        with:
+          path: build/ownlibs/build-ci
+          key: ownlibs-${{ env.PRESET }}-ndk${{ env.NDK_VERSION }}-clang${{ env.LLVM_MAJOR }}-${{ hashFiles('cmake/owl.cmake', 'cmake/ownlibs/**', '.github/vcpkg-commit') }}
+          restore-keys: ownlibs-${{ env.PRESET }}-ndk${{ env.NDK_VERSION }}-clang${{ env.LLVM_MAJOR }}-
+
+      # yt-dlp's and gallery-dl's Makefiles run again only when their commit
+      # changes (cmake/ytdlp_zipapp.py, cmake/gallerydl_zipapp.py): their
+      # work folders and what they wrote are kept, since a script builds
+      # again when its output is missing.
+      - name: The yt-dlp and gallery-dl builds' cache
+        if: ${{ !inputs.lint_only }}
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            build/build-ci/ytdlp
+            build/build-ci/gallerydl
+            build/build-ci/android-build/ytdlp-res
+            build/build-ci/android-build/gallerydl-assets
+          key: pylibs-${{ env.PRESET }}-${{ github.run_id }}
+          restore-keys: pylibs-${{ env.PRESET }}-
+
       # The platform and build-tools CMakeLists.txt and the preset pin, as on
       # the phone.
       - name: Android platform 37.2 and NDK r30
@@ -277,7 +308,7 @@ jobs:
 
       # android-ci with the maximum optimization (ThinLTO, -O3, QML compiled
       # to C++): the user's choice for the cloud build, 2026-10-18.
-      - name: Configure (preset ${{ env.PRESET }})
+      - name: Configure, and the owl-stl and vkl libraries (.a) (preset ${{ env.PRESET }})
         run: |
           cmake --preset "$PRESET" \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
@@ -342,6 +373,42 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: .github/prune-caches.sh vcpkg-arm64-android36-ndk${{ env.NDK_VERSION }}-clang${{ env.LLVM_MAJOR }}- "${{ steps.abi.outputs.key }}"
+
+      - name: Save the owl-stl and vkl libraries' cache
+        if: ${{ steps.ownlibs.outputs.cache-hit != 'true' && hashFiles('build/ownlibs/build-ci/key.txt') != '' }}
+        uses: actions/cache/save@v6
+        with:
+          path: build/ownlibs/build-ci
+          key: ${{ steps.ownlibs.outputs.cache-primary-key }}
+
+      - name: Prune the old ownlibs-${{ env.PRESET }}-ndk${{ env.NDK_VERSION }}-clang${{ env.LLVM_MAJOR }}-*
+        if: ${{ steps.ownlibs.outputs.cache-hit != 'true' && hashFiles('build/ownlibs/build-ci/key.txt') != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .github/prune-caches.sh ownlibs-${{ env.PRESET }}-ndk${{ env.NDK_VERSION }}-clang${{ env.LLVM_MAJOR }}- "${{ steps.ownlibs.outputs.cache-primary-key }}"
+
+      # The Python libraries next, each by its Makefile: a failure there
+      # shows in its own step.
+      - name: The libraries, yt-dlp and gallery-dl (make)
+        if: ${{ !inputs.lint_only }}
+        run: cmake --build --preset "$PRESET" --target ytdlp_zipapp gallerydl_zip
+
+      - name: Save the yt-dlp and gallery-dl builds' cache
+        if: ${{ !cancelled() && !inputs.lint_only && hashFiles('build/build-ci/ytdlp/built-commit') != '' }}
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            build/build-ci/ytdlp
+            build/build-ci/gallerydl
+            build/build-ci/android-build/ytdlp-res
+            build/build-ci/android-build/gallerydl-assets
+          key: pylibs-${{ env.PRESET }}-${{ github.run_id }}
+
+      - name: Prune the old pylibs-${{ env.PRESET }}-*
+        if: ${{ !cancelled() && !inputs.lint_only && hashFiles('build/build-ci/ytdlp/built-commit') != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .github/prune-caches.sh pylibs-${{ env.PRESET }}- "pylibs-${{ env.PRESET }}-${{ github.run_id }}"
 
       - name: Build the APK (C++, QML, androiddeployqt, Gradle)
         if: ${{ !inputs.lint_only }}
