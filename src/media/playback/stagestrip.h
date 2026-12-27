@@ -11,6 +11,7 @@
 #include <QPointer>
 #include <QRectF>
 #include <QUrl>
+#include <QVariantAnimation>
 
 #include "playqueue.h"
 
@@ -25,12 +26,18 @@ namespace owl::media::playback {
  * rest nothing looks different; a long picture (isLongAspect) is as wide as
  * the frame and as tall as it is.
  *
+ * It goes one way at a time, up and down or sideways, which `vertical` says
+ * and a finger never changes (the user, 2026-12-26: "para ir para vertical ou
+ * para horizontal tinha que ter um toggle, não é mexendo o dedo").
+ *
  * This is a model of the few near the screen. The entry on show is the
- * queue's current one: it lies where it always did, moved by shownX/shownY,
- * and the others are placed from it (stripX/stripY moves them all). Let go,
- * the strip runs on as a list does (a constant deceleration, which is an
- * OutQuad over settleMs: QML animates `along` to `goal`), and where it stops,
- * the entry in the middle is the one to play: chosen().
+ * queue's current one: it lies where it always did, and the others are placed
+ * from it; stripX/stripY moves them all. Let go, the strip runs on as a list
+ * does (a constant deceleration, which is an OutQuad over the time it takes),
+ * and where it stops, the entry in the middle is the one to play: chosen().
+ * The animation is its own, not QML's: there, the handler that started it ran
+ * before the bindings that told it the new goal, and each throw went to where
+ * the last one had ended (2026-12-26).
  */
 class StageStrip : public QAbstractListModel {
   Q_OBJECT
@@ -41,6 +48,9 @@ class StageStrip : public QAbstractListModel {
   /** Off: the entry on show alone, in its place. */
   Q_PROPERTY(
       bool enabled READ enabled WRITE setEnabled NOTIFY enabledChanged FINAL)
+  /** It goes up and down; false: sideways. */
+  Q_PROPERTY(bool vertical READ vertical WRITE setVertical NOTIFY
+                 verticalChanged FINAL)
   /** The strip stays where it is and takes no finger (zoomed in). */
   Q_PROPERTY(bool locked READ locked WRITE setLocked NOTIFY lockedChanged FINAL)
   /** The frame. */
@@ -55,17 +65,11 @@ class StageStrip : public QAbstractListModel {
   Q_PROPERTY(qreal deceleration MEMBER deceleration_ FINAL)
   Q_PROPERTY(qreal topSpeed MEMBER top_speed_ FINAL)
 
-  /** Where the strip is, along the way it goes; what QML animates. */
-  Q_PROPERTY(qreal along READ along WRITE setAlong NOTIFY moved FINAL)
+  /** Where the strip is, with the entry on show. */
   Q_PROPERTY(qreal stripX READ stripX NOTIFY moved FINAL)
   Q_PROPERTY(qreal stripY READ stripY NOTIFY moved FINAL)
-  /** And the entry on show, which may be off the strip's line. */
-  Q_PROPERTY(qreal shownX READ shownX NOTIFY moved FINAL)
-  Q_PROPERTY(qreal shownY READ shownY NOTIFY moved FINAL)
-  /** Let go and still running: `along` goes to `goal` in settleMs. */
+  /** Let go and still running. */
   Q_PROPERTY(bool settling READ settling NOTIFY settlingChanged FINAL)
-  Q_PROPERTY(qreal goal READ goal NOTIFY settlingChanged FINAL)
-  Q_PROPERTY(int settleMs READ settleMs NOTIFY settlingChanged FINAL)
 
  public:
   enum Role {
@@ -95,6 +99,8 @@ class StageStrip : public QAbstractListModel {
   void setQueue(owl::library::playlist::PlayQueue* queue);
   bool enabled() const { return enabled_; }
   void setEnabled(bool enabled);
+  bool vertical() const { return vertical_; }
+  void setVertical(bool vertical);
   bool locked() const { return locked_; }
   void setLocked(bool locked);
   qreal width() const { return width_; }
@@ -106,33 +112,43 @@ class StageStrip : public QAbstractListModel {
   bool seeks() const { return seeks_; }
   void setSeeks(bool seeks);
 
+  /** Where the strip is, along the way it goes: 0 at rest. */
   qreal along() const { return along_; }
-  void setAlong(qreal along);
   qreal stripX() const { return vertical_ ? 0 : along_; }
   qreal stripY() const { return vertical_ ? along_ : 0; }
-  qreal shownX() const { return vertical_ ? cross_ : along_; }
-  qreal shownY() const { return vertical_ ? along_ : cross_; }
   bool settling() const { return settling_; }
+  /** Where it runs to, and in how long. */
   qreal goal() const { return goal_; }
-  int settleMs() const { return settle_ms_; }
+  int settleMs() const { return running_.duration(); }
 
   /**
    * A finger (dx, dy) from where it went down, ms after it did: true once it
-   * is the strip's, and from then on until release().
+   * is the strip's (it goes the strip's way), and from then on until
+   * release().
    */
   Q_INVOKABLE bool drag(qreal dx, qreal dy, int ms);
   /** It lifted: the strip runs on, or stays. */
   Q_INVOKABLE void release(int ms);
   /** A finger on a running strip: it stops there, nothing chosen yet. */
   Q_INVOKABLE void halt();
-  /** The strip stopped: the entry in the middle is chosen(). */
+  /**
+   * The strip stopped: the entry in the middle is chosen(). Past an end, it
+   * goes back to it first.
+   */
   Q_INVOKABLE void arrive();
-  /** To the next one (1) or the one before, sideways or not; false: none. */
-  Q_INVOKABLE bool step(int by, bool vertical);
+  /** To the next one (1) or the one before (-1); false: none. */
+  Q_INVOKABLE bool step(int by);
+  /**
+   * A quick swipe sideways, to the next one (1) or the one before (-1): true
+   * when that was the strip's to answer. One that goes up and down does by
+   * staying.
+   */
+  Q_INVOKABLE bool swiped(int by);
 
  signals:
   void queueChanged();
   void enabledChanged();
+  void verticalChanged();
   void lockedChanged();
   void frameChanged();
   void seeksChanged();
@@ -168,14 +184,22 @@ class StageStrip : public QAbstractListModel {
   /** The span of the entry on show, at rest. */
   Span shownSpan() const;
   Item itemAt(int row, const Span& span) const;
-  /** How far `along` may go: the first and the last one at rest. */
+  /** How far along_ may go: the first and the last one at rest. */
   qreal least() const;
   qreal most() const;
+  /** along, or the end it is past. */
+  qreal within(qreal along) const;
   /** The row in the middle of the frame. */
   int middle() const;
   /** The items near the frame, made again; the ones still near kept. */
   void lay();
+  /** The same after a shape or the frame changed: what shows stays put. */
+  void layAgain();
+  /** along_ counted from elsewhere, and all that is counted with it. */
+  void shift(qreal by);
   void settleAt(qreal goal, int ms);
+  /** A part (0 to 1) of the way to the goal. */
+  void runTo(qreal part);
   void currentMoved();
   void rest();
 
@@ -195,12 +219,10 @@ class StageStrip : public QAbstractListModel {
   qreal deceleration_ = 700;
   qreal top_speed_ = 6000;
   qreal along_ = 0;
-  /** The entry on show off the line: left so by a scroll the other way. */
-  qreal cross_ = 0;
-  qreal grabbed_along_ = 0; /**< As the finger took it. */
-  qreal grabbed_cross_ = 0;
+  qreal grabbed_ = 0; /**< along_ as the finger took it. */
+  qreal from_ = 0;    /**< And as it was let go. */
   qreal goal_ = 0;
-  int settle_ms_ = 0;
+  QVariantAnimation running_; /**< From 0 to 1: runTo(). */
   /** The finger's last places and times, for its speed. */
   struct Sample {
     int ms = 0;

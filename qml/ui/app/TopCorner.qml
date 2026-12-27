@@ -5,8 +5,8 @@ import MediaControls
 import io.qt.filenameprovider
 
 // The player's top corner (README §1), right to left: the X, the gear (the
-// settings), the info card, the small window over other apps and the endless
-// scrolling's switch. Split out of Main.qml on 2026-11-20, at the
+// settings), the info card, the small window over other apps, the endless
+// scrolling's switch and which way it goes. Split out of Main.qml on 2026-11-20, at the
 // user's request; Main.qml places it, fades it and opens what is tapped.
 Row {
     id: root
@@ -27,6 +27,8 @@ Row {
     signal pipTapped()
     // Switched already: on is how it is now.
     signal endlessSwitched(on: bool)
+    // The same: it goes sideways now, or up and down.
+    signal wayTurned(sideways: bool)
 
     layoutDirection: Qt.RightToLeft
     spacing: 4
@@ -79,6 +81,22 @@ Row {
         onClicked: {
             Preferences.swipePages = !Preferences.swipePages
             root.endlessSwitched(Preferences.swipePages)
+        }
+    }
+    // Which way it goes, while it is on: the arrows are the way it goes now
+    // (the user, 2026-12-26: "para ir para vertical ou para horizontal tinha
+    // que ter um toggle, não é mexendo o dedo").
+    CircleButton {
+        objectName: "cornerWay"
+        visible: root.endlessOffered && Preferences.swipePages
+        source: Preferences.swipeSideways ? "../icons/arrows-horizontal.svg"
+                                          : "../icons/arrows-vertical.svg"
+        tint: "transparent"
+        Accessible.name: Preferences.swipeSideways ? qsTr("Scrolls sideways")
+                                                   : qsTr("Scrolls up and down")
+        onClicked: {
+            Preferences.swipeSideways = !Preferences.swipeSideways
+            root.wayTurned(Preferences.swipeSideways)
         }
     }
 }
