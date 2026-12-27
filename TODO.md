@@ -210,6 +210,12 @@ O app é usado todo dia com eles, então o que tem defeito costuma aparecer sozi
 
 ## Depois
 
+- [ ] **O maestro no runner do Build APK** (o usuário, 2026-12-27: "tenta usar o maestro na compilaçao em nuvem do gh porwue ainda usa o buildapk.py"; escolheu deixar no TODO: "2 no todo"; e "ai o maedtro ja alonha e assina na nuvem"): hoje o `build-apk.yml` compila pelo `cmake --preset`/`cmake --build` direto, sem o `buildApk.py` (que nem está mais no repositório; só sobraram o nome do passo "The unsigned APK, for ./buildApk.py --cloud", comentários dele e do `tidy.yml`, e o `.github/copilot-instructions.md`, que ainda ensina os comandos do script). A ideia: o runner baixa o maestro de Linux x86_64 (o artifact do `maestro-x64.yml` do `maestro-build`) e compila por ele, e o maestro também alinha e assina na nuvem, e o celular só instala. O que decidir antes:
+  - **A chave de release na nuvem:** assinar lá pede o `release.keystore` e a senha como secrets do GitHub. O `~/CLAUDE.md` manda a chave nunca ir para um repositório; um secret não é o repositório, mas é a chave fora do celular, e isso é do usuário decidir. Sem ela, a nuvem só assina com a de debug (o `.debug`).
+  - **O maestro precisa de um modo de nuvem:** compilar, alinhar e assinar sem instalar nem abrir, sem o menu, lendo a chave de variáveis de ambiente; e o `maestro B -g` passa a baixar o APK já assinado.
+  - **O acesso entre repositórios:** o `GITHUB_TOKEN` do OwlView não lê artifacts do `maestro-build`; precisa de um token com acesso, ou de o maestro ser compilado no próprio runner (mais tempo por execução), ou de um release do maestro.
+  - **Os nomes velhos** (o passo, os comentários e o `copilot-instructions.md`) trocam pelo maestro já na primeira parte, mesmo antes do resto.
+
 - [ ] **O semáforo do Vulkan** (o usuário, 2026-12-22: "Semáforo, principalmente para o VKE, porque o Vulkan depende muito de semáforo"): o `owl::async::semaphore<T>` para threads existe desde a stl 0.24.0; o do Vulkan é da GPU (o binário liga uma submissão a outra e ao present, e o de linha do tempo a CPU também espera, como o `Ticket` do `GpuThread` já faz) e pede uma versão própria, no vkl.
 
 - [ ] **As structs paralelas pelo `Reflector<QString>`** (do desenho da janela de tags, 2026-12-09): o `src/core/qtreflect.h` deixa o reflect-cpp ler e escrever `QString` direto, e o `TagEntry` já é um tipo só (a linha do banco, o `tags.json`, a janela). O `StoredSearch` do `savedsearches.cpp` e as outras structs de `std::string` feitas só para o arquivo podem virar os próprios tipos do app.
