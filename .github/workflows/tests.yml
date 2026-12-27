@@ -293,6 +293,11 @@ jobs:
           record homerail tst_ui_homerail
           record drawer-header tst_ui_drawer \
             theHeaderHidesAndAPullBringsItBack anOpenSearchKeepsTheHeader
+          # owl::qt-agent's hypothesis (its spec, 2026-12-27): the same drag
+          # over a ListView through the touch path and through the mouse
+          # path, each one's contentY in this log (ctest hides a pass's).
+          record agent-finger tst_agentfinger \
+            touchDragScrollsAList mouseDragOnTheSameList
           exit "$rc"
 
       - name: The screen tests' pictures
