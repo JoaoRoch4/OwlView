@@ -72,7 +72,7 @@ function(add_qt_test name)
         app_under_test
         Qt6::Core Qt6::Gui Qt6::Network Qt6::Qml Qt6::Quick Qt6::Test
         reflectcpp::reflectcpp owl::owl owl::serial owl::qt-core
-        owl::qt-log owl::qt-async)
+        owl::qt-log owl::qt-async owl::qt-agent)
     add_test(NAME ${name} COMMAND tst_${name})
     set_tests_properties(${name} PROPERTIES
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
@@ -364,6 +364,10 @@ add_qt_test(tagapi ${APP_SRC}/connection/gallery/tagapi.h ${APP_SRC}/connection/
 target_link_libraries(tst_tagapi PRIVATE CURL::libcurl Qt6::Network)
 add_qt_test(enumor ${APP_SRC}/core/enumor.h)
 add_qt_test(hdelegate)
+# owl::qt-agent, owl-stl's library through which an agent drives a Qt Quick
+# app (the user, 2026-12-27: "vai ter que fazer uma api de interacao de
+# agente na stl"): tested here, as owl-stl has no tests of its own.
+add_qt_test(agenthttp)
 # owl::serial: the app's files in MessagePack, atomic writes, <file>.bad.
 add_qt_test(owlserial)
 # The virtual memory's dump (/proc/self/smaps as MessagePack), and

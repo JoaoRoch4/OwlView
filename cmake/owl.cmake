@@ -13,8 +13,8 @@
 # To move the app to another commit of owl-stl, change these two lines. To try
 # a change of it before it is pushed:
 #   -DFETCHCONTENT_SOURCE_DIR_OWLSTL=$HOME/projects/owl-stl
-set(OWL_STL_COMMIT 51b93a40973908d3a822be3ac52850b8d25fbb91)
-set(OWL_STL_VERSION 0.42.0)
+set(OWL_STL_COMMIT 0acc3e29be2a1fcfabc2935babd6885be96348cd)
+set(OWL_STL_VERSION 0.43.0)
 
 # In the OwlView FFmpeg, TagLib and Exiv2 are all a must (the user,
 # 2026-12-08: "no app owlview todas devem estar ligadas", "uma verificação e
@@ -168,8 +168,8 @@ function(owl_import_ownlibs)
         message(STATUS "owl-stl and vkl: ${dir} (their .a files, unchanged)")
     endif()
     include(${dir}/ownlibs.cmake)
-    foreach(lib IN ITEMS owl fileinfo serial qt-core qt-image qt-log qt-async image
-            texture gl glesk)
+    foreach(lib IN ITEMS owl fileinfo serial qt-core qt-image qt-log qt-async
+            qt-agent image texture gl glesk)
         add_library(owl::${lib} ALIAS ownlibs::${lib})
     endforeach()
 endfunction()
@@ -209,8 +209,8 @@ endfunction()
 # the player draws with GLES on Android (the user, 2026-12-18: "esse vai ser o
 # primeiro uso prático do VKG").
 function(owl_add_source)
-    foreach(part IN ITEMS FILEINFO FFMPEG TAGLIB EXIV2 SERIAL QT IMAGE TEXTURE
-            VKL GL GLESK)
+    foreach(part IN ITEMS FILEINFO FFMPEG TAGLIB EXIV2 SERIAL QT QT_AGENT IMAGE
+            TEXTURE VKL GL GLESK)
         set(OWL_${part} ON CACHE BOOL "owl-stl, for the app" FORCE)
     endforeach()
     foreach(part IN ITEMS FILEINFO_TOOLS TERM VK VKC)

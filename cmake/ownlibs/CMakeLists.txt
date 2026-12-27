@@ -18,7 +18,7 @@ owl_find_packages()
 owl_add_source()
 
 set(libraries owl owl-fileinfo owl-serial owl-qt-core owl-qt-image owl-qt-log
-    owl-qt-async
+    owl-qt-async owl-qt-agent
     owl-image owl-texture vkg glesk)
 # owl-glesk is exported as ownlibs::glesk, the name the vkl's own target would
 # take too: two of one name stop the app's configure.
