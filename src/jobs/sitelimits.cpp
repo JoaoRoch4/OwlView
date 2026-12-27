@@ -8,21 +8,21 @@
 
 namespace owl::jobs {
 
-int SiteLimits::limitOf(const QString &host) const {
+int SiteLimits::limitOf(const QString& host) const {
   return limits_.value(host, kPythonCap);
 }
 
-bool SiteLimits::allows(const QString &host, int openForHost) const {
+bool SiteLimits::allows(const QString& host, int openForHost) const {
   return openForHost < limitOf(host);
 }
 
-void SiteLimits::refused(const QString &host, int openForHost) {
+void SiteLimits::refused(const QString& host, int openForHost) {
   limits_.insert(host, std::min(limitOf(host), std::max(1, openForHost / 2)));
 }
 
 void SiteLimits::clear() { limits_.clear(); }
 
-bool isRefusal(const QString &error) {
+bool isRefusal(const QString& error) {
   // yt-dlp ("HTTP Error 429: Too Many Requests"), gallery-dl ("'429 Too Many
   // Requests'"), curl ("returned error: 429"), and a Cloudflare challenge.
   const auto has = [&error](QLatin1StringView text) {
@@ -35,4 +35,4 @@ bool isRefusal(const QString &error) {
           has(QLatin1StringView("challenge")));
 }
 
-} // namespace owl::jobs
+}  // namespace owl::jobs

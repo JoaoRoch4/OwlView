@@ -27,24 +27,22 @@ namespace {
 constexpr int kReasonOther = 13;
 constexpr int kReasonMemoryLimiter = 17;
 
-} // namespace
+}  // namespace
 
 qint64 memAvailableFromMeminfo(std::string_view meminfo) {
   constexpr std::string_view kKey = "MemAvailable:";
   const std::size_t at = meminfo.find(kKey);
-  if (at == std::string_view::npos)
-    return 0;
+  if (at == std::string_view::npos) return 0;
   std::string_view rest = meminfo.substr(at + kKey.size());
   const std::size_t digits = rest.find_first_not_of(" \t");
-  if (digits == std::string_view::npos)
-    return 0;
+  if (digits == std::string_view::npos) return 0;
   rest.remove_prefix(digits);
   qint64 kb = 0;
   std::from_chars(rest.data(), rest.data() + rest.size(), kb);
   return kb * 1024;
 }
 
-bool isMemoryLimiterExit(int reason, const QString &description) {
+bool isMemoryLimiterExit(int reason, const QString& description) {
   return reason == kReasonMemoryLimiter ||
          (reason == kReasonOther &&
           description.contains(QLatin1StringView("MemoryLimiter")));
@@ -56,12 +54,10 @@ MemoryNow memoryNow() {
   const QJniObject values = QJniObject::callStaticObjectMethod(
       OWL_JNI_CLASS("DeviceInfo"), "memoryNow", "(Landroid/content/Context;)[J",
       QNativeInterface::QAndroidApplication::context().object());
-  if (env.checkAndClearExceptions() || !values.isValid())
-    return {};
+  if (env.checkAndClearExceptions() || !values.isValid()) return {};
   std::array<jlong, 2> two{};
   env->GetLongArrayRegion(values.object<jlongArray>(), 0, 2, two.data());
-  if (env.checkAndClearExceptions())
-    return {};
+  if (env.checkAndClearExceptions()) return {};
   return {.available = two[0], .threshold = two[1]};
 }
 
@@ -71,19 +67,16 @@ QString lastMemoryLimiterExit() {
       OWL_JNI_CLASS("DeviceInfo"), "lastExit",
       "(Landroid/content/Context;)[Ljava/lang/String;",
       QNativeInterface::QAndroidApplication::context().object());
-  if (env.checkAndClearExceptions() || !exit.isValid())
-    return {};
+  if (env.checkAndClearExceptions() || !exit.isValid()) return {};
   const auto array = exit.object<jobjectArray>();
-  if (env->GetArrayLength(array) < 2)
-    return {};
+  if (env->GetArrayLength(array) < 2) return {};
   const int reason =
       QJniObject::fromLocalRef(env->GetObjectArrayElement(array, 0))
           .toString()
           .toInt();
   const QString description =
       QJniObject::fromLocalRef(env->GetObjectArrayElement(array, 1)).toString();
-  if (!isMemoryLimiterExit(reason, description))
-    return {};
+  if (!isMemoryLimiterExit(reason, description)) return {};
   return description.isEmpty() ? QStringLiteral("REASON_MEMORY_LIMITER")
                                : description;
 }
@@ -98,4 +91,4 @@ MemoryNow memoryNow() {
 QString lastMemoryLimiterExit() { return {}; }
 #endif
 
-} // namespace owl::core
+}  // namespace owl::core

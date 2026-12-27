@@ -18,13 +18,13 @@ namespace owl::connection::python {
 
 namespace {
 
-std::string text(const QString &s) { return s.toStdString(); }
+std::string text(const QString& s) { return s.toStdString(); }
 
-} // namespace
+}  // namespace
 
-owl::async::process_spec ytDlpSpec(const PythonPaths &paths,
-                                   const QStringList &options, const QUrl &url,
-                                   const QString &id) {
+owl::async::process_spec ytDlpSpec(const PythonPaths& paths,
+                                   const QStringList& options, const QUrl& url,
+                                   const QString& id) {
   const QString packages =
       paths.noBackupFilesDir + QStringLiteral("/youtubedl-android/packages");
   const QString home = packages + QStringLiteral("/python/usr");
@@ -42,8 +42,7 @@ owl::async::process_spec ytDlpSpec(const PythonPaths &paths,
            QStringLiteral("/libqjs.so")),
       "--ffmpeg-location",
       text(paths.nativeLibraryDir + QStringLiteral("/libffmpeg.so"))};
-  for (const QString &option : options)
-    spec.args.push_back(text(option));
+  for (const QString& option : options) spec.args.push_back(text(option));
   spec.args.push_back(text(url.toString(QUrl::FullyEncoded)));
   // YoutubeDL.executeImpl()'s environment, over the app's.
   spec.env = {
@@ -59,10 +58,10 @@ owl::async::process_spec ytDlpSpec(const PythonPaths &paths,
   return spec;
 }
 
-owl::async::process_spec galleryDlSpec(const PythonPaths &paths,
-                                       const QString &zip,
-                                       const QStringList &args,
-                                       const QString &id) {
+owl::async::process_spec galleryDlSpec(const PythonPaths& paths,
+                                       const QString& zip,
+                                       const QStringList& args,
+                                       const QString& id) {
   const QString home =
       paths.noBackupFilesDir + QStringLiteral("/" OWL_PYTHON_HOME);
   owl::async::process_spec spec;
@@ -70,8 +69,7 @@ owl::async::process_spec galleryDlSpec(const PythonPaths &paths,
   spec.name = kGalleryDlName;
   spec.program = text(paths.nativeLibraryDir + QStringLiteral("/libpython.so"));
   spec.args = {"-m", "gallery_dl"};
-  for (const QString &arg : args)
-    spec.args.push_back(text(arg));
+  for (const QString& arg : args) spec.args.push_back(text(arg));
   // What GalleryDl.kt put over the app's environment.
   spec.env = {
       "LD_LIBRARY_PATH=" + text(home + QStringLiteral(OWL_PREFIX_LIBRARIES)),
@@ -94,8 +92,7 @@ PythonPaths pythonPaths() {
         OWL_JNI_CLASS("PythonPaths"), "of",
         "(Landroid/content/Context;)[Ljava/lang/String;",
         QNativeInterface::QAndroidApplication::context().object());
-    if (env.checkAndClearExceptions() || !array.isValid())
-      return PythonPaths{};
+    if (env.checkAndClearExceptions() || !array.isValid()) return PythonPaths{};
     const auto at = [&](jsize i) {
       return QJniObject::fromLocalRef(
                  env->GetObjectArrayElement(array.object<jobjectArray>(), i))
@@ -111,4 +108,4 @@ PythonPaths pythonPaths() {
 PythonPaths pythonPaths() { return {}; }
 #endif
 
-} // namespace owl::connection::python
+}  // namespace owl::connection::python
