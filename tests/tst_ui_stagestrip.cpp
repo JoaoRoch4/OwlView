@@ -111,6 +111,16 @@ struct Scene {
     const QQuickItem* page = ui.find(QStringLiteral("stripPage%1").arg(row));
     return page ? page->mapToScene(QPointF()) : QPointF(-9999, -9999);
   }
+  // A gentle throw: some 600 px/s. Each step waits, as a finger's moves do:
+  // QTest only writes slide()'s 16 ms in the events, and the strip's clock
+  // saw them all in one instant.
+  void toss(int by) {
+    ui.press(gestures());
+    for (int step = 0; step < 6; ++step) {
+      ui.slide(QPointF(0, by / 6.0), 1);
+      ui.keep(16);
+    }
+  }
   bool stopped() const {
     return QTest::qWaitFor([this] { return !strip->settling(); }, 10000);
   }
@@ -176,8 +186,7 @@ class TestUiStageStrip : public QObject {
     Scene scene;
     QVERIFY(scene.open());
     for (const int by : {-60, 70, -60, 70}) {
-      scene.ui.press(scene.gestures());
-      scene.ui.slide(QPointF(0, by), 6);
+      scene.toss(by);
       const int row = scene.queue.currentIndex();
       const qreal there = scene.placeOf(row).y();
       scene.ui.lift();
