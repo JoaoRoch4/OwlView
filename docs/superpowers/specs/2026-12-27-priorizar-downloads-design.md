@@ -11,6 +11,7 @@ Tudo de 2026-12-27, nas palavras do usuário (ditadas por voz; "trezes" e "treas
 - "e aí você descarrega tudo mata as treas descarrega as tambineios da memória e bota tudo no Python que vai baixar lógico até o limite do Android aí tem que ver na documentação do Android 17 Quanto que um app pode gastar"
 - "adiciona um botao priorizar downloads e um message box "o app vai ficar inutilizavel até o termino" ok/cancelar"
 - "põe o teto de 6 e escreve o desenho"
+- "pode, escreve o plano coloca um combo de quantas threads pra download"; onde: "do lado do download e na página de configurações também e já tem um combo pronto na stl"
 
 Antes disso, em 2026-12-22, o mesmo usuário baixou o limite normal de 4 para 2 downloads mais 2 leituras de post: "divide 2 threads para download, 2 threads para identificar o arquivo ... são 4 threads para download que trava o celular" (`DownloadManager::kMaxRunning`).
 
@@ -33,7 +34,7 @@ Um modo que esvazia a fila de downloads o mais rápido que o celular aguenta, co
 - Nada se perde: nenhum download começado morre por causa do modo, e um arquivo parcial continua de onde estava.
 
 **Não objetivos**
-- Mudar o modo normal (2 downloads mais 2 leituras de post, `kMaxRunning` e `kMaxIdentifying`).
+- Mudar as leituras de post do modo normal: continuam 2 por vez (`kMaxIdentifying`). O número de downloads passa a ser do usuário (veja "O combo").
 - Um teto por site. Uma página inteira de posts vem do mesmo site, e um teto travaria tudo nele. Só uma recusa por excesso reduz as conexões a um site (veja "Sites que recusam").
 - Guardar o modo entre execuções: se o app morrer, a próxima execução segue a fila no ritmo normal.
 - Tratar o limite de memória por processo do Android 17. Ele está desligado neste celular (veja "Restrições").
@@ -75,6 +76,19 @@ Cancelar não muda nada. OK entra no modo.
 - **A linha dos Pythons:** só o tipo que está na fila. Numa fila misturada, os dois tipos.
 - **A linha da memória:** a memória livre que a regra usa e o peso medido de um Python. Mostra o que está limitando o modo.
 - **No fim:** "Tudo baixado", ou "Baixado, com N falhas" quando algum falhou, e o botão vira Fechar. Depois do Parar, a tela diz "Parado" e mostra Fechar.
+
+## O combo: quantos downloads por vez
+
+O modo normal deixa de ter 2 downloads fixos (`kMaxRunning`): o usuário escolhe de 1 a 6, e o padrão continua 2, o número que ele mesmo pediu em 2026-12-22. A escolha é guardada e vale para o modo normal. As leituras de post continuam 2 por vez, e o Priorizar downloads continua pela memória, até 6.
+
+**O combo é o da owl-stl** (o `SmoothCombo`, e a linha de configuração com ele, o `SettingsCombo`, desde a 0.36.0). O OwlView ainda usa a cópia própria dos controles (o `CLAUDE.md` da owl-stl: "a troca vai num PR próprio"), então os dois arquivos entram na cópia, iguais aos da owl-stl, mudando só os imports (`Config` e `io.qt.filenameprovider` no lugar de `Owl.Controls` e `Owl.Style`) e o `Theme.` para `Config.`. Todos os tipos que eles usam já existem no OwlView (`DrawMenu`, `GlassSurface`, `SettingsOption`, `Icon`, `IconAnim`, `SmallText`, `BodyText`, `CaptionText`).
+
+**Em dois lugares, ligados ao mesmo valor** (`DownloadManager.maxRunning`, que deixa de ser constante):
+
+- **Na aba Downloads,** um `SmoothCombo` no cabeçalho, ao lado de "Pausar tudo" e "Priorizar downloads", com os números de 1 a 6: "2 por vez".
+- **Em Configurações > Downloads,** um `SettingsCombo` "Downloads at a time" (pt-BR: "Downloads ao mesmo tempo"), logo abaixo da Qualidade. A linha da Qualidade perde o "Até 2 de uma vez".
+
+Ao subir o número, os downloads que esperavam começam na hora. Ao descer, nenhum é interrompido: os que estão rodando terminam, e o próximo só começa quando o número baixar do novo limite. Durante o Priorizar downloads, o combo some da aba (a tela do modo cobre o app), e o valor escolhido volta a valer no Parar ou no fim.
 
 ## Entrar no modo
 
@@ -126,7 +140,7 @@ O Android 15 e os seguintes limitam um serviço `dataSync` a 6 horas por dia; o 
 
 ## Parar e terminar
 
-- **Parar:** nenhum Python novo abre além do ritmo normal. Os que estão rodando terminam o arquivo deles, e nada é morto. As threads voltam para o nice 10. A tela diz "Parado" e mostra Fechar.
+- **Parar:** nenhum Python novo abre além do ritmo normal (o número do combo). Os que estão rodando terminam o arquivo deles, e nada é morto. As threads voltam para o nice 10. A tela diz "Parado" e mostra Fechar.
 - **Terminar:** a fila vazia leva à tela "Tudo baixado", ou "Baixado, com N falhas".
 - **Depois de Fechar:** o app volta a carregar sob demanda o que soltou (miniaturas, imagens, listas). A varredura da biblioteca e o adiantamento das miniaturas voltam a funcionar como antes. O cache de miniaturas e as conversões que pararam não recomeçam sozinhos.
 
@@ -164,7 +178,7 @@ A conta contra o limite de memória do Android 17, desenhada antes de medir o ce
 - **Como o player solta o decodificador:** parar o `MediaPlayer` pode não bastar. Confirmar pelo log (o `c2.qti…` some) ou pelo `system/memory` da ponte.
 - **Quais memórias do `ThumbService` e de outros lugares podem sair,** e como elas voltam sob demanda.
 - **Como a recusa por excesso aparece** no erro do gallery-dl, do yt-dlp e da libcurl (veja o `ytdlp::worthRetrying`).
-- **Como as threads do modo se juntam às do `DownloadManager`:** criar threads a mais no modo ou trocar o número de vagas das que já existem. Um teste prova que, no Parar, o número volta a 2 mais 2.
+- **Como as threads do modo se juntam às do `DownloadManager`:** criar threads a mais no modo ou trocar o número de vagas das que já existem. Um teste prova que, no Parar, o número volta ao do combo mais 2 leituras.
 - **O que entra no log:** cada Python aberto e fechado, com o tipo, o peso e a memória livre naquela hora.
 
 ## Testes
@@ -177,11 +191,12 @@ Pela regra do repositório, toda adição é testada no Qt Test, inclusive pela 
   - sem memória, nada abre, e nada é morto;
   - numa fila misturada, a vez segue a ordem da fila, com o peso de cada tipo;
   - depois de uma recusa por excesso, aquele site recebe metade das conexões.
+- **O combo:** escolher 4 deixa 4 rodando ao mesmo tempo, e os que esperavam começam; voltar a 1 não interrompe nenhum; o valor volta depois de recriar o `DownloadManager`; os dois combos mostram o mesmo número.
 - **Pela tela:**
   - o botão aparece só com algo na fila;
   - um toque abre a confirmação, com o texto;
   - Cancelar não muda nada;
   - OK liga o modo e mostra a tela dele, e o Voltar não a fecha;
-  - Parar volta ao normal (`maxRunning` 2) e mostra Fechar;
+  - Parar volta ao normal (o número do combo) e mostra Fechar;
   - a fila vazia mostra "Tudo baixado".
 - **Entrar no modo:** a varredura da biblioteca e o cache de miniaturas param, e as threads de download passam para a prioridade normal.
