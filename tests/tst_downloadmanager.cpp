@@ -363,6 +363,87 @@ class TestDownloadManager : public QObject {
     QVERIFY(!ytdlp.overlapped());
   }
 
+  // How many download at once: 2 until the user chooses (the user,
+  // 2026-12-27: "coloca um combo de quantas threads pra download").
+  void maxRunningDefaultsToTwo() {
+    owl::jobs::DownloadManager downloads;
+    QCOMPARE(downloads.property("maxRunning").toInt(), 2);
+  }
+
+  // Raised, those waiting start.
+  void raiseMaxRunningStartsWaiting() {
+    FakeYtDlp ytdlp;
+    QTemporaryDir dir;
+    owl::jobs::DownloadManager downloads;
+    downloads.setFolder(owl::jobs::DownloadManager::Videos, dir.path());
+    for (int i = 0; i < 5; ++i) {
+      QVERIFY(downloads.download(QStringLiteral("https://x.test/v%1").arg(i)));
+    }
+    QTRY_COMPARE_WITH_TIMEOUT(
+        countOf(downloads, owl::jobs::DownloadManager::Running), 2, kTimeoutMs);
+    QVERIFY(downloads.setProperty("maxRunning", 4));
+    QTRY_COMPARE_WITH_TIMEOUT(
+        countOf(downloads, owl::jobs::DownloadManager::Running), 4, kTimeoutMs);
+    QCOMPARE(countOf(downloads, owl::jobs::DownloadManager::Queued), 1);
+    ytdlp.release();
+    QTRY_COMPARE_WITH_TIMEOUT(
+        countOf(downloads, owl::jobs::DownloadManager::Done), 5, kTimeoutMs);
+  }
+
+  // Lowered, those running go on (none paused nor queued again); the next
+  // starts only below the new limit.
+  void lowerMaxRunningKeepsRunning() {
+    FakeYtDlp ytdlp;
+    QTemporaryDir dir;
+    owl::jobs::DownloadManager downloads;
+    downloads.setFolder(owl::jobs::DownloadManager::Videos, dir.path());
+    QVERIFY(downloads.setProperty("maxRunning", 4));
+    for (int i = 0; i < 6; ++i) {
+      QVERIFY(downloads.download(QStringLiteral("https://x.test/v%1").arg(i)));
+    }
+    QTRY_COMPARE_WITH_TIMEOUT(
+        countOf(downloads, owl::jobs::DownloadManager::Running), 4, kTimeoutMs);
+    QVERIFY(downloads.setProperty("maxRunning", 1));
+    QTest::qWait(300);
+    QCOMPARE(countOf(downloads, owl::jobs::DownloadManager::Running), 4);
+    QCOMPARE(countOf(downloads, owl::jobs::DownloadManager::Queued), 2);
+    // Three of the four stopped (newest first: rows 5 to 2 run): the one
+    // left is the limit, and none waiting starts.
+    for (const int row : {5, 4, 3}) downloads.cancel(row);
+    QTest::qWait(700);
+    QCOMPARE(countOf(downloads, owl::jobs::DownloadManager::Running), 1);
+    QCOMPARE(countOf(downloads, owl::jobs::DownloadManager::Queued), 2);
+    downloads.cancel(2);
+    QTRY_COMPARE_WITH_TIMEOUT(
+        countOf(downloads, owl::jobs::DownloadManager::Running), 1, kTimeoutMs);
+    QCOMPARE(countOf(downloads, owl::jobs::DownloadManager::Queued), 1);
+    ytdlp.release();
+    QTRY_COMPARE_WITH_TIMEOUT(
+        countOf(downloads, owl::jobs::DownloadManager::Done), 2, kTimeoutMs);
+  }
+
+  // Kept for the next run of the app.
+  void maxRunningIsKept() {
+    {
+      owl::jobs::DownloadManager downloads;
+      QVERIFY(downloads.setProperty("maxRunning", 3));
+    }
+    const owl::jobs::DownloadManager again;
+    QCOMPARE(again.property("maxRunning").toInt(), 3);
+  }
+
+  // From 1 to 6, told as it changes.
+  void maxRunningIsClamped() {
+    owl::jobs::DownloadManager downloads;
+    QSignalSpy changed(&downloads, SIGNAL(maxRunningChanged()));
+    QVERIFY(changed.isValid());
+    QVERIFY(downloads.setProperty("maxRunning", 0));
+    QCOMPARE(downloads.property("maxRunning").toInt(), 1);
+    QVERIFY(downloads.setProperty("maxRunning", 9));
+    QCOMPARE(downloads.property("maxRunning").toInt(), 6);
+    QCOMPARE(changed.count(), 2);
+  }
+
   // What one manager stopped as it went is not the next one's: their runs
   // have numbers of their own (2026-12-24: the fifth of twoDownloadAtOnce()
   // stopped by the test before it, now and then).

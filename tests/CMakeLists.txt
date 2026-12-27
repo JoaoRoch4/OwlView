@@ -1152,6 +1152,9 @@ add_ui_test(twofingers)
 # Settings → Files' tags: a folder every level down and Redo all
 # (2026-12-14).
 add_ui_test(tagscansettings)
+# Settings → Downloads' downloads at a time, and the Downloads tab's combo
+# (2026-12-27).
+add_ui_test(downloadsettings)
 # The paused video's menu and its aspect submenu (2026-11-28).
 add_ui_test(aspectmenu)
 # Every text drawn as a kind of DrawText, again on a theme change

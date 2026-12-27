@@ -126,6 +126,24 @@ class TestUiDownloads : public QObject {
     QDir().mkpath(
         QStandardPaths::writableLocation(QStandardPaths::AppDataLocation));
   }
+  // How many download at once, beside Pause all (the user, 2026-12-27:
+  // "coloca um combo de quantas threads pra download", "do lado do
+  // download"): it says the number, and a choice sets it.
+  void comboShowsAndSets() {
+    Scene scene;
+    QVERIFY(scene.open());
+    QQuickItem* value = scene.ui.find(QStringLiteral("dlMaxRunning-value"));
+    QVERIFY(value);
+    QCOMPARE(value->property("text").toString(), QStringLiteral("2 at a time"));
+    scene.ui.tap(scene.ui.find(QStringLiteral("dlMaxRunning")));
+    QQuickItem* four = nullptr;
+    QTRY_VERIFY((four = scene.ui.find(QStringLiteral("dlMaxRunning-3"))) !=
+                nullptr);
+    scene.ui.tap(four);
+    QTRY_COMPARE(scene.downloads.property("maxRunning").toInt(), 4);
+    QTRY_COMPARE(value->property("text").toString(),
+                 QStringLiteral("4 at a time"));
+  }
 
   // `blur on` blurs the downloads' pictures too, and their titles are emoji
   // (the user, 2026-12-26).
