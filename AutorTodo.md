@@ -30,6 +30,7 @@ Melhorar o player da thumbnail ver bugs
 [ ] 2026-12-27: "conserta a censura do título" do modo blur.
 [ ] 2026-12-27: "também não pode ter áudio nesse modo" (sem som com o blur ligado).
 [ ] 2026-12-27: "aí renomeia o slider para modo privacidade" (a chave do blur).
+[ ] 2026-12-27: "usa o lldb tambem e um mouse virtual": os toques da ponte também pelo mouse do Android (`input mouse`), e o lldb para depurar e junto do print e da fita.
 
 3:
 Adicionar controles na notificação de saída de som do Android
