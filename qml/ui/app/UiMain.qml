@@ -408,17 +408,12 @@ BackScope {
         onLinkOpened: root.hideHome()
     }
 
-    Label {
-        text: qsTr("Click <font color=\"%1\">here</font> to open media file.").arg(Config.highlightColor)
-        font: PromptText.font
-        color: PromptText.color
+    OpenPrompt {
         anchors.centerIn: parent
-        visible: !errorPopup.visible && !videoOutput.visible && !defaultCoverArt.visible
-                 && !fileBrowser.open && session.status === ""
-
-        TapHandler {
-            onTapped: root.showBrowser()
-        }
+        offered: !errorPopup.visible && !videoOutput.visible && !defaultCoverArt.visible
+                 && session.status === ""
+        covered: home.visible || root.overlayOpen
+        onChosen: root.showBrowser()
     }
 
     // What is under way before playing (yt-dlp resolving a link: the first
