@@ -407,14 +407,14 @@
         <translation>Uma barra à direita das listas, para arrastá-las longe de uma vez.</translation>
     </message>
     <message>
-        <location line="+10"/>
-        <source>Blur pictures and names</source>
-        <translation>Borrar imagens e nomes</translation>
+        <location line="+13"/>
+        <source>Privacy mode</source>
+        <translation>Modo privacidade</translation>
     </message>
     <message>
         <location line="+1"/>
-        <source>The thumbnails, the player and its previews show blurred, and the file names as emoji, to record or show the screen. Switching it off asks for your fingerprint or PIN.</source>
-        <translation>As miniaturas, o player e as prévias ficam borrados, e os nomes dos arquivos viram emojis, para gravar ou mostrar a tela. Para desligar, o app pede sua digital ou o PIN.</translation>
+        <source>The thumbnails, the player and its previews show blurred, the file names as emoji, and the app makes no sound, to record or show the screen. Switching it off asks for your fingerprint or PIN.</source>
+        <translation>As miniaturas, o player e as prévias ficam borrados, os nomes dos arquivos viram emojis e o app fica sem som, para gravar ou mostrar a tela. Para desligar, o app pede sua digital ou o PIN.</translation>
     </message>
     <message>
         <location line="+10"/>
@@ -2553,7 +2553,7 @@
 <context>
     <name>SceneThumbnail</name>
     <message>
-        <location filename="../qml/ui/drawers/SceneThumbnail.qml" line="+389"/>
+        <location filename="../qml/ui/drawers/SceneThumbnail.qml" line="+394"/>
         <source>Mute the previews</source>
         <translation>Tirar o som das prévias</translation>
     </message>
@@ -3261,7 +3261,7 @@
         <translation>Clique &lt;font color=&quot;%1&quot;&gt;aqui&lt;/font&gt; para abrir um arquivo de mídia.</translation>
     </message>
     <message>
-        <location line="+241"/>
+        <location line="+244"/>
         <source>Brightness %1 %</source>
         <translation>Brilho %1 %</translation>
     </message>
@@ -3362,9 +3362,9 @@
         <translation>Auto</translation>
     </message>
     <message>
-        <location line="+24"/>
-        <source>Blur</source>
-        <translation>Borrar</translation>
+        <location line="+26"/>
+        <source>Privacy</source>
+        <translation>Privacidade</translation>
     </message>
 </context>
 <context>
@@ -4280,13 +4280,13 @@
 <context>
     <name>owl::storage::FileActions</name>
     <message>
-        <location filename="../src/storage/fileactions.cpp" line="+102"/>
+        <location filename="../src/storage/fileactions.cpp" line="+122"/>
         <location line="+2"/>
         <source>Storage</source>
         <translation>Armazenamento</translation>
     </message>
     <message numerus="yes">
-        <location line="+103"/>
+        <location line="+109"/>
         <source>%n file(s) to move here</source>
         <translation>
             <numerusform>%n arquivo para mover para cá</numerusform>
@@ -4312,7 +4312,7 @@
         <translation>“%1” para copiar para cá</translation>
     </message>
     <message>
-        <location line="+29"/>
+        <location line="+30"/>
         <source>“%1” can&apos;t go inside itself.</source>
         <translation>“%1” não pode ir para dentro de si mesmo.</translation>
     </message>
@@ -4352,41 +4352,41 @@
     <message>
         <location line="+2"/>
         <location line="+9"/>
-        <location line="+461"/>
+        <location line="+463"/>
         <source>Add to a playlist…</source>
         <translation>Adicionar a uma playlist…</translation>
     </message>
     <message>
-        <location line="-467"/>
+        <location line="-469"/>
         <source>Download</source>
         <translation>Baixar</translation>
     </message>
     <message>
         <location line="+4"/>
-        <location line="+465"/>
+        <location line="+467"/>
         <location line="+10"/>
         <source>Add to the end of the playlist</source>
         <translation>Adicionar ao fim da playlist</translation>
     </message>
     <message>
-        <location line="-472"/>
+        <location line="-474"/>
         <source>Show this folder alone</source>
         <translation>Mostrar só esta pasta</translation>
     </message>
     <message>
         <location line="+6"/>
-        <location line="+460"/>
+        <location line="+462"/>
         <source>Cut</source>
         <translation>Recortar</translation>
     </message>
     <message>
-        <location line="-459"/>
-        <location line="+458"/>
+        <location line="-461"/>
+        <location line="+460"/>
         <source>Copy</source>
         <translation>Copiar</translation>
     </message>
     <message>
-        <location line="-454"/>
+        <location line="-456"/>
         <source>Paste here</source>
         <translation>Colar aqui</translation>
     </message>
@@ -4401,7 +4401,7 @@
         <translation>Reduzir para 1080p</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+4"/>
         <source>Rename</source>
         <translation>Renomear</translation>
     </message>
@@ -4417,25 +4417,25 @@
     </message>
     <message>
         <location line="+1"/>
-        <location line="+445"/>
+        <location line="+446"/>
         <source>Hide</source>
         <translation>Ocultar</translation>
     </message>
     <message>
-        <location line="-442"/>
+        <location line="-443"/>
         <location line="+2"/>
-        <location line="+435"/>
+        <location line="+436"/>
         <source>Move to the trash</source>
         <translation>Mover para a lixeira</translation>
     </message>
     <message>
-        <location line="-432"/>
-        <location line="+438"/>
+        <location line="-433"/>
+        <location line="+439"/>
         <source>Delete for good</source>
         <translation>Apagar de vez</translation>
     </message>
     <message>
-        <location line="-437"/>
+        <location line="-438"/>
         <source>Delete the folder “%1” and everything in it for good? It can&apos;t be undone.</source>
         <translation>Apagar de vez a pasta “%1” e tudo o que há nela? Não dá para desfazer.</translation>
     </message>
@@ -4446,12 +4446,12 @@
     </message>
     <message>
         <location line="+162"/>
-        <location line="+339"/>
+        <location line="+340"/>
         <source>This needs “All files access”: switch it on, then try again.</source>
         <translation>Isto precisa do “Acesso a todos os arquivos”: ligue-o e tente de novo.</translation>
     </message>
     <message>
-        <location line="-285"/>
+        <location line="-286"/>
         <source>“%1” can&apos;t be a name.</source>
         <translation>“%1” não pode ser um nome.</translation>
     </message>
@@ -4461,7 +4461,7 @@
         <translation>Já existe um “%1” aqui.</translation>
     </message>
     <message>
-        <location line="+13"/>
+        <location line="+14"/>
         <source>Couldn&apos;t rename “%1”.</source>
         <translation>Não foi possível renomear “%1”.</translation>
     </message>

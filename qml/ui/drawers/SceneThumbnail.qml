@@ -203,7 +203,9 @@ Rectangle {
             property bool placed: false
 
             videoOutput: output
-            audioOutput: Preferences.previewSound ? sound : null
+            // Never in privacy mode, whatever Settings say (UiMain's player
+            // neither).
+            audioOutput: Preferences.previewSound && !Preferences.blurThumbs ? sound : null
             loops: MediaPlayer.Infinite
             Component.onCompleted: play()
             // A position set before the media loads is lost: once it can
@@ -381,11 +383,14 @@ Rectangle {
 
         // The next hold with its sound or muted: Settings' own switch, so
         // every thumbnail's. A list line's small picture has no room for it.
+        // In privacy mode it shows muted and can't be switched: the previews
+        // have no sound there.
         FrameChip {
             objectName: "holdSound"
             visible: root.height - root.barInset >= 80
-            picture: Preferences.previewSound ? "../icons/speaker-high.svg"
-                                              : "../icons/speaker-slash.svg"
+            enabled: !Preferences.blurThumbs
+            picture: Preferences.previewSound && !Preferences.blurThumbs ? "../icons/speaker-high.svg"
+                                                                         : "../icons/speaker-slash.svg"
             Accessible.name: Preferences.previewSound ? qsTr("Mute the previews")
                                                       : qsTr("Previews with sound")
             onClicked: Preferences.previewSound = !Preferences.previewSound

@@ -103,6 +103,8 @@ class TestUiViewMenu : public QObject {
       QQuickItem* blur = scene.ui.find(QStringLiteral("view_blur"));
       QVERIFY(blur);
       QVERIFY(blur->isVisible());
+      // The user, 2026-12-27: "Privacidade".
+      QCOMPARE(blur->property("text").toString(), QStringLiteral("Privacy"));
       QCOMPARE(blur->property("checked").toBool(), !on);
       scene.ui.shot(QStringLiteral("view-menu-blur"));
       scene.ui.tap(blur);

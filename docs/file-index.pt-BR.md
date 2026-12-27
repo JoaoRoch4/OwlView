@@ -451,6 +451,7 @@ Especificações de design, planos, handoffs, notas.
 - `docs/superpowers/specs/2026-12-14-janela-de-log-design.md`
 - `docs/superpowers/specs/2026-12-24-estatisticas-do-video-design.md`
 - `docs/superpowers/specs/2026-12-25-cubo-dawn-na-pagina-design.md`
+- `docs/superpowers/specs/2026-12-27-modo-privacidade-e-fita-design.md`
 - `docs/thread-safety.en.md`
 - `docs/thread-safety.md`
 - `docs/threads.md`

@@ -142,8 +142,9 @@ constexpr auto kCommands = std::to_array<Command>({
        return Reply{};
      }},
     {QLatin1StringView("blur"),
-     QUtf8StringView("blurs the thumbnails and the player, and shows the "
-                     "file names as emoji: on|off; none says which"),
+     QUtf8StringView("privacy mode: blurs the thumbnails and the player, "
+                     "shows the file names as emoji and mutes the app: "
+                     "on|off; none says which"),
      [](const Call& c) {
        owl::core::Preferences* prefs = owl::core::Preferences::instance();
        if (!prefs) return failed(QStringLiteral("no preferences"));
