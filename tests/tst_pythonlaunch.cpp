@@ -14,7 +14,7 @@
 #include <string>
 #include <vector>
 
-#include "connection/python/pythonlaunch.h"
+#include "pythonlaunch.h"
 
 namespace {
 

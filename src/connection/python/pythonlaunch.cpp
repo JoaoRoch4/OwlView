@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
-#include "connection/python/pythonlaunch.h"
+#include "pythonlaunch.h"
 
 namespace owl::connection::python {
 

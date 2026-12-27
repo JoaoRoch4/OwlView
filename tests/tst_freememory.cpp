@@ -4,7 +4,7 @@
 #include <QObject>
 #include <QTest>
 
-#include "core/freememory.h"
+#include "freememory.h"
 
 class TestFreeMemory : public QObject {
   Q_OBJECT

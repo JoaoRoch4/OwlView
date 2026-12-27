@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
-#include "core/freememory.h"
+#include "freememory.h"
 
 namespace owl::core {
 

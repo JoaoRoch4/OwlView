@@ -6,7 +6,7 @@
 #include <QObject>
 #include <QTest>
 
-#include "jobs/priorityrule.h"
+#include "priorityrule.h"
 
 namespace {
 

@@ -4,7 +4,7 @@
 #include <QObject>
 #include <QTest>
 
-#include "jobs/sitelimits.h"
+#include "sitelimits.h"
 
 class TestSiteLimits : public QObject {
   Q_OBJECT
