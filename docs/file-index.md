@@ -798,6 +798,7 @@ The video stage, the playback controls and the gestures over it.
 - `qml/ui/player/FullScreenFillChoice.qml`
 - `qml/ui/player/IdleHide.qml`
 - `qml/ui/player/MovingPicture.qml`
+- `qml/ui/player/OpenPrompt.qml`
 - `qml/ui/player/PinchZoom.qml`
 - `qml/ui/player/PlayerControls.qml`
 - `qml/ui/player/PlayerMenuBar.qml`
@@ -1550,6 +1551,7 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/tst_liftedframes.cpp`
 - `tests/tst_stillness.cpp`
 - `tests/tst_stillpicture.cpp`
+- `tests/tst_ui_openprompt.cpp`
 - `tests/tst_unity_blocks.py`
 - `tests/tst_usage.cpp`
 - `tests/tst_ytdlp_zipapp.py`

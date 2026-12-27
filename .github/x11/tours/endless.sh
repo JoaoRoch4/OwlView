@@ -40,9 +40,10 @@ expect_moved() {
 
 sleep 8 # The index's first walk and the thumbnails.
 shot home
-# Not a tile in the middle of the screen: with nothing played yet, the empty
-# player's "Click here to open media file" under Home takes that tap too.
-tap 530 1070 2
+# A tile in the middle of the screen: the empty player's "Click here to open
+# media file" under Home took that tap too, and the file drawer opened over the
+# picture (0.1.180 and before): the throws below would scroll its list.
+tap 460 800 2
 shot opened
 expect_picture opened
 opened=$shot_file

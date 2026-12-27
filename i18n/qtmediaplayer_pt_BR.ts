@@ -2274,6 +2274,14 @@
     </message>
 </context>
 <context>
+    <name>OpenPrompt</name>
+    <message>
+        <location filename="../qml/ui/player/OpenPrompt.qml" line="+23"/>
+        <source>Click &lt;font color=&quot;%1&quot;&gt;here&lt;/font&gt; to open media file.</source>
+        <translation>Clique &lt;font color=&quot;%1&quot;&gt;aqui&lt;/font&gt; para abrir um arquivo de mídia.</translation>
+    </message>
+</context>
+<context>
     <name>PickBox</name>
     <message>
         <location filename="../qml/ui/widgets/PickBox.qml" line="+41"/>
@@ -3276,12 +3284,7 @@
 <context>
     <name>UiMain</name>
     <message>
-        <location filename="../qml/ui/app/UiMain.qml" line="+412"/>
-        <source>Click &lt;font color=&quot;%1&quot;&gt;here&lt;/font&gt; to open media file.</source>
-        <translation>Clique &lt;font color=&quot;%1&quot;&gt;aqui&lt;/font&gt; para abrir um arquivo de mídia.</translation>
-    </message>
-    <message>
-        <location line="+244"/>
+        <location filename="../qml/ui/app/UiMain.qml" line="+651"/>
         <source>Brightness %1 %</source>
         <translation>Brilho %1 %</translation>
     </message>

@@ -2,6 +2,10 @@
 
 O que já foi concluído, tirado do `TODO.md` em 2026-11-10 (os itens marcados `[x]`, com as notas e o que ainda falta conferir no celular). Cada item fica na seção em que estava.
 
+## O toque no meio da Home (2026-12-27)
+
+- [x] **O toque no meio da Home abria a gaveta de arquivos** (0.1.181-beta, achado pelo roteiro `endless` do X11; o usuário: "conserta o toque no meio da Home"): com nada tocado ainda, o "Clique aqui para abrir um arquivo" do player vazio ficava à mostra embaixo da Home, e o `TapHandler` dele recebe o toque junto com o que está por cima. O aviso agora é o `OpenPrompt.qml` e some com a Home, uma gaveta ou uma janela por cima. Teste: `tst_ui_openprompt`; o roteiro `endless` toca no meio de propósito.
+
 ## Revisão do TODO de 2026-12-24
 
 O usuário: "dá uma revisada no To-Do". Itens que o código já tinha, ou que perderam o sentido.
