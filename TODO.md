@@ -56,6 +56,8 @@ Desde 2026-12-05 o build é o maestro (`native maestro B -<letras>`, com as mesm
 
 - [ ] **O Gradle do `-x` local levou 7 min 36 s** (2026-11-28, o primeiro build do OwlView no celular, `logs/buildApk-android-max-20261128-185738.log`; antes do Kotlin, de 1 a 3 min): 2 min 7 s entre o "Starting a Gradle Daemon" e os avisos do `build.gradle.kts` (o script Kotlin compilado pela primeira vez, agora no cache `~/.gradle/caches/9.8.1/kotlin-dsl` do Termux) e uns 3 min no `mergeExtDexRelease` (a `kotlin-stdlib`, uma dependência nova, dexada a frio). O próximo `-x` local mostra se foi só a primeira vez; se não, medir pela skill `build-optimization`.
 
+- [ ] **O toque no meio da Home abre a gaveta de arquivos** (achado em 2026-12-26 pelo roteiro `endless` do X11): com nada tocado ainda, o "Clique aqui para abrir um arquivo" do player vazio (`UiMain.qml`) recebe o toque através da Home, junto com a miniatura que está ali: a foto abre com a gaveta por cima. Falta o `!home.visible` na condição dele, com o teste.
+
 ## Em aberto (decisões do usuário)
 
 - [ ] **PC novo, fase A** (`docs/superpowers/plans/2026-10-20-pc-workflow-fase-a.md`, 12 tarefas; design em `docs/superpowers/specs/2026-10-19-pc-workflow-design.md`): design aprovado em 2026-10-20, **o plano ainda não**. Conferido em 2026-11-23: o plano em si não foi executado, mas parte do objetivo chegou por outros caminhos.
