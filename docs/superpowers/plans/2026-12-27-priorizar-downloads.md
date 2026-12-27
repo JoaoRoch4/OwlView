@@ -116,8 +116,14 @@ No GitHub, as bibliotecas compilam antes do app e ficam em cache.
 - `inline constexpr char kYtDlpName[] = "yt-dlp";` e `inline constexpr char kGalleryDlName[] = "gallery-dl";`: os nomes no registro do `owl::async::process`.
 - `owl::async::process_spec ytDlpSpec(const PythonPaths& paths, const QStringList& options, const QUrl& url, const QString& id);`
   - `program`: `<nativeLibraryDir>/libpython.so`;
-  - `args`: `<noBackupFilesDir>/youtubedl-android/yt-dlp/yt-dlp`, depois as `options`, depois `--no-cache-dir` (só se as `options` não têm `--cache-dir`), `--js-runtimes`, `quickjs:<nativeLibraryDir>/libqjs.so`, `--ffmpeg-location`, `<nativeLibraryDir>/libffmpeg.so` e, por último, o `url` em `FullyEncoded`;
-  - `env`, com `P = <noBackupFilesDir>/youtubedl-android/packages`:
+  - `args`, na ordem do comando que o youtubedl-android 0.18.1 monta hoje (`buildCommand()` = as opções dele, depois o `customCommandList`, onde o `ytdlp.cpp` põe as do app pelo `addCommands`, depois o link):
+    1. `<noBackupFilesDir>/youtubedl-android/yt-dlp/yt-dlp`;
+    2. `--no-cache-dir`, sempre: o `hasOption("--cache-dir")` da biblioteca só olhava as opções dela, nunca as do app;
+    3. `--js-runtimes`, `quickjs:<nativeLibraryDir>/libqjs.so`, `--ffmpeg-location`, `<nativeLibraryDir>/libffmpeg.so`;
+    4. as `options`;
+    5. o `url` em `FullyEncoded`.
+    No yt-dlp vale a última de cada opção, então uma opção do app vence a da biblioteca, como hoje.
+  - `env`, sobrescritas por cima do ambiente do app (o `process_spec.env` da owl-stl), com `P = <noBackupFilesDir>/youtubedl-android/packages`:
     - `LD_LIBRARY_PATH=P/python/usr/lib:P/ffmpeg/usr/lib:P/aria2c/usr/lib`
     - `SSL_CERT_FILE=P/python/usr/etc/tls/cert.pem`
     - `PATH=<o PATH do app>:<nativeLibraryDir>`
@@ -128,7 +134,7 @@ No GitHub, as bibliotecas compilam antes do app e ficam em cache.
 - `owl::async::process_spec galleryDlSpec(const PythonPaths& paths, const QString& zip, const QStringList& args, const QString& id);`
   - `program`: `<nativeLibraryDir>/libpython.so`;
   - `args`: `-m`, `gallery_dl`, depois as `args`;
-  - `env`, com `H = <noBackupFilesDir>/` + `OWL_PYTHON_HOME` (`src/core/pathaddresses.h`):
+  - `env`, sobrescritas por cima do ambiente do app, com `H = <noBackupFilesDir>/` + `OWL_PYTHON_HOME` (`src/core/pathaddresses.h`):
     - `LD_LIBRARY_PATH=H` + `OWL_PREFIX_LIBRARIES`
     - `SSL_CERT_FILE=H` + `OWL_PREFIX_CA_BUNDLE`
     - `PYTHONHOME=H`
@@ -139,7 +145,10 @@ No GitHub, as bibliotecas compilam antes do app e ficam em cache.
 - `PythonPaths pythonPaths();` Só no Android: chama `PythonPaths.of(context)` pelo JNI uma vez e guarda o resultado.
 - Kotlin `object PythonPaths { @JvmStatic fun of(context: Context): Array<String> }`: devolve `[nativeLibraryDir, noBackupFilesDir, cacheDir]`, em caminhos absolutos.
 
-- [ ] **Step 1: Escrever o teste que falha.** O `tst_pythonlaunch.cpp` tem `ytDlpSpecAndroid`, `ytDlpKeepsCacheDir` e `galleryDlSpecAndroid`. Eles comparam `program`, `args` e `env` inteiros, com os valores acima, para `PythonPaths{"/lib", "/nb", "/cache"}`, `options {"-f", "best"}`, `url https://x.test/v?a=b c`, `id "7"` e `zip "/nb/g.zip"`. O `ytDlpKeepsCacheDir` confere que, com `--cache-dir /c` nas `options`, o `--no-cache-dir` não aparece.
+- [ ] **Step 1: Escrever o teste que falha.** O `tst_pythonlaunch.cpp` tem `ytDlpSpecAndroid` e `galleryDlSpecAndroid`.
+  - Eles comparam o `program` e os `args` inteiros, e as chaves sobrescritas do `env`, com os valores acima.
+  - Os dados: `PythonPaths{"/lib", "/nb", "/cache"}`, `options {"-f", "best"}`, `url https://x.test/v?a=b c`, `id "7"` e `zip "/nb/g.zip"`.
+  - O `env` não tem `clear_env`. O `PATH` sobrescrito é o `qgetenv("PATH")` do teste mais `:/lib`.
 - [ ] **Step 2: Rodar na nuvem e ver falhar.** Faça o push e rode `gh workflow run tests.yml --ref claude/priorizar-downloads`. Esperado: o `tst_pythonlaunch` falha ao compilar.
 - [ ] **Step 3: Implementar** o `pythonlaunch` e o `PythonPaths.kt`.
 - [ ] **Step 4: Rodar na nuvem e ver passar.** Esperado: o `tst_pythonlaunch` passa.
@@ -160,13 +169,16 @@ No GitHub, as bibliotecas compilam antes do app e ficam em cache.
 - **Produces:** as assinaturas públicas do `ytdlp::run`/`cancel` e do `gallerydl::run`/`cancel` não mudam.
   - O `process_id` delas vira o `process_spec.id`.
   - No `ytdlp::run`, o `LineHandler` recebe as linhas do stdout.
-  - O `Run.error` recebe o stderr quando `exit_code > 0`. Fica vazio quando as `options` têm `--dump-json` e `--ignore-errors` e o stdout não é vazio, como no youtubedl-android.
+  - O `Run.error` recebe o stderr sempre que `exit_code > 0`, como o `YoutubeDLException(err)` de hoje. A exceção do `--dump-json` da biblioteca nunca valia, porque ela só olhava as opções dela.
   - Com `cancelled`, vale o que a API já diz: o erro não tem sentido.
 - **Fora do Android,** o `QProcess` dos dois sai:
   - o yt-dlp vira `run_process` com `program "yt-dlp"`, as `options` e o `url`, e o `env` vazio;
   - o gallery-dl vira `run_process` com o programa e os argumentos que o ramo do `QProcess` usa hoje, e o `merge_err` verdadeiro.
 
+- **Um cancelamento por execução:** o `DownloadManager::stopProcess(run)` passa a chamar `owl::async::cancel_process(processId(run))` uma vez só, no lugar do `ytdlp::cancel` mais `gallerydl::cancel`. Os dois chamariam o mesmo registro, e o segundo podia deixar guardado um cancelamento que mata a próxima execução de mesmo id (a leitura passa o `job.run` ao download).
+
 - [ ] **Step 1: Escrever os testes que falham.**
+  - `tst_downloadmanager::pauseResumeGoesOn`: com o `FakeYtDlp` segurando, `pause(row)` e depois `resume(row)`. Depois do `release()`, a entrada chega a `Done`, e o `FakeYtDlp` mostra 2 inícios.
   - `tst_downloadmanager::runShowsInProcesses`: com o `FakeYtDlp` segurando, um `download()` aparece em `owl::async::processes()` com `name == "yt-dlp"` enquanto roda. Um `cancel(row)` o tira da lista, com `QTRY_VERIFY`.
   - `tst_gallerydl::cancelEndsRun`: um gallery-dl falso no `PATH` (um `sh` que dorme, no molde do `tests/fakeytdlp.h`) termina antes de 5 s depois do `cancel`.
 - [ ] **Step 2: Rodar na nuvem e ver falhar.**
@@ -337,6 +349,8 @@ No GitHub, as bibliotecas compilam antes do app e ficam em cache.
   - grava o `sample_` sob o `mutex_`, chama `wake_.wakeAll()` e manda os números à GUI (`QMetaObject::invokeMethod` em fila) para o `rushChanged`;
   - termina com o modo.
 - **A prioridade das threads:** cada thread, antes de cada trabalho, chama `setThisThreadNice(prioritized ? kNormalNice : kBackgroundNice)`. Os Pythons herdam a prioridade de quem os abre.
+  - Voltar de 10 para 0 pede o `RLIMIT_NICE` soft ≥ 20. No celular ele é 40 (conferido em 2026-12-27 pelo Termux, um app aberto pelo zygote como o OwlView). No runner do GitHub é 0, e o `setpriority` dá `EACCES`.
+  - O `setThisThreadNice` registra no log um erro do `setpriority` uma vez por thread e segue.
 - **Uma recusa por excesso no modo:** com `isRefusal(outcome.error)` e o trabalho nem cancelado nem pausado, o `finishRun` não termina o trabalho:
   - o trabalho volta ao começo do `queue_`;
   - a entrada fica `Queued`, com o detalhe "Waiting";
@@ -368,6 +382,7 @@ No GitHub, as bibliotecas compilam antes do app e ficam em cache.
   - `rushIsNotKept`: um `DownloadManager` novo, depois de um que estava `Rushing`, começa em `RushIdle`, e os ativos seguem o `maxRunning`.
   - `serviceTimeoutStopsRush`: chamar o handler nativo do timeout (exposto como `static void serviceTimedOutForTest()`) dá `RushStopped` e `rushTimedOut`.
   - `pythonOfJobs`: um caso por regra do `pythonOf`.
+  - `rushRaisesThreads`: dá `QSKIP` quando `getrlimit(RLIMIT_NICE)` tem o soft abaixo de 20. Senão, no modo, o yt-dlp falso (que escreve `$(cut -d' ' -f19 /proc/$$/stat)` no log dele) roda com nice 0; fora do modo, com nice 10.
 - [ ] **Step 2: Rodar na nuvem e ver falhar.**
 - [ ] **Step 3: Implementar.**
 - [ ] **Step 4: Rodar na nuvem e ver passar.**

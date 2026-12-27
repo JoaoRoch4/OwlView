@@ -114,8 +114,8 @@ Hoje os dois Pythons abrem pelo lado Java: o gallery-dl pelo `GalleryDl.kt` (`Pr
 
 - **gallery-dl:** o C++ abre `<nativeLibraryDir>/libpython.so -m gallery_dl <args>`, com o ambiente que o `GalleryDl.kt` monta hoje (`LD_LIBRARY_PATH`, `SSL_CERT_FILE`, `PYTHONHOME`, `HOME`, `TMPDIR` e `PYTHONPATH`, que aponta para o zip). O `GalleryDl.kt` fica só com a cópia do zip e com os caminhos.
 - **yt-dlp:** o C++ abre o que o youtubedl-android 0.18.1 abria (conferido no código-fonte dele, o `-sources.jar` do Maven Central):
-  - o comando: `<nativeLibraryDir>/libpython.so <noBackupFilesDir>/youtubedl-android/yt-dlp/yt-dlp <opções> --no-cache-dir --js-runtimes quickjs:<nativeLibraryDir>/libqjs.so --ffmpeg-location <nativeLibraryDir>/libffmpeg.so <link>`;
-  - o ambiente:
+  - o comando: `<nativeLibraryDir>/libpython.so <noBackupFilesDir>/youtubedl-android/yt-dlp/yt-dlp --no-cache-dir --js-runtimes quickjs:<nativeLibraryDir>/libqjs.so --ffmpeg-location <nativeLibraryDir>/libffmpeg.so <opções do app> <link>`. As opções da biblioteca vêm antes das do app, que o `ytdlp.cpp` passa pelo `addCommands`;
+  - o ambiente, por cima do ambiente do app, como o `ProcessBuilder.environment()`:
     - `LD_LIBRARY_PATH`: `<pacotes>/python/usr/lib:<pacotes>/ffmpeg/usr/lib:<pacotes>/aria2c/usr/lib`, em que os pacotes são `<noBackupFilesDir>/youtubedl-android/packages`;
     - `SSL_CERT_FILE`: `<pacotes>/python/usr/etc/tls/cert.pem`;
     - `PATH`: o do app mais `:<nativeLibraryDir>`;
