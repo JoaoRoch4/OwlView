@@ -91,9 +91,20 @@ TabWindow {
             objectName: "swipePages"
             Layout.fillWidth: true
             label: qsTr("Endless scrolling")
-            subtitle: qsTr("In the player, the pictures and the videos are one strip, glued to each other: scroll it up and down, or sideways. Tap to show or hide the controls.")
+            subtitle: qsTr("In the player, the pictures and the videos are one strip, glued to each other, to scroll. Tap to show or hide the controls.")
             on: Preferences.swipePages
             onFlipped: Preferences.swipePages = !Preferences.swipePages
+        }
+
+        // The arrows beside the player's infinity.
+        SettingsToggle {
+            objectName: "swipeSideways"
+            Layout.fillWidth: true
+            visible: Preferences.swipePages
+            label: qsTr("Scroll it sideways")
+            subtitle: qsTr("Off, it goes up and down. The arrows at the player's top turn it too.")
+            on: Preferences.swipeSideways
+            onFlipped: Preferences.swipeSideways = !Preferences.swipeSideways
         }
 
         SettingsChoice {

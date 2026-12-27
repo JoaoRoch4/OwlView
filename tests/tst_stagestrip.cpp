@@ -56,10 +56,14 @@ struct Phone {
                ? QRectF()
                : strip.data(strip.index(at), StageStrip::kPlaceRole).toRectF();
   }
-  /** What QML's animation does. */
-  void runOut() {
-    strip.setAlong(strip.goal());
-    strip.arrive();
+  /** Until it stops by itself. */
+  bool runOut() const {
+    return QTest::qWaitFor([this] { return !strip.settling(); }, 10000);
+  }
+  /** Where row's start is on the screen. */
+  qreal onScreen(int row) const {
+    return strip.vertical() ? place(row).top() + strip.stripY()
+                            : place(row).left() + strip.stripX();
   }
 };
 
@@ -76,7 +80,7 @@ class TestStageStrip : public QObject {
   // At rest the one on show is in the middle, and its neighbours touch it.
   void gluedToEachOther() {
     const Phone phone;
-    QCOMPARE(phone.strip.shownY(), 0.0);
+    QCOMPARE(phone.strip.stripY(), 0.0);
     const QRectF shown = phone.place(4);
     QCOMPARE(shown, QRectF(0, (800 - kVideo) / 2, 360, kVideo));
     const QList<int> rows = phone.rows();
@@ -96,7 +100,6 @@ class TestStageStrip : public QObject {
     QVERIFY(!phone.strip.drag(0, -8, 10));  // A tap may be.
     QVERIFY(phone.strip.drag(0, -114, 400));
     QCOMPARE(phone.strip.stripY(), -100.0);
-    QCOMPARE(phone.strip.shownY(), -100.0);
     QVERIFY(phone.strip.drag(0, -144, 800));
     const qreal fifth = phone.place(5).top() + phone.strip.stripY();
     phone.strip.release(1500);  // Held still: no fling.
@@ -106,7 +109,7 @@ class TestStageStrip : public QObject {
     QVERIFY(!phone.strip.settling());
     // Counted from the fifth now, in the same place on the screen.
     QCOMPARE(phone.place(5).top() + phone.strip.stripY(), fifth);
-    QVERIFY(phone.strip.shownY() > 0);
+    QVERIFY(phone.strip.stripY() > 0);
   }
 
   // Thrown, it runs on past many, as a list does.
@@ -121,7 +124,7 @@ class TestStageStrip : public QObject {
     QVERIFY(phone.strip.goal() < -400);
     QVERIFY(phone.strip.settleMs() > 300);
     QCOMPARE(chosen.count(), 0);
-    phone.runOut();
+    QVERIFY(phone.runOut());
     QCOMPARE(chosen.count(), 1);
     QVERIFY(chosen.at(0).at(0).toInt() >= 3);
     // Never past the last one in the middle.
@@ -135,14 +138,65 @@ class TestStageStrip : public QObject {
     phone.strip.drag(0, -64, 16);
     phone.strip.drag(0, -164, 32);
     phone.strip.release(40);
-    phone.strip.setAlong(-420);
+    QVERIFY(QTest::qWaitFor([&] { return phone.strip.along() < -420; }));
     phone.strip.halt();
     QVERIFY(!phone.strip.settling());
-    QCOMPARE(phone.strip.along(), -420.0);
+    const qreal there = phone.strip.along();
+    QTest::qWait(50);
+    QCOMPARE(phone.strip.along(), there);
     QCOMPARE(chosen.count(), 0);
     phone.strip.arrive();
     QCOMPARE(chosen.count(), 1);
-    QCOMPARE(chosen.at(0).at(0).toInt(), 2);
+    QVERIFY(chosen.at(0).at(0).toInt() >= 2);
+  }
+
+  // Stopped past an end (a finger caught it on its way back, or a second one
+  // took the first's drag): it goes back all the same.
+  void neverLeftPastAnEnd() {
+    Phone phone(8);
+    phone.strip.drag(0, -414, 500);
+    phone.strip.release(1500);
+    QVERIFY(phone.strip.settling());
+    phone.strip.halt();
+    QVERIFY(phone.strip.along() < -50);
+    phone.strip.arrive();
+    QVERIFY(phone.runOut());
+    QCOMPARE(phone.strip.along(), 0.0);
+    // Two fingers that zoom hold it where it is; not after them.
+    phone.strip.drag(0, -414, 500);
+    phone.strip.release(1500);
+    phone.strip.setLocked(true);
+    QVERIFY(!phone.strip.settling());
+    phone.strip.setLocked(false);
+    QVERIFY(phone.runOut());
+    QCOMPARE(phone.strip.along(), 0.0);
+    QCOMPARE(phone.queue.currentIndex(), 8);
+  }
+
+  // What shows stays put when what is above it turns out taller, or when the
+  // frame gets shorter (a video's bar under it).
+  void whatShowsStaysPut() {
+    Phone phone(4, ".jpg");
+    phone.strip.drag(0, -654, 900);  // The fifth in the middle, not chosen yet.
+    const qreal fifth = phone.onScreen(5);
+    phone.strip.setShownAspect(0.5);
+    QCOMPARE(phone.onScreen(5), fifth);
+    phone.strip.setHeight(640);
+    QCOMPARE(phone.onScreen(5), fifth);
+    phone.strip.release(2000);
+    QCOMPARE(phone.queue.currentIndex(), 5);
+    QCOMPARE(phone.onScreen(5), fifth);
+  }
+
+  // The player goes on to the next one under a finger: it isn't pulled away.
+  void theNextOneUnderAFinger() {
+    Phone phone;
+    phone.strip.drag(0, -54, 400);
+    const qreal fourth = phone.onScreen(4);
+    phone.queue.setCurrentIndex(5);
+    QCOMPARE(phone.onScreen(4), fourth);
+    phone.strip.drag(0, -64, 500);
+    QCOMPARE(phone.onScreen(4), fourth - 10);
   }
 
   void theEndsResist() {
@@ -151,7 +205,7 @@ class TestStageStrip : public QObject {
     QCOMPARE(phone.strip.along(), 400 * StageStrip::kResist);
     phone.strip.release(1500);
     QCOMPARE(phone.strip.goal(), 0.0);
-    phone.runOut();
+    QVERIFY(phone.runOut());
     QCOMPARE(phone.queue.currentIndex(), 0);
     phone.queue.setCurrentIndex(8);
     phone.strip.drag(0, -414, 500);
@@ -161,6 +215,7 @@ class TestStageStrip : public QObject {
   // Sideways too, side by side; a video's slow drag is the seek's.
   void sidewaysToo() {
     Phone phone(4, ".jpg");
+    phone.strip.setVertical(false);
     QVERIFY(phone.strip.drag(-114, 5, 400));
     QCOMPARE(phone.strip.stripX(), -100.0);
     QCOMPARE(phone.strip.stripY(), 0.0);
@@ -170,10 +225,32 @@ class TestStageStrip : public QObject {
     phone.strip.setSeeks(true);
     QVERIFY(!phone.strip.drag(-200, 5, 400));
     // Its quick swipe goes to the next one, in the middle.
-    QVERIFY(phone.strip.step(1, false));
-    phone.runOut();
+    QVERIFY(phone.strip.swiped(1));
+    QVERIFY(phone.runOut());
     QCOMPARE(phone.queue.currentIndex(), 5);
     QCOMPARE(phone.strip.along(), 0.0);
+  }
+
+  // A finger never turns it: only the button does (the user, 2026-12-26:
+  // "tinha que ter um toggle, não é mexendo o dedo").
+  void aFingerNeverTurnsIt() {
+    Phone phone(4, ".jpg");
+    QVERIFY(!phone.strip.drag(-200, 5, 400));
+    QVERIFY(phone.strip.swiped(1));  // Answered: it stays.
+    QVERIFY(!phone.strip.settling());
+    QVERIFY(phone.strip.drag(5, -114, 400));
+    QVERIFY(phone.strip.drag(-200, -114, 500));  // Its own until it lifts.
+    QCOMPARE(phone.strip.stripX(), 0.0);
+    QCOMPARE(phone.strip.stripY(), -100.0);
+    phone.strip.release(1500);
+    // Turned, it starts from the one on show, in the middle.
+    phone.strip.setVertical(false);
+    QCOMPARE(phone.strip.along(), 0.0);
+    QVERIFY(!phone.strip.drag(5, -200, 400));
+    QVERIFY(phone.strip.drag(-114, 5, 400));
+    phone.strip.release(1500);
+    phone.strip.setEnabled(false);
+    QVERIFY(!phone.strip.swiped(1));  // The player's, then.
   }
 
   // The next button, or the end of a video: the strip goes there.
@@ -183,7 +260,7 @@ class TestStageStrip : public QObject {
     QVERIFY(phone.strip.settling());
     QCOMPARE(phone.strip.goal(), 0.0);
     QCOMPARE(phone.strip.along(), kVideo);  // Where it was, just below.
-    phone.runOut();
+    QVERIFY(phone.runOut());
     QCOMPARE(phone.queue.currentIndex(), 5);
     // Far away: there at once.
     QList<QUrl> more;
@@ -204,7 +281,7 @@ class TestStageStrip : public QObject {
     QCOMPARE(phone.place(5).top(), 1800.0);
     phone.strip.drag(0, -614, 900);
     phone.strip.release(2000);
-    QCOMPARE(phone.strip.shownY(), -600.0);
+    QCOMPARE(phone.strip.stripY(), -600.0);
     QCOMPARE(phone.queue.currentIndex(), 4);
   }
 
@@ -228,7 +305,7 @@ class TestStageStrip : public QObject {
     phone.strip.setEnabled(false);
     QCOMPARE(phone.strip.rowCount(), 0);
     QVERIFY(!phone.strip.drag(0, -200, 100));
-    QVERIFY(!phone.strip.step(1, true));
+    QVERIFY(!phone.strip.step(1));
   }
 };
 

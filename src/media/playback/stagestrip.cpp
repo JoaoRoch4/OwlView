@@ -2,8 +2,10 @@
 
 #include "stagestrip.h"
 
+#include <QEasingCurve>
 #include <algorithm>
 #include <cmath>
+#include <utility>
 
 #include "longpicture.h"
 #include "mediakind.h"
@@ -17,14 +19,21 @@ using owl::library::MediaList;
 namespace ItemKind = owl::media::formats::ItemKind;
 using owl::media::thumbs::ThumbService;
 
-/** Off the line, an entry is back on it after this much of a drag. */
-constexpr qreal kStraighten = 120;
+/** Nearer than this to where it should be, it is there (rounding). */
+constexpr qreal kThere = 0.5;
 /** The finger's speed is what it did in its last ms. */
 constexpr int kSpeedMs = 90;
 
 }  // namespace
 
-StageStrip::StageStrip(QObject* parent) : QAbstractListModel(parent) {}
+StageStrip::StageStrip(QObject* parent) : QAbstractListModel(parent) {
+  running_.setStartValue(0.0);
+  running_.setEndValue(1.0);
+  running_.setEasingCurve(QEasingCurve::OutQuad);
+  connect(&running_, &QVariantAnimation::valueChanged, this,
+          [this](const QVariant& part) { runTo(part.toDouble()); });
+  connect(&running_, &QVariantAnimation::finished, this, &StageStrip::arrive);
+}
 
 int StageStrip::rowCount(const QModelIndex& parent) const {
   return parent.isValid() ? 0 : static_cast<int>(items_.size());
@@ -72,7 +81,7 @@ void StageStrip::setQueue(owl::library::playlist::PlayQueue* queue) {
         connect(queue_, &PlayQueue::rowsMoved, this, &StageStrip::rest),
         connect(queue_, &PlayQueue::modelReset, this, &StageStrip::rest),
         // A shape or a thumbnail that came.
-        connect(queue_, &PlayQueue::dataChanged, this, &StageStrip::lay),
+        connect(queue_, &PlayQueue::dataChanged, this, &StageStrip::layAgain),
     };
   }
   rest();
@@ -86,12 +95,21 @@ void StageStrip::setEnabled(bool enabled) {
   emit enabledChanged();
 }
 
+void StageStrip::setVertical(bool vertical) {
+  if (vertical == vertical_) return;
+  vertical_ = vertical;
+  rest();
+  emit verticalChanged();
+}
+
 void StageStrip::setLocked(bool locked) {
   if (locked == locked_) return;
   locked_ = locked;
   if (locked_) {
     holding_ = false;
     halt();
+  } else if (!settling_) {
+    arrive();  // The zoom's fingers may have stopped it past an end.
   }
   emit lockedChanged();
 }
@@ -106,14 +124,14 @@ void StageStrip::setWidth(qreal width) {
 void StageStrip::setHeight(qreal height) {
   if (height == height_) return;
   height_ = height;
-  rest();
+  layAgain();  // A video's bar under it: smaller than a picture's frame.
   emit frameChanged();
 }
 
 void StageStrip::setShownAspect(double aspect) {
   if (aspect == shown_aspect_) return;
   shown_aspect_ = aspect;
-  lay();
+  layAgain();
   emit frameChanged();
 }
 
@@ -121,13 +139,6 @@ void StageStrip::setSeeks(bool seeks) {
   if (seeks == seeks_) return;
   seeks_ = seeks;
   emit seeksChanged();
-}
-
-void StageStrip::setAlong(qreal along) {
-  if (along == along_) return;
-  along_ = along;
-  lay();
-  emit moved();
 }
 
 double StageStrip::aspectOf(int row) const {
@@ -199,6 +210,11 @@ qreal StageStrip::least() const {
   // The last one in the middle, or, longer than the frame, its end at the end.
   const qreal last = lengthOf(count() - 1);
   return extent() - std::max((extent() - last) / 2, 0.0) - end;
+}
+
+qreal StageStrip::within(qreal along) const {
+  const qreal high = most();
+  return std::clamp(along, std::min(least(), high), high);
 }
 
 int StageStrip::middle() const {
@@ -302,25 +318,46 @@ void StageStrip::lay() {
     thumbs->want(fresh);
 }
 
+void StageStrip::layAgain() {
+  // At rest, the one on show is in the middle, and is again. Else the one
+  // there keeps its place on the screen: counted from the one on show, all
+  // between the two would push it when a shape comes.
+  if (along_ != 0) {
+    const qreal centre = extent() / 2 - along_;
+    const auto there = std::ranges::find_if(items_, [&](const Item& item) {
+      return centre < (vertical_ ? item.place.bottom() : item.place.right());
+    });
+    if (there != items_.end() && there->row < count()) {
+      shift((vertical_ ? there->place.top() : there->place.left()) -
+            spanOf(there->row).start);
+    }
+  }
+  lay();
+  emit moved();
+}
+
+void StageStrip::shift(qreal by) {
+  along_ += by;
+  grabbed_ += by;
+  from_ += by;
+  goal_ += by;
+}
+
 bool StageStrip::drag(qreal dx, qreal dy, int ms) {
   if (!enabled_ || locked_ || shown_ < 0) return false;
+  const qreal moved_by = vertical_ ? dy : dx;
   if (!holding_) {
-    if (std::hypot(dx, dy) < kSlop) return false;
-    const bool down = std::abs(dy) > std::abs(dx) * 1.2;
-    const bool side = std::abs(dx) > std::abs(dy) * 1.2;
-    if (!down && (!side || seeks_)) return false;
-    if (down != vertical_) {
-      // The other way now: where it is along one is off the line of the
-      // other.
-      vertical_ = down;
-      std::swap(along_, cross_);
+    // A video's slow drag sideways is its seek's.
+    const qreal other = vertical_ ? dx : dy;
+    if (std::hypot(dx, dy) < kSlop ||
+        std::abs(moved_by) <= std::abs(other) * 1.2 || (!vertical_ && seeks_)) {
+      return false;
     }
+    halt();
     holding_ = true;
-    grabbed_along_ = along_;
-    grabbed_cross_ = cross_;
+    grabbed_ = along_;
     samples_.clear();
   }
-  const qreal moved_by = vertical_ ? dy : dx;
   // From where it was taken, not a jump of the slop.
   const qreal gone =
       std::copysign(std::max(std::abs(moved_by) - kSlop, 0.0), moved_by);
@@ -328,16 +365,9 @@ bool StageStrip::drag(qreal dx, qreal dy, int ms) {
   while (samples_.size() > 2 && samples_.first().ms < ms - kSpeedMs) {
     samples_.removeFirst();
   }
-  // Back on the line as it goes; a long picture stays where it was read.
-  if (vertical_ || !isTall(shown_)) {
-    cross_ = grabbed_cross_ * std::max(0.0, 1 - std::abs(gone) / kStraighten);
-  }
-  const qreal wanted = grabbed_along_ + gone;
-  const qreal low = least();
-  const qreal high = most();
-  along_ = wanted > high  ? high + (wanted - high) * kResist
-           : wanted < low ? low + (wanted - low) * kResist
-                          : wanted;
+  const qreal wanted = grabbed_ + gone;
+  const qreal inside = within(wanted);
+  along_ = inside + (wanted - inside) * kResist;
   lay();
   emit moved();
   return true;
@@ -346,24 +376,19 @@ bool StageStrip::drag(qreal dx, qreal dy, int ms) {
 void StageStrip::release(int ms) {
   if (!holding_) return;
   holding_ = false;
-  const qreal low = least();
-  const qreal high = most();
-  if (along_ > high || along_ < low) {  // Past an end: back to it.
-    settleAt(std::clamp(along_, low, high), kGlideMs);
-    return;
-  }
   qreal speed = 0;  // px/s
   if (samples_.size() > 1 && ms - samples_.last().ms < kSpeedMs) {
     const int took = std::max(samples_.last().ms - samples_.first().ms, 1);
     speed = (samples_.last().gone - samples_.first().gone) * 1000 / took;
   }
   speed = std::clamp(speed, -top_speed_, top_speed_);
-  if (std::abs(speed) < kStill || deceleration_ <= 0) {
-    settleAt(along_, 0);
+  const bool past = std::abs(within(along_) - along_) > kThere;
+  if (past || std::abs(speed) < kStill || deceleration_ <= 0) {
+    arrive();
     return;
   }
-  const qreal goal = std::clamp(
-      along_ + speed * std::abs(speed) / (2 * deceleration_), low, high);
+  const qreal goal =
+      within(along_ + speed * std::abs(speed) / (2 * deceleration_));
   // At a constant deceleration, half the time at the first speed.
   settleAt(goal,
            static_cast<int>(2000 * std::abs(goal - along_) / std::abs(speed)));
@@ -371,6 +396,7 @@ void StageStrip::release(int ms) {
 
 void StageStrip::halt() {
   if (!settling_) return;
+  running_.stop();
   settling_ = false;
   goal_ = along_;
   emit settlingChanged();
@@ -379,31 +405,42 @@ void StageStrip::halt() {
 void StageStrip::arrive() {
   halt();
   if (!enabled_ || !queue_ || shown_ < 0 || holding_) return;
+  const qreal inside = within(along_);
+  if (std::abs(inside - along_) > kThere) {
+    settleAt(inside, kGlideMs);
+    return;
+  }
   const int row = middle();
   if (row != shown_) emit chosen(row);
 }
 
-bool StageStrip::step(int by, bool vertical) {
+bool StageStrip::step(int by) {
   if (!enabled_ || locked_ || holding_ || shown_ < 0) return false;
   const int row = shown_ + by;
   if (row < 0 || row >= count()) return false;
-  if (vertical != vertical_) {
-    vertical_ = vertical;
-    along_ = 0;
-    cross_ = 0;
-    lay();
-  }
   const Span span = spanOf(row);
   settleAt(std::max((extent() - span.length) / 2, 0.0) - span.start, kGlideMs);
   return true;
 }
 
+bool StageStrip::swiped(int by) {
+  return (enabled_ && shown_ >= 0 && vertical_) || step(by);
+}
+
 void StageStrip::settleAt(qreal goal, int ms) {
+  running_.stop();
+  from_ = along_;
   goal_ = goal;
-  settle_ms_ = ms;
-  settling_ = true;
-  emit settlingChanged();
-  if (ms == 0) arrive();
+  if (!std::exchange(settling_, true)) emit settlingChanged();
+  running_.setDuration(ms);
+  running_.start();
+}
+
+void StageStrip::runTo(qreal part) {
+  if (!settling_) return;
+  along_ = part < 1 ? from_ + (goal_ - from_) * part : goal_;
+  lay();
+  emit moved();
 }
 
 void StageStrip::currentMoved() {
@@ -419,27 +456,26 @@ void StageStrip::currentMoved() {
     return;
   }
   // The same strip in the same place, counted from the new one: nothing on
-  // screen moves.
+  // screen moves, under a finger either.
   const qreal start = spanOf(row).start;
   halt();
   shown_ = row;
   shown_aspect_ = 0;  // The last one's.
-  along_ += start - shownSpan().start;
-  cross_ = 0;
+  shift(start - shownSpan().start);
   // Not in the middle: the next button's, or the end of a video. There.
   const bool there = middle() == shown_;
   lay();
   emit moved();
-  if (!there) settleAt(0, kGlideMs);
+  if (!there && !holding_) settleAt(0, kGlideMs);
 }
 
 void StageStrip::rest() {
+  running_.stop();
   const bool was = settling_;
   shown_ = queue_ ? queue_->currentIndex() : -1;
   holding_ = false;
   settling_ = false;
   along_ = 0;
-  cross_ = 0;
   goal_ = 0;
   lay();
   emit moved();

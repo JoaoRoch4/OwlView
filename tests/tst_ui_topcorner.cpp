@@ -109,6 +109,43 @@ class TestUiTopCorner : public QObject {
     QVERIFY(prefs.swipePages());
     QVERIFY(endless->property("active").toBool());
   }
+
+  // Which way it goes, beside it and only while it is on: a tap turns it, and
+  // the arrows are the way it goes now (the user, 2026-12-26: "para ir para
+  // vertical ou para horizontal tinha que ter um toggle").
+  void theWaysButton() {
+    owl::core::Preferences prefs(nullptr);
+    prefs.setSwipePages(true);
+    prefs.setSwipeSideways(false);
+    UiHarness ui;
+    QQuickItem* corner =
+        ui.load(QStringLiteral("Ui"), QStringLiteral("TopCorner"), {});
+    QVERIFY(corner);
+    QQuickItem* way = ui.find(QStringLiteral("cornerWay"));
+    const QQuickItem* endless = ui.find(QStringLiteral("cornerEndless"));
+    QVERIFY(way && endless);
+    QVERIFY(!way->isVisible());
+    corner->setProperty("endlessOffered", true);
+    QTRY_VERIFY(way->isVisible());
+    const double step = way->width() + corner->property("spacing").toDouble();
+    QTRY_COMPARE(way->x(), endless->x() - step);
+    QVERIFY(way->property("source").toString().endsWith(
+        QStringLiteral("arrows-vertical.svg")));
+    QSignalSpy turned(corner, SIGNAL(wayTurned(bool)));
+    ui.shot(QStringLiteral("way"));
+    ui.tap(way);
+    QTRY_COMPARE(turned.count(), 1);
+    QCOMPARE(turned.takeFirst().at(0).toBool(), true);
+    QVERIFY(prefs.swipeSideways());
+    QVERIFY(way->property("source").toString().endsWith(
+        QStringLiteral("arrows-horizontal.svg")));
+    ui.tap(way);
+    QTRY_COMPARE(turned.count(), 1);
+    QVERIFY(!prefs.swipeSideways());
+    prefs.setSwipePages(false);
+    QTRY_VERIFY(!way->isVisible());
+    prefs.setSwipePages(true);
+  }
 };
 
 QTEST_MAIN(TestUiTopCorner)

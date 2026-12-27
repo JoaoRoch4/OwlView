@@ -2722,8 +2722,18 @@
     </message>
     <message>
         <location line="+1"/>
-        <source>In the player, the pictures and the videos are one strip, glued to each other: scroll it up and down, or sideways. Tap to show or hide the controls.</source>
-        <translation>No player, as fotos e os vídeos são uma tira só, colados uns nos outros: role para cima e para baixo, ou para os lados. Um toque mostra ou esconde os controles.</translation>
+        <source>In the player, the pictures and the videos are one strip, glued to each other, to scroll. Tap to show or hide the controls.</source>
+        <translation>No player, as fotos e os vídeos são uma tira só, colados uns nos outros, para rolar. Um toque mostra ou esconde os controles.</translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Scroll it sideways</source>
+        <translation>Rolar de lado</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Off, it goes up and down. The arrows at the player&apos;s top turn it too.</source>
+        <translation>Desligado, ela rola para cima e para baixo. As setas no alto do player também a viram.</translation>
     </message>
     <message>
         <location line="+7"/>
@@ -3228,7 +3238,7 @@
 <context>
     <name>TopCorner</name>
     <message>
-        <location filename="../qml/ui/app/TopCorner.qml" line="+40"/>
+        <location filename="../qml/ui/app/TopCorner.qml" line="+42"/>
         <source>Close the video</source>
         <translation>Fechar o vídeo</translation>
     </message>
@@ -3252,11 +3262,21 @@
         <source>Endless scrolling</source>
         <translation>Rolagem infinita</translation>
     </message>
+    <message>
+        <location line="+15"/>
+        <source>Scrolls sideways</source>
+        <translation>Rola de lado</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Scrolls up and down</source>
+        <translation>Rola para cima e para baixo</translation>
+    </message>
 </context>
 <context>
     <name>UiMain</name>
     <message>
-        <location filename="../qml/ui/app/UiMain.qml" line="+413"/>
+        <location filename="../qml/ui/app/UiMain.qml" line="+412"/>
         <source>Click &lt;font color=&quot;%1&quot;&gt;here&lt;/font&gt; to open media file.</source>
         <translation>Clique &lt;font color=&quot;%1&quot;&gt;aqui&lt;/font&gt; para abrir um arquivo de mídia.</translation>
     </message>
@@ -3266,7 +3286,7 @@
         <translation>Brilho %1 %</translation>
     </message>
     <message>
-        <location line="+325"/>
+        <location line="+326"/>
         <source>Already in %1</source>
         <translation>Já está em %1</translation>
     </message>
@@ -3324,6 +3344,16 @@
         <location line="+1"/>
         <source>Endless scrolling off</source>
         <translation>Rolagem infinita desligada</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Scrolling sideways</source>
+        <translation>Rolagem de lado</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Scrolling up and down</source>
+        <translation>Rolagem para cima e para baixo</translation>
     </message>
 </context>
 <context>

@@ -25,6 +25,7 @@ class TestPreferences : public QObject {
     const owl::core::Preferences prefs(nullptr);
     QVERIFY(prefs.resume());
     QVERIFY(prefs.swipePages());
+    QVERIFY(!prefs.swipeSideways());  // Up and down.
     QVERIFY(!prefs.scrollBar());
     QVERIFY(prefs.keepScreenOn());
     QVERIFY(prefs.autoPictureInPicture());
@@ -200,6 +201,7 @@ class TestPreferences : public QObject {
       prefs.setGlassTransparency(0.55);
       prefs.setFullScreenFill(owl::core::Preferences::WholeVideo);
       prefs.setImmersive(false);
+      prefs.setSwipeSideways(true);
       prefs.setAutoPictureInPicture(false);
     }
     const owl::core::Preferences prefs(nullptr);
@@ -207,6 +209,7 @@ class TestPreferences : public QObject {
     QVERIFY(!prefs.immersive());
     QVERIFY(!prefs.resume());
     QVERIFY(!prefs.swipePages());
+    QVERIFY(prefs.swipeSideways());
     QVERIFY(prefs.scrollBar());
     QVERIFY(!prefs.keepScreenOn());
     QVERIFY(!prefs.autoPictureInPicture());

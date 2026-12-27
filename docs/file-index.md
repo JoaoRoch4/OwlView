@@ -88,6 +88,8 @@ Workflows (build-apk, tests, tidy, x11, claude), apt package lists, CI helper sc
 - `.github/x11/tours/basic.sh`
 - `.github/x11/tours/blur.setup.sh`
 - `.github/x11/tours/blur.sh`
+- `.github/x11/tours/endless.setup.sh`
+- `.github/x11/tours/endless.sh`
 - `.github/x11/tours/photo.sh`
 - `.github/x11/tours/readme.setup.sh`
 - `.github/x11/tours/readme.sh`
@@ -580,6 +582,8 @@ QML module `Ui` (was `MediaPlayer`), its files in folders by role; the module's 
 - `qml/ui/icons/arrow-left.svg`
 - `qml/ui/icons/arrow-up-to-line.svg`
 - `qml/ui/icons/arrow-up.svg`
+- `qml/ui/icons/arrows-horizontal.svg`
+- `qml/ui/icons/arrows-vertical.svg`
 - `qml/ui/icons/aspect-ratio.svg`
 - `qml/ui/icons/check.svg`
 - `qml/ui/icons/checks.svg`
@@ -797,6 +801,7 @@ The video stage, the playback controls and the gestures over it.
 - `qml/ui/player/PinchZoom.qml`
 - `qml/ui/player/PlayerControls.qml`
 - `qml/ui/player/PlayerMenuBar.qml`
+- `qml/ui/player/PointerWake.qml`
 - `qml/ui/player/Preloader.qml`
 - `qml/ui/player/RateMenu.qml`
 - `qml/ui/player/ReturnButton.qml`

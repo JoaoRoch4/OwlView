@@ -349,11 +349,10 @@ BackScope {
         }
     }
 
-    MouseArea {
-        id: mouseArea
+    PointerWake {
         anchors.fill: parent
-        hoverEnabled: true
-        onPositionChanged: {
+        touched: gestures.touched
+        onMoved: {
             if (!controls.seeker.opacity) {
                 if (root.controlsOverVideo) {
                     controls.show()
@@ -725,12 +724,13 @@ BackScope {
                 }
             }
             strip: videoOutput.strip
+            seeks: !root.showingImage
             onSwipedNext: {
-                if (!videoOutput.strip.step(1, false))
+                if (!videoOutput.strip.swiped(1))
                     controls.bar.playNextFile()
             }
             onSwipedPrevious: {
-                if (!videoOutput.strip.step(-1, false))
+                if (!videoOutput.strip.swiped(-1))
                     controls.bar.playPreviousFile()
             }
             // Up brings the controls, down takes them away, neither pausing
@@ -1418,6 +1418,8 @@ BackScope {
         endlessOffered: playerAlone && (mediaPlayer.hasVideo || root.showingImage)
         onEndlessSwitched: (on) => playerToast.show(on ? qsTr("Endless scrolling on")
                                                        : qsTr("Endless scrolling off"))
+        onWayTurned: (sideways) => playerToast.show(sideways ? qsTr("Scrolling sideways")
+                                                             : qsTr("Scrolling up and down"))
         onPipTapped: PictureInPicture.enter()
         onSettingsTapped: settingsPanel.visible ? root.closeOverlays() : root.showOverlay(settingsPanel)
         onInfoTapped: {

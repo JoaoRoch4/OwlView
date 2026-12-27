@@ -35,8 +35,8 @@ Item {
     readonly property alias surface: videoSurface
     // Where the video itself is, without its bars, in the player's own
     // coordinates.
-    readonly property rect videoRect: Qt.rect(root.x + around.shownX + videoSurface.x + videoSurface.contentRect.x,
-                                              root.y + around.shownY + videoSurface.y + videoSurface.contentRect.y,
+    readonly property rect videoRect: Qt.rect(root.x + around.stripX + videoSurface.x + videoSurface.contentRect.x,
+                                              root.y + around.stripY + videoSurface.y + videoSurface.contentRect.y,
                                               videoSurface.contentRect.width, videoSurface.contentRect.height)
     // The animated picture, for a tap to hold it still.
     readonly property alias moving: movingPicture
@@ -59,6 +59,7 @@ Item {
 
         queue: root.player.queue
         enabled: Preferences.swipePages && !root.covered && !root.alone
+        vertical: !Preferences.swipeSideways
         locked: pinch.zoomed
         width: root.width
         height: root.height
@@ -69,24 +70,6 @@ Item {
         deceleration: Config.flickDeceleration
         topSpeed: Config.flickVelocity
         onChosen: (row) => root.rowChosen(row)
-        onSettlingChanged: {
-            if (around.settling)
-                running.restart()
-            else
-                running.stop()
-        }
-    }
-
-    // Let go, the strip runs on and stops: a constant deceleration.
-    NumberAnimation {
-        id: running
-
-        target: around
-        property: "along"
-        to: around.goal
-        duration: around.settleMs
-        easing.type: Easing.OutQuad
-        onFinished: around.arrive()
     }
 
     // What fills the frame (2026-11-28, VideoAspect, C++): Automatic as
@@ -131,8 +114,8 @@ Item {
             id: shown
 
             objectName: "stageShown"
-            x: around.shownX
-            y: around.shownY
+            x: around.stripX
+            y: around.stripY
             width: root.width
             height: root.height
 
@@ -254,9 +237,12 @@ Item {
         id: comic
 
         z: 1
-        anchors.fill: parent
-        // Within the strip it is one more of it (LongPicture).
-        active: root.player.imageLong && !around.enabled
+        x: around.stripX
+        width: root.width
+        height: root.height
+        // Within a strip that goes up and down it is one more of it
+        // (LongPicture). One that goes sideways can't scroll it.
+        active: root.player.imageLong && !(around.enabled && around.vertical)
         sourceComponent: ComicView {
             source: root.player.image
             imageSize: root.player.imageSize
