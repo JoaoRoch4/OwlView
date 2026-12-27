@@ -20,6 +20,7 @@
 #include <QVariant>
 #include <QWaitCondition>
 #include <array>
+#include <atomic>
 #include <functional>
 #include <memory>
 #include <optional>
@@ -39,7 +40,7 @@ namespace owl::jobs {
  * yt-dlp knows) saved as files in the folders chosen for videos and for
  * pictures (Movies and Pictures of the storage until then), through
  * yt-dlp (ytdlp.h), in the quality chosen (HD video and audio joined into an
- * MP4 by the player's FFmpeg). Up to kMaxRunning at once, each on a
+ * MP4 by the player's FFmpeg). Up to maxRunning at once, each on a
  * thread of its own: playing a link (LinkResolver, on another) never waits
  * for one. An image board's post is identified first (its file's link, md5
  * and tags), by kMaxIdentifying threads of their own, then downloaded. A
@@ -66,8 +67,12 @@ class DownloadManager : public QAbstractListModel {
   Q_PROPERTY(int active READ active NOTIFY countsChanged FINAL)
   /** The downloads paused: neither waiting nor finished. */
   Q_PROPERTY(int paused READ paused NOTIFY countsChanged FINAL)
-  /** How many run at once (kMaxRunning), for the Downloads tab's words. */
-  Q_PROPERTY(int maxRunning READ maxRunning CONSTANT FINAL)
+  /**
+   * How many download at once, kMinRunning to kMaxChoice, kept
+   * (downloads/maxRunning): the Downloads tab's and Settings' combo.
+   */
+  Q_PROPERTY(int maxRunning READ maxRunning WRITE setMaxRunning NOTIFY
+                 maxRunningChanged FINAL)
   /** Whether any is over (done, failed or cancelled), to clear. */
   Q_PROPERTY(bool hasFinished READ hasFinished NOTIFY countsChanged FINAL)
   /** For the downloads to come; kept for the next run. */
@@ -119,7 +124,15 @@ class DownloadManager : public QAbstractListModel {
    * download, 2 threads para identificar o arquivo ... são 4 threads para
    * download que trava o celular").
    */
-  static constexpr int kMaxRunning = 2;
+  static constexpr int kDefaultRunning = 2;
+  /**
+   * What the user may choose instead (2026-12-27: "coloca um combo de
+   * quantas threads pra download"), up to the rush mode's ceiling.
+   */
+  static constexpr int kMinRunning = 1;
+  static constexpr int kMaxChoice = 6;
+  /** Threads of each stage: as many as may ever run at once. */
+  static constexpr int kThreadsPerStage = 6;
   /**
    * Posts identified at once, on threads of their own: rule34's API or
    * gallery-dl's metadata only (the file's link, md5 and tags), before the
@@ -153,7 +166,12 @@ class DownloadManager : public QAbstractListModel {
   QString videoFolderName() const;
   QString pictureFolderName() const;
   int active() const;
-  static int maxRunning() { return kMaxRunning; }
+  int maxRunning() const { return max_running_.load(); }
+  /**
+   * Clamped to kMinRunning..kMaxChoice and kept. Raised, those waiting
+   * start; lowered, those running go on, and the next waits below it.
+   */
+  void setMaxRunning(int count);
   int paused() const;
   bool hasFinished() const;
   Quality quality() const { return quality_; }
@@ -279,6 +297,7 @@ class DownloadManager : public QAbstractListModel {
 
  signals:
   void countsChanged();
+  void maxRunningChanged();
   void qualityChanged();
   void foldersChanged();
   void folderChoiceAsked(owl::jobs::DownloadManager::FolderKind kind);
@@ -448,7 +467,12 @@ class DownloadManager : public QAbstractListModel {
    * A run over: its marks cleared, stopped or paused as asked, logged, and
    * finish() (finishFill()) on the GUI thread.
    */
-  void finishRun(const Job& job, Outcome outcome, qint64 ms);
+  void finishRun(const Job& job, Stage stage, Outcome outcome, qint64 ms);
+  /**
+   * Whether a thread of job's stage may take it now (mutex_ held): fewer
+   * of that stage taken than kMaxIdentifying, or than maxRunning.
+   */
+  bool mayTake(const Job& job) const;
   /** fillTags()' end: the post kept on the entry, or why not. */
   void finishFill(const Job& job, const Outcome& outcome);
   /**
@@ -506,13 +530,15 @@ class DownloadManager : public QAbstractListModel {
   int list_run_ = 0; /**< The last downloadList()'s run; 0: none yet. */
   Quality quality_ = Up1080;
   QSettings settings_;
+  /** maxRunning: written on the GUI thread, read by the threads. */
+  std::atomic<int> max_running_{kDefaultRunning};
   /** downloads.json (after entries_: its last write reads them). */
   owl::core::StateFile list_file_;
   /** DownloadService.kt's, with the progress. */
   owl::android::notify::ProgressNotification service_{
       OWL_JNI_CLASS("DownloadService"), "download notification"};
 
-  /** kMaxRunning of them, each taking the next job of the queue. */
+  /** kThreadsPerStage of each stage, each taking the next job it may. */
   std::vector<std::unique_ptr<owl::async::thread<QThread>>> threads_;
   /**
    * Guards what follows, shared with the threads (mutable: destinationOf()).
@@ -529,6 +555,8 @@ class DownloadManager : public QAbstractListModel {
    * to end (a resume right after a pause).
    */
   QSet<QString> busy_works_;
+  /** The jobs each stage's threads hold now, by Stage. */
+  std::array<int, 2> taking_{};
   bool quit_ = false;
   /** dropGalleryLeftovers() is done: the threads may take jobs. */
   bool leftovers_gone_ = false;

@@ -472,7 +472,7 @@ class TestDownloadManager : public QObject {
     QTemporaryDir dir;
     auto downloads = std::make_unique<owl::jobs::DownloadManager>();
     downloads->setFolder(owl::jobs::DownloadManager::Videos, dir.path());
-    constexpr int kRunning = owl::jobs::DownloadManager::kMaxRunning;
+    constexpr int kRunning = owl::jobs::DownloadManager::kDefaultRunning;
     for (int i = 0; i < kRunning; ++i) {
       QVERIFY(downloads->download(QStringLiteral("https://x.test/v%1").arg(i)));
     }
@@ -642,7 +642,7 @@ class TestDownloadManager : public QObject {
     }
     QTRY_COMPARE_WITH_TIMEOUT(
         countOf(downloads, owl::jobs::DownloadManager::Running),
-        owl::jobs::DownloadManager::kMaxRunning, kTimeoutMs);
+        owl::jobs::DownloadManager::kDefaultRunning, kTimeoutMs);
     downloads.pauseAll();
     QCOMPARE(countOf(downloads, owl::jobs::DownloadManager::Paused), 5);
     QCOMPARE(downloads.active(), 0);
@@ -652,7 +652,7 @@ class TestDownloadManager : public QObject {
         static_cast<int>(owl::jobs::DownloadManager::Running), kTimeoutMs);
     // The paused runs gone first: a resumed one waits for its own to end.
     for (const QString& start :
-         ytdlp.starts().mid(0, owl::jobs::DownloadManager::kMaxRunning)) {
+         ytdlp.starts().mid(0, owl::jobs::DownloadManager::kDefaultRunning)) {
       QTRY_VERIFY_WITH_TIMEOUT(!alive(start.section(u' ', 0, 0).toLongLong()),
                                kTimeoutMs);
     }
@@ -660,9 +660,9 @@ class TestDownloadManager : public QObject {
     // Six in all: the new one and the oldest run.
     QTRY_COMPARE_WITH_TIMEOUT(
         countOf(downloads, owl::jobs::DownloadManager::Running),
-        owl::jobs::DownloadManager::kMaxRunning, kTimeoutMs);
+        owl::jobs::DownloadManager::kDefaultRunning, kTimeoutMs);
     QCOMPARE(countOf(downloads, owl::jobs::DownloadManager::Queued),
-             6 - owl::jobs::DownloadManager::kMaxRunning);
+             6 - owl::jobs::DownloadManager::kDefaultRunning);
     // The oldest (the last rows) run; the newest paused ones wait.
     QCOMPARE(statusAt(downloads, 5),
              static_cast<int>(owl::jobs::DownloadManager::Running));
@@ -702,7 +702,7 @@ class TestDownloadManager : public QObject {
       owl::jobs::DownloadManager downloads;
       downloads.setFolder(owl::jobs::DownloadManager::Videos, dir.path());
       // As many as run at once: each one cut.
-      constexpr int kRunning = owl::jobs::DownloadManager::kMaxRunning;
+      constexpr int kRunning = owl::jobs::DownloadManager::kDefaultRunning;
       for (int i = 0; i < kRunning; ++i) {
         QVERIFY(
             downloads.download(QStringLiteral("https://x.test/v%1").arg(i)));
@@ -716,11 +716,11 @@ class TestDownloadManager : public QObject {
       QVERIFY(QDir(work).exists());
     owl::jobs::DownloadManager downloads;
     QTRY_COMPARE_WITH_TIMEOUT(ytdlp.starts().size(),
-                              2 * owl::jobs::DownloadManager::kMaxRunning,
+                              2 * owl::jobs::DownloadManager::kDefaultRunning,
                               kTimeoutMs);
     QStringList again;
     for (const QString& start :
-         ytdlp.starts().mid(owl::jobs::DownloadManager::kMaxRunning)) {
+         ytdlp.starts().mid(owl::jobs::DownloadManager::kDefaultRunning)) {
       again.append(start.section(u' ', 1, 1));
     }
     works.sort();

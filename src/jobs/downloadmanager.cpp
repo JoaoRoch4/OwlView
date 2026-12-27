@@ -24,6 +24,7 @@
 #include <QVariantMap>
 #include <algorithm>
 #include <atomic>
+#include <cstddef>
 #include <exception>
 #include <expected>
 #include <ranges>
@@ -262,23 +263,27 @@ DownloadManager::DownloadManager(QObject* parent)
     connect(thumbs, &owl::media::thumbs::ThumbService::factsChanged, this,
             &DownloadManager::factsChanged);
   }
+  max_running_ =
+      std::clamp(settings_.value("maxRunning", kDefaultRunning).toInt(),
+                 kMinRunning, kMaxChoice);
   load();
   // Nice 10, and yt-dlp's process and threads, which it starts, with them:
-  // kMaxIdentifying reading posts, kMaxRunning downloading.
-  for (int i = 0; i < kMaxIdentifying + kMaxRunning; ++i) {
-    const Stage stage =
-        i < kMaxIdentifying ? Stage::kIdentify : Stage::kDownload;
-    auto thread = owl::async::thread<QThread>::create(
-        stage == Stage::kIdentify ? "identify" : "download",
-        [this, stage, first = i == 0] {
-          owl::core::lowerThisThread();
-          // Before any job: a gallery-dl run of this start must not lose its
-          // folder to the clean-up.
-          if (first) dropGalleryLeftovers();
-          run(stage);
-        });
-    thread->start();
-    threads_.push_back(std::move(thread));
+  // kThreadsPerStage of each stage, of which mayTake() lets kMaxIdentifying
+  // read posts and maxRunning download.
+  for (const Stage stage : {Stage::kIdentify, Stage::kDownload}) {
+    for (int i = 0; i < kThreadsPerStage; ++i) {
+      auto thread = owl::async::thread<QThread>::create(
+          stage == Stage::kIdentify ? "identify" : "download",
+          [this, stage, first = stage == Stage::kIdentify && i == 0] {
+            owl::core::lowerThisThread();
+            // Before any job: a gallery-dl run of this start must not lose
+            // its folder to the clean-up.
+            if (first) dropGalleryLeftovers();
+            run(stage);
+          });
+      thread->start();
+      threads_.push_back(std::move(thread));
+    }
   }
   // Those left unfinished last time go on: the service, once the window is up.
   QTimer::singleShot(0, this, &DownloadManager::updateService);
@@ -928,7 +933,7 @@ void DownloadManager::run(Stage stage) {
         const auto free = std::find_if(
             queue_.begin(), queue_.end(), [this, stage](const Job& queued) {
               return queued.stage == stage &&
-                     !busy_works_.contains(queued.work);
+                     !busy_works_.contains(queued.work) && mayTake(queued);
             });
         if (free != queue_.end()) {
           job = *free;
@@ -939,6 +944,7 @@ void DownloadManager::run(Stage stage) {
       }
       running_.insert(job.run);
       busy_works_.insert(job.work);
+      ++taking_.at(static_cast<std::size_t>(stage));
     }
     owl::core::applog::info(owl::core::applog::kJobs,
                             "downloads: #{} started ({}): {}", job.id,
@@ -973,6 +979,7 @@ void DownloadManager::run(Stage stage) {
           if (!cancelled_.contains(job.run) && !paused_.contains(job.run)) {
             queue_.append(job);
             handed = true;
+            --taking_.at(static_cast<std::size_t>(stage));
           } else {
             // Stopped while read: as a run that ended so.
             running_.insert(job.run);
@@ -995,7 +1002,7 @@ void DownloadManager::run(Stage stage) {
         }
         done = Outcome{};
       }
-      finishRun(job, *done, took.elapsed());
+      finishRun(job, stage, *done, took.elapsed());
       continue;
     }
     Outcome outcome;
@@ -1016,13 +1023,34 @@ void DownloadManager::run(Stage stage) {
       outcome.error = tr("The download failed inside the app: %1")
                           .arg(QString::fromUtf8(error.what()));
     }
-    finishRun(job, outcome, took.elapsed());
+    finishRun(job, stage, outcome, took.elapsed());
   }
 }
 
-void DownloadManager::finishRun(const Job& job, Outcome outcome, qint64 ms) {
+bool DownloadManager::mayTake(const Job& job) const {
+  const int limit =
+      job.stage == Stage::kIdentify ? kMaxIdentifying : max_running_.load();
+  return taking_.at(static_cast<std::size_t>(job.stage)) < limit;
+}
+
+void DownloadManager::setMaxRunning(int count) {
+  const int clamped = std::clamp(count, kMinRunning, kMaxChoice);
+  if (clamped == max_running_.load()) return;
   {
     const QMutexLocker lock(&mutex_);
+    max_running_ = clamped;
+  }
+  settings_.setValue("maxRunning", clamped);
+  // Raised: threads waiting for a free place may take one now.
+  wake_.wakeAll();
+  emit maxRunningChanged();
+}
+
+void DownloadManager::finishRun(const Job& job, Stage stage, Outcome outcome,
+                                qint64 ms) {
+  {
+    const QMutexLocker lock(&mutex_);
+    --taking_.at(static_cast<std::size_t>(stage));
     running_.remove(job.run);
     busy_works_.remove(job.work);
     if (cancelled_.remove(job.run)) outcome.cancelled = true;
