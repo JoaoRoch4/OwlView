@@ -25,9 +25,11 @@ Item {
     property bool playing: false
     property bool held: false
     property real scrubSecondsPerWidth: 90
-    // The strip of what is around (StageStrip): it scrolls up and down, and
-    // sideways, where a video's slow drag still seeks. Off, or null: the
-    // swipes below.
+    // Something a slow drag sideways seeks in: not a picture.
+    property bool seeks: true
+    // The strip of what is around (StageStrip): it scrolls up and down, or
+    // sideways, where a video's slow drag still seeks. The drags the other
+    // way, and all with it off, or null: the swipes below.
     property StageStrip strip: null
     // Zoomed in (PinchZoom): drags move the picture, not the video along.
     property bool zoomed: false
@@ -35,6 +37,8 @@ Item {
     // (the user, 2026-12-16: "duplo clique em tela cheia amplia a imagem"),
     // in place of seeking or leaving full screen.
     property bool zoomOnDoubleTap: false
+    // A finger is on it.
+    readonly property alias touched: area.pressed
 
     // centre: the tap was in the middle third.
     signal singleTapped(bool centre)
@@ -132,6 +136,8 @@ Item {
     }
 
     MouseArea {
+        id: area
+
         anchors.fill: parent
 
         onPressed: (mouse) => {
@@ -178,7 +184,7 @@ Item {
                 press.scrolling = true
                 return
             }
-            if (!press.scrubbing && Math.abs(dx) > 20 && Math.abs(dx) > Math.abs(dy) * 1.5
+            if (!press.scrubbing && root.seeks && Math.abs(dx) > 20 && Math.abs(dx) > Math.abs(dy) * 1.5
                     && Date.now() - press.time > root.anim.scrubDelay) {
                 press.scrubbing = true
             }
@@ -193,10 +199,11 @@ Item {
             holdTimer.stop()
             press.active = false
             press.panning = false
-            if (press.scrolling || press.caught) {
+            if (press.scrolling) {
                 press.scrolling = false
-                press.caught = false
                 root.strip.release(root.anim.swipeDuration * 10)  // Not a fling.
+            } else if (press.caught) {
+                press.caught = false
                 root.strip.arrive()
             }
             if (press.scrubbing) {

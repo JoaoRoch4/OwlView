@@ -88,6 +88,8 @@ Workflows (build-apk, tests, tidy, x11, claude), listas de pacotes do apt, scrip
 - `.github/x11/tours/basic.sh`
 - `.github/x11/tours/blur.setup.sh`
 - `.github/x11/tours/blur.sh`
+- `.github/x11/tours/endless.setup.sh`
+- `.github/x11/tours/endless.sh`
 - `.github/x11/tours/photo.sh`
 - `.github/x11/tours/readme.setup.sh`
 - `.github/x11/tours/readme.sh`
@@ -579,6 +581,8 @@ Módulo QML `Ui` (antes `MediaPlayer`), com os arquivos em pastas por papel; o C
 - `qml/ui/icons/arrow-left.svg`
 - `qml/ui/icons/arrow-up-to-line.svg`
 - `qml/ui/icons/arrow-up.svg`
+- `qml/ui/icons/arrows-horizontal.svg`
+- `qml/ui/icons/arrows-vertical.svg`
 - `qml/ui/icons/aspect-ratio.svg`
 - `qml/ui/icons/check.svg`
 - `qml/ui/icons/checks.svg`
@@ -796,6 +800,7 @@ O palco do vídeo, os controles e os gestos sobre ele.
 - `qml/ui/player/PinchZoom.qml`
 - `qml/ui/player/PlayerControls.qml`
 - `qml/ui/player/PlayerMenuBar.qml`
+- `qml/ui/player/PointerWake.qml`
 - `qml/ui/player/Preloader.qml`
 - `qml/ui/player/RateMenu.qml`
 - `qml/ui/player/ReturnButton.qml`

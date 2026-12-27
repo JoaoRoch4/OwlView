@@ -188,7 +188,7 @@ export const playerKinds: Readonly<Record<string, Kind>> = {
   },
   StageStrip: {
     first: () => ({ rows: [], settling: false }),
-    calls: { drag: () => false, step: () => false },
+    calls: { drag: () => false, step: () => false, swiped: () => false },
   },
   MediaInfo: { calls: { gather: (self, [url]) => sections(fileOf(String(url) || self.text('image'))) } },
   InfoReader: {

@@ -83,6 +83,7 @@ Preferences::Preferences(QObject* parent,
   settings_.beginGroup(QStringLiteral("prefs"));
   resume_ = settings_.value("resume", true).toBool();
   swipe_pages_ = settings_.value("swipePages", true).toBool();
+  swipe_sideways_ = settings_.value("swipeSideways", false).toBool();
   scroll_bar_ = settings_.value("scrollBar", false).toBool();
   keep_screen_on_ = settings_.value("keepScreenOn", true).toBool();
   auto_picture_in_picture_ =
@@ -176,6 +177,11 @@ void Preferences::setResume(bool resume) {
 
 void Preferences::setSwipePages(bool pages) {
   if (store(swipe_pages_, pages, "swipePages")) emit swipePagesChanged();
+}
+
+void Preferences::setSwipeSideways(bool sideways) {
+  if (store(swipe_sideways_, sideways, "swipeSideways"))
+    emit swipeSidewaysChanged();
 }
 
 void Preferences::setScrollBar(bool shown) {
