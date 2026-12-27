@@ -2,18 +2,13 @@
 
 #include "gallerydl.h"
 
-#include <signal.h>
+#include <owl/async/process.h>
 
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFile>
 #include <QFileInfo>
-#include <QHash>
-#include <QMutex>
-#include <QMutexLocker>
-#include <QProcess>
 #include <QRegularExpression>
-#include <QSet>
 #include <optional>
 #include <rfl/json.hpp>
 #include <string>
@@ -28,6 +23,7 @@
 #endif
 
 #include "applogcalls.h"
+#include "pythonlaunch.h"
 
 namespace owl::connection::gallery::gallerydl {
 // gallery-dl's -c file (reflect-cpp): the API key and the User-Agent. In a
@@ -54,12 +50,6 @@ using config::Rule34Login;
 
 constexpr char kConfig[] = "config.json";
 constexpr char kCookies[] = "cookies.txt";
-
-QMutex mutex;
-QSet<QString> cancelled;
-#ifndef Q_OS_ANDROID
-QHash<QString, qint64> pids; /**< The runs under way, by process id. */
-#endif
 
 /** A file only its owner reads (600) before anything is written in it. */
 bool writePrivate(const QString& path, const QByteArray& bytes) {
@@ -156,65 +146,58 @@ QString errorOf(const QString& output) {
 struct Exit {
   int code = -1;
   QString output;
+  bool cancelled = false;
 };
+
+/** How run_process's gallery-dl ended: its stdout and stderr in output. */
+Exit exitOf(const owl::async::process_result& process) {
+  if (!process.spawn_error.empty()) {
+    return {.code = -1,
+            .output = QStringLiteral("gallery-dl didn't start: ") +
+                      QString::fromStdString(process.spawn_error)};
+  }
+  return {.code = process.signal != 0 ? -1 : process.exit_code,
+          .output = QString::fromStdString(process.out),
+          .cancelled = process.cancelled};
+}
 
 #ifdef Q_OS_ANDROID
 /**
- * GalleryDl.kt runs youtubedl-android's Python on the app's gallery-dl zip,
- * once ytdlp::prepare() has unpacked that Python. It answers
- * `<exit code>\n<output>`.
+ * youtubedl-android's Python on the app's gallery-dl zip (GalleryDl.kt copies
+ * it out of the APK), once ytdlp::prepare() has unpacked that Python. The C++
+ * opens it (the user, 2026-12-27: "a e b em owl::async::process").
  */
 Exit execute(const QStringList& args, const QString& processId) {
   if (const QString error = owl::connection::web::ytdlp::prepare({});
       !error.isEmpty()) {
-    return {-1, error};
-  }
-  QJniObject list("java/util/ArrayList");
-  for (const QString& arg : args) {
-    list.callMethod<jboolean>("add", "(Ljava/lang/Object;)Z",
-                              QJniObject::fromString(arg).object());
+    return {.code = -1, .output = error};
   }
   QJniEnvironment env;
-  const QString answer =
+  const QString zip =
       QJniObject::callStaticObjectMethod(
-          OWL_JNI_CLASS("GalleryDl"), "run",
-          "(Landroid/content/Context;Ljava/util/List;Ljava/lang/String;)"
-          "Ljava/lang/String;",
-          QNativeInterface::QAndroidApplication::context().object(),
-          list.object(), QJniObject::fromString(processId).object<jstring>())
+          OWL_JNI_CLASS("GalleryDl"), "zip",
+          "(Landroid/content/Context;)Ljava/lang/String;",
+          QNativeInterface::QAndroidApplication::context().object())
           .toString();
-  if (env.checkAndClearExceptions() || answer.isEmpty()) {
-    return {-1, QStringLiteral("gallery-dl didn't run")};
+  if (env.checkAndClearExceptions() || zip.isEmpty()) {
+    return {.code = -1,
+            .output = QStringLiteral("gallery-dl's zip is missing")};
   }
-  const qsizetype line = answer.indexOf(QLatin1Char('\n'));
-  return {answer.left(line).toInt(), answer.mid(line + 1)};
+  return exitOf(owl::async::run_process(owl::connection::python::galleryDlSpec(
+      owl::connection::python::pythonPaths(), zip, args, processId)));
 }
 #else
 Exit execute(const QStringList& args, const QString& processId) {
-  QProcess process;
-  process.setProgram(qEnvironmentVariable("MEDIAPLAYER_GALLERYDL",
-                                          QStringLiteral("gallery-dl")));
-  process.setArguments(args);
-  process.setProcessChannelMode(QProcess::MergedChannels);
-  process.start();
-  if (!process.waitForStarted()) {
-    return {-1, QStringLiteral("gallery-dl didn't start: ") +
-                    process.errorString()};
-  }
-  {
-    const QMutexLocker lock(&mutex);
-    pids.insert(processId, process.processId());
-    // A cancel() that came before the pid was known.
-    if (cancelled.contains(processId)) process.kill();
-  }
-  process.waitForFinished(-1);
-  {
-    const QMutexLocker lock(&mutex);
-    pids.remove(processId);
-  }
-  const int code =
-      process.exitStatus() == QProcess::NormalExit ? process.exitCode() : -1;
-  return {code, QString::fromUtf8(process.readAll())};
+  owl::async::process_spec spec;
+  spec.id = processId.toStdString();
+  spec.name = owl::connection::python::kGalleryDlName;
+  spec.program =
+      QFile::encodeName(qEnvironmentVariable("MEDIAPLAYER_GALLERYDL",
+                                             QStringLiteral("gallery-dl")))
+          .toStdString();
+  for (const QString& arg : args) spec.args.push_back(arg.toStdString());
+  spec.merge_err = true;
+  return exitOf(owl::async::run_process(spec));
 }
 #endif
 
@@ -237,14 +220,9 @@ QString forLog(const QString& output) {
 
 Run run(const QUrl& post, const QString& dir, bool metadataOnly,
         const QString& processId, const BoardLogin& login) {
-  {
-    // Stopped before it began: it doesn't. Forgetting that here left the app
-    // waiting, as it closed, for a gallery-dl nobody would stop.
-    const QMutexLocker lock(&mutex);
-    if (cancelled.remove(processId)) {
-      return Run{.error = QStringLiteral("Cancelled")};
-    }
-  }
+  // Stopped before it began, it never opens (owl::async::cancel_process keeps
+  // the cancel): forgetting that left the app waiting, as it closed, for a
+  // gallery-dl nobody would stop.
   QDir().mkpath(dir);
   QElapsedTimer took;
   took.start();
@@ -255,12 +233,7 @@ Run run(const QUrl& post, const QString& dir, bool metadataOnly,
   QFile::remove(QDir(dir).filePath(QLatin1String(kCookies)));
   Run run;
   run.output = forLog(exit.output);
-  bool was_cancelled = false;
-  {
-    const QMutexLocker lock(&mutex);
-    was_cancelled = cancelled.remove(processId);
-  }
-  if (was_cancelled) {
+  if (exit.cancelled) {
     run.error = QStringLiteral("Cancelled");
     return run;
   }
@@ -285,18 +258,7 @@ Run run(const QUrl& post, const QString& dir, bool metadataOnly,
 }
 
 void cancel(const QString& processId) {
-  const QMutexLocker lock(&mutex);
-  cancelled.insert(processId);
-#ifdef Q_OS_ANDROID
-  QJniObject::callStaticMethod<void>(OWL_JNI_CLASS("GalleryDl"), "cancel",
-                                     processId);
-#else
-  // From another thread than the run's: the process by its pid, not the
-  // QProcess, which belongs to the run's thread.
-  if (const qint64 pid = pids.value(processId); pid > 0) {
-    ::kill(static_cast<pid_t>(pid), SIGKILL);
-  }
-#endif
+  owl::async::cancel_process(processId.toStdString());
 }
 
 }  // namespace owl::connection::gallery::gallerydl

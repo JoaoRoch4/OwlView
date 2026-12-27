@@ -8,23 +8,21 @@
 #include <QMutex>
 #include <QMutexLocker>
 #include <QSettings>
-#include <bit>
+#include <ranges>
+#include <string>
+#include <string_view>
 
 #include "applogcalls.h"
+#include "pythonlaunch.h"
 
 #ifdef Q_OS_ANDROID
 #include <QDir>
 #include <QFileInfo>
-#include <QJniEnvironment>
 #include <QJniObject>
-#include <ranges>
 
-#include "addresses.h"
 #include "jnicall.h"
 #include "pathaddresses.h"
 #else
-#include <QProcess>
-#include <QSet>
 #include <QStandardPaths>
 #endif
 
@@ -47,12 +45,40 @@ QString errorIn(const QString& output) {
   return lines.isEmpty() ? translate("yt-dlp failed.") : lines.last().trimmed();
 }
 
+/** A run's end, as run() tells it. */
+Run runOf(const owl::async::process_result& process) {
+  Run result;
+  if (!process.spawn_error.empty()) {
+    result.error = translate("yt-dlp failed.") + u' ' +
+                   QString::fromStdString(process.spawn_error);
+    return result;
+  }
+  if (process.cancelled) {
+    result.error = translate("Cancelled.");
+    return result;
+  }
+  result.out = QString::fromStdString(process.out);
+  // Its stderr, as youtubedl-android's YoutubeDLException(err) had it.
+  if (process.signal != 0 || process.exit_code != 0) {
+    result.error = errorIn(QString::fromStdString(process.err));
+  }
+  return result;
+}
+
+/** yt-dlp's stdout, line by line, to lines (its progress). */
+owl::async::line_handler outLines(const LineHandler& lines) {
+  if (!lines) return {};
+  return [&lines](owl::async::stream from, std::string_view line) {
+    if (from == owl::async::stream::out) {
+      lines(
+          QString::fromUtf8(line.data(), static_cast<qsizetype>(line.size())));
+    }
+  };
+}
+
 #ifdef Q_OS_ANDROID
 
 constexpr char kYoutubeDL[] = "com/yausername/youtubedl_android/YoutubeDL";
-constexpr char kRequest[] = "com/yausername/youtubedl_android/YoutubeDLRequest";
-/** android/src/com/rocha/owlview/YtDlpLines.kt. */
-constexpr char kLines[] = OWL_JNI_CLASS("YtDlpLines");
 
 QJniObject youtubeDL() {
   return QJniObject::callStaticObjectMethod(
@@ -117,43 +143,6 @@ QString unpacked(QLatin1StringView path) {
          u'/' + path;
 }
 
-/**
- * YtDlpLines.onLine, on the library's thread that reads yt-dlp's output:
- * handle is the LineHandler of the run in progress, which outlives it (the
- * library joins that thread before execute returns).
- */
-void JNICALL onLine(JNIEnv* /*env*/, jclass /*clazz*/, jlong handle,
-                    jstring line) {
-  // A pointer the Java side keeps as a long (run() below).
-  const auto* lines = std::bit_cast<const LineHandler*>(handle);
-  (*lines)(QJniObject(line).toString());
-}
-
-bool registerLines() {
-  static const bool registered = [] {
-    QJniEnvironment env;
-    // JNI's void*.
-    auto* const on_line = std::bit_cast<void*>(&onLine);
-    return env.registerNativeMethods(
-        kLines, {{"onLine", "(JLjava/lang/String;)V", on_line}});
-  }();
-  return registered;
-}
-
-#else
-
-QMutex cancel_mutex;
-/**
- * The runs to stop, by process id. Ids are never reused, so one cancelled
- * after its run ended stays here harmlessly.
- */
-QSet<QString> cancelled;
-
-bool takeCancelled(const QString& process_id) {
-  const QMutexLocker lock(&cancel_mutex);
-  return cancelled.remove(process_id);
-}
-
 #endif
 
 }  // namespace
@@ -216,51 +205,12 @@ bool dropStaleBundle(const QString& unpacked, const QString& build,
 
 Run run(const QUrl& url, const QStringList& options, const QString& process_id,
         const LineHandler& lines) {
-  QJniObject list("java/util/ArrayList");
-  for (const QString& option : options) {
-    list.callMethod<jboolean>("add", "(Ljava/lang/Object;)Z",
-                              QJniObject::fromString(option).object());
-  }
-  const QJniObject request(
-      kRequest, "(Ljava/lang/String;)V",
-      QJniObject::fromString(url.toString(QUrl::FullyEncoded))
-          .object<jstring>());
-  request.callObjectMethod(
-      "addCommands",
-      "(Ljava/util/List;)Lcom/yausername/youtubedl_android/YoutubeDLRequest;",
-      list.object());
-  QJniObject callback;
-  if (lines) {
-    if (registerLines()) {
-      // The handler's address goes to Java as a jlong.
-      callback = QJniObject(kLines, "(J)V", std::bit_cast<jlong>(&lines));
-    } else {
-      owl::core::applog::warning(
-          owl::core::applog::kWeb,
-          "yt-dlp: no progress, YtDlpLines' native method not registered");
-    }
-  }
-  Run result;
-  const QJniObject response = callThrowing(
-      youtubeDL(), "execute",
-      "(Lcom/yausername/youtubedl_android/YoutubeDLRequest;Ljava/lang/"
-      "String;Lkotlin/jvm/functions/Function3;)Lcom/yausername/"
-      "youtubedl_android/YoutubeDLResponse;",
-      result.error, request.object(),
-      QJniObject::fromString(process_id).object(), callback.object());
-  if (result.error.isEmpty() && response.isValid()) {
-    result.out =
-        response.callObjectMethod("getOut", "()Ljava/lang/String;").toString();
-  }
-  return result;
-}
-
-void cancel(const QString& process_id) {
-  QJniEnvironment env;
-  youtubeDL().callMethod<jboolean>(
-      "destroyProcessById", "(Ljava/lang/String;)Z",
-      QJniObject::fromString(process_id).object<jstring>());
-  env.checkAndClearExceptions();
+  // The C++ opens it (the user, 2026-12-27: "a e b em
+  // owl::async::process"), as youtubedl-android 0.18.1 did.
+  return runOf(owl::async::run_process(
+      owl::connection::python::ytDlpSpec(owl::connection::python::pythonPaths(),
+                                         options, url, process_id),
+      outLines(lines)));
 }
 
 #else
@@ -268,48 +218,27 @@ void cancel(const QString& process_id) {
 /** A yt-dlp on PATH (Termux: pkg install yt-dlp). */
 Run run(const QUrl& url, const QStringList& options, const QString& process_id,
         const LineHandler& lines) {
-  Run result;
-  const QString program = QStandardPaths::findExecutable("yt-dlp");
+  const QString program =
+      QStandardPaths::findExecutable(QStringLiteral("yt-dlp"));
   if (program.isEmpty()) {
+    Run result;
     result.error = translate("yt-dlp isn't installed (pkg install yt-dlp).");
     return result;
   }
-  QProcess process;
-  process.start(program, QStringList(options)
-                             << url.toString(QUrl::FullyEncoded));
-  QByteArray out;
-  const auto readLines = [&] {
-    out += process.readAllStandardOutput();
-    qsizetype end;
-    while ((end = out.indexOf('\n')) >= 0) {
-      const QString line = QString::fromUtf8(out.left(end)).trimmed();
-      out.remove(0, end + 1);
-      result.out += line + u'\n';
-      if (lines) lines(line);
-    }
-  };
-  while (!process.waitForFinished(200)) {
-    if (process.state() == QProcess::NotRunning) break;
-    readLines();
-    if (takeCancelled(process_id)) {
-      process.kill();
-      process.waitForFinished();
-      result.error = translate("Cancelled.");
-      return result;
-    }
-  }
-  readLines();
-  if (process.exitStatus() != QProcess::NormalExit || process.exitCode() != 0) {
-    result.error = errorIn(QString::fromUtf8(process.readAllStandardError()));
-  }
-  return result;
-}
-
-void cancel(const QString& process_id) {
-  const QMutexLocker lock(&cancel_mutex);
-  cancelled.insert(process_id);
+  owl::async::process_spec spec;
+  spec.id = process_id.toStdString();
+  spec.name = owl::connection::python::kYtDlpName;
+  spec.program = QFile::encodeName(program).toStdString();
+  for (const QString& option : options)
+    spec.args.push_back(option.toStdString());
+  spec.args.push_back(url.toString(QUrl::FullyEncoded).toStdString());
+  return runOf(owl::async::run_process(spec, outLines(lines)));
 }
 
 #endif
+
+void cancel(const QString& process_id) {
+  owl::async::cancel_process(process_id.toStdString());
+}
 
 }  // namespace owl::connection::web::ytdlp

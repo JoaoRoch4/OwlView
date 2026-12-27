@@ -2,6 +2,7 @@
 
 #include "downloadmanager.h"
 
+#include <owl/async/process.h>
 #include <owl/external/qt/async/async.h>
 
 #include <QAnyStringView>
@@ -547,10 +548,10 @@ void DownloadManager::dropGalleryLeftovers() {
 }
 
 void DownloadManager::stopProcess(int run) {
-  // A run is in one of them at a time; killing a process id that isn't
-  // running does nothing.
-  owl::connection::web::ytdlp::cancel(processId(run));
-  owl::connection::gallery::gallerydl::cancel(processId(run));
+  // Once: yt-dlp and gallery-dl share owl::async::process's registry, and a
+  // second cancel, with nothing running, would be kept for the next run of
+  // the id.
+  owl::async::cancel_process(processId(run).toStdString());
 }
 
 bool DownloadManager::download(const QString& text) {
