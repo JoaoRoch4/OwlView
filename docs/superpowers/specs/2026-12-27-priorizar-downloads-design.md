@@ -14,7 +14,7 @@ Tudo de 2026-12-27, nas palavras do usuário (ditadas por voz; "trezes" e "treas
 - "pode, escreve o plano coloca um combo de quantas threads pra download"; onde: "do lado do download e na página de configurações também e já tem um combo pronto na stl"
 - "e queria na stl a biblioteca de criar processos"; para quais: "todos o mesmo pra jsengine e server", e depois "a e b em owl::async::process" (a: o servidor do Image Board Helper e o JS dele; b: o QuickJS do yt-dlp)
 - "e nao esquece de compilar o binario das libs com o make", corrigido logo depois: "eu quis dizer as bibliotecas [em Python] porque elas têm um [makefile]"
-- "faz o action do github com compilar primeira a libs e depois o app"
+- "faz o action do github com compilar primeira a libs e depois o app"; e "o vkl tambem"
 
 Antes disso, em 2026-12-22, o mesmo usuário baixou o limite normal de 4 para 2 downloads mais 2 leituras de post: "divide 2 threads para download, 2 threads para identificar o arquivo ... são 4 threads para download que trava o celular" (`DownloadManager::kMaxRunning`).
 
@@ -132,7 +132,13 @@ Hoje os dois Pythons abrem pelo lado Java: o gallery-dl pelo `GalleryDl.kt` (`Pr
 
 A biblioteca abre exatamente esses arquivos.
 
-**No GitHub, primeiro as bibliotecas e depois o app.** No workflow `Build APK`, os `.a` da owl-stl e da vkl já compilam no passo do configure (`cmake/ownlibs`). Hoje o yt-dlp e o gallery-dl saem dos Makefiles no meio do build do APK. Eles ganham um passo próprio, "The libraries (yt-dlp and gallery-dl, by make)", entre o configure e o "Build the APK": `cmake --build --preset "$PRESET" --target ytdlp_zipapp gallerydl_zip`. O build do APK vem depois, e uma falha de uma biblioteca aparece no passo dela.
+**No GitHub, primeiro as bibliotecas e depois o app** (a owl-stl, a vkl e os dois Pythons). No workflow `Build APK`, a ordem fica:
+
+1. **o configure,** que já compila os `.a` da owl-stl e da vkl (no Android, a `vkg` e a `glesk`) pelo `cmake/ownlibs`. O nome do passo passa a dizer isso: "Configure, and the owl-stl and vkl libraries (.a)";
+2. **um passo novo,** "The libraries: yt-dlp and gallery-dl (make)", com `cmake --build --preset "$PRESET" --target ytdlp_zipapp gallerydl_zip`. Hoje os dois saem dos Makefiles no meio do build do APK;
+3. **o "Build the APK",** depois de tudo isso.
+
+Assim, uma falha de uma biblioteca aparece no passo dela.
 
 **Fica para depois, num desenho próprio:** o servidor do Image Board Helper e o `QJSEngine` dele num processo à parte (a parte "a" do pedido). Hoje eles são duas threads do app (`BridgeHost`). Num processo, precisam de um executável próprio, empacotado como `lib*.so` no `nativeLibraryDir`, porque o Android só executa binários de lá.
 
