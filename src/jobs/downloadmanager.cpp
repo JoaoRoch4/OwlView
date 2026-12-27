@@ -1913,4 +1913,21 @@ void DownloadManager::updateService() {
 
 }  // namespace owl::jobs
 
+namespace owl::jobs {
+
+// Prioritize downloads: its tests first, against these empty bodies.
+double DownloadManager::rushLeftMs() const { return 0; }
+void DownloadManager::prioritize() {}
+void DownloadManager::stopPriority() {}
+void DownloadManager::closeRush() {}
+void DownloadManager::setRushSourceForTest(
+    std::function<owl::core::MemoryNow()> /*memory*/,
+    std::function<std::vector<owl::async::process_info>()> /*processes*/) {}
+void DownloadManager::serviceTimedOutForTest() {}
+std::optional<PythonKind> DownloadManager::pythonOf(const Job& /*job*/) {
+  return std::nullopt;
+}
+
+}  // namespace owl::jobs
+
 #include "moc_downloadmanager.cpp"  // IWYU pragma: keep

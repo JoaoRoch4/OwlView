@@ -2,6 +2,7 @@
 
 #include <owl/async/process.h>
 #include <signal.h>
+#include <sys/resource.h>
 
 #include <QBuffer>
 #include <QByteArray>
@@ -14,6 +15,7 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QList>
 #include <QSettings>
 #include <QSignalSpy>
 #include <QStandardPaths>
@@ -24,18 +26,22 @@
 #include <QUrl>
 #include <QVariant>
 #include <algorithm>
+#include <atomic>
 #include <memory>
 #include <string>
 #include <utility>
+#include <vector>
 
 #include "applog.h"
 #include "boardlogins.h"
 #include "downloadmanager.h"
 #include "fakeytdlp.h"
 #include "filebrowser.h"
+#include "freememory.h"
 #include "httpstub.h"
 #include "mediadb.h"
 #include "posttags.h"
+#include "priorityrule.h"
 #include "searchquery.h"
 #include "tagapi.h"
 #include "ytdlp.h"
@@ -131,6 +137,27 @@ QStringList searchFinds(const owl::library::database::MediaDb& db,
   return paths;
 }
 
+constexpr qint64 kMiB = qint64{1} << 20;
+// Android's memory for the rush mode: plenty free above its threshold.
+owl::core::MemoryNow plentyFree() {
+  return {.available = 4096 * kMiB, .threshold = 512 * kMiB};
+}
+// One yt-dlp of bytes, as owl::async::processes() tells it.
+std::vector<owl::async::process_info> ytDlpWeighing(qint64 bytes) {
+  owl::async::process_info python;
+  python.name = "yt-dlp";
+  python.memory_bytes = bytes;
+  return {python};
+}
+// The rows with status.
+QList<int> rowsWith(const owl::jobs::DownloadManager& downloads,
+                    owl::jobs::DownloadManager::Status status) {
+  QList<int> rows;
+  for (int row = 0; row < downloads.rowCount({}); ++row) {
+    if (statusAt(downloads, row) == status) rows.append(row);
+  }
+  return rows;
+}
 void useFakeGalleryDl(const char* mode) {
   qputenv("MEDIAPLAYER_GALLERYDL",
           QByteArray(TESTS_DATA_DIR "/gallerydl/fake-gallery-dl.py"));
@@ -442,6 +469,327 @@ class TestDownloadManager : public QObject {
     QVERIFY(downloads.setProperty("maxRunning", 9));
     QCOMPARE(downloads.property("maxRunning").toInt(), 6);
     QCOMPARE(changed.count(), 2);
+  }
+
+  // Prioritize downloads: the paused go too, and as many run as the memory
+  // holds, up to the ceiling of 6 Pythons.
+  void prioritizeResumesAndRuns() {
+    using DM = owl::jobs::DownloadManager;
+    FakeYtDlp ytdlp;
+    QTemporaryDir dir;
+    DM downloads;
+    downloads.setFolder(DM::Videos, dir.path());
+    downloads.setRushSourceForTest(plentyFree,
+                                   [] { return ytDlpWeighing(50 * kMiB); });
+    for (int i = 0; i < 10; ++i) {
+      QVERIFY(downloads.download(QStringLiteral("https://x.test/v%1").arg(i)));
+    }
+    QTRY_COMPARE_WITH_TIMEOUT(countOf(downloads, DM::Running), 2, kTimeoutMs);
+    // The newest two wait in the queue: paused.
+    downloads.pause(0);
+    downloads.pause(1);
+    QCOMPARE(countOf(downloads, DM::Paused), 2);
+    downloads.prioritize();
+    QCOMPARE(downloads.rushStage(), DM::Rushing);
+    QVERIFY(downloads.prioritized());
+    QCOMPARE(downloads.rushTotal(), 10);
+    QCOMPARE(countOf(downloads, DM::Paused), 0);
+    QTRY_COMPARE_WITH_TIMEOUT(countOf(downloads, DM::Running), 6, kTimeoutMs);
+    QTest::qWait(1500);
+    QCOMPARE(countOf(downloads, DM::Running), 6);
+    QCOMPARE(countOf(downloads, DM::Queued), 4);
+    ytdlp.release();
+    QTRY_COMPARE_WITH_TIMEOUT(countOf(downloads, DM::Done), 10, kTimeoutMs);
+  }
+
+  // A kind never measured: its first Python runs alone.
+  void rushWaitsForMeasure() {
+    using DM = owl::jobs::DownloadManager;
+    FakeYtDlp ytdlp;
+    QTemporaryDir dir;
+    DM downloads;
+    downloads.setFolder(DM::Videos, dir.path());
+    downloads.setRushSourceForTest(
+        plentyFree, [] { return std::vector<owl::async::process_info>(); });
+    for (int i = 0; i < 4; ++i) {
+      QVERIFY(downloads.download(QStringLiteral("https://x.test/v%1").arg(i)));
+    }
+    QTRY_COMPARE_WITH_TIMEOUT(countOf(downloads, DM::Running), 2, kTimeoutMs);
+    downloads.pauseAll();
+    QCOMPARE(countOf(downloads, DM::Paused), 4);
+    downloads.prioritize();
+    QCOMPARE(downloads.rushStage(), DM::Rushing);
+    QTRY_COMPARE_WITH_TIMEOUT(countOf(downloads, DM::Running), 1, kTimeoutMs);
+    QTest::qWait(4500);  // Past kMeasuredAfter: nothing measured still.
+    QCOMPARE(countOf(downloads, DM::Running), 1);
+    QCOMPARE(countOf(downloads, DM::Queued), 3);
+    ytdlp.release();
+    QTRY_COMPARE_WITH_TIMEOUT(countOf(downloads, DM::Done), 4, kTimeoutMs);
+  }
+
+  // The memory short: no more Pythons open, and none running is stopped.
+  void rushStopsOpeningWithoutMemory() {
+    using DM = owl::jobs::DownloadManager;
+    FakeYtDlp ytdlp;
+    QTemporaryDir dir;
+    DM downloads;
+    downloads.setFolder(DM::Videos, dir.path());
+    constexpr qint64 kThreshold = 512 * kMiB;
+    // 10 MB free past the margin: less than a yt-dlp's 50.
+    auto available = std::make_shared<std::atomic<qint64>>(
+        kThreshold + owl::jobs::kMarginBytes + 10 * kMiB);
+    downloads.setRushSourceForTest(
+        [available] {
+          return owl::core::MemoryNow{.available = available->load(),
+                                      .threshold = kThreshold};
+        },
+        [] { return ytDlpWeighing(50 * kMiB); });
+    for (int i = 0; i < 4; ++i) {
+      QVERIFY(downloads.download(QStringLiteral("https://x.test/v%1").arg(i)));
+    }
+    QTRY_COMPARE_WITH_TIMEOUT(countOf(downloads, DM::Running), 2, kTimeoutMs);
+    downloads.prioritize();
+    QCOMPARE(downloads.rushStage(), DM::Rushing);
+    QTest::qWait(4500);  // Measured by then.
+    QCOMPARE(countOf(downloads, DM::Running), 2);
+    QCOMPARE(countOf(downloads, DM::Queued), 2);
+    QCOMPARE(countOf(downloads, DM::Cancelled), 0);
+    QVERIFY(downloads.freeBytes() < 50 * kMiB);
+    QCOMPARE(downloads.ytDlpBytes(), 50 * kMiB);
+    // The memory back: the rest open.
+    available->store(plentyFree().available);
+    QTRY_COMPARE_WITH_TIMEOUT(countOf(downloads, DM::Running), 4, kTimeoutMs);
+    ytdlp.release();
+    QTRY_COMPARE_WITH_TIMEOUT(countOf(downloads, DM::Done), 4, kTimeoutMs);
+  }
+
+  // Stop: those running go on; the next go by the combo's number again.
+  void stopPriorityBackToCombo() {
+    using DM = owl::jobs::DownloadManager;
+    FakeYtDlp ytdlp;
+    QTemporaryDir dir;
+    DM downloads;
+    downloads.setFolder(DM::Videos, dir.path());
+    downloads.setRushSourceForTest(plentyFree,
+                                   [] { return ytDlpWeighing(50 * kMiB); });
+    for (int i = 0; i < 10; ++i) {
+      QVERIFY(downloads.download(QStringLiteral("https://x.test/v%1").arg(i)));
+    }
+    downloads.prioritize();
+    QTRY_COMPARE_WITH_TIMEOUT(countOf(downloads, DM::Running), 6, kTimeoutMs);
+    downloads.stopPriority();
+    QCOMPARE(downloads.rushStage(), DM::RushStopped);
+    QVERIFY(!downloads.prioritized());
+    QTest::qWait(500);
+    QCOMPARE(countOf(downloads, DM::Running), 6);
+    QCOMPARE(countOf(downloads, DM::Queued), 4);
+    for (const int row : rowsWith(downloads, DM::Running))
+      downloads.cancel(row);
+    QTRY_COMPARE_WITH_TIMEOUT(countOf(downloads, DM::Running), 2, kTimeoutMs);
+    QTest::qWait(700);
+    QCOMPARE(countOf(downloads, DM::Running), 2);
+    QCOMPARE(countOf(downloads, DM::Queued), 2);
+    ytdlp.release();
+    QTRY_COMPARE_WITH_TIMEOUT(countOf(downloads, DM::Done), 4, kTimeoutMs);
+  }
+
+  // The queue empty: over, every one counted.
+  void rushFinishes() {
+    using DM = owl::jobs::DownloadManager;
+    FakeYtDlp ytdlp;
+    QTemporaryDir dir;
+    DM downloads;
+    downloads.setFolder(DM::Videos, dir.path());
+    downloads.setRushSourceForTest(plentyFree,
+                                   [] { return ytDlpWeighing(50 * kMiB); });
+    for (int i = 0; i < 3; ++i) {
+      QVERIFY(downloads.download(QStringLiteral("https://x.test/v%1").arg(i)));
+    }
+    QSignalSpy changed(&downloads, &DM::rushChanged);
+    downloads.prioritize();
+    QCOMPARE(downloads.rushTotal(), 3);
+    QCOMPARE(downloads.rushLeftMs(), -1.0);
+    ytdlp.release();
+    QTRY_COMPARE_WITH_TIMEOUT(downloads.rushStage(), DM::RushFinished,
+                              kTimeoutMs);
+    QCOMPARE(downloads.rushDone(), 3);
+    QCOMPARE(downloads.rushTotal(), 3);
+    QCOMPARE(downloads.rushFailed(), 0);
+    QVERIFY(!changed.isEmpty());
+    downloads.closeRush();
+    QCOMPARE(downloads.rushStage(), DM::RushIdle);
+  }
+
+  // A site refusing too many requests: back in the queue, not failed, and
+  // that site takes fewer at once.
+  void refusalRequeues() {
+    using DM = owl::jobs::DownloadManager;
+    FakeYtDlp ytdlp;
+    QTemporaryDir dir;
+    DM downloads;
+    downloads.setFolder(DM::Videos, dir.path());
+    downloads.setRushSourceForTest(plentyFree,
+                                   [] { return ytDlpWeighing(50 * kMiB); });
+    for (int i = 0; i < 4; ++i) {
+      QVERIFY(downloads.download(QStringLiteral("https://x.test/v%1").arg(i)));
+    }
+    QTRY_COMPARE_WITH_TIMEOUT(countOf(downloads, DM::Running), 2, kTimeoutMs);
+    downloads.pauseAll();
+    ytdlp.refuseOnce();
+    downloads.prioritize();
+    QTRY_COMPARE_WITH_TIMEOUT(countOf(downloads, DM::Running), 1, kTimeoutMs);
+    QTest::qWait(4500);  // Measured: without the site's limit, all 4 would.
+    QCOMPARE(countOf(downloads, DM::Failed), 0);
+    QCOMPARE(countOf(downloads, DM::Running), 1);
+    QCOMPARE(countOf(downloads, DM::Queued), 3);
+    ytdlp.release();
+    QTRY_COMPARE_WITH_TIMEOUT(countOf(downloads, DM::Done), 4, kTimeoutMs);
+    QCOMPARE(countOf(downloads, DM::Failed), 0);
+  }
+
+  // Paused in the mode: it stays paused, and the mode ends without it.
+  void pauseDuringRushStaysPaused() {
+    using DM = owl::jobs::DownloadManager;
+    FakeYtDlp ytdlp;
+    QTemporaryDir dir;
+    DM downloads;
+    downloads.setFolder(DM::Videos, dir.path());
+    downloads.setRushSourceForTest(plentyFree,
+                                   [] { return ytDlpWeighing(50 * kMiB); });
+    for (int i = 0; i < 3; ++i) {
+      QVERIFY(downloads.download(QStringLiteral("https://x.test/v%1").arg(i)));
+    }
+    downloads.prioritize();
+    QTRY_COMPARE_WITH_TIMEOUT(countOf(downloads, DM::Running), 3, kTimeoutMs);
+    const int row = rowsWith(downloads, DM::Running).constFirst();
+    downloads.pause(row);
+    QCOMPARE(downloads.rushTotal(), 2);
+    ytdlp.release();
+    QTRY_COMPARE_WITH_TIMEOUT(downloads.rushStage(), DM::RushFinished,
+                              kTimeoutMs);
+    QCOMPARE(statusAt(downloads, row), int(DM::Paused));
+    QCOMPARE(countOf(downloads, DM::Done), 2);
+    QCOMPARE(downloads.rushDone(), 2);
+  }
+
+  // Nothing of the mode is kept: the next run goes by the combo.
+  void rushIsNotKept() {
+    using DM = owl::jobs::DownloadManager;
+    FakeYtDlp ytdlp;
+    QTemporaryDir dir;
+    {
+      DM downloads;
+      downloads.setFolder(DM::Videos, dir.path());
+      downloads.setRushSourceForTest(plentyFree,
+                                     [] { return ytDlpWeighing(50 * kMiB); });
+      for (int i = 0; i < 4; ++i) {
+        QVERIFY(
+            downloads.download(QStringLiteral("https://x.test/v%1").arg(i)));
+      }
+      downloads.prioritize();
+      QCOMPARE(downloads.rushStage(), DM::Rushing);
+    }
+    DM again;
+    QCOMPARE(again.rushStage(), DM::RushIdle);
+    QVERIFY(!again.prioritized());
+    QTRY_COMPARE_WITH_TIMEOUT(countOf(again, DM::Running), 2, kTimeoutMs);
+    QTest::qWait(500);
+    QCOMPARE(countOf(again, DM::Running), 2);
+    ytdlp.release();
+    QTRY_COMPARE_WITH_TIMEOUT(countOf(again, DM::Done), 4, kTimeoutMs);
+  }
+
+  // Android's limit on the service (6 hours a day): the mode stops, and
+  // says why.
+  void serviceTimeoutStopsRush() {
+    using DM = owl::jobs::DownloadManager;
+    FakeYtDlp ytdlp;
+    QTemporaryDir dir;
+    DM downloads;
+    downloads.setFolder(DM::Videos, dir.path());
+    downloads.setRushSourceForTest(plentyFree,
+                                   [] { return ytDlpWeighing(50 * kMiB); });
+    for (int i = 0; i < 2; ++i) {
+      QVERIFY(downloads.download(QStringLiteral("https://x.test/v%1").arg(i)));
+    }
+    downloads.prioritize();
+    QVERIFY(!downloads.rushTimedOut());
+    DM::serviceTimedOutForTest();
+    QTRY_COMPARE_WITH_TIMEOUT(downloads.rushStage(), DM::RushStopped,
+                              kTimeoutMs);
+    QVERIFY(downloads.rushTimedOut());
+    ytdlp.release();
+    QTRY_COMPARE_WITH_TIMEOUT(countOf(downloads, DM::Done), 2, kTimeoutMs);
+  }
+
+  // Which Python each job opens, the mode's count.
+  void pythonOfJobs() {
+    using DM = owl::jobs::DownloadManager;
+    using owl::jobs::PythonKind;
+    DM::Job job;
+    // A post read, or its tags filled: gallery-dl.
+    job.stage = DM::Stage::kIdentify;
+    job.post = boardPost(false);
+    QVERIFY(DM::pythonOf(job) == PythonKind::kGalleryDl);
+    job.stage = DM::Stage::kDownload;
+    job.fill = true;
+    QVERIFY(DM::pythonOf(job) == PythonKind::kGalleryDl);
+    {
+      // rule34's with the user's key: its API, no Python.
+      owl::connection::gallery::BoardLogins logins;
+      QVERIFY(
+          logins.setApiKey(QStringLiteral("rule34.xxx"),
+                           QStringLiteral("&api_key=") +
+                               QStringLiteral("0123456789abcdef").repeated(8) +
+                               QStringLiteral("&user_id=42")));
+      QVERIFY(!DM::pythonOf(job));
+      job.fill = false;
+      job.stage = DM::Stage::kIdentify;
+      QVERIFY(!DM::pythonOf(job));
+    }
+    // A post's download, unread: gallery-dl.
+    job.stage = DM::Stage::kDownload;
+    QVERIFY(DM::pythonOf(job) == PythonKind::kGalleryDl);
+    // Read: by its file's link, yt-dlp or libcurl.
+    job.identified = true;
+    job.engine = DM::Engine::kYtDlp;
+    QVERIFY(DM::pythonOf(job) == PythonKind::kYtDlp);
+    job.engine = DM::Engine::kCurl;
+    QVERIFY(!DM::pythonOf(job));
+    // A link: yt-dlp, or libcurl for a picture.
+    job = DM::Job();
+    job.engine = DM::Engine::kYtDlp;
+    QVERIFY(DM::pythonOf(job) == PythonKind::kYtDlp);
+    job.engine = DM::Engine::kCurl;
+    QVERIFY(!DM::pythonOf(job));
+  }
+
+  // The threads at nice 10 out of the mode, 0 in it (yt-dlp inherits the
+  // thread's). Going back up from 10 needs RLIMIT_NICE of 20 or more: an
+  // Android app has 40, the cloud's runner 0.
+  void rushRaisesThreads() {
+    using DM = owl::jobs::DownloadManager;
+    FakeYtDlp ytdlp;
+    QTemporaryDir dir;
+    DM downloads;
+    downloads.setFolder(DM::Videos, dir.path());
+    downloads.setRushSourceForTest(plentyFree,
+                                   [] { return ytDlpWeighing(50 * kMiB); });
+    QVERIFY(downloads.download(QStringLiteral("https://x.test/v0")));
+    QTRY_COMPARE_WITH_TIMEOUT(ytdlp.nices().size(), 1, kTimeoutMs);
+    QCOMPARE(ytdlp.nices().constFirst(), QStringLiteral("10"));
+    rlimit limit{};
+    QCOMPARE(getrlimit(RLIMIT_NICE, &limit), 0);
+    if (limit.rlim_cur < 20) {
+      ytdlp.release();
+      QSKIP("RLIMIT_NICE below 20: no thread may go back to nice 0");
+    }
+    downloads.prioritize();
+    QVERIFY(downloads.download(QStringLiteral("https://x.test/v1")));
+    QTRY_COMPARE_WITH_TIMEOUT(ytdlp.nices().size(), 2, kTimeoutMs);
+    QCOMPARE(ytdlp.nices().constLast(), QStringLiteral("0"));
+    ytdlp.release();
+    QTRY_COMPARE_WITH_TIMEOUT(countOf(downloads, DM::Done), 2, kTimeoutMs);
   }
 
   // What one manager stopped as it went is not the next one's: their runs

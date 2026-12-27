@@ -4,11 +4,13 @@
 #define DOWNLOADMANAGER_H
 
 #include <owl/async/errand.h>
+#include <owl/async/process.h>
 #include <owl/external/qt/async/thread.h>
 #include <qqmlregistration.h>
 
 #include <QAbstractListModel>
 #include <QByteArray>
+#include <QElapsedTimer>
 #include <QHash>
 #include <QList>
 #include <QModelIndex>
@@ -21,17 +23,23 @@
 #include <QWaitCondition>
 #include <array>
 #include <atomic>
+#include <chrono>
 #include <functional>
 #include <memory>
 #include <optional>
 #include <vector>
 
 #include "addresses.h"
+#include "freememory.h"
 #include "posttags.h"
+#include "priorityrule.h"
 #include "progressnotification.h"
+#include "sitelimits.h"
 #include "statefile.h"
 #include "threadsafety.h"
 #include "thumbservice.h"
+
+class TestDownloadManager;  // tst_downloadmanager.cpp: pythonOf().
 
 namespace owl::jobs {
 
@@ -78,6 +86,32 @@ class DownloadManager : public QAbstractListModel {
   /** For the downloads to come; kept for the next run. */
   Q_PROPERTY(
       Quality quality READ quality WRITE setQuality NOTIFY qualityChanged FINAL)
+  /**
+   * Prioritize downloads (the user, 2026-12-27: "trava o app e deixa ele 100%
+   * só no download"): its stage and what its screen shows. Nothing of it is
+   * kept for the next run.
+   */
+  Q_PROPERTY(RushStage rushStage READ rushStage NOTIFY rushChanged FINAL)
+  /** rushStage is Rushing: the Downloads tab hides its combo. */
+  Q_PROPERTY(bool prioritized READ prioritized NOTIFY rushChanged FINAL)
+  /** The downloads in the mode, and those over of them (failed included). */
+  Q_PROPERTY(int rushTotal READ rushTotal NOTIFY rushChanged FINAL)
+  Q_PROPERTY(int rushDone READ rushDone NOTIFY rushChanged FINAL)
+  Q_PROPERTY(int rushFailed READ rushFailed NOTIFY rushChanged FINAL)
+  /** What is left at the pace so far, in ms; -1 until the first is over. */
+  Q_PROPERTY(double rushLeftMs READ rushLeftMs NOTIFY rushChanged FINAL)
+  /** The Pythons open now, of each kind. */
+  Q_PROPERTY(int galleryDlOpen READ galleryDlOpen NOTIFY rushChanged FINAL)
+  Q_PROPERTY(int ytDlpOpen READ ytDlpOpen NOTIFY rushChanged FINAL)
+  /**
+   * What the rule sees free for one more Python (priorityrule.h), and the
+   * weight of each kind (0 until measured), in bytes.
+   */
+  Q_PROPERTY(qint64 freeBytes READ freeBytes NOTIFY rushChanged FINAL)
+  Q_PROPERTY(qint64 galleryDlBytes READ galleryDlBytes NOTIFY rushChanged FINAL)
+  Q_PROPERTY(qint64 ytDlpBytes READ ytDlpBytes NOTIFY rushChanged FINAL)
+  /** Stopped by Android's limit on the service (6 hours a day). */
+  Q_PROPERTY(bool rushTimedOut READ rushTimedOut NOTIFY rushChanged FINAL)
 
  public:
   enum Role {
@@ -115,6 +149,12 @@ class DownloadManager : public QAbstractListModel {
    */
   enum FolderKind { Videos, Pictures };
   Q_ENUM(FolderKind)
+  /**
+   * Prioritize downloads: off; under way; over, the queue empty; stopped
+   * (Stop, or Android's limit on the service).
+   */
+  enum RushStage { RushIdle, Rushing, RushFinished, RushStopped };
+  Q_ENUM(RushStage)
 
   /**
    * Downloads running at once, each a yt-dlp (a Python process of
@@ -172,6 +212,19 @@ class DownloadManager : public QAbstractListModel {
    * start; lowered, those running go on, and the next waits below it.
    */
   void setMaxRunning(int count);
+
+  RushStage rushStage() const { return rush_stage_; }
+  bool prioritized() const { return rush_stage_ == Rushing; }
+  int rushTotal() const { return static_cast<int>(rush_ids_.size()); }
+  int rushDone() const { return static_cast<int>(rush_over_.size()); }
+  int rushFailed() const { return static_cast<int>(rush_failed_.size()); }
+  double rushLeftMs() const;
+  int galleryDlOpen() const { return rush_numbers_.open[0]; }
+  int ytDlpOpen() const { return rush_numbers_.open[1]; }
+  qint64 freeBytes() const { return rush_numbers_.free; }
+  qint64 galleryDlBytes() const { return rush_numbers_.weight[0]; }
+  qint64 ytDlpBytes() const { return rush_numbers_.weight[1]; }
+  bool rushTimedOut() const { return rush_timed_out_; }
   int paused() const;
   bool hasFinished() const;
   Quality quality() const { return quality_; }
@@ -295,9 +348,31 @@ class DownloadManager : public QAbstractListModel {
   Q_INVOKABLE QString linkAt(int row) const;
   Q_INVOKABLE void clearFinished();
 
+  /**
+   * Prioritize downloads: every one not over goes (resumeAll()), its
+   * downloads open as many Pythons as the memory free holds (mayOpen(), up
+   * to kPythonCap), at the app's normal priority, until the queue is empty.
+   */
+  Q_INVOKABLE void prioritize();
+  /** Back to maxRunning at a time; nothing running is stopped. */
+  Q_INVOKABLE void stopPriority();
+  /** The mode's screen closed: from RushFinished or RushStopped to RushIdle. */
+  Q_INVOKABLE void closeRush();
+  /**
+   * For the tests: where the mode reads the memory free and the Pythons
+   * open, in place of Android's and owl::async::processes(). Before
+   * prioritize().
+   */
+  void setRushSourceForTest(
+      std::function<owl::core::MemoryNow()> memory,
+      std::function<std::vector<owl::async::process_info>()> processes);
+  /** For the tests: as DownloadService.onTimeout() does. */
+  static void serviceTimedOutForTest();
+
  signals:
   void countsChanged();
   void maxRunningChanged();
+  void rushChanged();
   void qualityChanged();
   void foldersChanged();
   void folderChoiceAsked(owl::jobs::DownloadManager::FolderKind kind);
@@ -403,6 +478,14 @@ class DownloadManager : public QAbstractListModel {
     std::optional<owl::library::post::PostInfo> post;
   };
 
+  friend class ::TestDownloadManager;
+  /**
+   * The Python job opens, if any: reading a post (or fill), gallery-dl
+   * unless rule34's API reads it with the user's key; a post's download
+   * unread, gallery-dl; a download by yt-dlp, yt-dlp; by libcurl, none.
+   */
+  static std::optional<PythonKind> pythonOf(const Job& job);
+
   /** Queues entry (its page an http(s) link); its id. */
   int add(Entry entry);
   /** A thread of stage: takes the next job of that stage, until quit_. */
@@ -473,6 +556,41 @@ class DownloadManager : public QAbstractListModel {
    * of that stage taken than kMaxIdentifying, or than maxRunning.
    */
   bool mayTake(const Job& job) const;
+  /** A job taken, as the mode counts it (opened_). */
+  struct Opened {
+    std::optional<PythonKind> python;
+    QString host;
+    std::chrono::steady_clock::time_point at;
+  };
+  /** sample_ with opened_'s Pythons counted in (mutex_ held). */
+  RushSample rushSample() const;
+  /** The jobs taken on host (mutex_ held). */
+  int openOn(const QString& host) const;
+  /**
+   * run's job out of opened_ (mutex_ held): its Python, if any, measured now
+   * that it ended, and logged in the mode with its kind's peak.
+   */
+  void endPython(int run);
+  /** In the mode, a thread waiting for the rule looks again this often. */
+  static constexpr unsigned long kRushRecheckMs = 2000;
+  /**
+   * The rush thread's tick: the memory and the Pythons read, sample_
+   * written, the threads woken, the numbers sent to the GUI thread.
+   */
+  void sampleRush();
+  /**
+   * The mode over in stage (RushFinished, RushStopped): its thread gone, the
+   * sites' limits cleared, maxRunning at a time again.
+   */
+  void endRush(RushStage stage);
+  /** RushFinished once nothing of the mode waits nor runs. */
+  void checkRushEnd();
+  /** An entry out of the mode (paused, cancelled, taken off the list). */
+  void leaveRush(int id);
+  /** An entry queued in the mode (resumed, tried again, new): in it. */
+  void joinRush(int id);
+  /** DownloadService.onTimeout(), from any thread. */
+  static void serviceTimedOut();
   /** fillTags()' end: the post kept on the entry, or why not. */
   void finishFill(const Job& job, const Outcome& outcome);
   /**
@@ -557,6 +675,21 @@ class DownloadManager : public QAbstractListModel {
   QSet<QString> busy_works_;
   /** The jobs each stage's threads hold now, by Stage. */
   std::array<int, 2> taking_{};
+  /** Every job taken, by run. */
+  QHash<int, Opened> opened_;
+  /** Prioritize downloads is on: mayTake() goes by its rule. */
+  bool rushing_ = false;
+  /** The rush thread's last reading: the memory, and the weights. */
+  RushSample sample_;
+  /** The most a Python of each kind held in the mode, by PythonKind. */
+  std::array<qint64, 2> peak_{};
+  /**
+   * A Python of each kind ran kMeasuredAfter, or ended, in the mode: peak_
+   * is its weight.
+   */
+  std::array<bool, 2> measured_{};
+  /** The sites that refused in the mode. */
+  SiteLimits site_limits_;
   bool quit_ = false;
   /** dropGalleryLeftovers() is done: the threads may take jobs. */
   bool leftovers_gone_ = false;
@@ -565,6 +698,30 @@ class DownloadManager : public QAbstractListModel {
    * download thread when a download starts.
    */
   std::array<QString, 2> folders_;
+  /** Where the rush thread reads (setRushSourceForTest()). */
+  std::function<owl::core::MemoryNow()> rush_memory_;
+  std::function<std::vector<owl::async::process_info>()> rush_processes_;
+  // The mode, on the GUI thread.
+  RushStage rush_stage_ = RushIdle;
+  /**
+   * The entries in the mode, by id; those of them over (done or failed),
+   * and those failed. A ↺ in the mode takes one back from the last two.
+   */
+  QSet<int> rush_ids_;
+  QSet<int> rush_over_;
+  QSet<int> rush_failed_;
+  /** Since prioritize(), for rushLeftMs(). */
+  QElapsedTimer rush_clock_;
+  bool rush_timed_out_ = false;
+  /** What the rush thread read last, for the properties. */
+  struct RushNumbers {
+    std::array<int, 2> open{};
+    std::array<qint64, 2> weight{};
+    qint64 free = 0;
+  };
+  RushNumbers rush_numbers_;
+  /** Reads the memory and the Pythons each second, while Rushing. */
+  std::unique_ptr<owl::async::thread<QThread>> rush_thread_;
   /** downloadList()'s reads; last, so it ends before the rest goes. */
   owl::async::Errand listing_{"download list"};
 };

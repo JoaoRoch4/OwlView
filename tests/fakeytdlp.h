@@ -35,6 +35,12 @@ class FakeYtDlp {
         "  esac",
         "  shift",
         "done",
+        // A site's refusal, once (refuseOnce()).
+        "if rm \"$FAKE_YTDLP_REFUSE\" 2>/dev/null; then",
+        "  echo 'ERROR: [generic] Unable to download webpage: HTTP Error 429:"
+        " Too Many Requests' >&2",
+        "  exit 1",
+        "fi",
         "mkdir -p \"$temp\"",
         // Another run of the same download still alive: two writers.
         "if [ -f \"$temp/.pid\" ] && kill -0 \"$(cat \"$temp/.pid\")\""
@@ -43,6 +49,8 @@ class FakeYtDlp {
         "fi",
         "echo $$ > \"$temp/.pid\"",
         "echo \"start $$ $temp $home\" >> \"$FAKE_YTDLP_LOG\"",
+        // Its nice, the 19th field of its stat (its name has no space).
+        "echo \"nice $(cut -d' ' -f19 /proc/$$/stat)\" >> \"$FAKE_YTDLP_LOG\"",
         "echo \"[download] Destination: $temp/fake.mp4\"",
         "while [ -e \"$FAKE_YTDLP_HOLD\" ]; do",
         "  echo \"[download]  50.0% of 1.00MiB at 1.00MiB/s ETA 00:01\"",
@@ -66,6 +74,7 @@ class FakeYtDlp {
     qputenv("FAKE_YTDLP_LOG", QFile::encodeName(logPath()));
     qputenv("FAKE_YTDLP_HOLD", QFile::encodeName(holdPath()));
     qputenv("FAKE_YTDLP_LIST", QFile::encodeName(listPath()));
+    qputenv("FAKE_YTDLP_REFUSE", QFile::encodeName(refusePath()));
     qputenv("PATH", QFile::encodeName(dir_.path()) + ':' + old_path_);
   }
 
@@ -75,6 +84,7 @@ class FakeYtDlp {
     qunsetenv("FAKE_YTDLP_LOG");
     qunsetenv("FAKE_YTDLP_HOLD");
     qunsetenv("FAKE_YTDLP_LIST");
+    qunsetenv("FAKE_YTDLP_REFUSE");
   }
 
   FakeYtDlp(const FakeYtDlp&) = delete;
@@ -83,6 +93,19 @@ class FakeYtDlp {
   // The runs held so far, and those to come, finish.
   void release() { QFile::remove(holdPath()); }
 
+  // The next run fails as a site refusing too many requests does (HTTP 429).
+  void refuseOnce() const {
+    QFile refuse(refusePath());
+    if (refuse.open(QIODevice::WriteOnly)) refuse.close();
+  }
+  // The nice each run had, in order.
+  QStringList nices() const {
+    QStringList values;
+    for (const QString& line : lines()) {
+      if (line.startsWith(QLatin1String("nice "))) values.append(line.mid(5));
+    }
+    return values;
+  }
   // What a list's page answers, a line a video.
   void setList(const QByteArray& lines) const {
     QFile file(listPath());
@@ -113,6 +136,7 @@ class FakeYtDlp {
   QString logPath() const { return dir_.filePath(QStringLiteral("log")); }
   QString holdPath() const { return dir_.filePath(QStringLiteral("hold")); }
   QString listPath() const { return dir_.filePath(QStringLiteral("list")); }
+  QString refusePath() const { return dir_.filePath(QStringLiteral("refuse")); }
   QStringList lines() const { return log().split(u'\n', Qt::SkipEmptyParts); }
 
   QTemporaryDir dir_;
